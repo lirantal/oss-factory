@@ -48,3 +48,7 @@ Run `python3 scripts/test_intake.py` to test both intake decisions and their exa
 5. On rollout trouble, disable intake triggers first. Let already authorized mutations finish only if appropriate. Roll back published versions and check for duplicate event subscriptions before resuming. Rotate secrets if exposed and update the records without including values.
 
 Use the visual Explorer to inspect routes. When published behavior changes, update this repository and then refresh the Explorer snapshot. The existing Explorer refresh depends on access to the Overcut project and its source checkout. It does not replace the canonical design and rebuild record.
+
+## Configuration sync
+
+Follow the [published export sync procedure](../adapters/overcut/README.md#sync-a-published-change) after changing live configuration. The daily device check catches changes made directly in Overcut. Review the sync PR for policy and documentation changes before merging.

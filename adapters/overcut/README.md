@@ -24,3 +24,31 @@ This directory records the published implementation verified on 2026-12-17. [ind
 - [Read-only #110 exact-head checkout](https://app.overcut.ai/cmw9m5slf00ed3s4azldg5b48/cmw9m5t5h00ep3s4azldg5b48/runs/cmxrlbczr002q01grak30b0bl)
 - [Read-only #110 fork push credential probe](https://app.overcut.ai/cmw9m5slf00ed3s4azldg5b48/cmw9m5t5h00ep3s4azldg5b48/runs/cmxrkszf5003001hvd30temtr)
 - [Source project](https://app.overcut.ai/cmw9m5slf00ed3s4azldg5b48/cmw9m5t5h00ep3s4azldg5b48)
+
+## Sync a published change
+
+When a workflow or orchestration is published, capture its committed export and update this repository in the same task. A daily local Codex check also looks for versions published directly in the Overcut UI. Both paths use the same procedure.
+
+1. Start from the latest clean `main` of `lirantal/oss-factory` and read [index.json](index.json). Through Overcut MCP, compare the indexed source IDs and version IDs to `get_workflow` and `get_orchestration`. List the published inventory as well. Report new, removed, or deactivated objects for review. Keep unpublished drafts out of the refresh.
+2. For each changed known object, fetch `export_workflow` or `export_orchestration` with `committed: true`. Re-read each changed version after its export to make sure it stayed the same. A missing export, unknown dependency, or moving version blocks that refresh. Parse the returned `json` string into an object.
+3. Save a temporary bundle outside the repo, keyed by the stable keys in the index. Include the expected previous version as a concurrency check. Pass a sparse bundle containing only objects that changed. A workflow entry has this shape. Orchestration entries use the same fields.
+
+```json
+{
+  "verifiedDate": "2026-12-17",
+  "workflows": {
+    "code-review": {
+      "sourceId": "<source workflow id>",
+      "previousPublishedVersionId": "<version currently in index.json>",
+      "publishedVersionId": "<stable committed version observed in Overcut>",
+      "export": {"_formatVersion": "1.0.0", "workflow": {}, "refs": {}}
+    }
+  },
+  "orchestrations": {}
+}
+```
+
+4. Run `python3 scripts/sync_overcut.py /path/to/bundle.json`. It validates the full candidate before updating the exports, index and generated fields of `spec/factory.json` together. It projects triggers and filters, execution order, referenced agents, orchestration entries and limits. Access policy, labels used inside scripts, credential requirements, and explanatory routes stay authored and need review when relevant. Register new stable keys or agent profiles separately. Secret attachment bindings live in the index because native exports do not carry them.
+5. Run `python3 scripts/validate.py`, `python3 scripts/test_intake.py`, and `git diff --check`. Review the diff for implementation details that require a doc or design update and for secrets or private run data. Then open a single reviewable PR for the snapshot. Use a `work/overcut-sync-<version-key>` branch and check for an existing PR for those same versions. Do not merge a sync PR automatically. If there is no published drift, no commit or PR is needed.
+
+The daily check needs Codex Desktop, the workspace checkout, Overcut MCP, and GitHub authentication on the device. GitHub Actions validates the checked-in projection and regression fixtures. It does not connect to Overcut or need the factory token.
