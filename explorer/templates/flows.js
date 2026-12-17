@@ -1,0 +1,305 @@
+/* Positions and explanatory transitions for the published routing. Trigger predicates come from the snapshot. */
+window.makeFactoryFlows = function makeFactoryFlows(data) {
+  const w = Object.fromEntries(data.workflows.map(row => [row.id, row]));
+  const names = {
+    intake: data.intake.workflow, triage: "automated-ticket-triage",
+    requirements: "generate-requirements", rca: "auto-root-cause-analysis",
+    breakdown: "break-down-ticket", design: "generate-technical-design-proposal",
+    create: "create-pr-from-design", review: "code-review", fix: "fix-review-comments",
+    scan: "snyk-evo-scan-merged-code", verify: "snyk-evo-verify-security-fix",
+    prAuth: data.prToReady.authorizationWorkflow,
+    mergeAuth: data.prToMerge.authorizationWorkflow, mergeVerify: data.prToMerge.mergeWorkflow,
+  };
+  const stateByName = Object.fromEntries(data.stages.map(stage => [stage.workflow, stage]));
+  const node = (id, x, y, title, type, note, options = {}) =>
+    ({ id, x, y, title, type, note, width: 208, height: 82, ...options });
+  const workflow = (id, x, y, title, note, options = {}) =>
+    node(id, x, y, w[names[id]]?.name ?? title, "workflow", note, { workflow: w[names[id]], stage: stateByName[names[id]], requiresWorkflow: names[id], ...options });
+  const edge = (from, to, options = {}) => ({ from, to, type: "next", ...options });
+  const gate = data.intake.handoffLabel;
+  const intakeTriggers = w[names.intake]?.triggers;
+  const triggerFor = (triggers, event) => triggers?.find(t => t.event === event);
+  const caption = (trigger, fallback) => trigger?.command
+    ?? trigger?.conditions?.rules?.find(rule => rule.field === "comment.body")?.value.match(/\/[a-z0-9-]+/i)?.[0]
+    ?? fallback;
+  const reviewLabel = data.intake.reviewLabel;
+  const owned = data.routing.labelOwnership;
+  const laneNodes = [
+    { id: "requirements", y: 298, title: "Generate Requirements", when: "Desired behavior or scope is unclear", to: "requirements-handoff", result: "Reassess the scope", next: "Design or Breakdown", detail: "Once requirements are clear, the supervisor checks whether the work fits one deliverable or should be split.", choices: ["design", "breakdown"] },
+    { id: "rca", y: 396, title: "Auto Root Cause Analysis", when: "A bug or regression needs investigation", to: "rca-handoff", result: "Plan the fix", next: "Design if a plan is still needed", detail: "When RCA has enough evidence, the supervisor can ask for design or reuse a sufficient existing plan. It can wait if evidence is missing.", choices: ["design", "create", "wait"] },
+    { id: "breakdown", y: 494, title: "Break Down Ticket", when: "Work needs several smaller issues", to: "breakdown-handoff", result: "Track the sub-issues", next: "Finish the parent or ask for details", detail: "A successful breakdown can finish the parent. The new issues have their own routes. An incomplete breakdown can lead to Requirements or a wait.", choices: ["wait", "requirements"] },
+    { id: "design", y: 592, title: "Technical Design Proposal", when: "Scoped work still needs a technical plan", to: "design-handoff", result: "Continue to implementation", next: "Create PR from Design", detail: "A current, testable design with no unresolved blocker can be handed to the implementation workflow.", choices: ["create"] },
+    { id: "reuse", y: 690, title: "Reuse a posted design", when: "Triage finds a current, actionable plan", to: "reuse-handoff", result: "Continue to implementation", next: "Create PR from Design", detail: "The supervisor can use the existing design and skip the design workflow. This is the normal handoff when a maintainer runs Design first and then starts /issue-to-pr.", choices: ["create"] },
+  ];
+  const journey = {
+    title: "Issue to PR",
+    description: "Follow intake, explore one supervisor choice at a time, then see how the PR review loop closes.",
+    icon: "◎", width: 1156, height: 1141, initial: "decide",
+    regions: {
+      all: { title: "Overview", y: 0, height: 1141 },
+      entry: { title: "Intake", y: 0, height: 252 },
+      routing: { title: "Routing", y: 254, height: 595 },
+      delivery: { title: "Delivery", y: 870, width: 891, height: 271 },
+    },
+    rails: [{ region: "routing", points: [[235, 339], [290, 339], [290, 808]] }],
+    nodes: [
+      node("opened", 24, 32, "GitHub issue opened", "event", "Checks the issue author", { width: 193, height: 67, requiresTrigger: true, trigger: triggerFor(intakeTriggers, "issue_opened"), detail: "New GitHub issues enter intake automatically. The workflow checks the issue author." }),
+      node("command", 24, 106, caption(triggerFor(intakeTriggers, "issue_commented"), "Issue command"), "manual", "Checks the commenter", { width: 193, height: 67, requiresTrigger: true, trigger: triggerFor(intakeTriggers, "issue_commented"), detail: "The GitHub issue comment matches this exact command. Intake evaluates the person who posted it using the same rules as automatic intake." }),
+      node("issue-label", 24, 180, data.intake.passLabel, "event", "Checks who added the label", { width: 193, height: 67, requiresTrigger: true, trigger: triggerFor(intakeTriggers, "issue_labeled"), detail: "A human can add intake-passed to request implementation. Intake checks the person who added the label before handing off." }),
+      workflow("intake", 252, 106, "GitHub Issue Intake", "Repository access or merged PR history", { width: 226, height: 67, detail: "New issues check the author. The command and label check the requester. Each path uses the same repository permission and contribution-history rules." }),
+      node("pass", 515, 45, gate, "event", "Internal GitHub handoff", { width: 220, requiresTrigger: true, trigger: data.orchestration.entryTriggers[0], detail: "Only the configured automation identity may fire this orchestration entry. On automatic intake, the script also records intake-passed on the issue." }),
+      node("orchestrate", 766, 45, data.orchestration.name, "orchestration", "Starts with triage", { width: 196, orchestration: data.orchestration, detail: "The verified label event starts this tracked instance. Automated Ticket Triage is its first workflow." }),
+      workflow("triage", 991, 45, "Ticket Triage", "", { width: 142, detail: "Classifies the issue, checks for duplicates, and reads the issue and comments for reusable requirements, RCA or design. Its result guides the supervisor.", choices: ["decide"] }),
+      node("review-hold", 515, 165, reviewLabel, "hold", "Review the issue or re-request", { width: 220, detail: "Failed automatic intake adds intake-needs-review. A denied command or label request cannot emit the authorized handoff." }),
+      node("decide", 24, 298, "Choose the next step", "decision", "Supervisor reads triage results", { width: 211, height: 102, detail: "Choose one row based on the issue and prior work. After that job reports back, reevaluate the issue state. The rows are alternatives, not a queue." }),
+      ...laneNodes.flatMap(lane => [
+        lane.id === "reuse"
+          ? node(lane.id, 341, lane.y, lane.title, "decision", lane.when, { width: 255, layer: "analysis", detail: lane.detail })
+          : workflow(lane.id, 341, lane.y, lane.title, lane.when, { width: 255, layer: "analysis" }),
+        node(lane.to, 775, lane.y, lane.result, "handoff", lane.next, { width: 357, layer: "analysis", choices: lane.choices, detail: lane.detail }),
+      ]),
+      node("analysis-summary", 341, 298, "Analysis and reuse options", "decision", "Expand to inspect each alternative", { width: 350, layer: "analysis-off", detail: "The supervisor can choose Requirements, RCA, Breakdown, Design, or a previously posted design." }),
+      node("wait", 341, 774, "Wait or stop", "hold", "Input needed, duplicate, or no actionable work", { width: 425, height: 68, detail: data.routing.stop }),
+      workflow("create", 24, 909, "Create PR from Design", "Use an actionable plan", { width: 235, continuationPath: "deliver", detail: "Create a PR from the verified design or scoped implementation plan. A current design posted by a maintainer or standalone workflow can be reused." }),
+      workflow("review", 327, 909, "Code Review", "Review the exact PR head", { width: 235, layer: "review" }),
+      workflow("fix", 630, 909, "Fix Review Comments", "Review found actionable issues", { width: 235, layer: "review" }),
+      node("review-summary", 327, 909, "Review and fix cycle", "decision", "Expand to inspect the loop", { width: 235, layer: "review-off", detail: "Review findings can route through Fix Review Comments and then Code Review again." }),
+      node("done", 327, 1064, "Complete", "done", "Issue-to-PR outcome recorded", { width: 235, height: 65, detail: "Complete when the PR and review criteria are satisfied. Marked Paperlens security work also needs successful verification against the current PR head." }),
+    ],
+    edges: [
+      edge("opened", "intake", { points: [[234, 65.5], [234, 139.5]], path: "opening", caption: "New issue enters intake" }),
+      edge("command", "intake", { type: "manual", path: "manual-entry", caption: "Verify the command sender" }),
+      edge("issue-label", "intake", { points: [[241, 213.5], [241, 139.5]], path: "label-entry", caption: "Verify the label sender" }),
+      edge("intake", "pass", { points: [[496, 139.5], [496, 86]], path: "accepted", caption: "Authorize the request", detail: "The script applies issue-to-pr-authorized after access or contribution history passes." }),
+      edge("pass", "orchestrate", { path: "accepted", caption: "Verified label starts the orchestration" }),
+      edge("orchestrate", "triage", { path: "orchestration-entry", caption: "Triage is the first workflow" }),
+      edge("intake", "review-hold", { points: [[495, 139.5], [495, 206]], type: "hold", path: "held", caption: "Automatic intake needs review" }),
+      edge("triage", "decide", { out: "bottom", input: "top", points: [[1062, 253], [129.5, 253]], type: "choice", path: "decision-entry", caption: "Triage returns its findings" }),
+      ...laneNodes.flatMap(lane => [
+        edge("decide", lane.id, { start: [290, lane.y + 41], type: "choice", path: lane.id, caption: lane.when,
+          detail: "The supervisor can choose this route after triage or after a workflow result changes the issue state." }),
+        edge(lane.id, lane.to, { path: lane.id, type: lane.id === "breakdown" ? "hold" : "next",
+          caption: lane.result, detail: lane.detail }),
+      ]),
+      edge("decide", "analysis-summary", { start: [290, 339], type: "choice", path: "analysis-summary", caption: "Choose an analysis or reuse route" }),
+      edge("decide", "wait", { start: [290, 808], type: "hold", path: "wait", caption: "Pause or stop the issue" }),
+      edge("create", "review", { path: "deliver", caption: "PR is ready for review" }),
+      edge("create", "review-summary", { path: "deliver", caption: "PR is ready for review" }),
+      edge("review", "fix", { type: "choice", path: "review-loop", caption: "Review finds actionable changes" }),
+      edge("fix", "review", { out: "bottom", input: "bottom", toOffset: [64, 0], type: "loop",
+        points: [[747.5, 1030], [508.5, 1030]], path: "review-loop", caption: "Code changes return to review", label: "Re-review after fixes", labelAt: [661, 1030] }),
+      edge("review", "done", { out: "bottom", input: "top", type: "choice", path: "complete", caption: "Review and completion criteria pass", label: "Criteria met", labelAt: [387, 1030] }),
+      edge("review-summary", "done", { out: "bottom", input: "top", type: "choice", path: "complete", caption: "Review and completion criteria pass" }),
+    ],
+    bands: [
+      { at: [24, 23], text: "INTAKE AND ENTRY EVENTS", region: "entry" },
+      { at: [24, 278], text: "SUPERVISOR", region: "routing" },
+      { at: [341, 278], text: "CHOOSE ONE ROUTE", region: "routing" },
+      { at: [775, 278], text: "WHAT CAN HAPPEN NEXT", region: "routing" },
+      { at: [24, 890], text: "IMPLEMENTATION AND REVIEW", region: "delivery" },
+    ],
+  };
+  const fieldValue = (condition, field) => {
+    if (condition?.field === field) return condition.value;
+    return condition?.rules?.map(child => fieldValue(child, field)).find(value => value !== undefined);
+  };
+  const entryTitle = trigger => trigger.command
+    ?? fieldValue(trigger.conditions, "label.added")
+    ?? fieldValue(trigger.conditions, "comment.body")?.match(/\/[a-z0-9-]+/i)?.[0]
+    ?? trigger.event.replaceAll("_", " ");
+  const manual = {
+    title: "Workflow catalog",
+    description: "Inspect every workflow in the spec, its exact triggers and its execution steps.",
+    icon: "◇", width: 1156, height: Math.ceil(data.workflows.length / 2) * 100 + 76,
+    initial: data.workflows[0]?.id, nodes: [], edges: [],
+    bands: [{ at: [25, 24], text: "ENTRY FILTERS" }, { at: [241, 24], text: "WORKFLOW" },
+      { at: [600, 24], text: "ENTRY FILTERS" }, { at: [816, 24], text: "WORKFLOW" }],
+  };
+  const split = Math.ceil(data.workflows.length / 2);
+  data.workflows.forEach((spec, i) => {
+    const x = i < split ? 25 : 600, y = 44 + (i % split) * 100;
+    const trigger = spec.triggers[0], extras = spec.triggers.length - 1;
+    const type = trigger?.event === "manual" ? "manual" : trigger ? "event" : "handoff";
+    const state = stateByName[spec.id];
+    manual.nodes.push(node(spec.id + "-entry", x, y, trigger ? entryTitle(trigger) : "Orchestration only", type,
+      extras > 0 ? `+${extras} other ${extras === 1 ? "trigger" : "triggers"}` : "Inspect entry", {
+        width: 191, workflow: spec, triggerEntry: true,
+      }));
+    manual.nodes.push(node(spec.id, x + 217, y, spec.name, "workflow",
+      `${spec.steps.length} execution steps`, { width: 306, workflow: spec, stage: state }));
+    manual.edges.push(edge(spec.id + "-entry", spec.id, { type: type === "manual" ? "manual" : "next" }));
+  });
+  const pr = {
+    title: "PRs and security",
+    description: "Standalone PR events and the conditional verification path for marked Paperlens security work.",
+    icon: "⑂", width: 1156, height: 545, initial: "pr-open",
+    bands: [{ at: [26, 29], text: "STANDALONE PR EVENTS" }, { at: [26, 296], text: "CONDITIONAL ORCHESTRATION CHECK" }],
+    nodes: [
+      node("pr-open", 26, 56, "PR opened", "event", "Non-draft pull requests", { width: 246, requiresTrigger: true, trigger: w[names.review]?.triggers.find(t => t.event === "pull_request_opened"), detail: owned }),
+      workflow("review", 344, 56, "Code Review", "Also available via /review", { width: 285 }),
+      node("merge", 26, 170, "Paperlens PR merged", "event", "Base branch = main", { width: 246, requiresTrigger: true, trigger: w[names.scan]?.triggers.find(t => t.event === "pull_request_merged"), detail: "The standalone merged-code scan is scoped to lirantal/paperlens and the main base branch." }),
+      workflow("scan", 344, 170, "Scan Merged Code", "Snyk Evo · /security-scan", { width: 285 }),
+      node("marked", 26, 323, "Marked security issue", "decision", "Paperlens orchestration case", { width: 246, detail: data.routing.security }),
+      workflow("verify", 344, 323, "Verify Security Fix", "Snyk Evo · /security-verify", { width: 285, detail: data.routing.security }),
+      node("verified", 726, 323, "Verification result", "done", "Current PR head required", { width: 296, detail: "For marked Paperlens work, the supervisor requires valid verification tied to the current PR head before completion. If fixes change the head, recheck it." }),
+    ],
+    edges: [edge("pr-open", "review"), edge("merge", "scan"), edge("marked", "verify", { type: "choice" }), edge("verify", "verified")],
+  };
+  const q = data.prToReady;
+  const authTriggers = w[names.prAuth]?.triggers;
+  const ready = {
+    title: q.name,
+    description: "Authorize an existing PR, review its exact head, then follow a push or patch handoff to completion.",
+    icon: "↻", width: 1156, height: 656, initial: "prAuth",
+    bands: [
+      { at: [24, 27], text: "REQUEST AND AUTHORIZE" },
+      { at: [24, 258], text: "REVIEW AND FIX" },
+      { at: [772, 258], text: "DELIVERY OUTCOME" },
+    ],
+    nodes: [
+      node("pr-command", 24, 50, caption(triggerFor(authTriggers, "pull_request_commented"), "PR command"), "manual", "Exact GitHub PR comment", { width: 193, requiresTrigger: true, trigger: triggerFor(authTriggers, "pull_request_commented"), detail: "A human with repository write access can request autonomous review and fixes by posting this command on the PR." }),
+      node("pr-label", 24, 152, q.requestLabel, "event", "Exact GitHub PR label", { width: 193, requiresTrigger: true, trigger: triggerFor(authTriggers, "pull_request_labeled"), detail: "Applying this label requests the same flow. Overcut checks the person who applied it against the same permission rule." }),
+      workflow("prAuth", 249, 50, "Authorize PR to Ready", "Check target repo write access", { width: 230, detail: q.access + " The PR must be open and non-draft. The connected repository and the automation identity also need the required GitHub access." }),
+      node("pr-denied", 249, 152, "Request stopped", "hold", "Unauthorized or ineligible PR", { width: 230, detail: "The automation stops before review if the actor fails the permission check or the PR is ineligible." }),
+      node("pr-handoff", 508, 50, q.handoffLabel, "event", "Internal label · automation identity", { width: 237, requiresTrigger: true, trigger: q.entryTriggers[0], detail: "The authorization workflow applies this label. Only the configured GitHub identity can start the orchestration with it." }),
+      node("pr-ready", 774, 50, q.name, "orchestration", "Authorized review and fixes", { width: 270, orchestration: q, detail: "Starts Code Review on the tracked PR. The authorized request is the approval to proceed. The supervisor can run up to two fix rounds." }),
+      workflow("review", 24, 280, "Code Review", "Check out the exact PR head", { width: 210, detail: "Fetch refs/pull/<number>/head from GitHub and check out its commit. This works for branches in the upstream repo and branches in forks." }),
+      workflow("fix", 273, 280, "Fix Review Comments", "Prepare scoped fixes locally", { width: 210, detail: "Starts when review finds a clear actionable issue. The workflow checks out the current PR head and prepares local commits. Delivery then checks the exact destination and reviewed commit." }),
+      node("pr-branch", 522, 280, "Branch and push access", "decision", "Verify where the fix can go", { width: 207, detail: "For an in-repo PR, push only to its eligible source branch. For a fork, GitHub maintainer edits must be enabled and the runner credential must be able to push to that specific branch. A moved or missing head stops delivery." }),
+      node("pr-push", 772, 280, "Fix commit pushed", "handoff", "Existing PR branch updated", { width: 288, detail: "GitHub accepts the update to the exact PR source branch. The orchestration reviews the new head before calling the PR ready.", choices: ["review"] }),
+      node("pr-patch", 772, 402, "Patch or suggestions posted", "handoff", "Push unavailable · keep the PR open", { width: 288, detail: "If the branch is still current and the runner cannot push, The runner posts the fixes on the original PR. This includes forks where maintainer edits are enabled but Overcut has no usable fork credential.", choices: ["pr-wait"] }),
+      node("pr-wait", 772, 524, "Await a new PR head", "hold", "Contributor or maintainer applies fix", { width: 288, detail: "Wait for the contributor or maintainer to apply the patch. Re-review the resulting head before marking the PR ready.", choices: ["review"] }),
+      node("pr-stale", 522, 429, "Delivery stopped", "hold", "Head changed or can’t be verified", { width: 207, detail: "Stop if the head moved, disappeared, or no longer matches the reviewed commit. Reassess the PR at its new head." }),
+      node("pr-checks", 24, 430, "Required checks pass", "decision", "On the latest reviewed commit", { width: 210, detail: "The reviewed head has no actionable blockers and its required GitHub checks pass. Pending, failing, or unknown checks keep the PR from being marked ready." }),
+      node("pr-done", 24, 551, "Ready for maintainer", "done", "Merge stays with the maintainer", { width: 210, detail: "The orchestration records the result. The maintainer controls merge and draft status." }),
+    ],
+    edges: [
+      edge("pr-command", "prAuth", { type: "manual", path: "pr-command", caption: "Check the commenter’s access" }),
+      edge("pr-label", "prAuth", { points: [[233, 193], [233, 91]], path: "pr-label", caption: "Check the label sender’s access" }),
+      edge("prAuth", "pr-denied", { out: "bottom", input: "top", type: "hold", path: "pr-denied", caption: "Stop before review if the access check fails" }),
+      edge("prAuth", "pr-handoff", { path: "pr-entry", caption: "Authorized request produces the internal label" }),
+      edge("pr-handoff", "pr-ready", { path: "pr-entry", caption: "Start the tracked PR orchestration" }),
+      edge("pr-ready", "review", { out: "bottom", input: "top", points: [[909, 240], [129, 240]], path: "pr-review", caption: "Code Review starts on the exact fork or in-repo head" }),
+      edge("review", "fix", { type: "choice", path: "pr-fix", caption: "Review finds clear actionable changes" }),
+      edge("fix", "pr-branch", { path: "pr-fix", caption: "Fix workflow prepares commits and verifies delivery" }),
+      edge("pr-branch", "pr-push", { type: "choice", path: "pr-push", caption: "Push allowed", detail: "The runner has push rights to the exact branch. Forks also require the author’s maintainer-edits permission." }),
+      edge("pr-push", "review", { out: "top", input: "top", type: "loop", points: [[916, 270], [166, 270]], toOffset: [37, 0], path: "pr-push", caption: "Re-review the pushed commit" }),
+      edge("pr-branch", "pr-patch", { start: [705, 362], points: [[705, 387], [750, 387], [750, 443]], type: "choice", path: "pr-patch", caption: "Push unavailable or maintainer edits disabled" }),
+      edge("pr-patch", "pr-wait", { out: "bottom", input: "top", type: "hold", path: "pr-patch", caption: "Wait for the patch to be applied" }),
+      edge("pr-wait", "review", { out: "bottom", input: "bottom", toOffset: [76, 0], points: [[916, 633], [246, 633], [246, 385], [205, 385]], type: "hold", path: "pr-resume", caption: "Re-review after a contributor or maintainer applies the fix" }),
+      edge("pr-branch", "pr-stale", { out: "bottom", input: "top", type: "hold", path: "pr-stale", caption: "Stop when the head is stale or unknown" }),
+      edge("review", "pr-checks", { out: "bottom", input: "top", type: "choice", path: "pr-complete", caption: "Review is clear at the current head" }),
+      edge("pr-checks", "pr-done", { out: "bottom", input: "top", path: "pr-complete", caption: "Record readiness after GitHub checks pass" }),
+    ],
+  };
+  const m = data.prToMerge;
+  const mergeTriggers = w[names.mergeAuth]?.triggers;
+  const merge = {
+    title: m.name,
+    description: "Review and fix an existing PR, then follow the CI wait or the guarded merge to main.",
+    icon: "⑂", width: 1156, height: 626, initial: "mergeVerify",
+    bands: [
+      { at: [24, 27], text: "REQUEST AND AUTHORIZE" },
+      { at: [24, 236], text: "SHARED REVIEW AND FIX" },
+      { at: [333, 236], text: "VERIFY AND MERGE" },
+    ],
+    nodes: [
+      node("merge-command", 24, 49, caption(triggerFor(mergeTriggers, "pull_request_commented"), "PR command"), "manual", "Exact GitHub PR comment", {
+        width: 191, height: 72, requiresTrigger: true, trigger: triggerFor(mergeTriggers, "pull_request_commented"),
+        detail: "Post /pr-to-merge as a standalone comment. The runner verifies the GitHub sender before the merge orchestration can start.",
+      }),
+      node("merge-label", 24, 136, m.requestLabel, "event", "Exact GitHub PR label", {
+        width: 191, height: 72, requiresTrigger: true, trigger: triggerFor(mergeTriggers, "pull_request_labeled"),
+        detail: "Adding pr-to-merge is the other request path. The same GitHub repository write-access check applies to the person who added the label.",
+      }),
+      workflow("mergeAuth", 248, 49, "Authorize PR to Merge", "Verify target repo write access", { width: 231, height: 72, detail: m.access }),
+      node("merge-denied", 248, 136, "Request stopped", "hold", "Access or PR eligibility failed", {
+        width: 231, height: 72, detail: "No orchestration starts if the human sender lacks write access, the PR is closed or a draft, or it targets a branch other than main.",
+      }),
+      node("merge-handoff", 514, 49, m.handoffLabel, "event", "Internal label from automation", {
+        width: 236, height: 72, requiresTrigger: true, trigger: m.entryTriggers[0],
+        detail: "Authorization applies the internal label. The runner starts the orchestration only when the configured automation identity applied it.",
+      }),
+      node("merge-orchestration", 786, 49, m.name, "orchestration", "Authorized review, fixes and merge", {
+        width: 250, height: 72, orchestration: m,
+        detail: "The authorized request is the approval to proceed. Code Review is the first workflow. The orchestration reuses the same review and fix workflows as PR to Ready.",
+      }),
+      workflow("review", 24, 260, "Code Review", "Review the exact current PR head", {
+        width: 230, detail: "Shared with PR to Ready. Review the exact current GitHub PR head, including forks. A clear finding can lead to a fix; a fresh approval without actionable findings can proceed to merge verification.",
+      }),
+      workflow("fix", 24, 394, "Fix Review Comments", "Prepare and deliver fixes", {
+        width: 230, detail: "Shared with PR to Ready. Push fixes to the verified source branch when GitHub permits. If push access is unavailable, post a patch or suggestions and wait for someone to apply them.",
+      }),
+      workflow("mergeVerify", 333, 260, "Verify and Merge PR to Main", "Recheck the reviewed head and rules", {
+        width: 247, detail: "This deterministic workflow verifies the current authorization label, approval from the configured reviewer on the exact current head, clear review threads, main branch policy, and mergeability. It evaluates CI on that exact head before attempting the merge.",
+      }),
+      node("merge-ci", 625, 260, "CI and mergeability", "decision", "Green and eligible on the same head?", {
+        width: 197, kicker: "GITHUB CHECKS", detail: "Required checks and reported checks must be green for the reviewed commit, and GitHub must say the PR can merge. Pending, red or missing checks wait. Stale review, unresolved threads, an unverifiable policy, or incompatible branch rules block the merge.",
+      }),
+      node("merge-done", 868, 260, "Merged into " + m.baseBranch, "done", "GitHub confirmed a merge commit", {
+        width: 248, detail: "The runner sends the reviewed SHA to GitHub with the merge-commit method. The commit message uses the PR title and description, adds the PR link, and records the reviewed SHA. The orchestration completes when GitHub returns a merge commit SHA.",
+      }),
+      node("merge-patch", 333, 394, "Patch posted", "hold", "Wait for a new PR head", {
+        width: 247, detail: "A contributor or maintainer needs to apply the patch. The resulting head must pass Code Review again before merge verification.",
+      }),
+      node("merge-wait", 625, 394, "Wait for CI or mergeability", "hold", "Poll GitHub every " + m.ci.pollSeconds + " seconds", {
+        width: 236, detail: "The workflow checks every " + m.ci.pollSeconds + " seconds for up to " + m.ci.waitWindowMinutes + " minutes. The supervisor may use one more window if the head and authorization are unchanged. After that it reports what’s blocking the merge and waits for maintainer input.",
+      }),
+      node("merge-blocked", 868, 523, "Merge blocked", "hold", "Report the GitHub or policy block", {
+        width: 248, detail: "A missing fresh approval, unresolved thread, unverifiable policy, merge queue, linear-history requirement, or GitHub rejection stops the merge. If the PR head changed, review the new commit before trying again.",
+      }),
+    ],
+    edges: [
+      edge("merge-command", "mergeAuth", { type: "manual", path: "merge-comment", caption: "Verify the commenter" }),
+      edge("merge-label", "mergeAuth", { points: [[232, 172], [232, 85]], path: "merge-label", caption: "Verify who added the label" }),
+      edge("mergeAuth", "merge-denied", { out: "bottom", input: "top", type: "hold", path: "merge-denied", caption: "Stop if the request is unauthorized or ineligible" }),
+      edge("mergeAuth", "merge-handoff", { path: "merge-entry", caption: "Apply the internal authorization label" }),
+      edge("merge-handoff", "merge-orchestration", { path: "merge-entry", caption: "Start PR to Merge" }),
+      edge("merge-orchestration", "review", { out: "bottom", input: "top", points: [[911, 217], [139, 217]], path: "merge-review", caption: "Start the shared Code Review workflow" }),
+      edge("review", "fix", { out: "bottom", input: "top", type: "choice", path: "merge-fix", caption: "Actionable findings need a fix" }),
+      edge("fix", "review", { out: "left", input: "left", type: "loop", points: [[10, 435], [10, 301]], path: "merge-fix", caption: "A pushed fix must be re-reviewed" }),
+      edge("fix", "merge-patch", { type: "hold", path: "merge-patch", caption: "When push is unavailable, post a patch or suggestions" }),
+      edge("merge-patch", "review", { out: "bottom", input: "bottom", toOffset: [87, 0], points: [[456.5, 496], [280, 496], [280, 362], [226, 362]], type: "hold", path: "merge-patch", caption: "Re-review the new head after someone applies the patch" }),
+      edge("review", "mergeVerify", { type: "choice", path: "merge-clean", caption: "Fresh approval with zero actionable findings" }),
+      edge("mergeVerify", "merge-ci", { path: "merge-clean", caption: "Verify authorization, branch rules and exact-head checks" }),
+      edge("merge-ci", "merge-done", { path: "merge-success", caption: "Green CI and GitHub confirms a merge commit" }),
+      edge("merge-ci", "merge-wait", { out: "bottom", input: "top", toOffset: [-55, 0], type: "hold", path: "merge-wait", caption: "Checks are pending, red or missing, or mergeability is unresolved" }),
+      edge("merge-wait", "merge-ci", { out: "right", input: "right", points: [[878, 435], [878, 371], [842, 371], [842, 321]], toOffset: [0, 20], type: "loop", path: "merge-wait", caption: "Poll again while the head is unchanged" }),
+      edge("merge-ci", "merge-blocked", { start: [802, 342], points: [[802, 365], [1117, 365], [1117, 507], [992, 507]], input: "top", type: "hold", path: "merge-blocked", caption: "Stop on a review or branch policy block or a rejected merge" }),
+    ],
+  };
+  const views = { journey, ready, merge, manual, pr };
+  for (const item of Object.values(data.orchestrations)) {
+    const key = "routes-" + item.id;
+    const routeNodes = [node("entry", 24, 44, item.name, "orchestration", "Inspect the entry triggers", {
+      width: 278, orchestration: item,
+    })];
+    const routeEdges = [];
+    for (const [i, route] of item.routes.entries()) {
+      const y = 44 + i * 100, from = w[route.from], to = w[route.to];
+      routeNodes.push(node("from-" + i, 337, y, from.name, "workflow", "From workflow", {
+        width: 282, workflow: from,
+      }));
+      routeNodes.push(node("to-" + i, 790, y, to.name, "workflow", route.when.replaceAll("-", " "), {
+        width: 330, workflow: to,
+      }));
+      routeEdges.push(edge("from-" + i, "to-" + i, {
+        type: "choice", caption: route.when.replaceAll("-", " "),
+      }));
+    }
+    views[key] = {
+      title: item.name + " routes", description: "Workflow transitions declared in the factory spec.",
+      icon: "◇", width: 1156, height: Math.max(140, item.routes.length * 100 + 52), initial: "entry",
+      nodes: routeNodes, edges: routeEdges, bands: [{ at: [337, 24], text: "FROM WORKFLOW" },
+        { at: [790, 24], text: "NEXT WORKFLOW" }], routeDetail: true,
+    };
+  }
+  for (const view of Object.values(views)) {
+    view.nodes = view.nodes.filter(n => (!n.requiresTrigger || n.trigger)
+      && (!n.requiresWorkflow || n.workflow));
+    const ids = new Set(view.nodes.map(n => n.id));
+    view.edges = view.edges.filter(e => ids.has(e.from) && ids.has(e.to));
+    if (!ids.has(view.initial)) view.initial = view.nodes[0]?.id;
+  }
+  return views;
+};

@@ -47,7 +47,7 @@ Run `python3 scripts/test_intake.py` to test both intake decisions and their exa
 4. GitHub `403` at label write suggests a credential scope or selected-repo issue. Verify GitHub's response and `X-Accepted-GitHub-Permissions` when logged. Distinguish this from eligibility checks, an absent fork credential, or a local script error.
 5. On rollout trouble, disable intake triggers first. Let already authorized mutations finish only if appropriate. Roll back published versions and check for duplicate event subscriptions before resuming. Rotate secrets if exposed and update the records without including values.
 
-Use the visual Explorer to inspect routes. When published behavior changes, update this repository and then refresh the Explorer snapshot. The existing Explorer refresh depends on access to the Overcut project and its source checkout. It does not replace the canonical design and rebuild record.
+Use the [public Workflow Explorer](https://lirantal.github.io/oss-factory/) to inspect routes. A spec change merged to `main` rebuilds and deploys the Explorer through GitHub Pages. If a policy changes how a guided route should be explained, update its [visual template](../explorer/README.md) in the same change.
 
 ## Configuration sync
 

@@ -1,0 +1,46 @@
+"""Check spec projection and reproducibility without a browser or a network."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+import sys
+
+
+EXPLORER = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(EXPLORER))
+from build import build, to_snapshot  # noqa: E402
+
+
+SPEC = EXPLORER.parent / "spec" / "factory.json"
+
+
+class ExplorerBuildTest(unittest.TestCase):
+    def test_reproducible_public_artifact(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            build(SPEC, root / "first")
+            build(SPEC, root / "second")
+            first = {p.name: p.read_bytes() for p in (root / "first").iterdir()}
+            second = {p.name: p.read_bytes() for p in (root / "second").iterdir()}
+            self.assertEqual(first, second)
+            self.assertEqual(set(first), {
+                "index.html", "styles.css", "app.js", "flows.js", "snapshot.js", ".nojekyll",
+            })
+            for private in (b"overcut.ai/", b"GITHUB_ISSUE_AUTOMATION_TOKEN", b"SNYK_TOKEN"):
+                self.assertNotIn(private, first["snapshot.js"])
+
+    def test_spec_changes_reach_the_snapshot(self):
+        spec = json.loads(SPEC.read_text(encoding="utf-8"))
+        spec["workflows"]["code-review"]["triggers"][1]["command"] = "/review-fixture"
+        spec["orchestrations"]["pr-to-ready"]["limits"]["maxSteps"] = 8
+        spec["orchestrations"]["pr-to-ready"]["routes"][0]["when"] = "fixture-finding"
+        snapshot = to_snapshot(spec)
+        review = next(row for row in snapshot["workflows"] if row["id"] == "code-review")
+        self.assertEqual(review["triggers"][1]["command"], "/review-fixture")
+        self.assertEqual(snapshot["prToReady"]["limits"]["steps"], 8)
+        self.assertEqual(snapshot["prToReady"]["routes"][0]["when"], "fixture-finding")
+
+
+if __name__ == "__main__":
+    unittest.main()

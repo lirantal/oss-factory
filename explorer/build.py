@@ -1,0 +1,141 @@
+"""Build a standalone Explorer from the portable factory specification."""
+
+import argparse
+import json
+import shutil
+from pathlib import Path
+
+
+DIRECTORY = Path(__file__).resolve().parent
+ROOT = DIRECTORY.parent
+TEMPLATES = DIRECTORY / "templates"
+ASSETS = ("app.js", "flows.js", "index.html", "styles.css")
+
+
+def adapt_filter(rule):
+    for join in ("and", "or"):
+        if join in rule:
+            return {"join": join, "rules": [adapt_filter(child) for child in rule[join]]}
+    return rule
+
+
+def adapt_trigger(trigger):
+    result = {key: value for key, value in trigger.items() if key not in {"filter", "first"}}
+    if "filter" in trigger:
+        result["conditions"] = adapt_filter(trigger["filter"])
+    if "first" in trigger:
+        result["firstWorkflowId"] = trigger["first"]
+    return result
+
+
+def orchestration(key, row):
+    limits = row["limits"]
+    return {
+        "id": key,
+        "name": row["name"],
+        "entryTriggers": [adapt_trigger(trigger) for trigger in row["entries"]],
+        "allowedWorkflowIds": row["workflows"],
+        "routes": row["routes"],
+        "limits": {"steps": limits["maxSteps"], "parallel": limits["maxParallelSteps"],
+                   "repeats": limits["maxRepeatsPerWorkflow"]},
+    }
+
+
+def to_snapshot(spec):
+    workflows = spec["workflows"]
+    published = [
+        {
+            "id": key,
+            "name": row["name"],
+            "triggers": [adapt_trigger(trigger) for trigger in row["triggers"]],
+            "steps": [{"name": step["key"], "action": step["kind"]}
+                      for step in row["executionOrder"]],
+            "agents": [spec["agents"][agent]["name"] for agent in row["agents"]],
+            "orchestrationOnly": not row["triggers"],
+        }
+        for key, row in workflows.items()
+    ]
+    orchestrations = {key: orchestration(key, row) for key, row in spec["orchestrations"].items()}
+    issue, ready, merge = (spec["labels"][key] for key in ("issue", "ready", "merge"))
+    role_names = ", ".join(spec["access"]["pr"]["effectiveRoles"][:-1]) + " or " + spec["access"]["pr"]["effectiveRoles"][-1]
+    issue_access = spec["access"]["issue"]
+    intake_rules = [
+        "Human with " + ", ".join(issue_access["effectiveRoles"]) + " access on the target repository"
+    ]
+    rule_titles = {
+        "prior-merged-pr-in-target-repo": "Prior merged PR in the target repository",
+        "prior-merged-pr-in-maintainer-owned-repo": "Prior merged PR in a repository owned by "
+        + issue_access["maintainerOwner"],
+    }
+    intake_rules.extend(rule_titles.get(rule, rule) for rule in issue_access["alternativeEvidence"])
+    stage_by_label = {stage["active"]: stage for stage in spec["labels"]["routing"]}
+    stages = []
+    for workflow in published:
+        for trigger in workflows[workflow["id"]]["triggers"]:
+            predicate = trigger.get("filter", {})
+            rules = predicate.get("and", [predicate])
+            for rule in rules:
+                if rule.get("field") == "label.added" and rule.get("value") in stage_by_label:
+                    stage = stage_by_label[rule["value"]]
+                    stages.append({"workflow": workflow["id"], "label": stage["active"],
+                                   "waiting": stage["waiting"], "result": "Output recorded on the issue"})
+    policy = spec["merge"]
+    return {
+        "projectName": spec["projectName"],
+        "verifiedAt": spec["verifiedDate"],
+        "workflows": published,
+        "orchestrations": orchestrations,
+        "repositories": spec["repositories"],
+        "intake": {
+            "workflow": "github-issue-intake", "handoffLabel": issue["authorized"],
+            "reviewLabel": issue["review"], "passLabel": issue["request"], "rules": intake_rules,
+            "externalRuleEnabled": issue_access["externalContributorRule"]["enabled"],
+        },
+        "orchestration": orchestrations["issue-to-pr-implementation"],
+        "prToReady": {
+            **orchestrations["pr-to-ready"], "authorizationWorkflow": "authorize-pr-to-ready",
+            "requestLabel": ready["request"], "handoffLabel": ready["authorized"],
+            "access": f"The requester needs {role_names} access on the PR's target repo.",
+        },
+        "prToMerge": {
+            **orchestrations["pr-to-merge"], "authorizationWorkflow": "authorize-pr-to-merge",
+            "mergeWorkflow": "verify-and-merge-pr-to-main",
+            "requestLabel": merge["request"], "handoffLabel": merge["authorized"],
+            "access": f"The requester needs {role_names} access on the target repo. The PR must target {policy['baseBranch']}.",
+            "baseBranch": policy["baseBranch"],
+            "ci": policy,
+        },
+        "stages": stages,
+        "routing": {
+            "stop": "Wait for missing information or stop when there is no actionable work.",
+            "labelOwnership": "The orchestration owns labels for its tracked issue while a run is active.",
+            "security": "Verify remediation at the current PR head for marked security issues in the configured repository.",
+        },
+    }
+
+
+def build(spec_path, destination):
+    spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    if spec.get("formatVersion") != 1:
+        raise ValueError("Unsupported factory spec version")
+    if destination.resolve() in {ROOT, DIRECTORY, TEMPLATES}:
+        raise ValueError("Choose a separate build output directory")
+    destination.mkdir(parents=True, exist_ok=True)
+    expected = {*ASSETS, "snapshot.js", ".nojekyll"}
+    if any(item.name not in expected or item.is_symlink() or not item.is_file()
+           for item in destination.iterdir()):
+        raise ValueError("Build output directory contains files outside the Explorer artifact")
+    for name in ASSETS:
+        shutil.copyfile(TEMPLATES / name, destination / name)
+    data = json.dumps(to_snapshot(spec), ensure_ascii=True, separators=(",", ":"))
+    (destination / "snapshot.js").write_text(f"window.FACTORY_SNAPSHOT = {data};\n", encoding="utf-8")
+    # Deploy this directory as static files, without Jekyll processing.
+    (destination / ".nojekyll").write_bytes(b"")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--spec", type=Path, default=ROOT / "spec" / "factory.json")
+    parser.add_argument("--output", type=Path, default=DIRECTORY / "dist")
+    options = parser.parse_args()
+    build(options.spec, options.output)

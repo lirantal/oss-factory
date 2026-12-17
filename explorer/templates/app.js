@@ -1,0 +1,807 @@
+(() => {
+  "use strict";
+
+  const data = window.FACTORY_SNAPSHOT;
+  const el = id => document.getElementById(id);
+  const flows = window.makeFactoryFlows(data);
+  const featuredOrchestrations = new Set([data.orchestration.id, data.prToReady.id, data.prToMerge.id]);
+  const viewport = el("viewport"), graph = el("graph"), world = el("world");
+  const ns = "http://www.w3.org/2000/svg";
+  const palette = {
+    event: ["#e6f6ef", "#82b5a4", "#226455", "#203d37", "EVENT / LABEL"],
+    workflow: ["#f2ebff", "#bca6e5", "#66409c", "#2f2147", "WORKFLOW"],
+    orchestration: ["#58318b", "#58318b", "#ead7ff", "#ffffff", "ORCHESTRATION"],
+    manual: ["#f7edf9", "#d2acd7", "#84478c", "#4d305d", "MANUAL ENTRY"],
+    decision: ["#efeafb", "#b0a2cf", "#644b86", "#322542", "SUPERVISOR DECISION"],
+    handoff: ["#ffffff", "#b5a3ce", "#644884", "#322542", "HANDOFF"],
+    hold: ["#fff1d7", "#d2a96e", "#805319", "#513512", "WAIT / STOP"],
+    done: ["#e8f5ef", "#88b5a4", "#246658", "#254335", "STATE"],
+  };
+  const lineColors = { next: "#72608e", choice: "#a18bbf", manual: "#ac77b4", hold: "#bc8741", loop: "#7d48bb" };
+  const issueScenes = {
+    none: { name: "Overview" },
+    feature: { name: "Feature needs requirements", nodes: ["opened","intake","pass","orchestrate","triage","decide","requirements","requirements-handoff","design","design-handoff","create","review","done"] },
+    bug: { name: "Bug and review fixes", nodes: ["opened","intake","pass","orchestrate","triage","decide","rca","rca-handoff","design","design-handoff","create","review","fix","review","done"] },
+    large: { name: "Issue needs breakdown", nodes: ["opened","intake","pass","orchestrate","triage","decide","breakdown","breakdown-handoff"] },
+    resume: { name: "Resume with a posted design", nodes: ["command","intake","pass","orchestrate","triage","decide","reuse","reuse-handoff","create","review","done"] },
+    held: { name: "Intake needs review", nodes: ["opened","intake","review-hold"] },
+  };
+  const readyScenes = {
+    none: { name: "Overview" },
+    "in-repo": { name: "In-repo branch · push and re-review", nodes: ["pr-command","prAuth","pr-handoff","pr-ready","review","fix","pr-branch","pr-push","review","pr-checks","pr-done"] },
+    "fork-push": { name: "Fork with write access · push and re-review", nodes: ["pr-label","prAuth","pr-handoff","pr-ready","review","fix","pr-branch","pr-push","review","pr-checks","pr-done"] },
+    "fork-patch": { name: "Fork without bot write access · post patch", nodes: ["pr-command","prAuth","pr-handoff","pr-ready","review","fix","pr-branch","pr-patch","pr-wait"] },
+    "unauthorized": { name: "Requester lacks write access", nodes: ["pr-label","prAuth","pr-denied"] },
+  };
+  const mergeScenes = {
+    none: { name: "Overview" },
+    "merge-now": { name: "Green CI · merge commit into main", nodes: ["merge-command","mergeAuth","merge-handoff","merge-orchestration","review","mergeVerify","merge-ci","merge-done"] },
+    "merge-waiting": { name: "Pending CI · wait and recheck", nodes: ["merge-label","mergeAuth","merge-handoff","merge-orchestration","review","mergeVerify","merge-ci","merge-wait","merge-ci"] },
+    "merge-fixes": { name: "Fix pushed · review again before merging", nodes: ["merge-command","mergeAuth","merge-handoff","merge-orchestration","review","fix","review","mergeVerify","merge-ci","merge-done"] },
+    "merge-fork-patch": { name: "Fork patch · wait for contributor", nodes: ["merge-label","mergeAuth","merge-handoff","merge-orchestration","review","fix","merge-patch"] },
+  };
+  const narration = {
+    opened: "GitHub sends issue_opened. The intake workflow matches because the source is GitHub.",
+    intake: "Intake checks the author on a new issue or the requester on a command or label.",
+    pass: "The verified request is handed off through the issue-to-pr-authorized label.",
+    orchestrate: "The runner opens an Issue to PR Implementation instance and starts its first workflow.",
+    triage: "Automated Ticket Triage runs inside the instance and checks the issue for work already posted.",
+    decide: "The supervisor reads the result, selects the next job, or waits if more information is needed.",
+    requirements: "The outcome or acceptance criteria need clarification. Requirements posts its findings on the issue.",
+    "requirements-handoff": "The supervisor checks the new scope. This example is one deliverable, so Design comes next.",
+    rca: "RCA investigates the behavior and reports the cause or the information still needed.",
+    "rca-handoff": "The cause is understood. This example still needs a design before implementation.",
+    breakdown: "Breakdown splits an oversized issue into independently deliverable work.",
+    "breakdown-handoff": "The parent records the sub-issues and can complete. Working each child issue is a separate route.",
+    design: "The issue is scoped and still needs a technical plan. The workflow posts a design.",
+    "design-handoff": "The design is ready. The supervisor calls Create PR from Design.",
+    reuse: "Triage found a current design in the issue discussion. The supervisor can reuse it.",
+    "reuse-handoff": "The prior design is actionable. The supervisor can start implementation.",
+    create: "The supervisor can proceed when it has an actionable design, including a prior standalone design.",
+    review: "Code Review checks the current PR changes. The supervisor uses the result to choose what follows.",
+    fix: "Actionable review findings go to Fix Review Comments, then the supervisor can call Code Review again.",
+    wait: "The parent stops after a successful breakdown, or the instance waits when it still needs input.",
+    done: "The orchestration records its outcome when the completion criteria are satisfied.",
+    command: "The /issue-to-pr command requests intake authorization. Triage can reuse work already posted on the issue.",
+    "review-hold": "Intake applies intake-needs-review. The issue waits for maintainer action.",
+    "pr-command": "The exact /pr-to-ready comment reaches the authorization workflow.",
+    "pr-label": "The pr-to-ready label reaches the same authorization workflow.",
+    prAuth: "GitHub confirms the requester’s current permission on the target repository.",
+    "pr-handoff": "The verified automation identity applies the internal label to start the orchestration.",
+    "pr-ready": "PR to Ready starts Code Review. The authorized request is the approval to run.",
+    "pr-denied": "The requester’s access is insufficient. No review or fix work starts.",
+    "pr-branch": "The runner checks the exact source branch and whether it can push there.",
+    "pr-push": "GitHub accepts the commit. The new head goes back through Code Review.",
+    "pr-patch": "The runner posts a patch or suggestions on the original PR.",
+    "pr-wait": "The contributor or maintainer needs to apply the fix before re-review.",
+    "pr-checks": "Required GitHub checks must pass on the exact head that was reviewed.",
+    "pr-done": "The PR is ready for maintainer action. Merge remains manual.",
+    "merge-command": "GitHub sends the exact /pr-to-merge comment to authorization.",
+    "merge-label": "GitHub sends the pr-to-merge label event to the same authorization workflow.",
+    mergeAuth: "The runner checks the sender's write access on the destination repository and verifies the PR targets " + data.prToMerge.baseBranch + ".",
+    "merge-handoff": "The automation identity applies pr-to-merge-authorized.",
+    "merge-orchestration": "The internal label starts the orchestration. It uses the same Code Review and Fix Review Comments workflows as PR to Ready.",
+    mergeVerify: "The merge workflow verifies the exact reviewed commit, current approval, open threads, branch rules, and CI.",
+    "merge-ci": "The exact-head review, green checks, and GitHub mergeability determine whether the workflow can merge.",
+    "merge-done": "GitHub confirms a merge commit on main. The run records the merge commit SHA.",
+    "merge-wait": "Pending, failed, or missing checks can clear on a later poll. The runner waits and checks again.",
+    "merge-patch": "The runner posts the patch and waits for a contributor or maintainer to apply it, then the new head needs review.",
+  };
+
+  let view = "journey", scope = "routing", selected = flows.journey.initial, scene = "none", step = 0;
+  let layers = { analysis: true, review: true };
+  let scale = 1, pan = { x: 0, y: 0 }, minScale = 0.16;
+  let drag = null;
+  const pointers = new Map();
+  let pinch = null;
+  let clickSuppressed = 0;
+  let toastTimer;
+  let visibleEdges = [];
+  let hoveredEdge = null, pinnedEdge = null;
+  let inspectTransition = false, followedHandoff = null;
+
+  function html(tag, label, classes) {
+    const x = document.createElement(tag);
+    if (label !== undefined) x.textContent = label;
+    if (classes) x.className = classes;
+    return x;
+  }
+  function svg(tag, attrs = {}, label) {
+    const x = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) x.setAttribute(k, v);
+    if (label !== undefined) x.textContent = label;
+    return x;
+  }
+  function action(label, handler, css = "button") {
+    const b = html("button", label, css);
+    b.type = "button";
+    b.addEventListener("click", handler);
+    return b;
+  }
+  function wrappedText(parent, label, x, y, options) {
+    const lines = [];
+    let line = "";
+    for (const word of label.split(/\s+/)) {
+      if (line && (line + " " + word).length > options.max) {
+        lines.push(line);
+        line = word;
+      } else line = (line ? line + " " : "") + word;
+    }
+    if (line) lines.push(line);
+    const t = svg("text", { x, y, fill: options.color, "font-size": options.size,
+      "font-weight": options.weight ?? 500, "pointer-events": "none" });
+    lines.forEach((piece, i) => t.append(svg("tspan", { x, dy: i ? options.size * 1.12 : 0 }, piece)));
+    parent.append(t);
+    return lines.length;
+  }
+  function journeyRegion(node) {
+    if (node.y < 244) return "entry";
+    return node.y < 870 ? "routing" : "delivery";
+  }
+  function applyFold(y) {
+    return view === "journey" && !layers.analysis && y >= 770 ? y - 350 : y;
+  }
+  function bounds() {
+    const f = flows[view], r = view === "journey" ? f.regions[scope] : { y: 0, height: f.height };
+    const y = applyFold(r.y);
+    return { x: 0, y, width: r.width ?? f.width, height: applyFold(r.y + r.height) - y };
+  }
+  function activeNodes() {
+    return flows[view].nodes
+      .filter(n => view !== "journey" || scope === "all" || journeyRegion(n) === scope)
+      .filter(n => !n.layer || (n.layer.endsWith("-off") ? !layers[n.layer.slice(0, -4)] : layers[n.layer]))
+      .map(n => ({ ...n, y: applyFold(n.y) }));
+  }
+  function port(n, side) {
+    const { x, y, width: w, height: h } = n;
+    return { top: [x + w / 2, y], bottom: [x + w / 2, y + h], left: [x, y + h / 2], right: [x + w, y + h / 2] }[side];
+  }
+  function route(points) {
+    let d = "M " + points[0].join(" ");
+    for (let i = 1; i < points.length - 1; i++) {
+      const a = points[i - 1], b = points[i], c = points[i + 1];
+      const d1 = Math.hypot(b[0] - a[0], b[1] - a[1]), d2 = Math.hypot(c[0] - b[0], c[1] - b[1]);
+      if (d1 < 1 || d2 < 1) continue;
+      const r = Math.min(9, d1 / 2, d2 / 2);
+      const u = b.map((v, j) => v + (a[j] - v) * r / d1);
+      const v = b.map((n, j) => n + (c[j] - n) * r / d2);
+      d += " L " + u.join(" ") + " Q " + b.join(" ") + " " + v.join(" ");
+    }
+    return d + " L " + points.at(-1).join(" ");
+  }
+  function edgeId(e) { return e.from + "--" + e.to; }
+  function pathKey(e) { return e.path ?? edgeId(e); }
+  function edgeTitle(e) { return e.caption ?? (e.label || "Starts workflow"); }
+  function examplesForView() {
+    const examples = { journey: issueScenes, ready: readyScenes, merge: mergeScenes }[view] ?? {};
+    const nodes = new Set(flows[view].nodes.map(node => node.id));
+    return Object.fromEntries(Object.entries(examples).filter(([, example]) =>
+      !example.nodes || example.nodes.every(id => nodes.has(id))));
+  }
+  function traceNodes() { return examplesForView()[scene]?.nodes ?? []; }
+  function flowNode(id) { return flows[view].nodes.find(n => n.id === id); }
+  function pinnedTransition() { return flows[view].edges.find(e => edgeId(e) === pinnedEdge); }
+  function pinnedRoute() {
+    const pinned = pinnedTransition();
+    if (!pinned) return [];
+    const continuation = followedHandoff && flowNode(followedHandoff.to)?.continuationPath;
+    return flows[view].edges.filter(e => pathKey(e) === pathKey(pinned) ||
+      (continuation && pathKey(e) === continuation));
+  }
+  function followsPin(id) {
+    return followedHandoff?.to === id || pinnedRoute().some(e => e.from === id || e.to === id);
+  }
+  function handoffOrigin() {
+    const origin = pinnedRoute().find(e => e.to === followedHandoff.from);
+    const node = origin && flowNode(origin.from);
+    return node?.workflow?.name ?? node?.title ?? flowNode(followedHandoff.from).title;
+  }
+  function resetRoute() {
+    hoveredEdge = null; pinnedEdge = null; inspectTransition = false; followedHandoff = null;
+  }
+
+  function paintEdge(edge, from, to) {
+    const yAdjusted = ([x, y]) => [x, applyFold(y)];
+    const start = edge.start ? yAdjusted(edge.start) : port(from, edge.out ?? "right");
+    const end = port(to, edge.input ?? "left").map((n, i) => n + (edge.toOffset?.[i] ?? 0));
+    const points = [start, ...(edge.points ?? []).map(yAdjusted), end];
+    const d = route(points), color = lineColors[edge.type], id = edgeId(edge);
+    const g = svg("g", { class: "map-edge", tabindex: "0", role: "button", "data-edge": id,
+      "aria-label": from.title + " to " + to.title + ". " + edgeTitle(edge),
+      "aria-pressed": String(pinnedEdge === id) });
+    g.append(svg("path", { d, fill: "none", stroke: color, class: "edge-visible",
+      "stroke-width": edge.type === "loop" ? 3 : 2.2,
+      "stroke-dasharray": ["manual","choice","hold"].includes(edge.type) ? "6 5" : "",
+      "stroke-linecap": "round", "marker-end": `url(#arrow-${edge.type})` }));
+    g.append(svg("path", { d, fill: "none", stroke: "transparent", "stroke-width": 21, class: "edge-hit" }));
+    if (edge.label) {
+      const [x, y] = edge.labelAt ? yAdjusted(edge.labelAt) : [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2 - 15];
+      const width = edge.label.length * 6.6 + 12;
+      g.append(svg("rect", { x: x - width / 2, y: y - 10, width, height: 20, rx: 6, fill: "#fcfaff" }));
+      g.append(svg("text", { x, y: y + 3, "text-anchor": "middle", "font-size": 12,
+        "font-weight": 650, fill: color }, edge.label));
+    }
+    const show = () => { if (!drag?.moved && !pinch) { hoveredEdge = id; updateHighlight(); } };
+    const hide = () => { if (hoveredEdge === id) { hoveredEdge = null; updateHighlight(); } };
+    g.addEventListener("pointerenter", show);
+    g.addEventListener("pointerleave", hide);
+    g.addEventListener("focus", show);
+    g.addEventListener("blur", hide);
+    g.addEventListener("click", () => { if (Date.now() >= clickSuppressed) toggleEdge(id); });
+    g.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleEdge(id); }
+    });
+    world.append(g);
+  }
+  function paintNode(n) {
+    const [fill, stroke, kicker, ink, label] = palette[n.type];
+    const group = svg("g", { transform: `translate(${n.x} ${n.y})`, class: "map-node", "data-node": n.id,
+      tabindex: "0", role: "button", "aria-label": (n.workflow?.name ?? n.title) + ". " + n.note,
+      "aria-pressed": String(n.id === selected) });
+    group.style.cursor = "pointer";
+    if (n.id === selected) group.append(svg("rect", { x: -4, y: -4, width: n.width+8, height: n.height+8, rx: 15, fill: "none", stroke: "#9261e9", "stroke-width": 2.4 }));
+    group.append(svg("rect", { x: 0, y: 0, width: n.width, height: n.height, rx: 11, fill, stroke, "stroke-width": n.id === selected ? 2 : 1.4 }));
+    group.append(svg("text", { x: 12, y: 19, fill: kicker, "font-size": 10.5, "font-weight": 800, "letter-spacing": ".09em" }, n.kicker ?? (n.stage && view === "journey" ? n.stage.label.toUpperCase() : label)));
+    const size = n.title.length > 38 ? 14.8 : 17;
+    const lines = wrappedText(group, n.title, 12, 40, { size, color: ink, weight: 740, max: Math.floor((n.width - 24) / (size * .54)) });
+    const bottom = 40 + (lines - 1) * size * 1.12 + 17;
+    if (bottom < n.height) group.append(svg("text", { x: 12, y: bottom, fill: kicker, "font-size": 11.8, "font-weight": 520 }, n.note));
+    const inspect = () => { if (Date.now() >= clickSuppressed) selectNode(n.id); };
+    group.addEventListener("click", inspect);
+    group.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inspect(); }
+    });
+    world.append(group);
+  }
+  function renderGraph() {
+    world.replaceChildren();
+    world.setAttribute("font-family", 'Inter, "Avenir Next", Arial, sans-serif');
+    const defs = svg("defs");
+    for (const [id, color] of Object.entries({ ...lineColors, trace: "#653ba4" })) {
+      const marker = svg("marker", { id: "arrow-" + id, markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: "auto", markerUnits: "strokeWidth" });
+      marker.append(svg("path", { d: "M0 1 L7 4 L0 7 Z", fill: color }));
+      defs.append(marker);
+    }
+    world.append(defs);
+    const nodes = activeNodes(), index = Object.fromEntries(nodes.map(n => [n.id, n]));
+    if (view === "journey" && (scope === "all" || scope === "routing")) {
+      for (const n of nodes.filter(node => node.type === "handoff")) {
+        world.append(svg("rect", { x: 326, y: n.y - 6, width: 818, height: n.height + 12,
+          rx: 14, fill: "#f7f2fc", stroke: "#eee6f7", "pointer-events": "none" }));
+      }
+    }
+    for (const band of flows[view].bands) {
+      if (view === "journey" && scope !== "all" && band.region !== scope) continue;
+      world.append(svg("text", { x: band.at[0], y: applyFold(band.at[1]), fill: "#756482",
+        "font-size": 12, "font-weight": 780, "letter-spacing": ".12em" }, band.text));
+    }
+    for (const rail of flows[view].rails ?? []) {
+      if (scope !== "all" && rail.region !== scope) continue;
+      world.append(svg("path", { d: route(rail.points.map(([x,y]) => [x, applyFold(y)])), fill: "none",
+        stroke: "#d4c6e8", "stroke-width": 2.5, class: "route-rail" }));
+    }
+    visibleEdges = flows[view].edges.filter(e => index[e.from] && index[e.to]);
+    if (!visibleEdges.some(e => edgeId(e) === hoveredEdge)) hoveredEdge = null;
+    for (const e of visibleEdges) paintEdge(e, index[e.from], index[e.to]);
+    for (const n of nodes) paintNode(n);
+    updateHighlight();
+    updateTransform();
+  }
+  function updateHighlight() {
+    const picked = pinnedTransition() ?? visibleEdges.find(e => edgeId(e) === hoveredEdge);
+    const trace = traceNodes();
+    const fullPath = pinnedEdge ? pinnedRoute() : picked ? visibleEdges.filter(e => pathKey(e) === pathKey(picked)) : [];
+    const activeIds = new Set(activeNodes().map(n => n.id));
+    const pathEdges = fullPath.filter(e => activeIds.has(e.from) && activeIds.has(e.to));
+    const ids = new Set(pathEdges.map(edgeId));
+    const nodes = new Set(pathEdges.flatMap(e => [e.from, e.to]));
+    if (followedHandoff && activeIds.has(followedHandoff.to)) nodes.add(followedHandoff.to);
+    const isolate = nodes.size > 0;
+    const traced = new Set(trace);
+    for (const n of world.querySelectorAll(".map-node")) {
+      const id = n.dataset.node;
+      n.setAttribute("opacity", isolate ? nodes.has(id) ? 1 : .20 : traced.size && !traced.has(id) ? .36 : 1);
+    }
+    world.querySelectorAll(".map-edge").forEach((g, i) => {
+      const e = visibleEdges[i], id = edgeId(e);
+      const tracedEdge = trace.some((value, at) => at && value === e.to && trace[at - 1] === e.from);
+      const vivid = isolate ? ids.has(id) : tracedEdge;
+      const dim = isolate ? !vivid : trace.length && !vivid;
+      const line = g.querySelector(".edge-visible");
+      g.setAttribute("opacity", dim ? .15 : 1);
+      g.setAttribute("aria-pressed", String(id === pinnedEdge));
+      line.setAttribute("stroke", vivid ? lineColors.loop : lineColors[e.type]);
+      line.setAttribute("stroke-width", vivid ? 4 : e.type === "loop" ? 3 : 2.2);
+      line.setAttribute("marker-end", `url(#arrow-${vivid ? "trace" : e.type})`);
+    });
+    el("route-tip").hidden = !picked;
+    el("clear-route").hidden = !pinnedEdge;
+    el("back-to-routing").hidden = !followedHandoff || scope === "routing";
+    if (picked) {
+      el("route-tip-text").textContent = followedHandoff
+        ? "Pinned · " + handoffOrigin() + " to " + flowNode(followedHandoff.to).title
+        : (pinnedEdge ? "Pinned · " : "") + edgeTitle(picked);
+    }
+    drawHandoffBridge();
+  }
+  function drawHandoffBridge() {
+    world.querySelector(".handoff-bridge")?.remove();
+    if (!followedHandoff || scope !== "all") return;
+    const visible = activeNodes();
+    const from = visible.find(n => n.id === followedHandoff.from);
+    const to = visible.find(n => n.id === followedHandoff.to);
+    if (!from || !to) return;
+    const start = port(from, "right"), end = port(to, "left"), middleY = to.y - 43;
+    const bridge = svg("g", { class: "handoff-bridge", "pointer-events": "none" });
+    bridge.append(svg("path", { d: route([start, [1145, start[1]], [1145, middleY], [12, middleY], [12, end[1]], end]),
+      fill: "none", stroke: lineColors.loop, "stroke-width": 3, "stroke-dasharray": "7 5", "marker-end": "url(#arrow-trace)" }));
+    bridge.append(svg("rect", { x: 488, y: middleY - 10, width: 183, height: 21, rx: 6, fill: "#fcfaff" }));
+    bridge.append(svg("text", { x: 579.5, y: middleY + 4, "text-anchor": "middle",
+      fill: lineColors.loop, "font-size": 13, "font-weight": 700 }, "Pinned handoff to Delivery"));
+    world.insertBefore(bridge, world.querySelector(".map-node"));
+  }
+  function toggleEdge(id) {
+    const previous = pinnedEdge;
+    resetRoute();
+    if (previous !== id) {
+      pinnedEdge = id;
+      inspectTransition = true;
+    }
+    updateHighlight(); renderInspector();
+  }
+  function clearRoute() {
+    resetRoute();
+    updateHighlight(); renderInspector();
+  }
+  function returnToRouting() {
+    if (!followedHandoff) return;
+    scope = "routing";
+    layers.analysis = true;
+    selected = followedHandoff.from;
+    inspectTransition = false;
+    hoveredEdge = null;
+    render(true);
+    requestAnimationFrame(() => world.querySelector('[data-node="' + selected + '"]')?.focus({ preventScroll: true }));
+  }
+  function updateTransform() {
+    world.setAttribute("transform", `translate(${pan.x} ${pan.y}) scale(${scale})`);
+    const percent = Math.round(scale * 100) + "%";
+    if (el("zoom-level").textContent !== percent) el("zoom-level").textContent = percent;
+    renderMinimap();
+  }
+  function renderMinimap() {
+    const mini = el("minimap"), f = bounds(), ratio = Math.min(151 / f.width, 85 / f.height);
+    const ox = (160 - f.width * ratio) / 2, oy = (94 - f.height * ratio) / 2 - f.y * ratio;
+    mini.replaceChildren(svg("rect", { x: 0, y: 0, width: 160, height: 94, rx: 5, fill: "#f6f0fc" }));
+    for (const n of activeNodes()) {
+      mini.append(svg("rect", { x: ox + n.x * ratio, y: oy + n.y * ratio, width: n.width * ratio, height: n.height * ratio,
+        rx: 1.5, fill: n.id === selected ? "#8452c2" : palette[n.type][1] }));
+    }
+    const x = Math.max(0, ox - pan.x / scale * ratio), y = Math.max(0, oy - pan.y / scale * ratio);
+    const xr = Math.min(160, ox + (viewport.clientWidth - pan.x) / scale * ratio);
+    const yr = Math.min(94, oy + (viewport.clientHeight - pan.y) / scale * ratio);
+    if (xr > x && yr > y) mini.append(svg("rect", { x, y, width: xr - x, height: yr - y, rx: 3, fill: "none", stroke: "#69449b", "stroke-width": 1.5 }));
+  }
+  function fit() {
+    const f = bounds(), pad = viewport.clientWidth < 600 ? 24 : 35;
+    const actual = Math.min((viewport.clientWidth - pad) / f.width, (viewport.clientHeight - pad - 25) / f.height, 1.25);
+    minScale = Math.min(.20, Math.max(.08, actual * .68));
+    scale = Math.max(minScale, actual);
+    const freeHeight = viewport.clientHeight - f.height * scale - 24;
+    pan = { x: (viewport.clientWidth - f.width * scale) / 2,
+      y: Math.max(38, Math.min(72, freeHeight * .23)) - f.y * scale };
+    updateTransform();
+  }
+  function zoom(factor, anchorX = viewport.clientWidth / 2, anchorY = viewport.clientHeight / 2) {
+    const value = Math.min(2.6, Math.max(minScale, scale * factor)), ratio = value / scale;
+    pan = { x: anchorX - (anchorX - pan.x) * ratio, y: anchorY - (anchorY - pan.y) * ratio };
+    scale = value;
+    updateTransform();
+  }
+
+  const namesForEvents = { issue_opened: "Issue opened", issue_labeled: "Issue labeled", issue_commented: "Issue comment",
+    pull_request_commented: "Pull request comment", pull_request_labeled: "Pull request labeled",
+    pull_request_opened: "Pull request opened", pull_request_merged: "Pull request merged" };
+  function code(value) { return html("code", value); }
+  function stringifyValue(value) { return typeof value === "string" ? JSON.stringify(value) : String(value); }
+  function ruleView(rule) {
+    if (rule.rules) {
+      const group = html("div", undefined, "filter");
+      if (rule.rules.length > 1) group.append(html("div", rule.join === "or" ? "Any condition" : "All conditions", "meta-text"));
+      rule.rules.forEach(r => group.append(ruleView(r)));
+      return group;
+    }
+    const row = html("div", undefined, "filter");
+    row.append(code(rule.field), document.createTextNode(" " + rule.operator + " "), code(stringifyValue(rule.value)));
+    return row;
+  }
+  function triggerView(t) {
+    const box = html("div", undefined, "trigger");
+    if (t.event === "manual") {
+      box.append(html("div", "Slash command", "event-name"), code(t.command ?? "Manual"));
+      if (t.requireMention) box.append(html("p", "Requires @overcut."));
+    } else {
+      box.append(html("div", namesForEvents[t.event] ?? t.event, "event-name"));
+      if (t.conditions) box.append(ruleView(t.conditions));
+      if (t.customEvent?.name) box.append(code(t.customEvent.name));
+    }
+    return box;
+  }
+  function section(parent, name) {
+    const s = html("section");
+    s.append(html("h3", name)); parent.append(s);
+    return s;
+  }
+  function list(parent, rows, ordered = false) {
+    const l = html(ordered ? "ol" : "ul");
+    rows.forEach(value => l.append(html("li", value)));
+    parent.append(l);
+  }
+  function renderInspector() {
+    const target = el("detail");
+    target.replaceChildren();
+    const pinned = pinnedTransition();
+    if (pinned && inspectTransition) {
+      const [from, to] = [pinned.from, pinned.to].map(flowNode);
+      el("node-kind").textContent = "Transition";
+      target.append(html("h2", edgeTitle(pinned)), html("p", pinned.detail ?? "This line shows how the factory can move between the two states.", "summary"));
+      const ends = section(target, "Connected states");
+      list(ends, [from.title, to.title]);
+      const related = section(target, "Inspect this route"), row = html("div", undefined, "related");
+      for (const n of [from, to]) row.append(action(n.title, () => revealNode(n.id)));
+      related.append(row, action("Clear pinned route", clearRoute));
+      const handoffs = new Set(pinnedRoute().map(e => flowNode(e.to)).filter(n => n?.type === "handoff"));
+      for (const handoff of handoffs) {
+        const delivery = view === "journey" && handoff.choices?.map(flowNode).find(n => n && journeyRegion(n) === "delivery");
+        if (delivery) section(target, "Handoff to Delivery").append(action(delivery.title, () => revealNode(delivery.id, handoff.id)));
+      }
+      return;
+    }
+    const current = activeNodes().find(n => n.id === selected);
+    if (!current) {
+      el("node-kind").textContent = "Flow";
+      target.append(html("h2", flows[view].title), html("p", "Select a node to inspect its exact triggers and what happens next.", "summary"));
+      return;
+    }
+    const w = current.workflow, q = current.orchestration, stage = current.stage;
+    el("node-kind").textContent = current.type === "workflow" ? "Workflow" : current.type === "orchestration" ? "Orchestration" : current.type === "decision" ? "Decision" : current.type === "manual" ? "Manual" : "Event / state";
+    target.append(html("h2", current.triggerEntry ? current.title : w?.name ?? current.title));
+    target.append(html("p", current.detail ?? w?.summary ?? current.note, "summary"));
+    if (followedHandoff && journeyRegion(current) === "delivery" && followsPin(current.id)) {
+      const handoff = section(target, "Pinned handoff");
+      handoff.append(html("p", "Continued from " + handoffOrigin() + "."));
+      handoff.append(action("Back to Routing", returnToRouting));
+    }
+    if (q) {
+      const s = section(target, "Entry triggers");
+      q.entryTriggers.forEach(t => s.append(triggerView(t)));
+      const next = section(target, "How the orchestration runs");
+      const first = data.workflows.find(w => w.id === q.entryTriggers[0]?.firstWorkflowId)?.name;
+      list(next, [
+        q.id === data.orchestration.id ? "Opens one tracked instance for the issue." : "Opens one tracked instance for the existing PR.",
+        first ? "Immediately calls " + first + "." : "Starts the configured first workflow.",
+        "The supervisor chooses subsequent workflows from the allowed set.",
+        `Up to ${q.limits.steps} steps, ${q.limits.parallel} active step at a time, and ${q.limits.repeats} runs per workflow.`,
+      ]);
+      const allowed = html("details");
+      allowed.append(html("summary", `Allowed workflows (${q.allowedWorkflowIds.length})`));
+      list(allowed, q.allowedWorkflowIds.map(id => data.workflows.find(w => w.id === id)?.name ?? id));
+      target.append(allowed);
+      if (!flows[view].routeDetail) {
+        target.append(action("View declared routes", () => setView("routes-" + q.id)));
+      } else {
+        target.append(action("Back to workflows", () => setView("manual")));
+      }
+    } else if (w) {
+      const s = section(target, w.orchestrationOnly ? "How it starts" : "Exact standalone triggers");
+      if (w.orchestrationOnly) {
+        s.append(html("p", "Only called by an orchestration."));
+      } else {
+        w.triggers.forEach(t => s.append(triggerView(t)));
+      }
+      if (w.agents.length) list(section(target, "Agent roles"), w.agents);
+      if (data.orchestration.allowedWorkflowIds.includes(w.id)) {
+        const o = section(target, "Inside Issue to PR");
+        o.append(html("p", w.name === "Automated Ticket Triage" ? "The orchestration calls this workflow first. Its standalone /triage trigger is a separate entry." :
+          stage ? "The supervisor can call this workflow directly. On an orchestrated issue, its routing label shows the active step." :
+          "The supervisor can call this workflow directly without its standalone trigger firing."));
+      }
+      if (data.prToReady.allowedWorkflowIds.includes(w.id)) {
+        const o = section(target, "Inside PR to Ready");
+        o.append(html("p", w.name === "Code Review" ? "This is the first workflow. It checks out the exact GitHub PR head, including forks." :
+          "The fix workflow attempts delivery to the verified head branch. If a push is unavailable and the head is current, it posts a patch or suggestions."));
+      }
+      if (data.prToMerge.allowedWorkflowIds.includes(w.id)) {
+        const o = section(target, "Inside PR to Merge");
+        const role = {
+          "Code Review": "Reused as the first step and after any pushed fix. The merge workflow requires a fresh approval on the current head.",
+          "Fix Review Comments": "Reused for actionable findings. A pushed fix goes back to review. A posted patch waits for someone to apply it.",
+          "Verify and Merge PR to Main": "Checks the authorization, latest review, CI and mergeability, then asks GitHub for a merge commit on main.",
+        };
+        o.append(html("p", role[w.name]));
+      }
+      if (stage) {
+        const phases = section(target, "State and outcome");
+        list(phases, [`Active: ${stage.label}`, `Waiting for input: ${stage.waiting}`, `Output: ${stage.result}`, "The workflow clears its routing label when it finishes."]);
+      }
+      if (w.id === data.intake.workflow) {
+        const s = section(target, "Automatic pass when one rule matches");
+        list(s, [...data.intake.rules, `External contributor rule ${data.intake.externalRuleEnabled ? "enabled" : "disabled"}.`]);
+      }
+      const steps = html("details");
+      steps.append(html("summary", `Execution steps (${w.steps.length})`));
+      list(steps, w.steps.map(s => s.name + " · " + s.action), true);
+      target.append(steps);
+    } else if (current.trigger) {
+      section(target, "Exact trigger").append(triggerView(current.trigger));
+    }
+    const relatedIds = new Set([...(current.choices ?? []), ...visibleEdges.filter(e => e.from === current.id).map(e => e.to)]);
+    const nextNodes = [...relatedIds].map(id => flows[view].nodes.find(n => n.id === id)).filter(Boolean);
+    if (nextNodes.length) {
+      const next = section(target, "Explore connected nodes"), row = html("div", undefined, "related");
+      nextNodes.forEach(n => row.append(action(n.title, () => revealNode(n.id))));
+      next.append(row);
+    }
+  }
+  function renderNav() {
+    const views = el("views"); views.replaceChildren();
+    for (const [key, f] of Object.entries(flows)) {
+      if (f.routeDetail && featuredOrchestrations.has(f.nodes[0].orchestration.id) && key !== view) continue;
+      const b = action(undefined, () => setView(key), "nav-item");
+      b.setAttribute("aria-current", String(key === view));
+      const icon = html("span", f.icon, "nav-icon"); icon.setAttribute("aria-hidden","true");
+      b.append(icon, html("span", f.title)); views.append(b);
+    }
+    renderWorkflowList();
+  }
+  function renderWorkflowList() {
+    const query = el("finder").value.trim().toLowerCase(), dest = el("workflow-list");
+    const current = activeNodes().find(n => n.id === selected);
+    dest.replaceChildren();
+    for (const w of data.workflows) {
+      const haystack = [w.name, w.summary, ...w.triggers.map(t => JSON.stringify(t))].join(" ").toLowerCase();
+      if (query && !haystack.includes(query)) continue;
+      const b = action(w.name, () => selectWorkflow(w), "workflow-item");
+      b.setAttribute("aria-current", String(current?.workflow?.id === w.id));
+      dest.append(b);
+    }
+    if (!dest.children.length) dest.append(html("p", "No workflows match.", "repo-list"));
+  }
+  function selectWorkflow(w) {
+    const inCurrent = activeNodes().find(n => n.workflow?.id === w.id && !n.triggerEntry);
+    if (inCurrent) { selectNode(inCurrent.id); return; }
+    const target = Object.keys(flows).find(key => flows[key].nodes.some(n => n.workflow?.id === w.id && !n.triggerEntry));
+    if (target) {
+      if (target === "journey") layers = { analysis: true, review: true };
+      const node = flows[target].nodes.find(n => n.workflow?.id === w.id && !n.triggerEntry);
+      setView(target, node.id);
+    }
+  }
+  function selectNode(id) {
+    if (!followsPin(id)) resetRoute();
+    hoveredEdge = null; inspectTransition = false;
+    selected = id;
+    renderGraph();
+    renderInspector();
+    renderWorkflowList();
+  }
+  function revealNode(id, fromId = selected) {
+    const node = flowNode(id), from = flowNode(fromId);
+    if (!node) return;
+    const handoff = view === "journey" && pinnedEdge && from?.type === "handoff" &&
+      from.choices.includes(id) && followsPin(from.id) && journeyRegion(node) === "delivery";
+    if (handoff) followedHandoff = { from: fromId, to: id };
+    if (view === "journey" && (handoff || scope !== "all") && scope !== journeyRegion(node)) {
+      scope = journeyRegion(node);
+      if (node.layer && !node.layer.endsWith("-off")) layers[node.layer] = true;
+      selected = id; hoveredEdge = null; inspectTransition = false;
+      if (!followsPin(id)) resetRoute();
+      render(true);
+      return;
+    }
+    if (!activeNodes().some(n => n.id === id) && node.layer) {
+      layers[node.layer] = true;
+      selected = id; hoveredEdge = null; inspectTransition = false;
+      if (!followsPin(id)) resetRoute();
+      render(true);
+      return;
+    }
+    selectNode(id);
+  }
+  function renderControls() {
+    el("view-title").textContent = flows[view].title;
+    el("view-description").textContent = flows[view].description;
+    const controls = el("layer-controls"); controls.replaceChildren();
+    const scopes = el("scope-controls"); scopes.replaceChildren();
+    scopes.hidden = view !== "journey";
+    const examples = examplesForView(), scenario = el("scenario");
+    el("trace-bar").hidden = !Object.keys(examples).length;
+    el("trace-label").textContent = view === "journey" ? "Trace an issue" : "Trace a PR";
+    if (scenario.dataset.view !== view) {
+      scenario.replaceChildren();
+      for (const [value, example] of Object.entries(examples)) {
+        const option = html("option", example.name);
+        option.value = value;
+        scenario.append(option);
+      }
+      scenario.dataset.view = view;
+    }
+    scenario.value = scene;
+    if (view === "journey") {
+      for (const [key, region] of Object.entries(flows.journey.regions)) {
+        const button = action(region.title, () => {
+          scope = key; hoveredEdge = null; inspectTransition = false;
+          const visible = activeNodes();
+          if (!visible.some(n => n.id === selected)) selected = { entry: "orchestrate", routing: "decide", delivery: "review" }[key] ?? "decide";
+          if (!visible.some(n => n.id === selected)) selected = visible[0]?.id;
+          render(true);
+        }, "button scope-button");
+        button.setAttribute("aria-pressed", String(scope === key)); scopes.append(button);
+      }
+      for (const [key, label] of [["analysis","Analysis"], ["review","Review loop"]]) {
+        if (scope !== "all" && scope !== (key === "analysis" ? "routing" : "delivery")) continue;
+        const b = action((layers[key] ? "− " : "+ ") + label, () => {
+          layers[key] = !layers[key];
+          if (!activeNodes().some(n => n.id === selected)) selected = key + "-summary";
+          if (scene !== "none") { scene = "none"; step = 0; el("scenario").value = "none"; }
+          render(false);
+        }, "button layer-button");
+        b.setAttribute("aria-pressed", String(layers[key])); controls.append(b);
+      }
+    }
+    const steps = examples[scene]?.nodes;
+    el("trace-controls").hidden = !steps;
+    el("trace-summary").hidden = !steps;
+    if (steps) {
+      const visited = steps[step];
+      el("trace-count").textContent = (step + 1) + " of " + steps.length;
+      el("trace-prev").disabled = step === 0; el("trace-next").disabled = step === steps.length - 1;
+      const branchExamples = {
+        "in-repo": "The source branch is in the target repository. The runner verifies it can push to that branch.",
+        "fork-push": "The fork author enabled maintainer edits and the runner has a credential that can push to the fork branch.",
+        "fork-patch": "The branch is current, but the runner credential can’t push to the fork. Fixes go back to the PR as a patch or suggestions.",
+      };
+      const stepText = visited === "pr-branch" ? branchExamples[scene] : narration[visited];
+      el("trace-summary").textContent = "Example route · " + (stepText ?? flowNode(visited)?.detail ?? flowNode(visited)?.note);
+    }
+  }
+  function render(shouldFit) {
+    renderNav(); renderControls(); renderGraph(); renderInspector();
+    if (shouldFit) requestAnimationFrame(fit);
+  }
+  function setView(key, n) {
+    view = key; scene = "none"; step = 0; el("scenario").value = "none";
+    selected = n ?? flows[key].initial;
+    if (key === "journey") {
+      const node = flows[key].nodes.find(x => x.id === selected);
+      scope = node ? journeyRegion(node) : "routing";
+    }
+    resetRoute();
+    render(true);
+  }
+
+  el("scenario").addEventListener("change", e => {
+    scene = e.target.value; step = 0;
+    if (scene !== "none") {
+      layers = { analysis: true, review: true };
+      selected = examplesForView()[scene].nodes[0];
+      if (view === "journey") scope = journeyRegion(flowNode(selected));
+    }
+    resetRoute();
+    render(true);
+  });
+  const moveTrace = amount => {
+    const options = examplesForView()[scene]?.nodes;
+    if (!options) return;
+    step = Math.max(0, Math.min(options.length - 1, step + amount));
+    revealNode(options[step]); renderControls();
+  };
+  el("trace-prev").addEventListener("click", () => moveTrace(-1));
+  el("trace-next").addEventListener("click", () => moveTrace(1));
+  el("finder").addEventListener("input", renderWorkflowList);
+  el("zoom-out").addEventListener("click", () => zoom(1 / 1.2));
+  el("zoom-in").addEventListener("click", () => zoom(1.2));
+  el("fit").addEventListener("click", fit);
+  el("mini-button").addEventListener("click", fit);
+  el("clear-route").addEventListener("click", clearRoute);
+  el("back-to-routing").addEventListener("click", returnToRouting);
+  el("focus").addEventListener("click", () => {
+    const focused = document.querySelector(".workspace").classList.toggle("focused");
+    el("focus").setAttribute("aria-pressed", String(focused));
+    el("focus").textContent = focused ? "Show panels" : "Focus canvas";
+    requestAnimationFrame(fit);
+  });
+  viewport.addEventListener("wheel", event => {
+    if (event.target.closest("button")) return;
+    event.preventDefault();
+    const r = viewport.getBoundingClientRect();
+    zoom(Math.exp(-event.deltaY * .0013), event.clientX - r.left, event.clientY - r.top);
+  }, { passive: false });
+  viewport.addEventListener("keydown", e => {
+    if (e.key === "Escape") { clearRoute(); return; }
+    if (e.target !== viewport) return;
+    if (["+", "=", "-", "0", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
+      e.preventDefault();
+      if (e.key === "0") fit();
+      else if (e.key === "-" || e.key === "+" || e.key === "=") zoom(e.key === "-" ? 1 / 1.2 : 1.2);
+      else {
+        pan.x += { ArrowLeft: 32, ArrowRight: -32 }[e.key] ?? 0;
+        pan.y += { ArrowUp: 32, ArrowDown: -32 }[e.key] ?? 0;
+        updateTransform();
+      }
+    }
+  });
+  function pair() {
+    const [a, b] = pointers.values(), r = viewport.getBoundingClientRect();
+    return { distance: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2 - r.left, y: (a.y + b.y) / 2 - r.top };
+  }
+  viewport.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || e.target.closest("button")) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) { pinch = pair(); drag = null; return; }
+    if (pointers.size > 2) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, start: { ...pan }, moved: false };
+  });
+  viewport.addEventListener("pointermove", e => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pointers.size >= 2) {
+      const current = pair();
+      if (pinch.distance) zoom(current.distance / pinch.distance, current.x, current.y);
+      pinch = current; clickSuppressed = Date.now() + 250; return;
+    }
+    if (!drag || drag.id !== e.pointerId) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+    if (!drag.moved) viewport.setPointerCapture(e.pointerId);
+    drag.moved = true; viewport.classList.add("dragging");
+    pan = { x: drag.start.x + dx, y: drag.start.y + dy };
+    updateTransform();
+  });
+  function endPointer(e) {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinch = null;
+    if (!drag || drag.id !== e.pointerId) return;
+    if (drag.moved) clickSuppressed = Date.now() + 250;
+    drag = null; viewport.classList.remove("dragging");
+  }
+  viewport.addEventListener("pointerup", endPointer);
+  viewport.addEventListener("pointercancel", endPointer);
+  viewport.addEventListener("lostpointercapture", endPointer);
+  viewport.addEventListener("pointerleave", e => { if (!viewport.hasPointerCapture(e.pointerId)) endPointer(e); });
+
+  el("export").addEventListener("click", () => {
+    const f = bounds(), exported = svg("svg", { width: f.width, height: f.height, viewBox: `0 ${f.y} ${f.width} ${f.height}` });
+    exported.append(svg("title", {}, flows[view].title + " · OSS Maintainer Factory"));
+    exported.append(svg("rect", { y: f.y, width: f.width, height: f.height, fill: "#fcfaff" }));
+    const content = world.cloneNode(true); content.removeAttribute("transform");
+    content.querySelectorAll("[tabindex]").forEach(n => { n.removeAttribute("tabindex"); n.removeAttribute("role"); n.removeAttribute("aria-pressed"); });
+    exported.append(content);
+    const blob = new Blob([new XMLSerializer().serializeToString(exported)], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob), a = html("a");
+    a.href = url; a.download = "factory-" + view + (view === "journey" ? "-" + scope : "") + ".svg"; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const toast = el("toast"); toast.textContent = "SVG exported"; toast.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
+  });
+
+  el("verification").textContent = "Spec verified " + data.verifiedAt;
+  el("project-name").textContent = data.projectName;
+  document.title = "Workflow Explorer · " + data.projectName;
+  const linkedView = new URLSearchParams(location.search).get("view");
+  if (linkedView && Object.hasOwn(flows, linkedView)) {
+    view = linkedView;
+    selected = flows[view].initial;
+  }
+  el("workflow-count").textContent = data.workflows.length;
+  const repos = el("repos");
+  repos.append(html("p", "Project repository access: " + data.repositories.projectAccess + "."));
+  data.repositories.workspaceInventory.forEach(repo => repos.append(code(repo)));
+  repos.append(html("p", "Intake needs Issues write access on each repository."));
+  render(true);
+  let lastWidth = viewport.clientWidth, lastHeight = viewport.clientHeight;
+  new ResizeObserver(() => {
+    const w = viewport.clientWidth, h = viewport.clientHeight;
+    if (Math.abs(w - lastWidth) > 20 || Math.abs(h - lastHeight) > 25) { lastWidth = w; lastHeight = h; fit(); }
+  }).observe(viewport);
+})();

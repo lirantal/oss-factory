@@ -9,4 +9,5 @@ Read [Architecture](docs/ARCHITECTURE.md), [Access](docs/ACCESS.md), and [Operat
 - Use stable keys for workflows, agents and dependencies. After an Overcut publish, immediately follow [Sync a published change](adapters/overcut/README.md#sync-a-published-change). Refresh the committed export and generated manifest fields together before calling the update complete. Review authored policy and docs and add a decision record when behavior or trust changes.
 - Keep credential names and permission requirements in version control. Keep all token values, environment dumps, and private scanner findings out of source and logs.
 - Use synthetic PRs and issue fixtures first. A real merge test needs an explicitly selected PR that can land. Publish through the vendor's supported versioning controls and capture the commit or run evidence.
+- Update the [Explorer templates](explorer/README.md) when guided routes or visual behavior change. GitHub Pages rebuilds from the portable spec on `main`.
 - Validate the spec and adapter references with `python3 scripts/validate.py`. A passing dry run does not establish branch-write authority or demonstrate a live merge.

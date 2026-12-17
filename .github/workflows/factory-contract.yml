@@ -14,3 +14,6 @@ jobs:
           persist-credentials: false
       - run: python3 scripts/validate.py
       - run: python3 scripts/test_intake.py
+      - run: python3 explorer/tests/build_test.py
+      - run: python3 explorer/build.py
+      - run: node explorer/tests/graph_test.cjs

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Explore the factory workflows, trigger filters, and the issue-to-PR, PR-to-ready, and PR-to-merge lifecycles.">
+  <title>Workflow Explorer · OSS Maintainer Factory</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="snapshot.js"></script>
+  <script defer src="flows.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 28 28"><path d="M8 7h11m-8 7h9M8 21h11M8 7v14m12-14v14" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="7" r="2.4" fill="currentColor"/><circle cx="20" cy="14" r="2.4" fill="currentColor"/><circle cx="8" cy="21" r="2.4" fill="currentColor"/></svg>
+      </span>
+      <div><div class="project-name" id="project-name">OSS Maintainer Factory</div><h1>Workflow Explorer</h1></div>
+    </div>
+    <div class="header-tools">
+      <span class="freshness"><span class="live-dot"></span><span id="verification">Published configuration</span></span>
+      <button type="button" id="export" class="button text-button">Export SVG</button>
+      <a href="https://github.com/lirantal/oss-factory/blob/main/spec/factory.json" class="button primary" target="_blank" rel="noopener">View spec</a>
+    </div>
+  </header>
+  <main class="workspace">
+    <aside class="navigation" aria-label="Explorer navigation">
+      <h2>Views</h2>
+      <nav id="views" class="view-list"></nav>
+      <div class="sidebar-divider"></div>
+      <details open class="nav-group" id="workflow-group">
+        <summary>Workflows <span id="workflow-count" class="count"></span></summary>
+        <label class="search"><span class="sr-only">Find a workflow, label, or command</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg><input type="search" id="finder" placeholder="Find a workflow…"></label>
+        <div id="workflow-list" class="workflow-list"></div>
+      </details>
+      <div class="sidebar-divider"></div>
+      <details class="nav-group">
+        <summary>Repository access</summary>
+        <div id="repos" class="repo-list"></div>
+      </details>
+    </aside>
+
+    <section class="center" aria-label="Interactive workflow diagram">
+      <div class="view-head">
+        <div><h2 id="view-title"></h2><p id="view-description"></p></div>
+        <div id="layer-controls" class="layer-controls" aria-label="Flow visibility"></div>
+      </div>
+      <div id="scope-controls" class="scope-controls" aria-label="Issue to PR sections"></div>
+      <div class="trace-bar" id="trace-bar">
+        <label id="trace-label" for="scenario">Trace an issue</label>
+        <select id="scenario"></select>
+        <div id="trace-controls" class="trace-controls" hidden>
+          <button type="button" class="button icon-button" id="trace-prev" aria-label="Previous transition">‹</button>
+          <span id="trace-count" aria-live="polite"></span>
+          <button type="button" class="button icon-button" id="trace-next" aria-label="Next transition">›</button>
+        </div>
+      </div>
+      <div id="viewport" tabindex="0" aria-label="Workflow canvas. Drag to pan. Use plus and minus to zoom, 0 to fit.">
+        <div class="route-tip" id="route-tip" hidden>
+          <span id="route-tip-text"></span>
+          <div class="route-actions"><button type="button" id="back-to-routing" class="button text-button" hidden>Back to Routing</button><button type="button" id="clear-route" class="button text-button" hidden>Clear route</button></div>
+        </div>
+        <div class="canvas-tools">
+          <button type="button" class="button icon-button" id="zoom-out" aria-label="Zoom out">−</button>
+          <span id="zoom-level" aria-live="polite">100%</span>
+          <button type="button" class="button icon-button" id="zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" class="button text-button" id="fit">Fit</button>
+          <button type="button" class="button text-button" id="focus" aria-pressed="false">Focus canvas</button>
+        </div>
+        <svg id="graph" xmlns="http://www.w3.org/2000/svg" aria-label="Workflow nodes and transitions">
+          <g id="world"></g>
+        </svg>
+        <button type="button" id="mini-button" aria-label="Fit graph to window" title="Fit graph to window"><svg id="minimap" aria-hidden="true" viewBox="0 0 160 94"></svg></button>
+      </div>
+      <footer class="canvas-foot"><div class="legend">
+        <span><i class="swatch event"></i>Event / label</span>
+        <span><i class="swatch workflow"></i>Workflow</span>
+        <span><i class="swatch orchestration"></i>Orchestration</span>
+        <span><i class="swatch handoff"></i>Handoff</span>
+        <span><i class="swatch hold"></i>Wait / stop</span>
+        <span><i class="swatch dashed"></i>Manual / conditional</span>
+      </div><span class="gesture">Hover a line to trace it · click to pin</span></footer>
+      <p id="trace-summary" class="trace-summary" aria-live="polite" hidden></p>
+    </section>
+
+    <aside class="inspector" aria-label="Selected node details">
+      <div class="inspector-heading"><span>Inspector</span><span id="node-kind"></span></div>
+      <div id="detail" class="detail"></div>
+    </aside>
+  </main>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
