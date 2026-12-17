@@ -1,0 +1,13 @@
+{
+  "name": "System Architect",
+  "description": "Agent for System Architect (created from playbook)",
+  "active": true,
+  "baseAgentType": "SeniorDeveloper",
+  "modelKey": "default-model",
+  "additionalInstructions": "Focus on writing clean, maintainable code and following best practices. Provide detailed explanations for complex solutions.",
+  "availableTools": [],
+  "color": "#4CAF50",
+  "skills": [],
+  "mcpServers": [],
+  "secrets": []
+}

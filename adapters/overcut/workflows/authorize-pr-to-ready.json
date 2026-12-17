@@ -1,0 +1,87 @@
+{
+  "_formatVersion": "1.0.0",
+  "workflow": {
+    "name": "Authorize PR to Ready",
+    "definition": {
+      "flow": [
+        {
+          "to": "authorize-and-label",
+          "from": ""
+        }
+      ],
+      "name": "Authorize PR to Ready",
+      "steps": [
+        {
+          "id": "authorize-and-label",
+          "name": "Verify GitHub approval and hand off the PR",
+          "action": "script.run",
+          "params": {
+            "env": {
+              "REQUEST_PR": "{{trigger.pullRequest.number}}",
+              "REQUEST_REPO": "{{trigger.repository.fullName}}",
+              "REQUEST_ACTOR": "{{trigger.actor.login}}",
+              "REQUEST_LABEL": "{{trigger.label}}",
+              "REQUEST_ACTOR_TYPE": "{{trigger.actor.type}}"
+            },
+            "script": "set -euo pipefail\n\nstop() {\n  printf '%s\\n' \"$1\" >&2\n  exit 1\n}\n\n[[ \"$REQUEST_REPO\" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$ && \"$REQUEST_REPO\" != */. && \"$REQUEST_REPO\" != */.. ]] || stop 'Missing or invalid GitHub repository.'\n[[ \"$REQUEST_ACTOR_TYPE\" == User ]] || stop 'A human GitHub sender is required.'\n[[ \"$REQUEST_ACTOR\" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}$ ]] || stop 'Missing or invalid GitHub sender.'\n[[ \"$REQUEST_PR\" =~ ^[1-9][0-9]*$ ]] || stop 'Missing or invalid PR number.'\n[[ -n \"$GITHUB_ISSUE_AUTOMATION_TOKEN\" ]] || stop 'Missing GitHub automation credential.'\n\napi_root=https://api.github.com\nrepo_api=\"$api_root/repos/$REQUEST_REPO\"\nresponse=$(mktemp)\ntrap 'rm -f \"$response\"' EXIT\n\ngithub_status() {\n  local method=$1 url=$2\n  shift 2\n  curl --silent --show-error --connect-timeout 10 --max-time 20 \\\n    --request \"$method\" --output \"$response\" --write-out '%{http_code}' \\\n    --header 'Accept: application/vnd.github+json' \\\n    --header 'X-GitHub-Api-Version: 2022-11-28' \\\n    --header \"Authorization: Bearer $GITHUB_ISSUE_AUTOMATION_TOKEN\" \\\n    \"$@\" \"$url\"\n}\n\nstatus=$(github_status GET \"$repo_api/collaborators/$REQUEST_ACTOR/permission\")\n[[ \"$status\" == 200 ]] || stop \"Cannot verify the sender's repository permission (GitHub HTTP $status).\"\njq -e --arg actor \"$REQUEST_ACTOR\" '\n  ((.user.login | ascii_downcase) == ($actor | ascii_downcase)) and\n  (.permission == \"write\" or .permission == \"admin\" or .permission == \"maintain\")\n' \"$response\" >/dev/null || stop 'PR to Ready requires repository write access.'\n\nstatus=$(github_status GET \"$repo_api/pulls/$REQUEST_PR\")\n[[ \"$status\" == 200 ]] || stop \"Cannot verify the requested PR (GitHub HTTP $status).\"\njq -e --arg repo \"$REQUEST_REPO\" --arg pr \"$REQUEST_PR\" '\n  (.number | tostring) == $pr and\n  .state == \"open\" and .draft == false and\n  ((.base.repo.full_name | ascii_downcase) == ($repo | ascii_downcase)) and\n  (.head.repo.full_name | type == \"string\" and length > 0) and\n  (.head.ref | type == \"string\" and length > 0) and\n  (if (.head.repo.full_name | ascii_downcase) == ($repo | ascii_downcase)\n   then (.head.ref != .base.ref and .head.ref != .base.repo.default_branch)\n   else true\n   end)\n' \"$response\" >/dev/null || stop 'PR to Ready requires an open, non-draft PR with an eligible source branch.'\n\nif [[ \"$REQUEST_LABEL\" == pr-to-ready ]]; then\n  jq -e 'any(.labels[]?; .name == \"pr-to-ready\")' \"$response\" >/dev/null ||\n    stop 'The request label is no longer on this PR.'\nfi\n\nif jq -e 'any(.labels[]?; .name == \"pr-to-ready-authorized\")' \"$response\" >/dev/null; then\n  printf '{\"result\":\"already-labeled\"}\\n' > \"$OC_OUTPUT_FILE\"\n  exit 0\nfi\n\nstatus=$(github_status GET \"$api_root/user\")\n[[ \"$status\" == 200 ]] || stop \"Cannot verify the handoff credential's identity (GitHub HTTP $status).\"\njq -e '.login == \"lirantal\" and .type == \"User\"' \"$response\" >/dev/null ||\n  stop 'The label handoff must come from the configured GitHub automation identity.'\n\nstatus=$(github_status GET \"$repo_api/labels/pr-to-ready-authorized\")\nif [[ \"$status\" == 404 ]]; then\n  status=$(github_status POST \"$repo_api/labels\" \\\n    --header 'Content-Type: application/json' \\\n    --data '{\"name\":\"pr-to-ready-authorized\",\"color\":\"1d76db\",\"description\":\"Verified GitHub write-access approval for Overcut\"}')\n  if [[ \"$status\" == 422 ]]; then\n    status=$(github_status GET \"$repo_api/labels/pr-to-ready-authorized\")\n  fi\nfi\n[[ \"$status\" == 200 || \"$status\" == 201 ]] || stop \"Cannot ensure the handoff label exists (GitHub HTTP $status).\"\n\nstatus=$(github_status POST \"$repo_api/issues/$REQUEST_PR/labels\" \\\n  --header 'Content-Type: application/json' --data '{\"labels\":[\"pr-to-ready-authorized\"]}')\n[[ \"$status\" == 200 ]] || stop \"Cannot apply the handoff label (GitHub HTTP $status).\"\njq -e 'any(.[]?; .name == \"pr-to-ready-authorized\")' \"$response\" >/dev/null ||\n  stop 'GitHub did not confirm the handoff label.'\nprintf '{\"result\":\"handoff-labeled\"}\\n' > \"$OC_OUTPUT_FILE\"\n",
+            "timeoutSeconds": 140
+          },
+          "stepMaxDurationMinutes": 3
+        }
+      ],
+      "priority": 5,
+      "triggers": [
+        {
+          "event": "pull_request_commented",
+          "conditions": {
+            "rules": [
+              {
+                "field": "source",
+                "value": "Github",
+                "operator": "equals"
+              },
+              {
+                "field": "context.actor.type",
+                "value": "User",
+                "operator": "equals"
+              },
+              {
+                "field": "context.trigger.commentBody",
+                "value": "^\\s*/pr-to-ready\\s*$",
+                "operator": "matches"
+              }
+            ],
+            "combinator": "and"
+          }
+        },
+        {
+          "event": "pull_request_labeled",
+          "conditions": {
+            "rules": [
+              {
+                "field": "source",
+                "value": "Github",
+                "operator": "equals"
+              },
+              {
+                "field": "context.actor.type",
+                "value": "User",
+                "operator": "equals"
+              },
+              {
+                "field": "context.trigger.label",
+                "value": "pr-to-ready",
+                "operator": "equals"
+              }
+            ],
+            "combinator": "and"
+          }
+        }
+      ],
+      "allowTaskOutcome": true
+    }
+  },
+  "refs": {
+    "agents": []
+  }
+}

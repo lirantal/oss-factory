@@ -1,0 +1,30 @@
+# Workflow catalog
+
+A slash command is the body of a GitHub comment. Commands accepted by authorization scripts are matched as the entire body, with whitespace allowed around them. A label route matches the label newly added, not the whole label set.
+
+| Workflow | Standalone entry and filter | Output and use |
+| --- | --- | --- |
+| GitHub Issue Intake | GitHub issue opened; human issue comment `/issue-to-pr`; human applies `intake-passed` | Checks access and issue contribution history. Emits `issue-to-pr-authorized` on pass. Automatic opening also records `intake-passed` or `intake-needs-review`. A denied manual request emits no handoff. |
+| Automated Ticket Triage | `/triage` | Product Manager classifies the issue, checks duplicates and missing input, reads posted work, and recommends a next step. First workflow in Issue to PR. |
+| Generate Requirements | `needs-requirements` added or `/requirements` | Posts requirements and acceptance criteria or `requirements-needs-info`. Senior Developer, System Architect, Product Manager. |
+| Auto Root Cause Analysis | `needs-rca` added or `/bug-rca` | Posts evidence and cause, or `rca-needs-info`. Conclusive results can apply `conf-high`, `conf-med`, or `conf-low`. RCA Expert. |
+| Break Down Ticket | `needs-breakdown` added or `/breakdown` | Posts decomposition, creates independently actionable linked issues, or applies `breakdown-needs-info`. Child issues exclude parent routing and intake labels. Senior Developer. |
+| Generate Technical Design Proposal | `needs-design` added or `/design` | Posts a testable design, or applies `design-needs-info`. Senior Developer, Technical Writer, Product Manager. |
+| Create PR from Design | `/pr` | Reuses current accepted design, creates a feature branch and draft PR, implements and validates changes, posts progress and finalizes the PR. Backend and Frontend Developers. |
+| Code Review | Non-draft PR opened or `/review` | Fetches exact PR head, plans and reviews, deduplicates findings, publishes a GitHub review. Posts approval for a clear head. Senior Developer, Code Reviewer, Technical Writer. |
+| Fix Review Comments | `/fix-review` | Plans unresolved current findings, prepares local commits on the exact PR head, and attempts verified push or posts patch/suggestions. PR Review Fixer. |
+| Authorize PR to Ready | GitHub PR comment `/pr-to-ready` or `pr-to-ready` added by a human | Verifies current target-repo role and PR eligibility, then stamps `pr-to-ready-authorized`. No agent. |
+| Authorize PR to Merge | GitHub PR comment `/pr-to-merge` or `pr-to-merge` added by a human | Same access rule as Ready, additionally requires target `main`. Creates missing request and handoff labels, then stamps `pr-to-merge-authorized`. No agent. |
+| Verify and Merge PR to Main | Orchestration only | Checks authorization, exact-head approval, unresolved threads, rules, CI and mergeability, then calls GitHub with exact SHA and merge-commit method. No agent. |
+| Scan Merged Code | PR merged into `main` on `lirantal/paperlens`, or `/security-scan` | Defensive Snyk Evo scan with Secure Coding agent for target and reporting. Uses scanned revision and stable finding fingerprints to create or update issue evidence, deduplicate, and suppress previously addressed findings when appropriate. |
+| Verify Security Fix | `/security-verify` or conditional Issue to PR step | Defensive scan of exact remediation PR head. Checks original finding fingerprint and moved/renamed equivalents, records evidence on issue and PR, and reports verified, persistent, stale, blocked or failed. Secure Coding agent. |
+
+## Temporary issue labels
+
+The orchestration-scoped setting `issue_to_pr_manages_routing_labels` is the string `true` for Issue to PR and defaults to `false`. The selected step replaces the routing family with its own `needs-*` label and clears it when it finishes. It removes stale waiting labels when beginning orchestrated work, reconciles its own waiting label on exit, removes legacy `*-complete` labels, and preserves unrelated labels. Read, write only changes, and verify. Outputs and comments establish completion. Standalone Triage can apply `needs-rca` for bugs or `needs-requirements` for features when work is substantial. Missing information uses `needs-info`, and security classification can use `needs-cve-remediation`.
+
+The four standalone routing label triggers remain useful for on-demand work. Orchestration routing chooses the next step from outcomes. A posted design can be reused after someone runs Design independently and later requests Issue to PR.
+
+## Agent capabilities
+
+The catalog lists worker roles, while session coordination is provided by the runner. Keep merge and authorization credentials out of agent execution. Reproduce tool permissions and scope as well as prompts. The adapter inventories all registered roles and records which workflows actually reference them.

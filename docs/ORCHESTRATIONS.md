@@ -1,0 +1,35 @@
+# Orchestrations
+
+## Issue to PR Implementation
+
+1. **Enter through intake.** A new issue, exact `/issue-to-pr` comment, or newly applied `intake-passed` label enters the intake workflow. The orchestration starts from a GitHub `issue-to-pr-authorized` label event by the configured user identity. It first runs Automated Ticket Triage.
+2. **Decide where to start.** Classify the issue, read later comments and existing RCA, requirements and designs, and check for duplicates, blocked or non-actionable work. Work that already has a current actionable plan can skip redundant design. Ask for evidence or clarification before using an assumption that changes scope.
+3. **Analyze or split when necessary.** RCA for a bug with an unknown cause, requirements for uncertain behavior, design for sufficiently scoped work without a plan, breakdown for independently deliverable work. A successfully split parent can finish with linked sub-issues. Otherwise route again from the actual result. The workflow that runs owns its temporary routing label.
+4. **Implement and review.** Create PR from Design handles a new feature branch and PR. Review the resulting PR and use Fix Review Comments for actionable findings. Re-review a changed head. Stop or wait when requirements remain unclear, the issue is a duplicate, or there is no actionable work.
+5. **Verify marked security work.** For a marked Paperlens scanner issue, require the named verification workflow to confirm remediation with current-head evidence. Missing, stale, or failed scan evidence stays blocked. This orchestration creates and validates a PR. Merging is a separate authorization.
+
+The published limits are 15 steps, up to three runs of a workflow, one step in flight, and 25 active instances. Human-wait reminders are after 24 hours and the idle limit is 168 hours. The supervisor's auto-approval floor is 0.75.
+
+## PR to Ready
+
+The exact `/pr-to-ready` comment or newly applied `pr-to-ready` label authorizes an open, non-draft PR through the repository write-access gate. The internal `pr-to-ready-authorized` event starts Code Review.
+
+- Fetch the repository's `refs/pull/<number>/head` and use that exact commit for review and fixes. A fork branch name alone does not identify a branch in the target repository.
+- Review with zero actionable findings and required checks verified on that head can finish as ready. A fixable finding routes to Fix Review Comments, then Code Review again after a verified push. Stop or wait on uncertainty, no progress, pending checks, or exhausted fix rounds. Merge and draft state remain with the maintainer.
+- Prepare local commits first. Before delivering, verify ancestry, clean checkout, unchanged head and the exact source repository and Git ref. Protect base and default branches and do not force-push. Changes to Actions workflow files are blocked for maintainer review in the shared delivery step.
+- On an in-repository branch, push only to the verified source ref with the runner credential. On a fork, require the author's maintainer-edit grant and a usable runner credential for the fork. These are two independent properties. GitHub giving the maintainer permission to request work on the upstream repo does not transfer the maintainer's Git credentials to the runner.
+- If the runner cannot push and the head is still current, post a patch or precise suggestions on the original PR and keep review threads open. A contributor or maintainer applies them. Review and CI then follow the new head. If the head moved or could not be verified, stop and reassess. Do not silently create or substitute a replacement PR.
+
+PR to Ready allows up to two fix passes in policy, with five total steps, three repeats per workflow, one step in flight, five active instances, and no second approval checkpoint. Standalone `/review` and `/fix-review` each run one job; posting a fix does not itself invoke another standalone review.
+
+## PR to Merge
+
+The exact `/pr-to-merge` comment or the `pr-to-merge` label uses the same PR access rule and requires `main` as the target. The authorized request is consent to merge if the checks pass. The internal `pr-to-merge-authorized` event starts Code Review. It uses the same review, fix and fork patch rules as Ready, but has its own orchestration and a deterministic final workflow.
+
+**Verify and Merge PR to Main** requires an open non-draft PR targeting the same repository's `main`, a current internal label with trusted GitHub event provenance, a fresh approval from the configured review bot on the exact head after authorization, and no active review blockers or unresolved current review threads. An intentionally outdated review thread does not block. It verifies repository merge-commit support, effective branch rules and classic branch protection. A required merge queue or linear history is incompatible with this direct merge-commit flow.
+
+The final workflow checks the latest reported check runs and commit statuses on the exact SHA and matches required contexts and their configured issuing app where applicable. Missing, pending, failed, or unverified evidence cannot authorize a merge. GitHub's terminal neutral or skipped check conclusions are allowed by the published check policy. A green and mergeable result must hold across polls. The script polls roughly every 30 seconds for up to 25 minutes; the supervisor can request one more window for the same authorized head. On timeout it reports the blocker. A changed head needs review again. A fork patch awaiting application cannot proceed to merge.
+
+GitHub receives a merge request with the expected head SHA and `merge` method. The title is derived from the PR title and number. The body includes the PR description, URL and reviewed head; an empty description falls back to the title. A successful GitHub response supplies the actual merge commit SHA. Keep the merge identity subject to branch rules.
+
+The orchestration allows nine steps, up to three runs per workflow, five active instances, and one step in flight. Policy allows at most two fix passes and one additional CI wait window. There is no second human gate.

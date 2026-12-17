@@ -1,0 +1,24 @@
+# Architecture
+
+The factory accepts GitHub events, validates who requested consequential work, and hands a single tracked issue or pull request to an orchestration. A workflow does one job and produces evidence. An orchestration selects reusable workflows and decides whether to progress, retry, wait, or finish.
+
+| Boundary | Contract |
+| --- | --- |
+| Event adapter | Normalize provider, event, repository, item kind and number, actor type and login, command text or **newly applied** label, and current head when available. Validate webhook authenticity and deduplicate deliveries. |
+| Authorization | Use the event sender for manual requests. Use the issue author for issue opening. Check effective repository access against GitHub. Write a purpose-specific handoff using the expected service identity. |
+| Orchestration | Track an item by provider, repository and item ID. Start with the declared first workflow. Reuse existing posted evidence when current. Maintain one driver per item so internally generated labels do not dispatch duplicate jobs. |
+| Workflows | Check out exact Git refs. Keep structured outputs such as verdict, checked-out SHA, findings, delivery outcome, blocker, and merge SHA. Publish evidence on the relevant GitHub item. |
+| Execution | Built-in GitHub integration handles agent Git and API work. Deterministic shell steps use scoped credentials and bind event data through environment variables. |
+| Authority for completion | GitHub confirms branch state and merge. The repository's branch policy and CI govern the exact commit. A workflow or agent summary alone is insufficient. |
+
+## Deployment scope
+
+Paperlens (`lirantal/paperlens`) is the tested project repository. Boxdown and Discoprint are active GitHub workspace repositories and support code and tickets. Project access is selected per repository, and credentials are selected separately. Confirm both before enabling a new repo. Issue/PR gates resolve the target repository dynamically. The security scan currently has explicit Paperlens scope. The tracked workflows automate GitHub; other Git hosting would require equivalent event, identity, review, and merge adapters.
+
+## State and handoffs
+
+Public request labels and slash commands start an authorization workflow. The internal handoff labels are `issue-to-pr-authorized`, `pr-to-ready-authorized` and `pr-to-merge-authorized`. The recipient checks the exact label event and trusted service identity. The GitHub automation account currently stamps them as `lirantal`. A label already present does not emit a fresh event. Avoid removing and reapplying internal markers while an instance is active.
+
+Routing labels reflect current issue work. Waiting labels expose missing input. Workflow results and posted comments retain outcome details. A PR patch awaiting application is a waiting state. A subsequent head needs fresh review and checks.
+
+For a new vendor, demonstrate event consumption, actor binding, permissions, branch identity, output mapping, and an immutable merge precondition before enabling writes. The agent assignments suggest capability boundaries; prompts and tool names are supplied by the adapter.

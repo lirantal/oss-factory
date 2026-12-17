@@ -1,0 +1,13 @@
+{
+  "name": "My new agent",
+  "description": "",
+  "active": true,
+  "baseAgentType": "SeniorDeveloper",
+  "modelKey": "default-model",
+  "additionalInstructions": "",
+  "availableTools": [],
+  "color": "#20a4f3",
+  "skills": [],
+  "mcpServers": [],
+  "secrets": []
+}

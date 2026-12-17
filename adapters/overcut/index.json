@@ -1,0 +1,326 @@
+{
+  "captured": "2026-12-17",
+  "project": "OSS Maintainer Factory",
+  "projectRepositoryMode": "SELECTED",
+  "model": {
+    "key": "default-model",
+    "provider": "AzureOpenAI",
+    "displayName": "Default Model"
+  },
+  "customMcpServers": [],
+  "skillImports": [
+    {
+      "key": "snyk-evo-code-scan",
+      "repository": "lirantal/evo-skills",
+      "ref": "66bc63d9c68b71fa06bed5dd1562ae549e14ffd8",
+      "path": "skills/snyk-evo-code-scan",
+      "agent": "secure-coding"
+    }
+  ],
+  "parameters": [
+    {
+      "key": "issue_to_pr_manages_routing_labels",
+      "default": "false",
+      "overrides": {
+        "issue-to-pr-implementation": "true"
+      }
+    }
+  ],
+  "workflows": {
+    "code-review": {
+      "file": "workflows/code-review.json",
+      "exportedName": "Code Review",
+      "sourceId": "cmwi2gjdg017ri4v4pkkb3lra",
+      "publishedVersionId": "cmxrlcpek03lacuww3nbi6nbc",
+      "agents": [
+        "senior-developer",
+        "code-reviewer",
+        "technical-writer"
+      ],
+      "secrets": []
+    },
+    "automated-ticket-triage": {
+      "file": "workflows/automated-ticket-triage.json",
+      "exportedName": "Automated Ticket Triage ",
+      "sourceId": "cmwi2i2kx017si4v4rn08g43v",
+      "publishedVersionId": "cmxr98o5z032ccuww3tggpts5",
+      "agents": [
+        "product-manager"
+      ],
+      "secrets": []
+    },
+    "create-pr-from-design": {
+      "file": "workflows/create-pr-from-design.json",
+      "exportedName": "Create PR from Design",
+      "sourceId": "cmwi2o24j0189luxp79c9x59l",
+      "publishedVersionId": "cmxr98mh8031g6356wbiv7j8k",
+      "agents": [
+        "backend-developer",
+        "frontend-developer"
+      ],
+      "secrets": []
+    },
+    "generate-requirements": {
+      "file": "workflows/generate-requirements.json",
+      "exportedName": "Generate Requirements",
+      "sourceId": "cmwi2xmwo0189i4v4waxa4lo9",
+      "publishedVersionId": "cmxr98fkd0326cuwwbd4gzatu",
+      "agents": [
+        "senior-developer",
+        "system-architect",
+        "product-manager"
+      ],
+      "secrets": []
+    },
+    "auto-root-cause-analysis": {
+      "file": "workflows/auto-root-cause-analysis.json",
+      "exportedName": "Auto Root Cause Analysis",
+      "sourceId": "cmwi2xrpy018jmgp1a5rm3krb",
+      "publishedVersionId": "cmxr98hbw031r54k1j9xjc8g9",
+      "agents": [
+        "root-cause-analysis-rca-expert"
+      ],
+      "secrets": []
+    },
+    "fix-review-comments": {
+      "file": "workflows/fix-review-comments.json",
+      "exportedName": "Fix Review Comments",
+      "sourceId": "cmwi2y5jy018bi4v4f1e275w9",
+      "publishedVersionId": "cmxrlcrpr03jy635627j78043",
+      "agents": [
+        "pr-review-fixer"
+      ],
+      "secrets": []
+    },
+    "generate-technical-design-proposal": {
+      "file": "workflows/generate-technical-design-proposal.json",
+      "exportedName": "Generate Technical Design Proposal",
+      "sourceId": "cmwi35e7g018lmgp1p404k12c",
+      "publishedVersionId": "cmxr98izp031d635664o46dut",
+      "agents": [
+        "senior-developer",
+        "technical-writer",
+        "product-manager"
+      ],
+      "secrets": []
+    },
+    "break-down-ticket": {
+      "file": "workflows/break-down-ticket.json",
+      "exportedName": "Break Down Ticket",
+      "sourceId": "cmwi35e8e018mmgp1uv9zizks",
+      "publishedVersionId": "cmxr98kn80329cuwwivy61o22",
+      "agents": [
+        "senior-developer"
+      ],
+      "secrets": []
+    },
+    "snyk-evo-scan-merged-code": {
+      "file": "workflows/snyk-evo-scan-merged-code.json",
+      "exportedName": "Snyk Evo - Scan Merged Code",
+      "sourceId": "cmwmhkluu01wgvuhw82cgdhxz",
+      "publishedVersionId": "cmwmiw0f201xz13hrwip1fei9",
+      "agents": [
+        "secure-coding"
+      ],
+      "secrets": [
+        "SNYK_TOKEN"
+      ]
+    },
+    "snyk-evo-verify-security-fix": {
+      "file": "workflows/snyk-evo-verify-security-fix.json",
+      "exportedName": "Snyk Evo - Verify Security Fix",
+      "sourceId": "cmwmhkpta01whvuhwzjz532v7",
+      "publishedVersionId": "cmwmivw3h01xqvuhwwg33xte1",
+      "agents": [
+        "secure-coding"
+      ],
+      "secrets": [
+        "SNYK_TOKEN"
+      ]
+    },
+    "github-issue-intake": {
+      "file": "workflows/github-issue-intake.json",
+      "exportedName": "GitHub Issue Intake",
+      "sourceId": "cmxqmlo6m02obcuwwgahgjb62",
+      "publishedVersionId": "cmxricp2a03gecuww7m4rw10j",
+      "agents": [],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "authorize-pr-to-ready": {
+      "file": "workflows/authorize-pr-to-ready.json",
+      "exportedName": "Authorize PR to Ready",
+      "sourceId": "cmxre74ap03956356lmom9tsi",
+      "publishedVersionId": "cmxrlcyrc03ju54k1ukz3jn6c",
+      "agents": [],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "authorize-pr-to-merge": {
+      "file": "workflows/authorize-pr-to-merge.json",
+      "exportedName": "Authorize PR to Merge",
+      "sourceId": "cmxrpkmyj03sc6356nlug5ljx",
+      "publishedVersionId": "cmxrsesmi03w754k1zlm26903",
+      "agents": [],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "verify-and-merge-pr-to-main": {
+      "file": "workflows/verify-and-merge-pr-to-main.json",
+      "exportedName": "Verify and Merge PR to Main",
+      "sourceId": "cmxrpnee203rv54k18k01ksp8",
+      "publishedVersionId": "cmxrseon403ytcuwwv15yg5kj",
+      "agents": [],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    }
+  },
+  "orchestrations": {
+    "pr-to-merge": {
+      "file": "orchestrations/pr-to-merge.json",
+      "sourceId": "cmxrpnxk903s454k1tayisjst",
+      "publishedVersionId": "cmxrs4lxy03y6cuwwj2z2m51m",
+      "defaultModelKey": null
+    },
+    "issue-to-pr-implementation": {
+      "file": "orchestrations/issue-to-pr-implementation.json",
+      "sourceId": "cmwi35oyp018gluxpyp1d99gc",
+      "publishedVersionId": "cmxriapnl03fk63563bo8ciuo",
+      "defaultModelKey": null
+    },
+    "pr-to-ready": {
+      "file": "orchestrations/pr-to-ready.json",
+      "sourceId": "cmxre6zbf03946356bd2s9v5a",
+      "publishedVersionId": "cmxrlcwwr03k16356culsoeju",
+      "defaultModelKey": null
+    }
+  },
+  "agents": {
+    "senior-developer": {
+      "file": "agents/senior-developer.json",
+      "sourceId": "cmw9m5t5s00eq3s4a7byifybr",
+      "usedBy": [
+        "code-review",
+        "generate-requirements",
+        "generate-technical-design-proposal",
+        "break-down-ticket"
+      ],
+      "requiredForRebuild": true
+    },
+    "code-reviewer": {
+      "file": "agents/code-reviewer.json",
+      "sourceId": "cmw9m5t6500er3s4aorh7euk3",
+      "usedBy": [
+        "code-review"
+      ],
+      "requiredForRebuild": true
+    },
+    "technical-writer": {
+      "file": "agents/technical-writer.json",
+      "sourceId": "cmw9m5t6d00es3s4appvagv2j",
+      "usedBy": [
+        "code-review",
+        "generate-technical-design-proposal"
+      ],
+      "requiredForRebuild": true
+    },
+    "product-manager": {
+      "file": "agents/product-manager.json",
+      "sourceId": "cmw9m5t6m00et3s4aeb1bx7ue",
+      "usedBy": [
+        "automated-ticket-triage",
+        "generate-requirements",
+        "generate-technical-design-proposal"
+      ],
+      "requiredForRebuild": true
+    },
+    "devops-engineer": {
+      "file": "agents/devops-engineer.json",
+      "sourceId": "cmw9m5t6x00eu3s4atiaxj7v5",
+      "usedBy": [],
+      "requiredForRebuild": false
+    },
+    "root-cause-analysis-rca-expert": {
+      "file": "agents/root-cause-analysis-rca-expert.json",
+      "sourceId": "cmw9m5t7600ev3s4aqyq5upgj",
+      "usedBy": [
+        "auto-root-cause-analysis"
+      ],
+      "requiredForRebuild": true
+    },
+    "backend-developer": {
+      "file": "agents/backend-developer.json",
+      "sourceId": "cmwi2o22u0187luxpf52ebhwz",
+      "usedBy": [
+        "create-pr-from-design"
+      ],
+      "requiredForRebuild": true
+    },
+    "frontend-developer": {
+      "file": "agents/frontend-developer.json",
+      "sourceId": "cmwi2o23m0188luxpmrvjpiyo",
+      "usedBy": [
+        "create-pr-from-design"
+      ],
+      "requiredForRebuild": true
+    },
+    "system-architect": {
+      "file": "agents/system-architect.json",
+      "sourceId": "cmwi2xmvu0188i4v45wmgwoxs",
+      "usedBy": [
+        "generate-requirements"
+      ],
+      "requiredForRebuild": true
+    },
+    "pr-review-fixer": {
+      "file": "agents/pr-review-fixer.json",
+      "sourceId": "cmwi2y5j8018ai4v4o0ukaa05",
+      "usedBy": [
+        "fix-review-comments"
+      ],
+      "requiredForRebuild": true
+    },
+    "secure-coding": {
+      "file": "agents/secure-coding.json",
+      "sourceId": "cmwmhjss601wq13hr1yx9qzeh",
+      "usedBy": [
+        "snyk-evo-scan-merged-code",
+        "snyk-evo-verify-security-fix"
+      ],
+      "requiredForRebuild": true
+    },
+    "my-new-agent": {
+      "file": "agents/my-new-agent.json",
+      "sourceId": "cmxm7s8o600h9xxpl5j23g3mn",
+      "usedBy": [],
+      "requiredForRebuild": false
+    }
+  },
+  "unused": [
+    {
+      "kind": "workflow",
+      "name": "PR #110 fork checkout diagnostic",
+      "published": false
+    },
+    {
+      "kind": "secret",
+      "name": "PAPERLENS_INTAKE_GITHUB_TOKEN",
+      "attached": false
+    }
+  ],
+  "identities": {
+    "handoffSigner": {
+      "kind": "User",
+      "login": "lirantal"
+    },
+    "reviewBot": {
+      "kind": "Bot",
+      "login": "overcut-ai[bot]"
+    }
+  }
+}

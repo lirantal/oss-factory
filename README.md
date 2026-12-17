@@ -1,0 +1,16 @@
+# OSS Software Factory
+
+This repository is the canonical design and rebuild record for the maintainer automations used on Paperlens. It separates repository policy from the software that executes it. The same factory can be rebuilt in a new account or ported to another runner.
+
+| Start here | What it covers |
+| --- | --- |
+| [Architecture](docs/ARCHITECTURE.md) | Events, identities, state, ownership, portability |
+| [Workflow catalog](docs/WORKFLOWS.md) | Entry filters, agents, steps, labels, outputs |
+| [Orchestrations](docs/ORCHESTRATIONS.md) | Issue to PR, PR to Ready, PR to Merge |
+| [Access and credentials](docs/ACCESS.md) | Trust rules, token scopes, rotation |
+| [Maintainer runbook](docs/OPERATIONS.md) | Commands, saved replies, rebuild and test plan |
+| [Decision log](docs/DECISIONS.md) | Why the factory works this way, evidence, known gaps |
+| [Factory manifest](spec/factory.json) | Machine-readable workflow graph, labels and references |
+| [Overcut adapter](adapters/overcut/README.md) | Published definitions, agent roles, and platform mapping |
+
+The [Workflow Explorer](https://oss-maintainer-workflow-explorer.snyk-1521.chatgpt.site/) is a visual companion. Use the specifications here and the deployed configuration to investigate any drift. Run `python3 scripts/validate.py` before committing a change.

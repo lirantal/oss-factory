@@ -1,0 +1,98 @@
+{
+  "_formatVersion": "1.0.0",
+  "workflow": {
+    "name": "Snyk Evo - Verify Security Fix",
+    "definition": {
+      "flow": [
+        {
+          "to": "clone-repo",
+          "from": ""
+        },
+        {
+          "to": "prepare-target",
+          "from": "clone-repo"
+        },
+        {
+          "to": "run-evo",
+          "from": "prepare-target"
+        },
+        {
+          "to": "report-findings",
+          "from": "run-evo"
+        }
+      ],
+      "name": "Snyk Evo - Verify Security Fix",
+      "steps": [
+        {
+          "id": "clone-repo",
+          "name": "Clone paperlens",
+          "action": "git.clone",
+          "params": {
+            "branch": "main",
+            "cloneOptions": {
+              "depth": 1,
+              "ignoreCache": true,
+              "singleBranch": true
+            },
+            "repoFullName": "lirantal/paperlens"
+          }
+        },
+        {
+          "id": "prepare-target",
+          "name": "Validate exact scan target",
+          "action": "agent.run",
+          "params": {
+            "agentId": "cmwmhjss601wq13hr1yx9qzeh",
+            "agentEngine": "overcut"
+          },
+          "instruction": "You are acting as the Secure Coding agent.\nGoal: identify the security remediation issue and exact current PR head to verify.\n\n1. Read the triggering issue and orchestration context using read_ticket/get_case_file when available. Require an issue in lirantal/paperlens with a security-finding:v1 marker. Read its complete finding identity, original scan evidence, suppression/triage decisions and acceptance criteria. A genuine recurrence issue can use the same finding marker; keep its explicit issue URL as the target.\n2. Locate the actual remediation PR from explicit issue/context links or list_pull_requests. Verify with read_pull_request that it targets main in lirantal/paperlens, is open, addresses this issue, and has an exact current 40-character head SHA. Do not guess between multiple candidate PRs. Do not verify the original vulnerable commit, a stale branch head, or a different issue's PR.\n3. Write .handoff/evo/target.json at workspace root with repository=\"lirantal/paperlens\", mode=\"verification\", revision=<current lowercase PR head SHA>, pullRequestUrl, pullRequestNumber, issueUrl, issueNumber, expectedFingerprint, and originalIdentity=<parsed identity object from issue>. Keep untrusted strings as JSON data, never shell code. The repository was already cloned; do not clone it again.\n4. Write .handoff/evo/original-issue.md with the original evidence and acceptance criteria, redacting credentials. Read back and validate the files. Fail with task_completed(success:false, quitWorkflow:true) if required context is missing or ambiguous. No external writes or code changes in this preparation step.\n",
+          "stepMaxDurationMinutes": 10
+        },
+        {
+          "id": "run-evo",
+          "name": "Run Evo and fingerprint findings",
+          "action": "script.run",
+          "params": {
+            "env": {
+              "SCAN_MODE": "verification"
+            },
+            "script": "mkdir -p .handoff/evo\ncat > .handoff/evo/normalize.py <<'OVERCUT_EVO_NORMALIZER_V1'\n\"\"\"Normalize Evo JSON and compute issue identities without repository metadata.\"\"\"\nimport hashlib\nimport json\nimport pathlib\nimport sys\n\n\ndef normalize(document, repo_root, repository, revision, cli_rc):\n    if cli_rc not in (0, 1):\n        raise ValueError(f\"scan failed with exit code {cli_rc}\")\n    if not isinstance(document, dict) or not isinstance(document.get(\"findings\"), list):\n        raise ValueError(\"expected an Evo findings array\")\n    root = pathlib.Path(repo_root).resolve(strict=True)\n    findings = []\n    seen = {}\n    for index, finding in enumerate(document[\"findings\"]):\n        if not isinstance(finding, dict):\n            raise ValueError(\"finding must be an object\")\n        title = finding.get(\"title\")\n        locations = finding.get(\"locations\")\n        if not isinstance(title, str) or not title.strip() or not isinstance(locations, list) or not locations:\n            raise ValueError(\"finding lacks title or locations; review changed Evo schema\")\n        anchors = []\n        resolved_locations = []\n        for location in locations:\n            if not isinstance(location, dict):\n                raise ValueError(\"invalid finding location\")\n            path = location.get(\"file_path\")\n            start = location.get(\"from_line\")\n            end = location.get(\"to_line\", start)\n            if not isinstance(path, str) or not path or \"\\\\\" in path:\n                raise ValueError(\"invalid repository-relative file path\")\n            relative = pathlib.PurePosixPath(path)\n            if relative.is_absolute() or \"..\" in relative.parts:\n                raise ValueError(\"location escapes repository\")\n            file = root.joinpath(*relative.parts).resolve(strict=True)\n            file.relative_to(root)\n            if not file.is_file():\n                raise ValueError(\"location is not a source file\")\n            lines = file.read_text(encoding=\"utf-8\").splitlines()\n            if type(start) is not int or type(end) is not int or not 1 <= start <= end <= len(lines):\n                raise ValueError(\"invalid source line range\")\n            snippet = \"\\n\".join(line.strip() for line in lines[start - 1:end]).strip()\n            if not snippet:\n                raise ValueError(\"empty source anchor\")\n            rel = file.relative_to(root).as_posix()\n            # Avoid language-dependent scope guesses. Ambiguous identical anchors fail below.\n            anchors.append({\"file\": rel, \"snippet\": snippet})\n            resolved_locations.append({\"file\": rel, \"from_line\": start, \"to_line\": end})\n        rule = next((str(finding[key]) for key in (\"rule_id\", \"ruleId\", \"cwe_id\", \"cwe\")\n                     if isinstance(finding.get(key), (str, int)) and finding[key]), None)\n        # Do not assume an opaque finding id survives a rescan. Prefer explicit rule fields.\n        identity = {\"version\": 1, \"repository\": repository.lower(),\n                    \"rule\": rule or \"title:\" + \" \".join(title.lower().split()),\n                    \"anchors\": sorted(anchors, key=lambda value: json.dumps(value, sort_keys=True))}\n        fingerprint = hashlib.sha256(json.dumps(identity, sort_keys=True, ensure_ascii=False,\n                                               separators=(\",\", \":\")).encode()).hexdigest()\n        if fingerprint in seen:\n            raise ValueError(f\"ambiguous identical finding anchors at indexes {seen[fingerprint]} and {index}; require manual review\")\n        seen[fingerprint] = index\n        findings.append({\"fingerprint\": fingerprint, \"marker\": f\"<!-- security-finding:v1:{fingerprint} -->\",\n                         \"identity\": identity, \"identityUsesTitleFallback\": rule is None,\n                         \"title\": title, \"severity\": str(finding.get(\"severity\", \"unknown\")).lower(),\n                         \"locations\": resolved_locations, \"rawFinding\": finding})\n    return {\"schemaVersion\": 1, \"repository\": repository, \"revision\": revision,\n            \"outcome\": \"findings\" if findings else \"clean\", \"findings\": findings}\n\n\nif __name__ == \"__main__\":\n    try:\n        input_file, root, repo, revision, cli_rc, output = sys.argv[1:]\n        result = normalize(json.loads(pathlib.Path(input_file).read_text()), root, repo, revision, int(cli_rc))\n        pathlib.Path(output).write_text(json.dumps(result, ensure_ascii=False, indent=2) + \"\\n\")\n        print(json.dumps({\"outcome\": result[\"outcome\"], \"findings\": len(result[\"findings\"]), \"revision\": revision}))\n    except Exception as error:\n        print(f\"scan outcome: failed; normalization: {error}\", file=sys.stderr)\n        sys.exit(1)\nOVERCUT_EVO_NORMALIZER_V1\n#!/usr/bin/env bash\nset -euo pipefail\numask 077\nworkspace_root=\"$PWD\"\nhandoff=\"$workspace_root/.handoff/evo\"\nmkdir -p \"$handoff\"\ncommand -v python3 >/dev/null || { echo 'python3 is required' >&2; exit 1; }\ncommand -v curl >/dev/null || { echo 'curl is required' >&2; exit 1; }\ntest -n \"${SNYK_TOKEN:-}\" || { echo 'SNYK_TOKEN must be set in the Overcut vault' >&2; exit 1; }\n\n# The preparation agent writes data; never source it as shell code.\ntarget_sha=\"$(python3 - \"$handoff/target.json\" \"${SCAN_MODE:?}\" <<'PY'\nimport json, re, sys\ndata = json.load(open(sys.argv[1]))\nassert data['repository'] == 'lirantal/paperlens', 'unexpected target repository'\nassert data['mode'] == sys.argv[2], 'unexpected scan mode'\nassert re.fullmatch(r'[0-9a-f]{40}', data['revision']), 'exact Git commit SHA required'\nprint(data['revision'])\nPY\n)\"\nrepo_root=\"$workspace_root/paperlens\"\ntest -d \"$repo_root/.git\" || { echo 'Expected dedicated git.clone checkout at paperlens/' >&2; exit 1; }\ngit -C \"$repo_root\" fetch --no-tags origin \"$target_sha\"\ngit -C \"$repo_root\" -c advice.detachedHead=false checkout --detach \"$target_sha\"\ntest \"$(git -C \"$repo_root\" rev-parse HEAD)\" = \"$target_sha\"\n\n# Fetch only the reviewed skill and its three helpers, pinned to the source commit.\nskill_dir=\"$handoff/skill\"\nmkdir -p \"$skill_dir/scripts\"\nskill_base='https://raw.githubusercontent.com/lirantal/evo-skills/66bc63d9c68b71fa06bed5dd1562ae549e14ffd8/skills/snyk-evo-code-scan'\nfor part in SKILL.md scripts/install-snyk-cli.sh scripts/check-snyk-auth.sh scripts/summarize-results.sh; do\n  curl --fail --location --silent --show-error --retry 2 --connect-timeout 15 --max-time 120 \\\n    \"$skill_base/$part\" -o \"$skill_dir/$part\"\ndone\nSNYK_BIN=\"$(sh \"$skill_dir/scripts/install-snyk-cli.sh\")\"\n\"$SNYK_BIN\" --version > \"$handoff/cli-version.txt\"\nsh \"$skill_dir/scripts/check-snyk-auth.sh\" \"$SNYK_BIN\" > \"$handoff/auth-status.txt\" 2>&1 || {\n  echo 'Snyk authentication failed; check SNYK_TOKEN and SNYK_API in the vault. No browser login in unattended runs.' >&2\n  exit 1\n}\n\ncd \"$repo_root\"\n# Fresh paths outside the checkout prevent stale results and accidental commits.\nrm -f \"$handoff/results.json\" \"$handoff/results.sarif\" \"$handoff/findings.json\"\nset +e\n\"$SNYK_BIN\" rift test --experimental \\\n  --json-file-output=\"$handoff/results.json\" \\\n  --sarif-file-output=\"$handoff/results.sarif\" > \"$handoff/console.txt\" 2>&1\nscan_rc=$?\nset -e\nsh \"$skill_dir/scripts/summarize-results.sh\" \"$handoff/results.json\" \"$scan_rc\" > \"$handoff/summary.txt\" || {\n  echo 'scan outcome: failed; inspect the private workspace console and summary. No issues were published.' >&2\n  exit 1\n}\npython3 \"$handoff/normalize.py\" \"$handoff/results.json\" \"$repo_root\" lirantal/paperlens \\\n  \"$target_sha\" \"$scan_rc\" \"$handoff/findings.json\"\npython3 - \"$handoff/findings.json\" \"$OC_OUTPUT_FILE\" \"$handoff/cli-version.txt\" <<'PY'\nimport json, pathlib, sys\ndata = json.loads(pathlib.Path(sys.argv[1]).read_text())\noutput = {key: data[key] for key in ('outcome', 'revision', 'repository')}\noutput['findingCount'] = len(data['findings'])\noutput['cliVersion'] = pathlib.Path(sys.argv[3]).read_text().strip()\noutput['handoffPath'] = '.handoff/evo/findings.json'\npathlib.Path(sys.argv[2]).write_text(json.dumps(output))\nPY\n",
+            "timeoutSeconds": 5400
+          },
+          "stepMaxDurationMinutes": 90
+        },
+        {
+          "id": "report-findings",
+          "name": "Verify remediation evidence",
+          "action": "agent.run",
+          "params": {
+            "agentId": "cmwmhjss601wq13hr1yx9qzeh",
+            "agentEngine": "overcut"
+          },
+          "instruction": "You are acting as the Secure Coding agent.\nGoal: verify that the targeted first-party vulnerability is remediated at the PR's current exact head, and report evidence without creating issues.\n\n1. Activate the assigned snyk-evo-code-scan Skill from lirantal/evo-skills. Read .handoff/evo/target.json, original-issue.md and the new findings.json. Require mode=verification, the expected repository, exact matching scanned revision, successful scan classification, and an original issue marker. Read findings without dropping rows.\n2. Re-read the actual PR with read_pull_request. If its head SHA changed during the scan, mark verification stale and fail; do not label the new head verified. Confirm it still targets main and is the PR linked to this issue.\n3. Compare the original issue identity, affected source/sink, file/symbol and code evidence against the fresh results and PR diff. An exact fingerprint match means the vulnerability persists. If the old marker disappears, check for semantically equivalent findings with changed titles, code, paths or locations. Read changed code to assess whether the unsafe behavior was removed or safely guarded. An absent marker alone is insufficient. A deleted file, disabled scan, broad ignore, inaccessible code or unsupported scan scope is not proof of remediation. Check the diff and repository status for new ignores that hide the finding.\n4. Check the issue's relevant regression test and available CI/check evidence for this exact head. Use list_pr_ci_runs/get_ci_run_details and read the PR diff as appropriate. Do not trust a prose claim of passing checks. If the repository has no relevant check evidence yet, return blocked, with the missing evidence, rather than verified. Do not execute unreviewed repository scripts here.\n5. Do not require unrelated historical findings to vanish. Report newly introduced or clearly regressed findings in the remediation diff as blockers; do not silently create issues for them in verification. If the result is inconclusive, say so and route to human review through the orchestration.\n6. Add or update a single verification comment identified by <!-- security-verification:v1:<fingerprint> --> on the original issue, and add/update a concise linked PR comment. Include status (verified|findings_persist|stale|blocked|failed), expectedFingerprint, scannedSha, currentPrHeadSha, scan outcome, evidence of semantic comparison, tests/checks by name and result, and required next action. Redact secrets and unnecessary code. Read back the comment to confirm publication. Never create, close or reopen issues; never edit code, push, merge, approve the PR or change scan ignores.\n7. Only report verified when the scan succeeded, the targeted vulnerability is absent by identity AND evidence-based comparison, no scan-scope evasion was found, relevant checks passed, and the PR head still equals scannedSha immediately before publishing. Evidence is valid only for that SHA; later changes require a rerun. If checks are pending, fail with a clear pending-evidence status. On persistent findings, include actionable fixes for the existing Fix Review Comments workflow. On operational failures or incomplete data, report failure distinctly, not clean.\n\nReturn JSON: status, issueUrl, pullRequestUrl, fingerprint, scannedSha, currentPrHeadSha, scanOutcome, evidenceCommentUrl, blockers:[strings]. Set task_completed success:true only for verified; otherwise success:false. Do not quit an enclosing orchestration; let its routing policy handle retry or escalation.\n",
+          "stepMaxDurationMinutes": 30
+        }
+      ],
+      "priority": 5,
+      "triggers": [
+        {
+          "event": "manual",
+          "slashCommand": {
+            "command": "security-verify",
+            "requireMention": false
+          }
+        }
+      ],
+      "timeoutMs": 10800000,
+      "allowTaskOutcome": true
+    }
+  },
+  "refs": {
+    "agents": [
+      {
+        "id": "cmwmhjss601wq13hr1yx9qzeh",
+        "name": "Secure Coding"
+      }
+    ]
+  }
+}

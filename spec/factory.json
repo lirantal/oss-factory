@@ -1,0 +1,1118 @@
+{
+  "formatVersion": 1,
+  "verifiedDate": "2026-12-17",
+  "projectName": "OSS Maintainer Factory",
+  "repositories": {
+    "tested": [
+      "lirantal/paperlens"
+    ],
+    "workspaceInventory": [
+      "lirantal/boxdown",
+      "lirantal/discoprint",
+      "lirantal/paperlens"
+    ],
+    "projectAccess": "selected",
+    "securityScanScope": {
+      "repository": "lirantal/paperlens",
+      "baseBranch": "main"
+    }
+  },
+  "identities": {
+    "handoffSigner": {
+      "kind": "User",
+      "login": "lirantal"
+    },
+    "reviewPublisher": {
+      "kind": "Bot",
+      "role": "trusted reviewer for current-head approval"
+    }
+  },
+  "access": {
+    "issue": {
+      "human": true,
+      "effectiveRoles": [
+        "write",
+        "maintain",
+        "admin"
+      ],
+      "alternativeEvidence": [
+        "prior-merged-pr-in-target-repo",
+        "prior-merged-pr-in-maintainer-owned-repo"
+      ],
+      "maintainerOwner": "lirantal",
+      "externalContributorRule": {
+        "enabled": false,
+        "minimumAccountDays": 90,
+        "windowMonths": 12,
+        "minimumMergedPRs": 1,
+        "minimumRepositoryStars": 20,
+        "excludeContributorOwnedRepositories": true,
+        "requireIndependentApprovalOrMerge": true
+      }
+    },
+    "pr": {
+      "human": true,
+      "effectiveRoles": [
+        "write",
+        "maintain",
+        "admin"
+      ]
+    }
+  },
+  "labels": {
+    "issue": {
+      "request": "intake-passed",
+      "review": "intake-needs-review",
+      "authorized": "issue-to-pr-authorized"
+    },
+    "ready": {
+      "request": "pr-to-ready",
+      "authorized": "pr-to-ready-authorized"
+    },
+    "merge": {
+      "request": "pr-to-merge",
+      "authorized": "pr-to-merge-authorized"
+    },
+    "routing": [
+      {
+        "active": "needs-requirements",
+        "waiting": "requirements-needs-info",
+        "legacyComplete": "requirements-complete"
+      },
+      {
+        "active": "needs-rca",
+        "waiting": "rca-needs-info",
+        "legacyComplete": "rca-complete"
+      },
+      {
+        "active": "needs-breakdown",
+        "waiting": "breakdown-needs-info",
+        "legacyComplete": "breakdown-complete"
+      },
+      {
+        "active": "needs-design",
+        "waiting": "design-needs-info",
+        "legacyComplete": "design-complete"
+      }
+    ]
+  },
+  "parameters": [
+    {
+      "key": "issue_to_pr_manages_routing_labels",
+      "default": "false",
+      "overrides": {
+        "issue-to-pr-implementation": "true"
+      }
+    }
+  ],
+  "credentials": [
+    {
+      "key": "GITHUB_ISSUE_AUTOMATION_TOKEN",
+      "scope": "selected repositories",
+      "readWrite": [
+        "issues",
+        "pull_requests",
+        "contents"
+      ],
+      "read": [
+        "metadata",
+        "administration",
+        "statuses",
+        "actions",
+        "repository_advisories",
+        "security_events",
+        "vulnerability_alerts"
+      ]
+    },
+    {
+      "key": "SNYK_TOKEN",
+      "scope": "two scan workflows"
+    }
+  ],
+  "merge": {
+    "baseBranch": "main",
+    "method": "merge",
+    "requireFreshApproval": true,
+    "requireExactHead": true,
+    "pollSeconds": 30,
+    "waitWindowMinutes": 25,
+    "additionalWaitWindows": 1,
+    "maxFixPasses": 2,
+    "requireReportedChecks": true,
+    "acceptedCheckConclusions": [
+      "success",
+      "neutral",
+      "skipped"
+    ]
+  },
+  "workflows": {
+    "code-review": {
+      "name": "Code Review",
+      "triggers": [
+        {
+          "event": "pull_request_opened",
+          "filter": {
+            "and": [
+              {
+                "field": "pr.draft",
+                "operator": "equals",
+                "value": false
+              }
+            ]
+          }
+        },
+        {
+          "event": "manual",
+          "command": "/review",
+          "requireMention": false
+        }
+      ],
+      "executionOrder": [
+        {
+          "key": "git-clone",
+          "kind": "clone-repository"
+        },
+        {
+          "key": "checkout-pr-head",
+          "kind": "script"
+        },
+        {
+          "key": "prepare-review-plan",
+          "kind": "agent"
+        },
+        {
+          "key": "code-review",
+          "kind": "agent-session"
+        },
+        {
+          "key": "optimize-review-item",
+          "kind": "agent"
+        },
+        {
+          "key": "submit-review",
+          "kind": "agent-session"
+        }
+      ],
+      "agents": [
+        "senior-developer",
+        "code-reviewer",
+        "technical-writer"
+      ],
+      "credentials": []
+    },
+    "automated-ticket-triage": {
+      "name": "Automated Ticket Triage",
+      "triggers": [
+        {
+          "event": "manual",
+          "command": "/triage",
+          "requireMention": false
+        }
+      ],
+      "executionOrder": [
+        {
+          "key": "identify-repos",
+          "kind": "identify-repository"
+        },
+        {
+          "key": "git-clone",
+          "kind": "clone-repository"
+        },
+        {
+          "key": "triage-ticket",
+          "kind": "agent"
+        }
+      ],
+      "agents": [
+        "product-manager"
+      ],
+      "credentials": []
+    },
+    "create-pr-from-design": {
+      "name": "Create PR from Design",
+      "triggers": [
+        {
+          "event": "manual",
+          "command": "/pr",
+          "requireMention": false
+        }
+      ],
+      "executionOrder": [
+        {
+          "key": "identify-repos",
+          "kind": "identify-repository"
+        },
+        {
+          "key": "clone-repo",
+          "kind": "clone-repository"
+        },
+        {
+          "key": "prep-context",
+          "kind": "agent"
+        },
+        {
+          "key": "planning",
+          "kind": "agent-session"
+        },
+        {
+          "key": "setup-pr",
+          "kind": "agent"
+        },
+        {
+          "key": "implement-changes",
+          "kind": "agent-session"
+        },
+        {
+          "key": "validate-implementation",
+          "kind": "agent-session"
+        },
+        {
+          "key": "finalize-pr",
+          "kind": "agent"
+        }
+      ],
+      "agents": [
+        "backend-developer",
+        "frontend-developer"
+      ],
+      "credentials": []
+    },
+    "generate-requirements": {
+      "name": "Generate Requirements",
+      "triggers": [
+        {
+          "event": "issue_labeled",
+          "filter": {
+            "and": [
+              {
+                "field": "label.added",
+                "operator": "equals",
+                "value": "needs-requirements"
+              }
+            ]
+          }
+        },
+        {
+          "event": "manual",
+          "command": "/requirements",
+          "requireMention": false
+        }
+      ],
+      "executionOrder": [
+        {
+          "key": "identify-repos",
+          "kind": "identify-repository"
+        },
+        {
+          "key": "clone-repo",
+          "kind": "clone-repository"
+        },
+        {
+          "key": "analyze-ticket",
+          "kind": "agent"
+        },
+        {
+          "key": "requirements-session",
+          "kind": "agent-session"
+        },
+        {
+          "key": "post-requirements",
+          "kind": "agent-session"
+        }
+      ],
+      "agents": [
+        "senior-developer",
+        "system-architect",
+        "product-manager"
+      ],
+      "credentials": []
+    },
+    "auto-root-cause-analysis": {
+      "name": "Auto Root Cause Analysis",
+      "triggers": [
+        {
+          "event": "issue_labeled",
+          "filter": {
+            "and": [
+              {
+                "field": "label.added",
+                "operator": "equals",
+                "value": "needs-rca"
+              }
+            ]
+          }
+        },
+        {
+          "event": "manual",
+          "command": "/bug-rca",
+          "requireMention": false
+        }
+      ],
+      "executionOrder": [
+        {
+          "key": "identify-repos",
+          "kind": "identify-repository"
+        },
+        {
+          "key": "git-clone",
+          "kind": "clone-repository"
+        },
+        {
+          "key": "rca-session",
+          "kind": "agent-session"
+        }
+      ],
+      "agents": [
+        "root-cause-analysis-rca-expert"
+      ],
+      "credentials": []
+    },
+    "fix-review-comments": {
+      "name": "Fix Review Comments",
+      "triggers": [
+        {
+          "event": "manual",
+          "command": "/fix-review",
+          "requireMention": false
+        }
+      ],
+      "executionOrder": [
+        {
+          "key": "git-clone",
+          "kind": "clone-repository"
+        },
+        {
+          "key": "checkout-pr-head",
+          "kind": "script"
+        },
+        {
+          "key": "plan-fixes",
+          "kind": "agent"
+        },
+        {
+          "key": "apply-fixes",
+          "kind": "agent-session"
+        },
+        {
+          "key": "deliver-fix",
+          "kind": "script"
+        },
+        {
+          "key": "report-fix",
+          "kind": "agent"
+        }
+      ],
+      "agents": [
+        "pr-review-fixer"
+      ],
+      "credentials": []
+    },
+    "generate-technical-design-proposal": {
+      "name": "Generate Technical Design Proposal",
+      "triggers": [
+        {
+          "event": "issue_labeled",
+          "filter": {
+            "and": [
+              {
+                "field": "label.added",
+                "operator": "equals",
+                "value": "needs-design"
+              }
+            ]
+          }
+        },
+        {
+          "event": "manual",
+          "command": "/design",
+          "requireMention": false
+        }
+      ],
+      "executionOrder": [
+        {
+          "key": "identify-repos",
+          "kind": "identify-repository"
+        },
+        {
+          "key": "clone-repo",
+          "kind": "clone-repository"
+        },
+        {
+          "key": "create-design",
+          "kind": "agent-session"
+        },
+        {
+          "key": "post-design",
+          "kind": "agent-session"
+        }
+      ],
+      "agents": [
+        "senior-developer",
+        "technical-writer",
+        "product-manager"
+      ],
+      "credentials": []
+    },
+    "break-down-ticket": {
+      "name": "Break Down Ticket",
+      "triggers": [
+        {
+          "event": "issue_labeled",
+          "filter": {
+            "and": [
+              {
+                "field": "label.added",
+                "operator": "equals",
+                "value": "needs-breakdown"
+              }
+            ]
+          }
+        },
+        {
+          "event": "manual",
+          "command": "/breakdown",
+          "requireMention": false
+        }
+      ],
+      "executionOrder": [
+        {
+          "key": "identify-repos",
+          "kind": "identify-repository"
+        },
+        {
+          "key": "clone-repo",
+          "kind": "clone-repository"
+        },
+        {
+          "key": "evaluate-ticket",
+          "kind": "agent"
+        },
+        {
+          "key": "create-sub-tickets",
+          "kind": "agent-session"
+        }
+      ],
+      "agents": [
+        "senior-developer"
+      ],
+      "credentials": []
+    },
+    "snyk-evo-scan-merged-code": {
+      "name": "Snyk Evo - Scan Merged Code",
+      "triggers": [
+        {
+          "event": "pull_request_merged",
+          "filter": {
+            "and": [
+              {
+                "field": "repository",
+                "operator": "equals",
+                "value": "lirantal/paperlens"
+              },
+              {
+                "field": "pr.baseBranch",
+                "operator": "equals",
+                "value": "main"
+              }
+            ]
+          }
+        },
+        {
+          "event": "manual",
+          "command": "/security-scan",
+          "requireMention": false
+        }
+      ],
+      "executionOrder": [
+        {
+          "key": "clone-repo",
+          "kind": "clone-repository"
+        },
+        {
+          "key": "prepare-target",
+          "kind": "agent"
+        },
+        {
+          "key": "run-evo",
+          "kind": "script"
+        },
+        {
+          "key": "report-findings",
+          "kind": "agent"
+        }
+      ],
+      "agents": [
+        "secure-coding"
+      ],
+      "credentials": [
+        "SNYK_TOKEN"
+      ]
+    },
+    "snyk-evo-verify-security-fix": {
+      "name": "Snyk Evo - Verify Security Fix",
+      "triggers": [
+        {
+          "event": "manual",
+          "command": "/security-verify",
+          "requireMention": false
+        }
+      ],
+      "executionOrder": [
+        {
+          "key": "clone-repo",
+          "kind": "clone-repository"
+        },
+        {
+          "key": "prepare-target",
+          "kind": "agent"
+        },
+        {
+          "key": "run-evo",
+          "kind": "script"
+        },
+        {
+          "key": "report-findings",
+          "kind": "agent"
+        }
+      ],
+      "agents": [
+        "secure-coding"
+      ],
+      "credentials": [
+        "SNYK_TOKEN"
+      ]
+    },
+    "github-issue-intake": {
+      "name": "GitHub Issue Intake",
+      "triggers": [
+        {
+          "event": "issue_opened",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              }
+            ]
+          }
+        },
+        {
+          "event": "issue_commented",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "comment.body",
+                "operator": "matches",
+                "value": "^\\s*/issue-to-pr\\s*$"
+              }
+            ]
+          }
+        },
+        {
+          "event": "issue_labeled",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "label.added",
+                "operator": "equals",
+                "value": "intake-passed"
+              }
+            ]
+          }
+        }
+      ],
+      "executionOrder": [
+        {
+          "key": "check-issue-author",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "authorize-pr-to-ready": {
+      "name": "Authorize PR to Ready",
+      "triggers": [
+        {
+          "event": "pull_request_commented",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "comment.body",
+                "operator": "matches",
+                "value": "^\\s*/pr-to-ready\\s*$"
+              }
+            ]
+          }
+        },
+        {
+          "event": "pull_request_labeled",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "label.added",
+                "operator": "equals",
+                "value": "pr-to-ready"
+              }
+            ]
+          }
+        }
+      ],
+      "executionOrder": [
+        {
+          "key": "authorize-and-label",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "authorize-pr-to-merge": {
+      "name": "Authorize PR to Merge",
+      "triggers": [
+        {
+          "event": "pull_request_commented",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "comment.body",
+                "operator": "matches",
+                "value": "^\\s*/pr-to-merge\\s*$"
+              }
+            ]
+          }
+        },
+        {
+          "event": "pull_request_labeled",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "label.added",
+                "operator": "equals",
+                "value": "pr-to-merge"
+              }
+            ]
+          }
+        }
+      ],
+      "executionOrder": [
+        {
+          "key": "authorize-and-label",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "verify-and-merge-pr-to-main": {
+      "name": "Verify and Merge PR to Main",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "verify-and-merge",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    }
+  },
+  "orchestrations": {
+    "pr-to-merge": {
+      "name": "PR to Merge",
+      "entries": [
+        {
+          "event": "pull_request_labeled",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "label.added",
+                "operator": "equals",
+                "value": "pr-to-merge-authorized"
+              },
+              {
+                "field": "actor.login",
+                "operator": "equals",
+                "value": "lirantal"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "pr.draft",
+                "operator": "equals",
+                "value": false
+              }
+            ]
+          },
+          "first": "code-review"
+        }
+      ],
+      "workflows": [
+        "code-review",
+        "fix-review-comments",
+        "verify-and-merge-pr-to-main"
+      ],
+      "limits": {
+        "maxSteps": 9,
+        "maxRepeatsPerWorkflow": 3,
+        "maxActiveInstances": 5,
+        "idleTimeoutHours": 24,
+        "maxParallelSteps": 1,
+        "maxIdleHours": null
+      },
+      "autoApproveThreshold": 0,
+      "gates": [],
+      "routes": [
+        {
+          "from": "code-review",
+          "to": "fix-review-comments",
+          "when": "actionable-findings"
+        },
+        {
+          "from": "fix-review-comments",
+          "to": "code-review",
+          "when": "fix-pushed-or-contributor-applied-patch"
+        },
+        {
+          "from": "code-review",
+          "to": "verify-and-merge-pr-to-main",
+          "when": "fresh-approval-on-current-head-with-zero-actionable-findings"
+        },
+        {
+          "from": "verify-and-merge-pr-to-main",
+          "to": "code-review",
+          "when": "head-changed"
+        },
+        {
+          "from": "verify-and-merge-pr-to-main",
+          "to": "verify-and-merge-pr-to-main",
+          "when": "checks-still-pending-and-additional-window-available"
+        }
+      ]
+    },
+    "issue-to-pr-implementation": {
+      "name": "Issue to PR Implementation",
+      "entries": [
+        {
+          "event": "issue_labeled",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "actor.login",
+                "operator": "equals",
+                "value": "lirantal"
+              },
+              {
+                "field": "label.added",
+                "operator": "equals",
+                "value": "issue-to-pr-authorized"
+              }
+            ]
+          },
+          "first": "automated-ticket-triage"
+        }
+      ],
+      "workflows": [
+        "automated-ticket-triage",
+        "generate-requirements",
+        "break-down-ticket",
+        "auto-root-cause-analysis",
+        "generate-technical-design-proposal",
+        "create-pr-from-design",
+        "code-review",
+        "fix-review-comments",
+        "snyk-evo-verify-security-fix"
+      ],
+      "limits": {
+        "maxSteps": 15,
+        "maxRepeatsPerWorkflow": 3,
+        "maxActiveInstances": 25,
+        "idleTimeoutHours": 24,
+        "maxParallelSteps": 1,
+        "maxIdleHours": 168
+      },
+      "autoApproveThreshold": 0.75,
+      "gates": [],
+      "routes": [
+        {
+          "from": "automated-ticket-triage",
+          "to": "auto-root-cause-analysis",
+          "when": "root-cause-unknown"
+        },
+        {
+          "from": "automated-ticket-triage",
+          "to": "generate-requirements",
+          "when": "acceptance-criteria-unclear"
+        },
+        {
+          "from": "automated-ticket-triage",
+          "to": "break-down-ticket",
+          "when": "work-spans-deliverables"
+        },
+        {
+          "from": "automated-ticket-triage",
+          "to": "generate-technical-design-proposal",
+          "when": "scoped-but-no-actionable-design"
+        },
+        {
+          "from": "automated-ticket-triage",
+          "to": "create-pr-from-design",
+          "when": "existing-actionable-plan"
+        },
+        {
+          "from": "generate-technical-design-proposal",
+          "to": "create-pr-from-design",
+          "when": "current-actionable-design"
+        },
+        {
+          "from": "create-pr-from-design",
+          "to": "code-review",
+          "when": "implementation-pr-created"
+        },
+        {
+          "from": "code-review",
+          "to": "fix-review-comments",
+          "when": "actionable-findings"
+        },
+        {
+          "from": "fix-review-comments",
+          "to": "code-review",
+          "when": "head-changed"
+        },
+        {
+          "from": "code-review",
+          "to": "snyk-evo-verify-security-fix",
+          "when": "marked-paperlens-remediation"
+        }
+      ]
+    },
+    "pr-to-ready": {
+      "name": "PR to Ready",
+      "entries": [
+        {
+          "event": "pull_request_labeled",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "label.added",
+                "operator": "equals",
+                "value": "pr-to-ready-authorized"
+              },
+              {
+                "field": "actor.login",
+                "operator": "equals",
+                "value": "lirantal"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "pr.draft",
+                "operator": "equals",
+                "value": false
+              }
+            ]
+          },
+          "first": "code-review"
+        }
+      ],
+      "workflows": [
+        "code-review",
+        "fix-review-comments"
+      ],
+      "limits": {
+        "maxSteps": 5,
+        "maxRepeatsPerWorkflow": 3,
+        "maxActiveInstances": 5,
+        "idleTimeoutHours": 24,
+        "maxParallelSteps": 1,
+        "maxIdleHours": null
+      },
+      "autoApproveThreshold": 0,
+      "gates": [],
+      "routes": [
+        {
+          "from": "code-review",
+          "to": "fix-review-comments",
+          "when": "actionable-findings"
+        },
+        {
+          "from": "fix-review-comments",
+          "to": "code-review",
+          "when": "fix-pushed-or-contributor-applied-patch"
+        }
+      ]
+    }
+  },
+  "agents": {
+    "senior-developer": {
+      "name": "Senior Developer",
+      "usedBy": [
+        "code-review",
+        "generate-requirements",
+        "generate-technical-design-proposal",
+        "break-down-ticket"
+      ]
+    },
+    "code-reviewer": {
+      "name": "Code Reviewer",
+      "usedBy": [
+        "code-review"
+      ]
+    },
+    "technical-writer": {
+      "name": "Technical Writer",
+      "usedBy": [
+        "code-review",
+        "generate-technical-design-proposal"
+      ]
+    },
+    "product-manager": {
+      "name": "Product Manager",
+      "usedBy": [
+        "automated-ticket-triage",
+        "generate-requirements",
+        "generate-technical-design-proposal"
+      ]
+    },
+    "devops-engineer": {
+      "name": "DevOps Engineer",
+      "usedBy": []
+    },
+    "root-cause-analysis-rca-expert": {
+      "name": "Root-Cause Analysis (RCA) Expert",
+      "usedBy": [
+        "auto-root-cause-analysis"
+      ]
+    },
+    "backend-developer": {
+      "name": "Backend developer",
+      "usedBy": [
+        "create-pr-from-design"
+      ]
+    },
+    "frontend-developer": {
+      "name": "Frontend Developer",
+      "usedBy": [
+        "create-pr-from-design"
+      ]
+    },
+    "system-architect": {
+      "name": "System Architect",
+      "usedBy": [
+        "generate-requirements"
+      ]
+    },
+    "pr-review-fixer": {
+      "name": "PR Review Fixer",
+      "usedBy": [
+        "fix-review-comments"
+      ]
+    },
+    "secure-coding": {
+      "name": "Secure Coding",
+      "usedBy": [
+        "snyk-evo-scan-merged-code",
+        "snyk-evo-verify-security-fix"
+      ]
+    },
+    "my-new-agent": {
+      "name": "My new agent",
+      "usedBy": []
+    }
+  }
+}

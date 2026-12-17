@@ -1,0 +1,105 @@
+{
+  "_formatVersion": "1.0.0",
+  "workflow": {
+    "name": "GitHub Issue Intake",
+    "definition": {
+      "flow": [
+        {
+          "to": "check-issue-author",
+          "from": ""
+        }
+      ],
+      "name": "GitHub Issue Intake",
+      "steps": [
+        {
+          "id": "check-issue-author",
+          "name": "Verify GitHub access or contribution history and route issue",
+          "action": "script.run",
+          "params": {
+            "env": {
+              "ISSUE_URL": "{{trigger.issue.url}}",
+              "ISSUE_ACTOR": "{{trigger.actor.login}}",
+              "ISSUE_LABEL": "{{trigger.label}}",
+              "ISSUE_NUMBER": "{{trigger.issue.number}}",
+              "ISSUE_ACTOR_TYPE": "{{trigger.actor.type}}",
+              "ISSUE_COMMENT_ID": "{{trigger.commentId}}",
+              "ISSUE_OBJECT_URL": "{{trigger.triggerObjectUrl}}",
+              "ISSUE_REPOSITORY": "{{trigger.repository.fullName}}",
+              "GITHUB_TRUSTED_REPOSITORY_OWNER": "lirantal",
+              "EXTERNAL_CONTRIBUTOR_PASS_ENABLED": "false"
+            },
+            "script": "set -euo pipefail\n\nrepo=\"$ISSUE_REPOSITORY\"\nif [[ ! \"$repo\" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$ || \"$repo\" == */. || \"$repo\" == */.. ]]; then\n  printf 'Missing or invalid GitHub repository.\\n' >&2\n  exit 1\nfi\n\ntrusted_owner=\"$GITHUB_TRUSTED_REPOSITORY_OWNER\"\nif [[ ! \"$trusted_owner\" =~ ^[A-Za-z0-9-]+$ ]]; then\n  printf 'Missing or invalid trusted GitHub repository owner.\\n' >&2\n  exit 1\nfi\n\nissue_number=\"$ISSUE_NUMBER\"\nif [[ ! \"$issue_number\" =~ ^[1-9][0-9]*$ ]]; then\n  issue_prefix=\"https://github.com/$repo/issues/\"\n  issue_number=\"${ISSUE_URL#\"$issue_prefix\"}\"\n  if [[ ! \"$issue_number\" =~ ^[1-9][0-9]*$ ]]; then\n    printf 'Missing or invalid GitHub issue number for the trigger repository.\\n' >&2\n    exit 1\n  fi\nfi\n\ntoken=\"${GITHUB_ISSUE_AUTOMATION_TOKEN:-}\"\nif [[ ! \"$token\" =~ ^[A-Za-z0-9_]+$ ]]; then\n  printf 'GITHUB_ISSUE_AUTOMATION_TOKEN must contain a GitHub token.\\n' >&2\n  exit 1\nfi\n\ngithub() {\n  printf 'header = \"Authorization: Bearer %s\"\\n' \"$token\" |\n    curl --disable --config - --silent --show-error --fail \\\n      --retry 2 --retry-max-time 20 --max-time 12 \\\n      --header 'Accept: application/vnd.github+json' \"$@\"\n}\n\nsearch_count() {\n  github --get 'https://api.github.com/search/issues' \\\n    --data-urlencode \"q=$1\" --data 'per_page=1' |\n    jq -er 'select(.incomplete_results == false) | .total_count | select(type == \"number\" and . >= 0)'\n}\n\nindependent_approval() {\n  local pr_url=\"$1\" merged_at=\"$2\" page=1 reviews='[]' batch count\n  while true; do\n    batch=\"$(github --get \"$pr_url/reviews\" --data 'per_page=100' --data \"page=$page\")\" || return 2\n    count=\"$(jq -er 'select(type == \"array\") | length' <<< \"$batch\")\" || return 2\n    reviews=\"$(printf '%s\\n%s\\n' \"$reviews\" \"$batch\" | jq -cs 'add')\" || return 2\n    if (( count < 100 )); then\n      break\n    fi\n    (( page += 1 ))\n  done\n  jq -r --arg author \"$author\" --arg merged_at \"$merged_at\" '\n    map(select(.user.type == \"User\" and\n      ((.user.login | ascii_downcase) != ($author | ascii_downcase)) and\n      (.author_association == \"OWNER\" or .author_association == \"MEMBER\" or .author_association == \"COLLABORATOR\") and\n      (.submitted_at != null and .submitted_at <= $merged_at) and\n      (.state == \"APPROVED\" or .state == \"CHANGES_REQUESTED\" or .state == \"DISMISSED\")))\n    | group_by(.user.login | ascii_downcase)\n    | any(.[]; sort_by(.submitted_at, .id) | last | .state == \"APPROVED\")\n  ' <<< \"$reviews\"\n}\n\nexternal_contributor_passes() {\n  local user account_age_days cutoff window page response candidates count pr_url pr merged_at approved\n\n  user=\"$(github \"https://api.github.com/users/$author\")\" || return 2\n  account_age_days=\"$(jq -er --arg opened \"$opened_at\" \\\n    '((($opened | fromdateiso8601) - (.created_at | fromdateiso8601)) / 86400 | floor) | select(. >= 0)' <<< \"$user\")\" || return 2\n  if (( account_age_days < 90 )); then\n    printf 'false\\n'\n    return\n  fi\n\n  cutoff=\"$(jq -ner --arg opened \"$opened_at\" '\n    ($opened | fromdateiso8601 | gmtime)\n    | .[0] -= 1\n    | if .[1] == 1 and .[2] == 29 then .[2] = 28 else . end\n    | strftime(\"%Y-%m-%dT%H:%M:%SZ\")\n  ')\" || return 2\n  window=\"merged:$cutoff..$opened_at\"\n\n  # GitHub Search exposes at most 1,000 results per query.\n  for (( page = 1; page <= 20; page++ )); do\n    response=\"$(github --get 'https://api.github.com/search/issues' \\\n      --data-urlencode \"q=author:$author is:pr is:merged $window\" \\\n      --data 'per_page=50' --data \"page=$page\")\" || return 2\n    count=\"$(jq -er 'select(.incomplete_results == false and (.items | type == \"array\")) | .items | length' <<< \"$response\")\" || return 2\n    candidates=\"$(jq -r '.items[].pull_request.url // empty' <<< \"$response\")\" || return 2\n    while IFS= read -r pr_url; do\n      if [[ ! \"$pr_url\" =~ ^https://api\\.github\\.com/repos/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pulls/[1-9][0-9]*$ ]]; then\n        continue\n      fi\n      pr=\"$(github \"$pr_url\")\" || return 2\n      merged_at=\"$(jq -r --arg author \"$author\" --arg cutoff \"$cutoff\" --arg opened \"$opened_at\" '\n        select(.merged == true and .merged_at >= $cutoff and .merged_at < $opened)\n        | select((.user.login | ascii_downcase) == ($author | ascii_downcase))\n        | select(.base.repo != null and .base.repo.stargazers_count >= 20)\n        | select((.base.repo.owner.login | ascii_downcase) != ($author | ascii_downcase))\n        | .merged_at\n      ' <<< \"$pr\")\" || return 2\n      if [[ -z \"$merged_at\" ]]; then\n        continue\n      fi\n      if jq -e --arg author \"$author\" '\n        .merged_by.type == \"User\" and\n        ((.merged_by.login | ascii_downcase) != ($author | ascii_downcase))\n      ' <<< \"$pr\" >/dev/null; then\n        printf 'true\\n'\n        return\n      fi\n      approved=\"$(independent_approval \"$pr_url\" \"$merged_at\")\" || return 2\n      if [[ \"$approved\" == true ]]; then\n        printf 'true\\n'\n        return\n      fi\n    done <<< \"$candidates\"\n    if (( count < 50 )); then\n      break\n    fi\n  done\n  printf 'false\\n'\n}\n\nissue_api=\"https://api.github.com/repos/$repo/issues/$issue_number\"\nissue=\"$(github \"$issue_api\")\"\nif ! jq -e --argjson number \"$issue_number\" \\\n  '.number == $number and .state == \"open\" and (has(\"pull_request\") | not)' <<< \"$issue\" >/dev/null; then\n  printf 'Trigger must reference an open GitHub issue.\\n' >&2\n  exit 1\nfi\n\n# Overcut matches the event and its exact command or label before this step.\n# The authenticated event sender is the authorization subject on every path.\nauthor=\"$ISSUE_ACTOR\"\nauthor_type=\"$ISSUE_ACTOR_TYPE\"\nopened_at=\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"\nissue_web_url=\"$(jq -er '.html_url | select(type == \"string\")' <<< \"$issue\")\"\nissue_route=manual_request\nif [[ \"$ISSUE_LABEL\" == intake-passed ]]; then\n  jq -e 'any(.labels[]?; .name == \"intake-passed\")' <<< \"$issue\" >/dev/null\nelif [[ -z \"$ISSUE_LABEL\" && ! \"$ISSUE_COMMENT_ID\" =~ ^[1-9][0-9]*$ ]] &&\n  [[ \"$ISSUE_OBJECT_URL\" == \"$issue_web_url\" || ( -z \"$ISSUE_OBJECT_URL\" && \"$ISSUE_URL\" == \"$issue_web_url\" ) ]] &&\n  jq -e --arg actor \"$author\" --arg type \"$author_type\" '\n    $actor != \"\" and .user.type == $type and ((.user.login | ascii_downcase) == ($actor | ascii_downcase))\n  ' <<< \"$issue\" >/dev/null; then\n  issue_route=issue_opened\n  opened_at=\"$(jq -er '.created_at | select(type == \"string\")' <<< \"$issue\")\"\nfi\nif [[ \"$issue_route\" == manual_request && \"$author_type\" != User ]]; then\n  printf 'A human GitHub sender is required.\\n' >&2\n  exit 1\nfi\n\nrepository_permission() {\n  local url=\"https://api.github.com/repos/$repo/collaborators/$author/permission\" response status\n  response=\"$(mktemp)\"\n  if ! status=\"$(printf 'header = \"Authorization: Bearer %s\"\\n' \"$token\" |\n    curl --disable --config - --silent --show-error --max-time 12 \\\n      --header 'Accept: application/vnd.github+json' \\\n      --output \"$response\" --write-out '%{http_code}' \"$url\")\"; then\n    rm -f \"$response\"\n    return 1\n  fi\n  case \"$status\" in\n    200)\n      if ! jq -er --arg actor \"$author\" '\n        select((.user.login | ascii_downcase) == ($actor | ascii_downcase)) |\n        .permission | select(. == \"admin\" or . == \"maintain\" or . == \"write\" or . == \"read\" or . == \"none\")\n      ' \"$response\"; then\n        rm -f \"$response\"\n        return 1\n      fi\n      ;;\n    404) printf 'none\\n' ;;\n    *) printf 'Could not verify GitHub repository access (HTTP %s).\\n' \"$status\" >&2\n       rm -f \"$response\"\n       return 1 ;;\n  esac\n  rm -f \"$response\"\n}\n\npassed=false\nreason='insufficient-history'\n\nif [[ \"$author_type\" != User ]]; then\n  reason='non-human-author'\nelif [[ ! \"$author\" =~ ^[A-Za-z0-9-]+$ ]]; then\n  printf 'Unexpected GitHub author login.\\n' >&2\n  exit 1\nelse\n  permission=\"$(repository_permission)\"\n  if [[ \"$permission\" =~ ^(admin|maintain|write)$ ]]; then\n    passed=true\n    reason='repository-write-access'\n  fi\nfi\n\nif [[ \"$author_type\" == User && \"$passed\" == false ]]; then\n  # Check the triggering repository before broader account-owned history.\n  merged_prs=\"$(search_count \"repo:$repo author:$author is:pr is:merged merged:<$opened_at\")\"\n  if (( merged_prs > 0 )); then\n    passed=true\n    reason='prior-merged-pull-request'\n  else\n    owner_merged_prs=\"$(search_count \"user:$trusted_owner author:$author is:pr is:merged merged:<$opened_at\")\"\n    if (( owner_merged_prs > 0 )); then\n      passed=true\n      reason='prior-merged-pull-request-in-owner-repository'\n    elif [[ \"$EXTERNAL_CONTRIBUTOR_PASS_ENABLED\" == true ]]; then\n      external_pass=\"$(external_contributor_passes)\"\n      if [[ \"$external_pass\" == true ]]; then\n        passed=true\n        reason='independently-reviewed-external-contribution'\n      fi\n    fi\n  fi\nfi\n\napply_label() {\n  local label=\"$1\" color=\"$2\" creation_payload payload\n  local label_api=\"https://api.github.com/repos/$repo/labels\"\n  if ! github \"$label_api/$label\" >/dev/null 2>&1; then\n    creation_payload=\"$(jq -nc --arg name \"$label\" --arg color \"$color\" '{name: $name, color: $color}')\"\n    if ! github --request POST --header 'Content-Type: application/json' \\\n      --data \"$creation_payload\" \"$label_api\" >/dev/null; then\n      github \"$label_api/$label\" >/dev/null\n    fi\n  fi\n  payload=\"$(jq -nc --arg label \"$label\" '{labels: [$label]}')\"\n  github --request POST --header 'Content-Type: application/json' \\\n    --data \"$payload\" \"$issue_api/labels\" |\n    jq -e --arg label \"$label\" 'any(.[]; .name == $label)' >/dev/null\n}\n\nlabel=''\nif [[ \"$passed\" == true ]]; then\n  identity=\"$(github 'https://api.github.com/user')\"\n  jq -e --arg login \"$trusted_owner\" '.type == \"User\" and .login == $login' <<< \"$identity\" >/dev/null\n  label='issue-to-pr-authorized'\n  apply_label \"$label\" '1D76DB'\n  if [[ \"$issue_route\" == issue_opened ]]; then\n    apply_label 'intake-passed' '0E8A16'\n  fi\nelif [[ \"$issue_route\" == issue_opened ]]; then\n  label='intake-needs-review'\n  apply_label \"$label\" 'FBCA04'\nfi\n\njq -n --argjson passed \"$passed\" --arg label \"$label\" --arg reason \"$reason\" \\\n  '{passed: $passed, label: $label, reason: $reason}' > \"$OC_OUTPUT_FILE\"\n",
+            "timeoutSeconds": 180
+          }
+        }
+      ],
+      "priority": 5,
+      "triggers": [
+        {
+          "event": "issue_opened",
+          "conditions": {
+            "rules": [
+              {
+                "field": "source",
+                "value": "Github",
+                "operator": "equals"
+              }
+            ],
+            "combinator": "and"
+          }
+        },
+        {
+          "event": "issue_commented",
+          "conditions": {
+            "rules": [
+              {
+                "field": "source",
+                "value": "Github",
+                "operator": "equals"
+              },
+              {
+                "field": "context.actor.type",
+                "value": "User",
+                "operator": "equals"
+              },
+              {
+                "field": "context.trigger.commentBody",
+                "value": "^\\s*/issue-to-pr\\s*$",
+                "operator": "matches"
+              }
+            ],
+            "combinator": "and"
+          }
+        },
+        {
+          "event": "issue_labeled",
+          "conditions": {
+            "rules": [
+              {
+                "field": "source",
+                "value": "Github",
+                "operator": "equals"
+              },
+              {
+                "field": "context.actor.type",
+                "value": "User",
+                "operator": "equals"
+              },
+              {
+                "field": "context.trigger.label",
+                "value": "intake-passed",
+                "operator": "equals"
+              }
+            ],
+            "combinator": "and"
+          }
+        }
+      ],
+      "evaluation": null,
+      "allowTaskOutcome": true
+    }
+  },
+  "refs": {
+    "agents": []
+  }
+}
