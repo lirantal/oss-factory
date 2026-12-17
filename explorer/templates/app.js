@@ -36,7 +36,8 @@
   const mergeScenes = {
     none: { name: "Overview" },
     "merge-now": { name: "Green CI · merge commit into main", nodes: ["merge-command","mergeAuth","merge-handoff","merge-orchestration","review","mergeVerify","merge-ci","merge-done"] },
-    "merge-waiting": { name: "Pending CI · wait and recheck", nodes: ["merge-label","mergeAuth","merge-handoff","merge-orchestration","review","mergeVerify","merge-ci","merge-wait","merge-ci"] },
+    "merge-waiting": { name: "Pending CI · wait and recheck", nodes: ["merge-label","mergeAuth","merge-handoff","merge-orchestration","review","mergeVerify","merge-ci","merge-wait","mergeVerify","merge-ci"] },
+    "merge-head-changed": { name: "Head changed · review again", nodes: ["merge-command","mergeAuth","merge-handoff","merge-orchestration","review","mergeVerify","merge-stale","review"] },
     "merge-fixes": { name: "Fix pushed · review again before merging", nodes: ["merge-command","mergeAuth","merge-handoff","merge-orchestration","review","fix","review","mergeVerify","merge-ci","merge-done"] },
     "merge-fork-patch": { name: "Fork patch · wait for contributor", nodes: ["merge-label","mergeAuth","merge-handoff","merge-orchestration","review","fix","merge-patch"] },
   };
@@ -60,6 +61,7 @@
     create: "The supervisor can proceed when it has an actionable design, including a prior standalone design.",
     review: "Code Review checks the current PR changes. The supervisor uses the result to choose what follows.",
     fix: "Actionable review findings go to Fix Review Comments, then the supervisor can call Code Review again.",
+    verify: "Marked Paperlens remediation requires security verification on the reviewed PR head.",
     wait: "The parent stops after a successful breakdown, or the instance waits when it still needs input.",
     done: "The orchestration records its outcome when the completion criteria are satisfied.",
     command: "The /issue-to-pr command requests intake authorization. Triage can reuse work already posted on the issue.",
@@ -85,6 +87,7 @@
     "merge-ci": "The exact-head review, green checks, and GitHub mergeability determine whether the workflow can merge.",
     "merge-done": "GitHub confirms a merge commit on main. The run records the merge commit SHA.",
     "merge-wait": "Pending, failed, or missing checks can clear on a later poll. The runner waits and checks again.",
+    "merge-stale": "The head changed after review. Review the new commit before retrying the merge.",
     "merge-patch": "The runner posts the patch and waits for a contributor or maintainer to apply it, then the new head needs review.",
   };
 

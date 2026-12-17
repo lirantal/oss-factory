@@ -9,5 +9,14 @@ Read [Architecture](docs/ARCHITECTURE.md), [Access](docs/ACCESS.md), and [Operat
 - Use stable keys for workflows, agents and dependencies. After an Overcut publish, immediately follow [Sync a published change](adapters/overcut/README.md#sync-a-published-change). Refresh the committed export and generated manifest fields together before calling the update complete. Review authored policy and docs and add a decision record when behavior or trust changes.
 - Keep credential names and permission requirements in version control. Keep all token values, environment dumps, and private scanner findings out of source and logs.
 - Use synthetic PRs and issue fixtures first. A real merge test needs an explicitly selected PR that can land. Publish through the vendor's supported versioning controls and capture the commit or run evidence.
-- Update the [Explorer templates](explorer/README.md) when guided routes or visual behavior change. GitHub Pages rebuilds from the portable spec on `main`.
 - Validate the spec and adapter references with `python3 scripts/validate.py`. A passing dry run does not establish branch-write authority or demonstrate a live merge.
+
+## Keep the Workflow Explorer current
+
+For every workflow or orchestration change, including a published export sync, check how the change appears in the Explorer built from `spec/factory.json`. Include any necessary Explorer changes in the same PR.
+
+- Confirm changes to execution steps, trigger filters, and workflow metadata appear in the generated catalog or inspector.
+- For a changed entry point, branch, handoff, loop, or wait state, update the affected guided diagram in `explorer/templates/flows.js`. Keep its nodes, connections, labels, and route mappings aligned with the spec. Update affected example traces in `explorer/templates/app.js`.
+- Before opening or updating the PR, run `python3 explorer/build.py`, `python3 explorer/tests/build_test.py`, and `node explorer/tests/graph_test.cjs`. Open the rebuilt guide and follow the changed paths. In the PR description, say which views changed or which changes came through the spec-generated display.
+
+The Factory contract run attaches the interactive preview to the PR. GitHub Pages rebuilds from `main`. See [how to review an Explorer change](explorer/README.md#review-explorer-changes-in-a-pull-request).
