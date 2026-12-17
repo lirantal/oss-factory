@@ -24,6 +24,8 @@ In a comment box use `/saved-replies` or choose **Saved replies** from GitHub's 
 
 ## Validation matrix
 
+Run `python3 scripts/test_intake.py` to test both intake decisions and their exact label writes without contacting GitHub. A pass must write the internal orchestration label. A review result must omit it. In a staging repository, verify the real GitHub delivery and orchestration dispatch separately.
+
 | Fixture | Expected evidence |
 | --- | --- |
 | Authorized issue author and a low-history outsider | Pass starts one Triage run; outsider gets `intake-needs-review` and no orchestration. Verify approved history-only issue authors separately. |

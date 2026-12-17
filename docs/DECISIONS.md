@@ -33,9 +33,14 @@
 | [Paperlens #107 merge](https://github.com/lirantal/paperlens/commit/c4f086bac4826c8d1582be765e486c7074ea8262) | Live Merge request created and applied its labels, reviewed head `0cde456513c2` with zero findings, verified green CI, and created a two-parent merge into `main`. The commit body includes the PR description, link and reviewed SHA. |
 | Mocked tests | Grant and denial, missing labels, stale approvals, CI pending or red, wrong check app, GitHub rejects merge, branch moves, and push/patch decision paths. These do not establish the live label-only, fix-and-rereview, or fork patch paths. |
 
+## 007 · Use portable jq variable names in intake
+
+**Accepted.** The Overcut runner's jq rejected `label` as a variable name in PR authorization. GitHub Issue Intake originally had the same name in request construction, response verification, and its structured result. All three now use `label_name` internally and still output the JSON field `label`. Permissions, triggers, GitHub labels, and policy are unchanged.
+
+The regression fixture exercises the exact exported script against mocked GitHub responses. It verifies that a passing new issue applies both `issue-to-pr-authorized` and `intake-passed`, and that a low-history issue applies only `intake-needs-review`. It also covers manual label and command calls, both merged-PR history rules, failed permission lookup, and mismatched signer. All nine fixture cases passed locally and in the Overcut runner on jq 1.6 before publication. This checks the intended handoff without generating public test issues or invoking the live orchestration.
+
 ## Known gaps to carry forward
 
-- Merge authorization initially failed before GitHub write because the runner's jq reserves `label`. Both PR to Merge definitions now use `label_name` and #107 validated them. The published **GitHub Issue Intake** export still contains `jq --arg label` in a label payload. Treat the current-runner result as an open compatibility check. Correct and test it in a new version before relying on a fresh deployment.
 - Scanner-created issue routing is not proven end to end. Its `issue_opened` event still goes through intake, where a non-human actor does not pass. Confirm the desired handling of automation-created findings before enabling autonomous remediation from scans.
 - PR merge compares branch policy and current status directly. Earlier Ready completion used supervisor inference about required-looking jobs. Passing observed jobs is not proof that every branch-protection rule was identified by Ready.
 - The merge verifier does not use a merge queue and cannot satisfy a required linear history with a merge commit. Use a repository compatible with the agreed merge policy or make a separate design decision.

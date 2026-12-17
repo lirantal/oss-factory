@@ -142,7 +142,7 @@
       "file": "workflows/github-issue-intake.json",
       "exportedName": "GitHub Issue Intake",
       "sourceId": "cmxqmlo6m02obcuwwgahgjb62",
-      "publishedVersionId": "cmxricp2a03gecuww7m4rw10j",
+      "publishedVersionId": "cmxrwos55041054k18rh24dty",
       "agents": [],
       "secrets": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN"

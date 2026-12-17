@@ -13,4 +13,4 @@ This repository is the canonical design and rebuild record for the maintainer au
 | [Factory manifest](spec/factory.json) | Machine-readable workflow graph, labels and references |
 | [Overcut adapter](adapters/overcut/README.md) | Published definitions, agent roles, and platform mapping |
 
-The [Workflow Explorer](https://oss-maintainer-workflow-explorer.snyk-1521.chatgpt.site/) is a visual companion. Use the specifications here and the deployed configuration to investigate any drift. Run `python3 scripts/validate.py` before committing a change.
+The [Workflow Explorer](https://oss-maintainer-workflow-explorer.snyk-1521.chatgpt.site/) is a visual companion. Use the specifications here and the deployed configuration to investigate any drift. Run `python3 scripts/validate.py` before committing a change. Run `python3 scripts/test_intake.py` to exercise the exported intake pass and review paths with mocked GitHub responses.
