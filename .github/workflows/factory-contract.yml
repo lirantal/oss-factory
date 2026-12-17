@@ -17,3 +17,9 @@ jobs:
       - run: python3 explorer/tests/build_test.py
       - run: python3 explorer/build.py
       - run: node explorer/tests/graph_test.cjs
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: workflow-explorer-preview
+          path: explorer/dist/
+          if-no-files-found: error

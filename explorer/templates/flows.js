@@ -16,6 +16,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
   const workflow = (id, x, y, title, note, options = {}) =>
     node(id, x, y, w[names[id]]?.name ?? title, "workflow", note, { workflow: w[names[id]], stage: stateByName[names[id]], requiresWorkflow: names[id], ...options });
   const edge = (from, to, options = {}) => ({ from, to, type: "next", ...options });
+  const route = (from, to, when, ...paths) => ({ from, to, when, paths });
   const gate = data.intake.handoffLabel;
   const intakeTriggers = w[names.intake]?.triggers;
   const triggerFor = (triggers, event) => triggers?.find(t => t.event === event);
@@ -35,6 +36,20 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
     title: "Issue to PR",
     description: "Follow intake, explore one supervisor choice at a time, then see how the PR review loop closes.",
     icon: "◎", width: 1156, height: 1141, initial: "decide",
+    orchestrationId: data.orchestration.id,
+    entryWorkflowId: names.intake,
+    routeMappings: [
+      route(names.triage, names.rca, "root-cause-unknown", ["triage", "decide", "rca"]),
+      route(names.triage, names.requirements, "acceptance-criteria-unclear", ["triage", "decide", "requirements"]),
+      route(names.triage, names.breakdown, "work-spans-deliverables", ["triage", "decide", "breakdown"]),
+      route(names.triage, names.design, "scoped-but-no-actionable-design", ["triage", "decide", "design"]),
+      route(names.triage, names.create, "existing-actionable-plan", ["triage", "decide", "reuse", "reuse-handoff", "create"]),
+      route(names.design, names.create, "current-actionable-design", ["design", "design-handoff", "create"]),
+      route(names.create, names.review, "implementation-pr-created", ["create", "review"]),
+      route(names.review, names.fix, "actionable-findings", ["review", "fix"]),
+      route(names.fix, names.review, "head-changed", ["fix", "review"]),
+      route(names.review, names.verify, "marked-paperlens-remediation", ["review", "verify"]),
+    ],
     regions: {
       all: { title: "Overview", y: 0, height: 1141 },
       entry: { title: "Intake", y: 0, height: 252 },
@@ -64,6 +79,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       workflow("review", 327, 909, "Code Review", "Review the exact PR head", { width: 235, layer: "review" }),
       workflow("fix", 630, 909, "Fix Review Comments", "Review found actionable issues", { width: 235, layer: "review" }),
       node("review-summary", 327, 909, "Review and fix cycle", "decision", "Expand to inspect the loop", { width: 235, layer: "review-off", detail: "Review findings can route through Fix Review Comments and then Code Review again." }),
+      workflow("verify", 24, 1064, "Verify Security Fix", "For marked Paperlens remediation", { title: "Verify Security Fix", width: 235, height: 65, detail: data.routing.security }),
       node("done", 327, 1064, "Complete", "done", "Issue-to-PR outcome recorded", { width: 235, height: 65, detail: "Complete when the PR and review criteria are satisfied. Marked Paperlens security work also needs successful verification against the current PR head." }),
     ],
     edges: [
@@ -88,8 +104,13 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("review", "fix", { type: "choice", path: "review-loop", caption: "Review finds actionable changes" }),
       edge("fix", "review", { out: "bottom", input: "bottom", toOffset: [64, 0], type: "loop",
         points: [[747.5, 1030], [508.5, 1030]], path: "review-loop", caption: "Code changes return to review", label: "Re-review after fixes", labelAt: [661, 1030] }),
-      edge("review", "done", { out: "bottom", input: "top", type: "choice", path: "complete", caption: "Review and completion criteria pass", label: "Criteria met", labelAt: [387, 1030] }),
-      edge("review-summary", "done", { out: "bottom", input: "top", type: "choice", path: "complete", caption: "Review and completion criteria pass" }),
+      edge("review", "done", { out: "bottom", input: "top", type: "choice", path: "complete", caption: "Review passes with no security verification required", label: "Criteria met", labelAt: [444.5, 1030] }),
+      edge("review-summary", "done", { out: "bottom", input: "top", type: "choice", path: "complete", caption: "Review passes with no security verification required" }),
+      ...["review", "review-summary"].map(source => edge(source, "verify", {
+        start: [379.5, 991], input: "top", points: [[379.5, 1037], [141.5, 1037]],
+        type: "choice", path: "verify-remediation", caption: "Marked Paperlens remediation needs verification",
+      })),
+      edge("verify", "done", { path: "verify-remediation", caption: "Security verification passes on the reviewed head" }),
     ],
     bands: [
       { at: [24, 23], text: "INTAKE AND ENTRY EVENTS", region: "entry" },
@@ -151,6 +172,13 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
     title: q.name,
     description: "Authorize an existing PR, review its exact head, then follow a push or patch handoff to completion.",
     icon: "↻", width: 1156, height: 656, initial: "prAuth",
+    orchestrationId: q.id,
+    entryWorkflowId: names.prAuth,
+    routeMappings: [
+      route(names.review, names.fix, "actionable-findings", ["review", "fix"]),
+      route(names.fix, names.review, "fix-pushed-or-contributor-applied-patch",
+        ["fix", "pr-branch", "pr-push", "review"], ["fix", "pr-branch", "pr-patch", "pr-wait", "review"]),
+    ],
     bands: [
       { at: [24, 27], text: "REQUEST AND AUTHORIZE" },
       { at: [24, 258], text: "REVIEW AND FIX" },
@@ -198,6 +226,15 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
     title: m.name,
     description: "Review and fix an existing PR, then follow the CI wait or the guarded merge to main.",
     icon: "⑂", width: 1156, height: 626, initial: "mergeVerify",
+    orchestrationId: m.id,
+    entryWorkflowId: names.mergeAuth,
+    routeMappings: [
+      route(names.review, names.fix, "actionable-findings", ["review", "fix"]),
+      route(names.fix, names.review, "fix-pushed-or-contributor-applied-patch", ["fix", "review"], ["fix", "merge-patch", "review"]),
+      route(names.review, names.mergeVerify, "fresh-approval-on-current-head-with-zero-actionable-findings", ["review", "mergeVerify"]),
+      route(names.mergeVerify, names.review, "head-changed", ["mergeVerify", "merge-stale", "review"]),
+      route(names.mergeVerify, names.mergeVerify, "checks-still-pending-and-additional-window-available", ["mergeVerify", "merge-ci", "merge-wait", "mergeVerify"]),
+    ],
     bands: [
       { at: [24, 27], text: "REQUEST AND AUTHORIZE" },
       { at: [24, 236], text: "SHARED REVIEW AND FIX" },
@@ -245,8 +282,11 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       node("merge-wait", 625, 394, "Wait for CI or mergeability", "hold", "Poll GitHub every " + m.ci.pollSeconds + " seconds", {
         width: 236, detail: "The workflow checks every " + m.ci.pollSeconds + " seconds for up to " + m.ci.waitWindowMinutes + " minutes. The supervisor may use one more window if the head and authorization are unchanged. After that it reports what’s blocking the merge and waits for maintainer input.",
       }),
+      node("merge-stale", 333, 523, "PR head changed", "hold", "Review the new commit", {
+        width: 247, detail: "A newer commit invalidates the prior approval and check results. Return to Code Review on the new head before attempting another merge.",
+      }),
       node("merge-blocked", 868, 523, "Merge blocked", "hold", "Report the GitHub or policy block", {
-        width: 248, detail: "A missing fresh approval, unresolved thread, unverifiable policy, merge queue, linear-history requirement, or GitHub rejection stops the merge. If the PR head changed, review the new commit before trying again.",
+        width: 248, detail: "A missing fresh approval, unresolved thread, unverifiable policy, merge queue, linear-history requirement, or GitHub rejection stops the merge.",
       }),
     ],
     edges: [
@@ -264,7 +304,12 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("mergeVerify", "merge-ci", { path: "merge-clean", caption: "Verify authorization, branch rules and exact-head checks" }),
       edge("merge-ci", "merge-done", { path: "merge-success", caption: "Green CI and GitHub confirms a merge commit" }),
       edge("merge-ci", "merge-wait", { out: "bottom", input: "top", toOffset: [-55, 0], type: "hold", path: "merge-wait", caption: "Checks are pending, red or missing, or mergeability is unresolved" }),
-      edge("merge-wait", "merge-ci", { out: "right", input: "right", points: [[878, 435], [878, 371], [842, 371], [842, 321]], toOffset: [0, 20], type: "loop", path: "merge-wait", caption: "Poll again while the head is unchanged" }),
+      edge("merge-wait", "mergeVerify", { start: [653, 394], input: "bottom", toOffset: [-27, 0],
+        points: [[653, 374], [429.5, 374]], type: "loop", path: "merge-wait", caption: "Use the additional CI wait window if the head is unchanged" }),
+      edge("mergeVerify", "merge-stale", { start: [580, 323], input: "right",
+        points: [[608, 323], [608, 564]], type: "hold", path: "merge-stale", caption: "The reviewed head changed" }),
+      edge("merge-stale", "review", { out: "bottom", input: "left", toOffset: [0, -17],
+        points: [[456.5, 616], [5, 616], [5, 284]], type: "loop", path: "merge-stale", caption: "Review the new head before attempting to merge" }),
       edge("merge-ci", "merge-blocked", { start: [802, 342], points: [[802, 365], [1117, 365], [1117, 507], [992, 507]], input: "top", type: "hold", path: "merge-blocked", caption: "Stop on a review or branch policy block or a rejected merge" }),
     ],
   };
