@@ -10,7 +10,7 @@ The project listing also included the following diagnostics outside the rebuild 
 
 | Live state | Objects | Treatment |
 | --- | --- | --- |
-| Never published | Phase 8.3 Requirements scope preview and Phase 8.4 Isolated analysis previews | Never publish or import. The platform can show an active flag even without a committed version. |
+| Inactive, never published | Phase 8.3 Requirements scope preview and Phase 8.4 Isolated analysis previews | Retired. Never publish or import either harness. |
 | Inactive workflows with committed versions | Intake probe 81 fixture check, Intake probe 81 count only, Phase 8.2 event binding check | Leave disabled. Exclude from the production inventory. |
 | Inactive orchestration with a committed version | Intake probe 81 isolated handoff | Leave disabled. Exclude from the production inventory. |
 
