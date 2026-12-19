@@ -10,7 +10,7 @@ from pathlib import Path
 DIRECTORY = Path(__file__).resolve().parent
 ROOT = DIRECTORY.parent
 TEMPLATES = DIRECTORY / "templates"
-ASSETS = ("app.js", "flows.js", "index.html", "styles.css")
+ASSETS = ("app.js", "flows.js", "pr-layers.js", "index.html", "styles.css")
 
 
 def adapt_filter(rule):
@@ -86,6 +86,7 @@ def to_snapshot(spec):
                                    "waiting": stage["waiting"], "result": "Output recorded on the issue"})
     policy = spec["merge"]
     return {
+        "lifecycle": json.loads((ROOT / "spec/pr-lifecycle.json").read_text(encoding="utf-8")),
         "projectName": spec["projectName"],
         "verifiedAt": spec["verifiedDate"],
         "workflows": published,

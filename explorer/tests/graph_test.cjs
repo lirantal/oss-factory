@@ -202,3 +202,53 @@ assert.deepEqual(select("pull_request_merged", merged), ["standalone-security-sc
 assert.deepEqual(select("pull_request_merged", { ...merged, "pr.baseBranch": "other" }), []);
 assert.deepEqual(select("pull_request_merged", { ...merged, repository: "other/project" }), []);
 console.log("Standalone command, label and automatic event filters passed.");
+
+// All nonempty layer selections must form a self-contained, navigable diagram.
+require(resolve(output, "pr-layers.js"));
+const tracks = ["factory", "ci", "governance", "post"];
+for (const key of ["ready", "merge"]) {
+  const guide = views[key];
+  for (let mask = 1; mask < 16; mask++) {
+    const selected = tracks.filter((_, i) => mask & (1 << i));
+    const flow = window.makePRLayers(snapshot, guide, selected);
+    if (mask === 1) {
+      assert.equal(flow, guide);
+      continue;
+    }
+    const ids = new Set(flow.nodes.map(n => n.id));
+    assert.equal(ids.size, flow.nodes.length);
+    assert(ids.has(flow.initial));
+    for (const [i, id] of ["revision", "ci", "rules", "landed"].entries()) {
+      assert.equal(ids.has(id), selected.includes(tracks[i]));
+    }
+    for (const [i, n] of flow.nodes.entries()) {
+      assert(n.title && n.detail, n.id);
+      if (n.guideNode) assert(guide.nodes.some(g => g.id === n.guideNode), n.guideNode);
+      assert(n.x >= 0 && n.y >= 0 && n.x + n.width <= flow.width && n.y + n.height <= flow.height);
+      for (const other of flow.nodes.slice(i + 1)) {
+        assert(n.x + n.width + 12 <= other.x || other.x + other.width + 12 <= n.x ||
+          n.y + n.height + 12 <= other.y || other.y + other.height + 12 <= n.y, n.id + "/" + other.id);
+      }
+    }
+    for (const edge of flow.edges) {
+      assert(ids.has(edge.from) && ids.has(edge.to));
+      assert.notEqual(edge.to, "landed");
+    }
+    for (const scene of Object.values(flow.scenes)) {
+      for (const id of scene.nodes ?? []) assert(ids.has(id), id);
+    }
+    if (ids.has("gate")) {
+      assert.equal(flow.scenes.success.nodes.at(-1), "passed");
+      assert.equal(flow.scenes.failed.nodes.at(-1), "blocked");
+      assert.equal(flow.nodes.find(n => n.id === "passed").title, key === "merge" ? "Merge into main" : "Ready for maintainer");
+    }
+    if (ids.has("ci")) {
+      const changed = flow.scenes.changed;
+      const fresh = changed.nodes.slice(changed.restart);
+      assert.equal(changed.nodes[changed.restart - 1], "blocked");
+      assert(fresh.includes("ci") && fresh.includes("checks") && fresh.at(-2) === "gate");
+      if (ids.has("revision")) assert(fresh.includes("revision"));
+    }
+    if (ids.has("landed")) assert.deepEqual(flow.scenes["scan-target"].nodes, ["landed", "scan-target"]);
+  }
+}

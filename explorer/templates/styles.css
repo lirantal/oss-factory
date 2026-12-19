@@ -396,3 +396,60 @@ summary{cursor:pointer}
   .top .button {padding: 7px 6px}
   .top h1 {font-size: clamp(12px, 4vw, 16px)}
 }
+
+/* PR context is opt-in and independent of the drawing style. */
+#pr-layers {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+#pr-layers > span {
+  color: var(--muted);
+  font-weight: 600;
+  margin-right: 4px;
+}
+#pr-layers button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  border: 1px solid #d4deea;
+  background: white;
+  color: #435574;
+  font-weight: 550;
+  cursor: pointer;
+}
+#pr-layers [data-track]::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border: 1px solid #99abc2;
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 12px;
+}
+#pr-layers [aria-pressed=true] {
+  background: #edf4ff;
+  border-color: #b8cff8;
+  color: #1b50b5;
+  opacity: 1;
+}
+#pr-layers [aria-pressed=true]::before {
+  content: "✓";
+  color: white;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+#pr-layers button:disabled {cursor: default}
+#pr-layers #all-tracks {border-color: transparent; background: none; color: var(--accent)}
+#pr-layers button:enabled:hover {border-color: #739dea}
+.source-link {display: block; font-size: 13px; margin-top: 10px}
+@media (max-width: 760px) {
+  #pr-layers {display: grid; grid-template-columns: 1fr 1fr}
+  #pr-layers > span {grid-row: 1}
+  #pr-layers #all-tracks {grid-area: 1 / 2; justify-self: end}
+  #pr-layers button {font-size: 11.5px; padding: 8px 5px}
+}

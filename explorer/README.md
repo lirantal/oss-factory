@@ -12,6 +12,17 @@ Press `/` to search both groups by name, command, label or event. Press Enter to
 
 Copy the address bar to share a selection. For example, [inspect the requirements workflow](https://lirantal.github.io/oss-factory/?view=journey&section=routing&node=requirements). Links preserve the view, issue section and selected node. Zoom, pinned edges and trace progress are local.
 
+## Compare PR lifecycle layers
+
+Open [PR to Ready](https://lirantal.github.io/oss-factory/?view=ready&layers=factory,ci,governance,post) or [PR to Merge](https://lirantal.github.io/oss-factory/?view=merge&layers=factory,ci,governance,post) with all layers shown. From the original factory guide, choose **Show all**. Select individual layers to compare them. The address bar, list and SVG export reflect your selection.
+
+- **OSS Factory** summarizes the configured path. Select **Open factory detail** on a linked card to return to the full guide.
+- **Repository CI** shows parallel work triggered by repository events. Open **Node CI** for the job steps. Trace **New head · refresh evidence** to see why a pushed fix needs fresh checks and review.
+- **GitHub governance** separates reviewer assignment from approval and branch requirements. The reference had CODEOWNERS and no active protection on main. Its independent squash automation is described under **Merge eligibility**.
+- **After merge** begins with a confirmed merge. Ready leaves the PR open. Main pushes drive CI and release evaluation. The separate merged-PR scan remains limited to Paperlens and event delivery during an active orchestration is unresolved ([#10](https://github.com/lirantal/oss-factory/issues/10)).
+
+[The shared desired state](../spec/pr-lifecycle.json) uses a pinned Paperlens example. Update it when the intended standard changes. There is no per-repository inventory or background synchronization. For example, pre-merge security checks are a proposed addition. Layer selection changes only the illustration and cannot impose or waive a check. Verify actual repository rules and run evidence separately.
+
 ## Color and Pencil diagrams
 
 **Color** is the default. Choose **Pencil** beside **Export SVG** for graphite outlines, hatched shadows and paper texture. The legend uses icons in this mode. The current style follows the diagram link, so adding `&style=pencil` to a view URL opens it in Pencil mode. Toggling styles preserves zoom, section and trace progress.
