@@ -10,6 +10,7 @@
   <script defer src="flows.js"></script>
   <script defer src="pencil.js"></script>
   <script defer src="pr-layers.js"></script>
+  <script defer src="swimlanes.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -71,6 +72,16 @@
           <button type="button" id="panel-toggle" class="button" aria-controls="inspector" aria-expanded="true" title="Hide inspector" aria-label="Hide inspector"></button>
         </div>
       </div>
+      <div id="delivery-mode" hidden>
+        <div class="mode-switch" role="group" aria-label="Diagram detail">
+          <button class="button scope-button" id="swim" type="button">Swimlanes</button>
+          <button class="button scope-button" id="full" type="button" title="Advanced view with every branch">Full graph</button>
+        </div>
+        <div class="trace-bar" id="path-picker">
+          <label for="path-choice">Scenario</label>
+          <select id="path-choice"></select>
+        </div>
+      </div>
       <div id="pr-layers" role="group" aria-label="Pull request layers" hidden>
         <span>Layers</span>
         <button type="button" data-track="factory">OSS Factory</button>
@@ -102,6 +113,7 @@
           <span id="zoom-level" aria-live="polite">100%</span>
           <button type="button" class="button icon-button" id="zoom-in" aria-label="Zoom in">+</button>
           <button type="button" class="button text-button" id="fit">Fit</button>
+          <button type="button" class="button text-button" id="fit-width" hidden title="Fit width and start at the top">Fit width</button>
           <button type="button" class="button text-button" id="focus" aria-pressed="false">Focus canvas</button>
         </div>
         <svg id="graph" xmlns="http://www.w3.org/2000/svg" aria-label="Workflow nodes and transitions">

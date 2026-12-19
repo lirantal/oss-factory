@@ -8,12 +8,18 @@
   const prView = key => key === "ready" || key === "merge" || key === "journey";
   const trackButtons = [...document.querySelectorAll("[data-track]")];
   const trackNames = trackButtons.map(button => button.dataset.track);
-  let tracks = ["factory"];
+  let tracks = ["factory", "ci"];
+  let full = false;
+  const paths = { journey: "normal", ready: "normal", merge: "normal" };
+  const inLanes = () => !!flows[view].swim;
+  const issueGraph = () => view === "journey" && !inLanes();
   function configureLayers(requested) {
     tracks = trackNames.filter(name => requested.includes(name));
     if (!tracks.length) tracks = ["factory"];
     for (const key of ["ready", "merge", "journey"]) {
-      flows[key] = window.makePRLayers(data, guidesByView[key], tracks);
+      const graph = window.makePRLayers(data, guidesByView[key], tracks);
+      flows[key] = full ? graph : window.makeSwimlanes(key, graph, paths[key]);
+      if (!full) paths[key] = flows[key].scenario;
     }
   }
   const guides = new Map([[data.orchestration.id, "journey"], [data.prToReady.id, "ready"], [data.prToMerge.id, "merge"]]);
@@ -193,16 +199,16 @@
     return node.y < 870 ? "routing" : "delivery";
   }
   function applyFold(y) {
-    return view === "journey" && !layers.analysis && y >= 770 ? y - 350 : y;
+    return issueGraph() && !layers.analysis && y >= 770 ? y - 350 : y;
   }
   function bounds() {
-    const f = flows[view], r = view === "journey" ? f.regions[scope] : { y: 0, height: f.height };
+    const f = flows[view], r = issueGraph() ? f.regions[scope] : { y: 0, height: f.height };
     const y = applyFold(r.y);
     return { x: 0, y, width: r.width ?? f.width, height: applyFold(r.y + r.height) - y };
   }
   function activeNodes() {
     return flows[view].nodes
-      .filter(n => view !== "journey" || scope === "all" || journeyRegion(n) === scope)
+      .filter(n => !issueGraph() || scope === "all" || journeyRegion(n) === scope)
       .filter(n => !n.layer || (n.layer.endsWith("-off") ? !layers[n.layer.slice(0, -4)] : layers[n.layer]))
       .map(n => ({ ...n, y: applyFold(n.y) }));
   }
@@ -227,6 +233,7 @@
   function pathKey(e) { return e.path ?? edgeId(e); }
   function edgeTitle(e) { return e.caption ?? (e.label || "Starts workflow"); }
   function examplesForView() {
+    if (inLanes()) return {};
     if (flows[view].standalone) {
       const entries = flows[view].nodes.filter(n => n.trigger);
       const examples = { none: { name: "Choose a scenario" } };
@@ -356,7 +363,12 @@
     list.replaceChildren();
     if (list.hidden) return;
     const trace = traceNodes();
+    let lane;
     for (const n of nodes) {
+      if (inLanes() && lane !== n.y) {
+        lane = n.y;
+        list.append(html("h3", flows[view].bands.find(b => b.at[1] === lane - 17).text, "outline-lane"));
+      }
       const row = action(undefined, () => selectNode(n.id), "outline-row");
       const colors = palette[n.type];
       row.style.setProperty("--tone", colors[2]);
@@ -384,7 +396,16 @@
     world.append(defs);
     const nodes = activeNodes(), index = Object.fromEntries(nodes.map(n => [n.id, n]));
     for (const band of flows[view].bands) {
-      if (view === "journey" && scope !== "all" && band.region !== scope) continue;
+      if (band.tone) {
+        const [tint, ink] = { blue: ["#edf4ff", "#295ba6"], teal: ["#e7f8f5", "#086959"], purple: ["#f3efff", "#6546a1"] }[band.tone];
+        const top = band.at[1] - 22;
+        world.append(svg("rect", { x: 3, y: top, width: flows[view].width - 6, height: 157, rx: 12,
+          fill: pencil ? "none" : tint, "fill-opacity": .76, stroke: pencil ? "#aaa" : "none" }));
+        world.append(svg("text", { x: band.at[0], y: band.at[1], fill: pencil ? sketch.ink : ink,
+          "font-size": pencil ? 17 : 14, "font-weight": pencil ? 400 : 730, "letter-spacing": ".075em" }, band.text));
+        continue;
+      }
+      if (issueGraph() && scope !== "all" && band.region !== scope) continue;
       world.append(svg("text", { x: band.at[0], y: applyFold(band.at[1]), fill: pencil ? sketch.ink : "#506481",
         "font-size": pencil ? 15 : 12, "font-weight": pencil ? 400 : 780, "letter-spacing": ".12em" }, band.text));
     }
@@ -403,9 +424,13 @@
     if (pencil) url.searchParams.set("style", "pencil");
     else url.searchParams.delete("style");
     url.searchParams.set("node", selected);
-    if (flows[view].layered) url.searchParams.set("layers", tracks.join(","));
+    if (prView(view)) url.searchParams.set("mode", full ? "full" : "swim");
+    else url.searchParams.delete("mode");
+    if (prView(view)) url.searchParams.set("path", paths[view]);
+    else url.searchParams.delete("path");
+    if (prView(view)) url.searchParams.set("layers", tracks.join(","));
     else url.searchParams.delete("layers");
-    if (view === "journey") url.searchParams.set("section", scope);
+    if (issueGraph()) url.searchParams.set("section", scope);
     else url.searchParams.delete("section");
     if (url.href !== location.href) {
       try { history.replaceState(null, "", url); }
@@ -455,6 +480,7 @@
   function drawHandoffBridge() {
     world.querySelector(".handoff-bridge")?.remove();
     if (!followedHandoff || scope !== "all") return;
+    if (visibleEdges.some(e => e.from === followedHandoff.from && e.to === followedHandoff.to)) return;
     const visible = activeNodes();
     const from = visible.find(n => n.id === followedHandoff.from);
     const to = visible.find(n => n.id === followedHandoff.to);
@@ -608,7 +634,21 @@
       handoff.append(html("p", "Continued from " + handoffOrigin() + "."));
       handoff.append(action("Back to Routing", returnToRouting));
     }
+    const incoming = flows[view].edges.filter(e => e.to === current.id);
+    if (inLanes() || current.id === "create" || current.id === "review") {
+      const start = section(target, "What starts it");
+      if (current.id === "create" && !inLanes()) {
+        start.append(html("p", "After triage, the supervisor can reuse a design or request one. A separate /pr request starts with Authorize Intake."));
+      } else if (incoming.length) {
+        list(start, incoming.map(e => flowNode(e.from).title + " → " + edgeTitle(e)));
+      } else {
+        start.append(html("p", current.id === "head" ? "GitHub can start CI before the factory receives a request." : current.note));
+      }
+    }
     const nextAnchor = target.lastElementChild;
+    if (inLanes() && current.ref && guidesByView[view].nodes.some(n => n.id === current.ref)) {
+      target.append(action("See in full graph", () => setMode(true)));
+    }
     if (current.context) {
       el("node-kind").textContent = current.kicker;
       if (current.scan) {
@@ -801,10 +841,10 @@
   function revealNode(id, fromId = selected) {
     const node = flowNode(id), from = flowNode(fromId);
     if (!node) return;
-    const handoff = view === "journey" && pinnedEdge && from?.type === "handoff" &&
-      from.choices.includes(id) && followsPin(from.id) && journeyRegion(node) === "delivery";
+    const handoff = issueGraph() && pinnedEdge && from?.type === "handoff" &&
+      from.choices?.includes(id) && followsPin(from.id) && journeyRegion(node) === "delivery";
     if (handoff) followedHandoff = { from: fromId, to: id };
-    if (view === "journey" && (handoff || scope !== "all") && scope !== journeyRegion(node)) {
+    if (issueGraph() && (handoff || scope !== "all") && scope !== journeyRegion(node)) {
       scope = journeyRegion(node);
       if (node.layer && !node.layer.endsWith("-off")) layers[node.layer] = true;
       selected = id; hoveredEdge = null; inspectTransition = false;
@@ -824,22 +864,38 @@
   function renderControls() {
     el("view-title").textContent = flows[view].title;
     el("view-description").textContent = flows[view].description;
-    const delivery = view === "journey";
-    el("pr-layers").hidden = !prView(view) || (delivery && !["all", "delivery"].includes(scope));
+    const delivery = issueGraph(), swim = inLanes();
+    el("delivery-mode").hidden = !prView(view);
+    el("swim").setAttribute("aria-pressed", String(swim));
+    el("full").setAttribute("aria-pressed", String(full));
+    el("path-picker").hidden = !swim;
+    if (swim) {
+      const select = el("path-choice");
+      if (select.dataset.view !== view) {
+        select.replaceChildren(...Object.entries(flows[view].scenarios).map(([id, name]) => new Option(name, id)));
+        select.dataset.view = view;
+      }
+      select.value = paths[view];
+    }
+    document.querySelector(".canvas-foot .dashed").parentElement.lastChild.textContent =
+      swim ? "GitHub event / result" : "Manual / conditional";
+    const available = flows[view].available ?? trackNames;
+    el("pr-layers").hidden = !prView(view) || available.length === 1 || (delivery && !["all", "delivery"].includes(scope));
     for (const button of trackButtons) {
-      button.hidden = delivery && button.dataset.track === "factory";
+      button.hidden = !available.includes(button.dataset.track) || ((delivery || swim) && button.dataset.track === "factory");
       const enabled = tracks.includes(button.dataset.track);
       button.setAttribute("aria-pressed", String(enabled));
-      button.disabled = !delivery && enabled && tracks.length === 1;
+      button.disabled = !delivery && !swim && enabled && tracks.length === 1;
     }
-    el("all-tracks").textContent = tracks.length === trackNames.length ? "Factory only" : "Show all";
+    el("all-tracks").textContent = available.every(name => tracks.includes(name)) ? "Factory only" : "Show all";
+    el("fit-width").hidden = !prView(view) || swim;
     const controls = el("layer-controls"); controls.replaceChildren();
     const scopes = el("scope-controls"); scopes.replaceChildren();
-    scopes.hidden = view !== "journey";
+    scopes.hidden = !delivery;
     const examples = examplesForView(), scenario = el("scenario");
     el("trace-bar").hidden = !Object.keys(examples).length;
     el("trace-label").replaceChildren(icon("trace", 14), "Trace");
-    const scenarioKey = flows[view].layered ? view + ":" + tracks.join(",") : view;
+    const scenarioKey = swim ? "swim" : flows[view].layered ? view + ":" + tracks.join(",") : view;
     if (scenario.dataset.view !== scenarioKey) {
       scenario.replaceChildren();
       for (const [value, example] of Object.entries(examples)) {
@@ -850,7 +906,7 @@
       scenario.dataset.view = scenarioKey;
     }
     scenario.value = scene;
-    if (view === "journey") {
+    if (delivery) {
       for (const [key, region] of Object.entries(flows.journey.regions)) {
         const button = action(region.title, () => {
           scope = key; hoveredEdge = null; inspectTransition = false;
@@ -903,34 +959,49 @@
     renderNav(); renderControls(); renderGraph(); renderInspector();
     if (shouldFit) requestAnimationFrame(fit);
   }
-  function changeLayers(next) {
-    const id = selected;
-    configureLayers(view === "journey" ? ["factory", ...next] : next);
-    if (view === "journey") {
-      if (!activeNodes().some(n => n.id === id)) selected = "create";
-      scene = "none"; step = 0;
-      resetRoute();
-      render(true);
-      return;
-    }
-    const visible = flows[view].nodes.some(node => node.id === id);
-    setView(view, visible ? id : undefined);
+  function rebuildDelivery(next, id) {
+    configureLayers(!full || view === "journey" ? ["factory", ...next] : next);
+    scene = "none"; step = 0;
+    const visible = activeNodes();
+    selected = visible.find(n => n.id === id)?.id ?? visible.find(n => n.id === flows[view].initial)?.id ?? visible[0].id;
+    resetRoute();
+    render(true);
   }
+  function setMode(advanced) {
+    const id = advanced ? flowNode(selected)?.ref ?? selected : selected;
+    full = advanced;
+    scope = "all";
+    layers = { analysis: true, review: true };
+    rebuildDelivery(tracks, id);
+  }
+  el("full").addEventListener("click", () => setMode(true));
+  el("swim").addEventListener("click", () => setMode(false));
+  el("path-choice").addEventListener("change", e => {
+    paths[view] = e.target.value;
+    rebuildDelivery(tracks);
+  });
+  function changeLayers(next) { rebuildDelivery(next, selected); }
   for (const button of trackButtons) {
     button.addEventListener("click", () => {
       const name = button.dataset.track;
       changeLayers(tracks.includes(name) ? tracks.filter(t => t !== name) : [...tracks, name]);
     });
   }
-  el("all-tracks").addEventListener("click", () => changeLayers(tracks.length === trackNames.length ? ["factory"] : trackNames));
+  el("all-tracks").addEventListener("click", () => {
+    const available = flows[view].available ?? trackNames;
+    changeLayers(available.every(name => tracks.includes(name)) ? ["factory"] : available);
+  });
   function setView(key, n) {
     if (key === "journey" && !tracks.includes("factory")) configureLayers(["factory", ...tracks]);
-    if (prView(key) && n && !flows[key].nodes.some(node => node.id === n)) configureLayers(["factory"]);
+    if (prView(key) && n && !flows[key].nodes.some(node => node.id === n)) {
+      full = true;
+      configureLayers(["factory", ...tracks]);
+    }
     view = key; scene = "none"; step = 0; el("scenario").value = "none";
     selected = n ?? flows[key].initial;
-    if (key === "journey") {
+    if (issueGraph()) {
       const node = flows[key].nodes.find(x => x.id === selected);
-      scope = node ? journeyRegion(node) : "routing";
+      scope = n && node ? journeyRegion(node) : "all";
     }
     resetRoute();
     render(true);
@@ -969,6 +1040,12 @@
   el("zoom-out").addEventListener("click", () => zoom(1 / 1.2));
   el("zoom-in").addEventListener("click", () => zoom(1.2));
   el("fit").addEventListener("click", fit);
+  el("fit-width").addEventListener("click", () => {
+    const f = bounds();
+    scale = Math.min(1.5, (viewport.clientWidth - 28) / f.width);
+    pan = { x: (viewport.clientWidth - f.width * scale) / 2, y: 14 - f.y * scale };
+    updateTransform();
+  });
   el("mini-button").addEventListener("click", fit);
   el("clear-route").addEventListener("click", clearRoute);
   el("back-to-routing").addEventListener("click", returnToRouting);
@@ -1057,7 +1134,7 @@
     exported.append(content);
     const blob = new Blob([new XMLSerializer().serializeToString(exported)], { type: "image/svg+xml;charset=utf-8" });
     const url = URL.createObjectURL(blob), a = html("a");
-    a.href = url; a.download = "factory-" + view + (view === "journey" ? "-" + scope : "") + (flows[view].layered ? "-" + tracks.join("-") : "") + (pencil ? "-pencil" : "") + ".svg"; document.body.append(a); a.click(); a.remove();
+    a.href = url; a.download = "factory-" + view + (inLanes() ? "-swim-" + paths[view] : issueGraph() ? "-" + scope : "") + (flows[view].layered ? "-" + tracks.join("-") : "") + (pencil ? "-pencil" : "") + ".svg"; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     const toast = el("toast"); toast.textContent = "SVG exported"; toast.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
@@ -1123,7 +1200,7 @@
     const target = event.composedPath().find(item => item.matches?.(".workflow-item,.nav-item,.map-node,.map-edge,.outline-row"));
     if (target || !event.target.closest("#navigation")) toggleMenu(false);
     if (target?.matches(".workflow-item,.outline-row") && panelToggle.getAttribute("aria-expanded") === "false") setInspector(true);
-    if (!target || !matchMedia("(max-width: 980px)").matches ||
+    if (!target || !matchMedia("(max-width: 1150px)").matches ||
         el("focus").getAttribute("aria-pressed") === "true") return;
     const panel = target.matches(".nav-item") ? ".center" : ".inspector";
     document.querySelector(panel).scrollIntoView({ block: "start" });
@@ -1147,18 +1224,22 @@
   panelToggle.addEventListener("click", () => setInspector(panelToggle.getAttribute("aria-expanded") !== "true"));
   const params = new URLSearchParams(location.search);
   const linkedView = params.get("view");
-  if (prView(linkedView)) configureLayers([...(linkedView === "journey" ? ["factory"] : []), ...(params.get("layers") ?? "").split(",")]);
-  if (linkedView && Object.hasOwn(flows, linkedView)) {
-    view = linkedView;
-    selected = flows[view].initial;
-  }
+  if (linkedView && Object.hasOwn(flows, linkedView)) view = linkedView;
+  // Older section, layer and node links address the original full graph.
+  full = params.get("mode") === "full" || (prView(view) && !params.has("mode") &&
+    ["section", "layers", "node"].some(name => params.has(name)));
+  if (prView(view)) paths[view] = params.get("path") || "normal";
+  const requested = params.has("layers") ? params.get("layers").split(",") : full ? ["factory"] : tracks;
+  configureLayers(full && view !== "journey" ? requested : ["factory", ...requested]);
+  selected = flows[view].initial;
+  scope = "all";
   el("workflow-count").textContent = data.workflows.length;
   const repos = el("repos");
   repos.append(html("p", "Project access · " + data.repositories.projectAccess + "."));
   data.repositories.workspaceInventory.forEach(repo => repos.append(code(repo)));
   repos.append(html("p", "Workspace inventory only. See the access guide before enabling another repository."));
   const sectionKey = params.get("section");
-  if (view === "journey" && Object.hasOwn(flows.journey.regions, sectionKey)) scope = sectionKey;
+  if (issueGraph() && Object.hasOwn(flows.journey.regions, sectionKey)) scope = sectionKey;
   // Keep links from the former compact layer diagrams useful.
   const legacy = view === "merge"
     ? { request: "merge-command", gate: "mergeVerify", passed: "merge-done", blocked: "merge-wait" }

@@ -26,7 +26,7 @@ class ExplorerBuildTest(unittest.TestCase):
             second = {p.name: p.read_bytes() for p in (root / "second").iterdir()}
             self.assertEqual(first, second)
             self.assertEqual(set(first), {
-                "index.html", "styles.css", "app.js", "flows.js", "pr-layers.js", "pencil.js", "snapshot.js", ".nojekyll",
+                "index.html", "styles.css", "app.js", "flows.js", "pr-layers.js", "swimlanes.js", "pencil.js", "snapshot.js", ".nojekyll",
             })
             fonts = EXPLORER / "fonts"
             self.assertIn(base64.b64encode((fonts / "PatrickHand-Regular.ttf").read_bytes()), first["pencil.js"])

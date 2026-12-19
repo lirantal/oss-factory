@@ -24,11 +24,11 @@ window.makePRLayers = function makePRLayers(data, guide, tracks) {
     if (factory && !issue) y += 24;
     band("REPOSITORY AUTOMATION");
     card("head", 24, y + 93, "event", "GITHUB EVENT", {
-      title: "PR opened or updated", note: "Each new head starts checks",
+      title: issue ? "Draft opened or updated" : "PR opened or updated", note: "Check the new revision",
       detail: "Opening a PR or pushing a fix can start CI independently of review. A push and a pull request event can both produce runs."
     });
-    if (issue) connect("create", "head", "Opening the PR starts repository automation alongside review",
-      { out: "left", input: "left", points: [[10, 950], [10, y + 134]] });
+    if (issue) connect("create", "head", "Opening the draft can start CI while implementation continues",
+      { out: "left", input: "left", type: "manual", start: [24, 973], points: [[10, 973], [10, y + 134]] });
     card("ci", 427, y + 41, "workflow", "CI JOB");
     card("checks", 427, y + 145, "workflow", "PARALLEL JOBS");
     card("results", 830, y + 93, "decision", "CHECK RESULTS", {
