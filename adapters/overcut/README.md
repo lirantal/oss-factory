@@ -2,6 +2,20 @@
 
 This directory records the published implementation verified on 2026-12-19. [index.json](index.json) maps the portable keys to native export files, original IDs for remapping, published version IDs, and explicit dependencies. The workflow and orchestration files use Overcut's own export format. They include commands, conditions, prompts, scripts, step graphs, and native limits. The agent files capture configuration metadata for rebuilding worker roles.
 
+## Deployment inventory
+
+On 2026-12-19, all 15 active published workflows and 15 active published orchestrations matched the version IDs in the index. All 13 agent profiles matched the recorded role metadata and skill names. These checks do not establish effective runner permissions or credential coverage. Only Paperlens is verified.
+
+The project listing also included the following diagnostics outside the rebuild set.
+
+| Live state | Objects | Treatment |
+| --- | --- | --- |
+| Never published | Phase 8.3 Requirements scope preview and Phase 8.4 Isolated analysis previews | Never publish or import. The platform can show an active flag even without a committed version. |
+| Inactive workflows with committed versions | Intake probe 81 fixture check, Intake probe 81 count only, Phase 8.2 event binding check | Leave disabled. Exclude from the production inventory. |
+| Inactive orchestration with a committed version | Intake probe 81 isolated handoff | Leave disabled. Exclude from the production inventory. |
+
+Compare activation, publication and dependency references separately before retiring a diagnostic. Preserve historical evidence. The unused DevOps Engineer and My new agent profiles are part of the recorded inventory and are optional for a rebuild.
+
 ## Install in a new Overcut project
 
 1. Install GitHub, create the project with **Selected** repository access and attach the intended repositories for code and tickets. Validate access starting with the staging repo. Paperlens is the verified production attachment. Workspace presence alone does not attach Boxdown or Discoprint to this project.
