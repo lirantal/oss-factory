@@ -1,0 +1,57 @@
+{
+  "purpose": "Desired repository behavior for pull requests. This is an example for alignment, not a deployment record or a source of merge authority.",
+  "reference": {
+    "repository": "lirantal/paperlens",
+    "revision": "c4f086bac4826c8d1582be765e486c7074ea8262",
+    "observed": "2026-12-19"
+  },
+  "activities": {
+    "ci": {
+      "title": "Node CI",
+      "note": "Lint · build · test · coverage",
+      "detail": "Run CI on push and pull_request. Review the result on the relevant revision. A PR job may test GitHub’s synthetic merge ref. The verifier still needs evidence for the actual reviewed head.",
+      "steps": ["Check out the code on Ubuntu and set up pnpm and Node 24.x", "pnpm install --frozen-lockfile", "pnpm run lint", "pnpm run build", "pnpm run test", "Upload coverage to Codecov except for Dependabot. Upload errors fail the job."],
+      "sources": ["workflows/ci.yml"]
+    },
+    "checks": {
+      "title": "Other PR checks",
+      "note": "Markdown · labels · security",
+      "detail": "These jobs can run alongside Node CI. Labels provide routing context. A passing label job says nothing about test coverage.",
+      "steps": ["Lint Markdown on PRs and pushes to main with pnpm run lint:markdown.", "Apply labels based on changed paths on pull_request.", "Desired addition: evaluate dependency risk and code security before merge. No dedicated pre-merge security workflow was found in the reference inventory. External integrations are unverified."],
+      "sources": ["workflows/markdown-lint.yml", "workflows/labeler.yml"]
+    },
+    "owners": {
+      "title": "Review ownership",
+      "note": "CODEOWNERS · reviewers",
+      "detail": "Route changed files to their owners for review. A reviewer request and an assignee indicate responsibility. Neither is an approval or a factory gate.",
+      "steps": ["The reference CODEOWNERS file assigns one owner to all paths.", "An explicit owner-approval rule would need separate enforcement. No such requirement was observed on main."],
+      "sources": ["CODEOWNERS"]
+    },
+    "rules": {
+      "title": "Branch rules",
+      "note": "Reviews · required checks",
+      "detail": "Define which checks and reviews must pass before merging. Resolve current blocking threads and request fresh review after a head change.",
+      "steps": ["At the reference check, main was unprotected and had no matching GitHub branch rules or required check contexts.", "Desired protections are not proof of enforcement. The factory applies its own checks even when GitHub has no required contexts.", "Merge queues or a linear history requirement can prevent the factory’s direct merge commit."]
+    },
+    "policy": {
+      "title": "Merge eligibility",
+      "note": "Conflicts · review decision",
+      "detail": "Check mergeability and the current GitHub review decision. Keep the responsible merge path explicit. A different automation can operate independently of the factory.",
+      "steps": ["Paperlens also has an independent automerge action triggered by PR, check and status events.", "It uses the automerge label, four green observations and squash. This is an example of a separate writer, not a recommended second merge path.", "PR to Merge creates a merge commit with the reviewed head as a precondition. PR to Ready never merges."],
+      "sources": ["workflows/automerge.yml"]
+    },
+    "main-ci": {
+      "title": "Check main",
+      "note": "Push · CI and Markdown",
+      "detail": "Rebuild and test the resulting revision on the default branch. A successful run on the old PR head cannot establish that the integrated commit passed.",
+      "sources": ["workflows/ci.yml", "workflows/markdown-lint.yml"]
+    },
+    "release": {
+      "title": "Release decision",
+      "note": "Changesets · main push",
+      "detail": "A push to main starts release evaluation. A merge does not guarantee a published version.",
+      "steps": ["Set up Node and the package managers.", "Install locked dependencies and build.", "Use Changesets to prepare a release PR or publish eligible packages to npm."],
+      "sources": ["workflows/release.yml"]
+    }
+  }
+}

@@ -9,6 +9,7 @@
   <script defer src="snapshot.js"></script>
   <script defer src="flows.js"></script>
   <script defer src="pencil.js"></script>
+  <script defer src="pr-layers.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -69,6 +70,14 @@
           <button type="button" id="layout" class="button" aria-controls="viewport outline">List view</button>
           <button type="button" id="panel-toggle" class="button" aria-controls="inspector" aria-expanded="true" title="Hide inspector" aria-label="Hide inspector"></button>
         </div>
+      </div>
+      <div id="pr-layers" role="group" aria-label="Pull request layers" hidden>
+        <span>Layers</span>
+        <button type="button" data-track="factory">OSS Factory</button>
+        <button type="button" data-track="ci">Repository CI</button>
+        <button type="button" data-track="governance">GitHub governance</button>
+        <button type="button" data-track="post">After merge</button>
+        <button type="button" id="all-tracks">Show all</button>
       </div>
       <div class="toolbar">
         <div id="scope-controls" class="scope-controls" aria-label="Issue to PR sections"></div>

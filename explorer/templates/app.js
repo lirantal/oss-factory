@@ -3,7 +3,19 @@
 
   const data = window.FACTORY_SNAPSHOT;
   const el = id => document.getElementById(id);
-  const flows = window.makeFactoryFlows(data);
+  const guidesByView = window.makeFactoryFlows(data);
+  const flows = { ...guidesByView };
+  const prView = key => key === "ready" || key === "merge";
+  const trackButtons = [...document.querySelectorAll("[data-track]")];
+  const trackNames = trackButtons.map(button => button.dataset.track);
+  let tracks = ["factory"];
+  function configureLayers(requested) {
+    tracks = trackNames.filter(name => requested.includes(name));
+    if (!tracks.length) tracks = ["factory"];
+    for (const key of ["ready", "merge"]) {
+      flows[key] = window.makePRLayers(data, guidesByView[key], tracks);
+    }
+  }
   const guides = new Map([[data.orchestration.id, "journey"], [data.prToReady.id, "ready"], [data.prToMerge.id, "merge"]]);
   const orchestrationView = q => guides.get(q.id) ?? "routes-" + q.id;
   const viewport = el("viewport"), graph = el("graph"), world = el("world");
@@ -215,6 +227,7 @@
   function pathKey(e) { return e.path ?? edgeId(e); }
   function edgeTitle(e) { return e.caption ?? (e.label || "Starts workflow"); }
   function examplesForView() {
+    if (flows[view].layered) return flows[view].scenes;
     if (flows[view].standalone) {
       const entries = flows[view].nodes.filter(n => n.trigger);
       const examples = { none: { name: "Choose a scenario" } };
@@ -230,7 +243,13 @@
     return Object.fromEntries(Object.entries(examples).filter(([, example]) =>
       !example.nodes || example.nodes.every(id => nodes.has(id))));
   }
-  function traceNodes() { return examplesForView()[scene]?.nodes ?? []; }
+  function traceNodes() {
+    const example = examplesForView()[scene];
+    if (example?.restart !== undefined) {
+      return step < example.restart ? example.nodes.slice(0, example.restart) : example.nodes.slice(example.restart);
+    }
+    return example?.nodes ?? [];
+  }
   function flowNode(id) { return flows[view].nodes.find(n => n.id === id); }
   function pinnedTransition() { return flows[view].edges.find(e => edgeId(e) === pinnedEdge); }
   function pinnedRoute() {
@@ -345,7 +364,7 @@
       row.style.setProperty("--tint", colors[0]);
       row.setAttribute("aria-pressed", String(n.id === selected));
       if (trace.length && !trace.includes(n.id)) row.classList.add("outside");
-      const label = html("span", colors[4], "node-label");
+      const label = html("span", n.kicker ?? colors[4], "node-label");
       const description = html("span", n.title, "node-title");
       row.append(label, description);
       if (n.note) row.append(html("span", n.note, "node-note"));
@@ -385,6 +404,8 @@
     if (pencil) url.searchParams.set("style", "pencil");
     else url.searchParams.delete("style");
     url.searchParams.set("node", selected);
+    if (flows[view].layered) url.searchParams.set("layers", tracks.join(","));
+    else url.searchParams.delete("layers");
     if (view === "journey") url.searchParams.set("section", scope);
     else url.searchParams.delete("section");
     if (url.href !== location.href) {
@@ -411,7 +432,8 @@
     }
     world.querySelectorAll(".map-edge").forEach((g, i) => {
       const e = visibleEdges[i], id = edgeId(e);
-      const tracedEdge = trace.some((value, at) => at && value === e.to && trace[at - 1] === e.from);
+      const tracedEdge = flows[view].layered ? traced.has(e.from) && traced.has(e.to)
+        : trace.some((value, at) => at && value === e.to && trace[at - 1] === e.from);
       const vivid = isolate ? ids.has(id) : tracedEdge;
       const dim = isolate ? !vivid : trace.length && !vivid;
       const line = g.querySelector(".edge-visible");
@@ -588,6 +610,28 @@
       handoff.append(action("Back to Routing", returnToRouting));
     }
     const nextAnchor = target.lastElementChild;
+    if (flows[view].layered) {
+      el("node-kind").textContent = current.kicker;
+      if (current.guideNode) {
+        target.append(action("Open factory detail", () => setView(view, current.guideNode)));
+      }
+      if (current.scan) {
+        target.append(action("Inspect scan intake", () => setView("routes-standalone-security-scan-merged")));
+      }
+      if (current.steps) list(section(target, current.id === "ci" ? "Job steps" : "Evidence and policy"), current.steps, current.id === "ci");
+      if (current.target || current.sources) {
+        const ref = data.lifecycle.reference;
+        const source = section(target, "Desired state");
+        source.append(html("p", "Based on Paperlens on " + ref.observed + ". Confirm each repository’s setup separately."));
+        for (const file of current.sources ?? []) {
+          const link = html("a", file.split("/").pop() + " ↗", "source-link");
+          link.href = "https://github.com/" + ref.repository + "/blob/" + ref.revision + "/.github/" + file;
+          link.target = "_blank";
+          link.rel = "noopener";
+          source.append(link);
+        }
+      }
+    }
     if (q) {
       const s = section(target, "Entry triggers");
       (current.trigger ? [current.trigger] : q.entryTriggers).forEach(t => s.append(triggerView(t)));
@@ -630,7 +674,7 @@
         const related = html("div", undefined, "related");
         for (const q of parents) {
           const key = orchestrationView(q);
-          const node = flows[key].nodes.find(n => n.workflow?.id === w.id);
+          const node = guidesByView[key].nodes.find(n => n.workflow?.id === w.id);
           related.append(action(q.name, () => setView(key, node?.id)));
         }
         section(target, "Used by orchestrations").append(related);
@@ -707,7 +751,7 @@
     for (const [name, items] of groups) {
       const buttons = [];
       for (const q of items) {
-        const key = orchestrationView(q), f = flows[key];
+        const key = orchestrationView(q), f = guidesByView[key];
         const triggers = [...q.entryTriggers, ...f.nodes.flatMap(n => n.trigger ? [n.trigger] : [])];
         if (!matchesSearch(q.name, f.title, triggerTerms(triggers))) continue;
         const query = el("finder").value.trim().toLowerCase();
@@ -750,10 +794,10 @@
   function selectWorkflow(w) {
     const inCurrent = activeNodes().find(n => n.workflow?.id === w.id && !n.triggerEntry);
     if (inCurrent) { selectNode(inCurrent.id); return; }
-    const target = Object.keys(flows).find(key => flows[key].nodes.some(n => n.workflow?.id === w.id && !n.triggerEntry));
+    const target = Object.keys(guidesByView).find(key => guidesByView[key].nodes.some(n => n.workflow?.id === w.id && !n.triggerEntry));
     if (target) {
       if (target === "journey") layers = { analysis: true, review: true };
-      const node = flows[target].nodes.find(n => n.workflow?.id === w.id && !n.triggerEntry);
+      const node = guidesByView[target].nodes.find(n => n.workflow?.id === w.id && !n.triggerEntry);
       setView(target, node.id);
     }
   }
@@ -791,20 +835,28 @@
   function renderControls() {
     el("view-title").textContent = flows[view].title;
     el("view-description").textContent = flows[view].description;
+    el("pr-layers").hidden = !prView(view);
+    for (const button of trackButtons) {
+      const enabled = tracks.includes(button.dataset.track);
+      button.setAttribute("aria-pressed", String(enabled));
+      button.disabled = enabled && tracks.length === 1;
+    }
+    el("all-tracks").textContent = tracks.length === trackNames.length ? "Factory only" : "Show all";
     const controls = el("layer-controls"); controls.replaceChildren();
     const scopes = el("scope-controls"); scopes.replaceChildren();
     scopes.hidden = view !== "journey";
     const examples = examplesForView(), scenario = el("scenario");
     el("trace-bar").hidden = !Object.keys(examples).length;
     el("trace-label").replaceChildren(icon("trace", 14), "Trace");
-    if (scenario.dataset.view !== view) {
+    const scenarioKey = flows[view].layered ? view + ":" + tracks.join(",") : view;
+    if (scenario.dataset.view !== scenarioKey) {
       scenario.replaceChildren();
       for (const [value, example] of Object.entries(examples)) {
         const option = html("option", example.name);
         option.value = value;
         scenario.append(option);
       }
-      scenario.dataset.view = view;
+      scenario.dataset.view = scenarioKey;
     }
     scenario.value = scene;
     if (view === "journey") {
@@ -845,14 +897,37 @@
       const stepText = visited === "pr-branch" ? branchExamples[scene]
         : visited === "outcome" ? "Expected result · " + flowNode(visited).title
         : narration[visited];
-      el("trace-summary").textContent = "Example route · " + (stepText ?? flowNode(visited)?.detail ?? flowNode(visited)?.note);
+      if (flows[view].layered) {
+        const restart = examples[scene].restart;
+        const revision = restart === undefined ? "" : step < restart ? "Head A · " : "Head B · ";
+        const message = step === restart ? "New commit. Previous approval and CI evidence no longer apply."
+          : visited === "blocked" && restart !== undefined ? "A new commit arrived. Stop and check the new revision."
+          : flowNode(visited).detail;
+        el("trace-summary").textContent = revision + message;
+      } else {
+        el("trace-summary").textContent = "Example route · " + (stepText ?? flowNode(visited)?.detail ?? flowNode(visited)?.note);
+      }
     }
   }
   function render(shouldFit) {
     renderNav(); renderControls(); renderGraph(); renderInspector();
     if (shouldFit) requestAnimationFrame(fit);
   }
+  function changeLayers(next) {
+    const id = selected;
+    configureLayers(next);
+    const visible = flows[view].nodes.some(node => node.id === id);
+    setView(view, visible ? id : undefined);
+  }
+  for (const button of trackButtons) {
+    button.addEventListener("click", () => {
+      const name = button.dataset.track;
+      changeLayers(tracks.includes(name) ? tracks.filter(t => t !== name) : [...tracks, name]);
+    });
+  }
+  el("all-tracks").addEventListener("click", () => changeLayers(tracks.length === trackNames.length ? ["factory"] : trackNames));
   function setView(key, n) {
+    if (prView(key) && n && !flows[key].nodes.some(node => node.id === n)) configureLayers(["factory"]);
     view = key; scene = "none"; step = 0; el("scenario").value = "none";
     selected = n ?? flows[key].initial;
     if (key === "journey") {
@@ -984,7 +1059,7 @@
     exported.append(content);
     const blob = new Blob([new XMLSerializer().serializeToString(exported)], { type: "image/svg+xml;charset=utf-8" });
     const url = URL.createObjectURL(blob), a = html("a");
-    a.href = url; a.download = "factory-" + view + (view === "journey" ? "-" + scope : "") + (pencil ? "-pencil" : "") + ".svg"; document.body.append(a); a.click(); a.remove();
+    a.href = url; a.download = "factory-" + view + (view === "journey" ? "-" + scope : "") + (flows[view].layered ? "-" + tracks.join("-") : "") + (pencil ? "-pencil" : "") + ".svg"; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     const toast = el("toast"); toast.textContent = "SVG exported"; toast.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
@@ -1074,6 +1149,7 @@
   panelToggle.addEventListener("click", () => setInspector(panelToggle.getAttribute("aria-expanded") !== "true"));
   const params = new URLSearchParams(location.search);
   const linkedView = params.get("view");
+  if (prView(linkedView)) configureLayers((params.get("layers") ?? "").split(","));
   if (linkedView && Object.hasOwn(flows, linkedView)) {
     view = linkedView;
     selected = flows[view].initial;
