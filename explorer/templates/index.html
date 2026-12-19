@@ -12,26 +12,27 @@
 </head>
 <body>
   <header class="top">
+    <button id="menu" class="button" aria-expanded="false" aria-controls="navigation">Browse</button>
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 28 28"><path d="M8 7h11m-8 7h9M8 21h11M8 7v14m12-14v14" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="7" r="2.4" fill="currentColor"/><circle cx="20" cy="14" r="2.4" fill="currentColor"/><circle cx="8" cy="21" r="2.4" fill="currentColor"/></svg>
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 9 16 2l13 7-13 7z" fill="currentColor"/><path d="m3 16 13 7 13-7M3 23l13 7 13-7"/></svg>
       </span>
       <div><div class="project-name" id="project-name">OSS Maintainer Factory</div><h1>Workflow Explorer</h1></div>
     </div>
     <div class="header-tools">
       <span class="freshness"><span class="live-dot"></span><span id="verification">Published configuration</span></span>
-      <button type="button" id="export" class="button text-button">Export SVG</button>
-      <a href="https://github.com/lirantal/oss-factory/blob/main/spec/factory.json" class="button primary" target="_blank" rel="noopener">View spec</a>
+      <button type="button" id="export" aria-label="Export SVG" class="button text-button">Export SVG</button>
+      <a href="https://github.com/lirantal/oss-factory/blob/main/spec/factory.json" class="button primary" target="_blank" rel="noopener">View spec ↗</a>
     </div>
   </header>
   <main class="workspace">
-    <aside class="navigation" aria-label="Explorer navigation">
-      <h2>Views</h2>
+    <aside class="navigation" id="navigation" aria-label="Explorer navigation">
+      <h2>Explore</h2>
       <nav id="views" class="view-list"></nav>
       <div class="sidebar-divider"></div>
       <details open class="nav-group" id="workflow-group">
         <summary>Workflows <span id="workflow-count" class="count"></span></summary>
-        <label class="search"><span class="sr-only">Find a workflow, label, or command</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg><input type="search" id="finder" placeholder="Find a workflow…"></label>
+        <label class="search"><span class="sr-only">Find a workflow, label, or command</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg><input type="search" id="finder" placeholder="Search workflows"><kbd>/</kbd></label>
         <div id="workflow-list" class="workflow-list"></div>
       </details>
       <div class="sidebar-divider"></div>
@@ -44,18 +45,24 @@
     <section class="center" aria-label="Interactive workflow diagram">
       <div class="view-head">
         <div><h2 id="view-title"></h2><p id="view-description"></p></div>
-        <div id="layer-controls" class="layer-controls" aria-label="Flow visibility"></div>
-      </div>
-      <div id="scope-controls" class="scope-controls" aria-label="Issue to PR sections"></div>
-      <div class="trace-bar" id="trace-bar">
-        <label id="trace-label" for="scenario">Trace an issue</label>
-        <select id="scenario"></select>
-        <div id="trace-controls" class="trace-controls" hidden>
-          <button type="button" class="button icon-button" id="trace-prev" aria-label="Previous transition">‹</button>
-          <span id="trace-count" aria-live="polite"></span>
-          <button type="button" class="button icon-button" id="trace-next" aria-label="Next transition">›</button>
+        <div class="view-options">
+          <div id="layer-controls" class="layer-controls" aria-label="Flow visibility"></div>
+          <button type="button" id="layout" class="button" aria-controls="viewport outline">List view</button>
         </div>
       </div>
+      <div class="toolbar">
+        <div id="scope-controls" class="scope-controls" aria-label="Issue to PR sections"></div>
+        <div class="trace-bar" id="trace-bar">
+          <label id="trace-label" for="scenario">Trace an issue</label>
+          <select id="scenario"></select>
+          <div id="trace-controls" class="trace-controls" hidden>
+            <button type="button" class="button icon-button" id="trace-prev" aria-label="Previous transition">‹</button>
+            <span id="trace-count" aria-live="polite"></span>
+            <button type="button" class="button icon-button" id="trace-next" aria-label="Next transition">›</button>
+          </div>
+        </div>
+      </div>
+      <div id="outline" aria-label="Visible nodes" hidden></div>
       <div id="viewport" tabindex="0" aria-label="Workflow canvas. Drag to pan. Use plus and minus to zoom, 0 to fit.">
         <div class="route-tip" id="route-tip" hidden>
           <span id="route-tip-text"></span>
@@ -77,6 +84,7 @@
         <span><i class="swatch event"></i>Event / label</span>
         <span><i class="swatch workflow"></i>Workflow</span>
         <span><i class="swatch orchestration"></i>Orchestration</span>
+        <span><i class="swatch decision"></i>Decision</span>
         <span><i class="swatch handoff"></i>Handoff</span>
         <span><i class="swatch hold"></i>Wait / stop</span>
         <span><i class="swatch dashed"></i>Manual / conditional</span>
@@ -86,6 +94,7 @@
 
     <aside class="inspector" aria-label="Selected node details">
       <div class="inspector-heading"><span>Inspector</span><span id="node-kind"></span></div>
+      <button id="jump" class="button">Back to workflow ↑</button>
       <div id="detail" class="detail"></div>
     </aside>
   </main>
