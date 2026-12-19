@@ -1,6 +1,6 @@
 # Overcut adapter
 
-This directory records the published implementation verified on 2026-12-17. [index.json](index.json) maps the portable keys to native export files, original IDs for remapping, published version IDs, and explicit dependencies. The workflow and orchestration files use Overcut's own export format. They include commands, conditions, prompts, scripts, step graphs, and native limits. The agent files capture configuration metadata for rebuilding worker roles.
+This directory records the published implementation verified on 2026-12-19. [index.json](index.json) maps the portable keys to native export files, original IDs for remapping, published version IDs, and explicit dependencies. The workflow and orchestration files use Overcut's own export format. They include commands, conditions, prompts, scripts, step graphs, and native limits. The agent files capture configuration metadata for rebuilding worker roles.
 
 ## Install in a new Overcut project
 
@@ -10,6 +10,10 @@ This directory records the published implementation verified on 2026-12-17. [ind
 4. Import workflow exports through Overcut's import UI or recreate the definitions using its project APIs. Remap every source agent reference in the export to the corresponding destination role. Validate workflow order using `flow`, since the JSON step collection is not ordered by execution. Keep the final merge workflow callable only as a worker; the native adapter has two contradictory conditions on the same event label because the authoring API requires at least one trigger.
 5. Create orchestrations from the native definitions, remapping allowed workflows and each `firstWorkflowId` to newly created workflows. For a different signer or bot, replace identity checks in both the scripts and filters. Also update the trusted contribution owner and any intentionally Paperlens-scoped settings when the deployment calls for it. GitHub command matching is done with the exact comment-event predicate for the three authorization routes. The runner's script environment did not reliably interpolate event type or comment ID; the authorization step uses the authenticated actor from the matched event and confirms repository permission independently.
 6. Run the [validation matrix](../../docs/OPERATIONS.md#validation-matrix) before publishing an operational copy. Activate the downstream workers and orchestrations before exposing public entry triggers. Inspect any auto-published version, active flag and label event audit. A source export or successful import is not evidence of an enabled or safe deployment.
+
+## Scope runtime
+
+Install Python 3 and GitHub CLI on the script runner. Bind the workflow PAT by name and keep the Custom assessor isolated as described in [Access](../../docs/ACCESS.md). Remap the trusted login in both scripts, including comment attribution. Verify the nested live bindings `trigger.trigger.commentId`, `trigger.trigger.commentBody` and `trigger.trigger.label` in both script steps. A manual fixture alone cannot verify those fields. Keep the three internal labels exclusively on the orchestration triggers. Each entry references the same scope workflow as its first worker.
 
 ## Dependencies and omissions
 
@@ -35,7 +39,7 @@ When a workflow or orchestration is published, capture its committed export and 
 
 ```json
 {
-  "verifiedDate": "2026-12-17",
+  "verifiedDate": "2026-12-19",
   "workflows": {
     "code-review": {
       "sourceId": "<source workflow id>",
@@ -49,6 +53,6 @@ When a workflow or orchestration is published, capture its committed export and 
 ```
 
 4. Run `python3 scripts/sync_overcut.py /path/to/bundle.json`. It validates the full candidate before updating the exports, index and generated fields of `spec/factory.json` together. It projects triggers and filters, execution order, referenced agents, orchestration entries and limits. Access policy, labels used inside scripts, credential requirements, and explanatory routes stay authored and need review when relevant. Register new stable keys or agent profiles separately. Secret attachment bindings live in the index because native exports do not carry them.
-5. Run `python3 scripts/validate.py`, `python3 scripts/test_intake.py`, and `git diff --check`. Rebuild and check the [Workflow Explorer](../../explorer/README.md#review-explorer-changes-in-a-pull-request). Include any guided diagram and route mapping changes in the same PR. Review the diff for implementation details that require a doc or design update and for secrets or private run data. Then open a single reviewable PR for the snapshot. Use a `work/overcut-sync-<version-key>` branch and check for an existing PR for those same versions. Do not merge a sync PR automatically. If there is no published drift, no commit or PR is needed.
+5. Run `python3 scripts/validate.py`, `python3 scripts/test_intake.py`, `python3 -I scripts/test_scope.py`, and `git diff --check`. Rebuild and check the [Workflow Explorer](../../explorer/README.md#review-explorer-changes-in-a-pull-request). Include any guided diagram and route mapping changes in the same PR. Review the diff for implementation details that require a doc or design update and for secrets or private run data. Then open a single reviewable PR for the snapshot. Use a `work/overcut-sync-<version-key>` branch and check for an existing PR for those same versions. Do not merge a sync PR automatically. If there is no published drift, no commit or PR is needed.
 
 The daily check needs Codex Desktop, the workspace checkout, Overcut MCP, and GitHub authentication on the device. GitHub Actions validates the checked-in projection and regression fixtures. It does not connect to Overcut or need the factory token.

@@ -52,7 +52,13 @@ function checkGuidedViews(data, diagrams) {
       assert(view.nodes.some(node => node.trigger === trigger && hasEdge(node.id, authNode.id)),
         `${context} is missing a trigger for ${auth.id}: ${JSON.stringify(trigger)}`);
     }
+    assert.equal(nodes.get("scope")?.workflow?.id, "assess-repository-scope");
+    assert(hasEdge("scope", "scope-stop") && !view.edges.some(edge => edge.from === "scope-stop"),
+      `${context} needs a terminal scope stop`);
+    assert.deepEqual(view.edges.filter(edge => edge.from === entry.id).map(edge => edge.to), ["scope"],
+      `${context} must route through scope before any downstream work`);
     for (const trigger of orchestration.entryTriggers) {
+      assert.equal(trigger.firstWorkflowId, "assess-repository-scope");
       assert(view.nodes.some(node => isDeepStrictEqual(node.trigger, trigger) && hasEdge(node.id, entry.id)),
         `${context} is missing an orchestration entry: ${JSON.stringify(trigger)}`);
       assert(view.nodes.some(node => node.workflow?.id === trigger.firstWorkflowId && hasEdge(entry.id, node.id)),

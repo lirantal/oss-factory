@@ -20,32 +20,37 @@
   const lineColors = { next: "#72608e", choice: "#a18bbf", manual: "#ac77b4", hold: "#bc8741", loop: "#7d48bb" };
   const issueScenes = {
     none: { name: "Overview" },
-    feature: { name: "Feature needs requirements", nodes: ["opened","intake","pass","orchestrate","triage","decide","requirements","requirements-handoff","design","design-handoff","create","review","done"] },
-    bug: { name: "Bug and review fixes", nodes: ["opened","intake","pass","orchestrate","triage","decide","rca","rca-handoff","design","design-handoff","create","review","fix","review","done"] },
-    large: { name: "Issue needs breakdown", nodes: ["opened","intake","pass","orchestrate","triage","decide","breakdown","breakdown-handoff"] },
-    resume: { name: "Resume with a posted design", nodes: ["command","intake","pass","orchestrate","triage","decide","reuse","reuse-handoff","create","review","done"] },
+    "orchestrate-stop": { name: "Scope conflict or uncertainty", nodes: ["opened","intake","pass","orchestrate","scope","scope-stop"] },
+    feature: { name: "Feature needs requirements", nodes: ["opened","intake","pass","orchestrate","scope","triage","decide","requirements","requirements-handoff","design","design-handoff","create","review","done"] },
+    bug: { name: "Bug and review fixes", nodes: ["opened","intake","pass","orchestrate","scope","triage","decide","rca","rca-handoff","design","design-handoff","create","review","fix","review","done"] },
+    large: { name: "Issue needs breakdown", nodes: ["opened","intake","pass","orchestrate","scope","triage","decide","breakdown","breakdown-handoff"] },
+    resume: { name: "Resume with a posted design", nodes: ["command","intake","pass","orchestrate","scope","triage","decide","reuse","reuse-handoff","create","review","done"] },
     held: { name: "Intake needs review", nodes: ["opened","intake","review-hold"] },
   };
   const readyScenes = {
     none: { name: "Overview" },
-    "in-repo": { name: "In-repo branch · push and re-review", nodes: ["pr-command","prAuth","pr-handoff","pr-ready","review","fix","pr-branch","pr-push","review","pr-checks","pr-done"] },
-    "fork-push": { name: "Fork with write access · push and re-review", nodes: ["pr-label","prAuth","pr-handoff","pr-ready","review","fix","pr-branch","pr-push","review","pr-checks","pr-done"] },
-    "fork-patch": { name: "Fork without bot write access · post patch", nodes: ["pr-command","prAuth","pr-handoff","pr-ready","review","fix","pr-branch","pr-patch","pr-wait"] },
+    "pr-ready-stop": { name: "Scope conflict or uncertainty", nodes: ["pr-label","prAuth","pr-handoff","pr-ready","scope","scope-stop"] },
+    "in-repo": { name: "In-repo branch · push and re-review", nodes: ["pr-command","prAuth","pr-handoff","pr-ready","scope","review","fix","pr-branch","pr-push","review","pr-checks","pr-done"] },
+    "fork-push": { name: "Fork with write access · push and re-review", nodes: ["pr-label","prAuth","pr-handoff","pr-ready","scope","review","fix","pr-branch","pr-push","review","pr-checks","pr-done"] },
+    "fork-patch": { name: "Fork without bot write access · post patch", nodes: ["pr-command","prAuth","pr-handoff","pr-ready","scope","review","fix","pr-branch","pr-patch","pr-wait"] },
     "unauthorized": { name: "Requester lacks write access", nodes: ["pr-label","prAuth","pr-denied"] },
   };
   const mergeScenes = {
     none: { name: "Overview" },
-    "merge-now": { name: "Green CI · merge commit into main", nodes: ["merge-command","mergeAuth","merge-handoff","merge-orchestration","review","mergeVerify","merge-ci","merge-done"] },
-    "merge-waiting": { name: "Pending CI · wait and recheck", nodes: ["merge-label","mergeAuth","merge-handoff","merge-orchestration","review","mergeVerify","merge-ci","merge-wait","mergeVerify","merge-ci"] },
-    "merge-head-changed": { name: "Head changed · review again", nodes: ["merge-command","mergeAuth","merge-handoff","merge-orchestration","review","mergeVerify","merge-stale","review"] },
-    "merge-fixes": { name: "Fix pushed · review again before merging", nodes: ["merge-command","mergeAuth","merge-handoff","merge-orchestration","review","fix","review","mergeVerify","merge-ci","merge-done"] },
-    "merge-fork-patch": { name: "Fork patch · wait for contributor", nodes: ["merge-label","mergeAuth","merge-handoff","merge-orchestration","review","fix","merge-patch"] },
+    "merge-orchestration-stop": { name: "Scope conflict or uncertainty", nodes: ["merge-command","mergeAuth","merge-handoff","merge-orchestration","scope","scope-stop"] },
+    "merge-now": { name: "Green CI · merge commit into main", nodes: ["merge-command","mergeAuth","merge-handoff","merge-orchestration","scope","review","mergeVerify","merge-ci","merge-done"] },
+    "merge-waiting": { name: "Pending CI · wait and recheck", nodes: ["merge-label","mergeAuth","merge-handoff","merge-orchestration","scope","review","mergeVerify","merge-ci","merge-wait","mergeVerify","merge-ci"] },
+    "merge-head-changed": { name: "Head changed · review again", nodes: ["merge-command","mergeAuth","merge-handoff","merge-orchestration","scope","review","mergeVerify","merge-stale","review"] },
+    "merge-fixes": { name: "Fix pushed · review again before merging", nodes: ["merge-command","mergeAuth","merge-handoff","merge-orchestration","scope","review","fix","review","mergeVerify","merge-ci","merge-done"] },
+    "merge-fork-patch": { name: "Fork patch · wait for contributor", nodes: ["merge-label","mergeAuth","merge-handoff","merge-orchestration","scope","review","fix","merge-patch"] },
   };
   const narration = {
     opened: "GitHub sends issue_opened. The intake workflow matches because the source is GitHub.",
     intake: "Intake checks the author on a new issue or the requester on a command or label.",
     pass: "The verified request is handed off through the issue-to-pr-authorized label.",
     orchestrate: "The runner opens an Issue to PR Implementation instance and starts its first workflow.",
+    scope: "Check repository purpose and exclusions. Record the evidence and reason for this revision.",
+    "scope-stop": "Close a clear conflict with a label and explanation. Pause for human review when uncertain.",
     triage: "Automated Ticket Triage runs inside the instance and checks the issue for work already posted.",
     decide: "The supervisor reads the result, selects the next job, or waits if more information is needed.",
     requirements: "The outcome or acceptance criteria need clarification. Requirements posts its findings on the issue.",
@@ -70,7 +75,7 @@
     "pr-label": "The pr-to-ready label reaches the same authorization workflow.",
     prAuth: "GitHub confirms the requester’s current permission on the target repository.",
     "pr-handoff": "The verified automation identity applies the internal label to start the orchestration.",
-    "pr-ready": "PR to Ready starts Code Review. The authorized request is the approval to run.",
+    "pr-ready": "PR to Ready checks scope before Code Review. The authorized request is the approval to run.",
     "pr-denied": "The requester’s access is insufficient. No review or fix work starts.",
     "pr-branch": "The runner checks the exact source branch and whether it can push there.",
     "pr-push": "GitHub accepts the commit. The new head goes back through Code Review.",
@@ -505,19 +510,20 @@
       if (w.agents.length) list(section(target, "Agent roles"), w.agents);
       if (data.orchestration.allowedWorkflowIds.includes(w.id)) {
         const o = section(target, "Inside Issue to PR");
-        o.append(html("p", w.name === "Automated Ticket Triage" ? "The orchestration calls this workflow first. Its standalone /triage trigger is a separate entry." :
+        o.append(html("p", w.name === "Assess Repository Scope" ? "Runs first after intake." : w.name === "Automated Ticket Triage" ? "Runs after scope passes. Its standalone /triage trigger is a separate entry." :
           stage ? "The supervisor can call this workflow directly. On an orchestrated issue, its routing label shows the active step." :
           "The supervisor can call this workflow directly without its standalone trigger firing."));
       }
       if (data.prToReady.allowedWorkflowIds.includes(w.id)) {
         const o = section(target, "Inside PR to Ready");
-        o.append(html("p", w.name === "Code Review" ? "This is the first workflow. It checks out the exact GitHub PR head, including forks." :
+        o.append(html("p", w.name === "Assess Repository Scope" ? "Runs first after authorization." : w.name === "Code Review" ? "Runs after scope passes. It checks out the exact GitHub PR head, including forks." :
           "The fix workflow attempts delivery to the verified head branch. If a push is unavailable and the head is current, it posts a patch or suggestions."));
       }
       if (data.prToMerge.allowedWorkflowIds.includes(w.id)) {
         const o = section(target, "Inside PR to Merge");
         const role = {
-          "Code Review": "Reused as the first step and after any pushed fix. The merge workflow requires a fresh approval on the current head.",
+          "Assess Repository Scope": "Runs first after authorization.",
+          "Code Review": "Reused after scope passes and after any pushed fix. The merge workflow requires a fresh approval on the current head.",
           "Fix Review Comments": "Reused for actionable findings. A pushed fix goes back to review. A posted patch waits for someone to apply it.",
           "Verify and Merge PR to Main": "Checks the authorization, latest review, CI and mergeability, then asks GitHub for a merge commit on main.",
         };

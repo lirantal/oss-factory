@@ -1,5 +1,5 @@
 {
-  "captured": "2026-12-17",
+  "captured": "2026-12-19",
   "project": "OSS Maintainer Factory",
   "projectRepositoryMode": "SELECTED",
   "model": {
@@ -178,25 +178,37 @@
         "GITHUB_ISSUE_AUTOMATION_TOKEN"
       ],
       "standaloneFilterIntentionallyImpossible": true
+    },
+    "assess-repository-scope": {
+      "file": "workflows/assess-repository-scope.json",
+      "exportedName": "Assess Repository Scope",
+      "sourceId": "cmxu65g5x000l14ky0vywfa4w",
+      "publishedVersionId": "cmxu9mkxf00114ghaf9fhhpzz",
+      "agents": [
+        "repository-scope-assessor"
+      ],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
     }
   },
   "orchestrations": {
     "pr-to-merge": {
       "file": "orchestrations/pr-to-merge.json",
       "sourceId": "cmxrpnxk903s454k1tayisjst",
-      "publishedVersionId": "cmxrs4lxy03y6cuwwj2z2m51m",
+      "publishedVersionId": "cmxu9jnrm000v4ghapveg01gg",
       "defaultModelKey": null
     },
     "issue-to-pr-implementation": {
       "file": "orchestrations/issue-to-pr-implementation.json",
       "sourceId": "cmwi35oyp018gluxpyp1d99gc",
-      "publishedVersionId": "cmxriapnl03fk63563bo8ciuo",
+      "publishedVersionId": "cmxu9jpn5000y4gha3shwugj1",
       "defaultModelKey": null
     },
     "pr-to-ready": {
       "file": "orchestrations/pr-to-ready.json",
       "sourceId": "cmxre6zbf03946356bd2s9v5a",
-      "publishedVersionId": "cmxrlcwwr03k16356culsoeju",
+      "publishedVersionId": "cmxu9jrol0011ukqmkfbwryuo",
       "defaultModelKey": null
     }
   },
@@ -299,6 +311,14 @@
       "sourceId": "cmxm7s8o600h9xxpl5j23g3mn",
       "usedBy": [],
       "requiredForRebuild": false
+    },
+    "repository-scope-assessor": {
+      "file": "agents/repository-scope-assessor.json",
+      "sourceId": "cmxu8nr77000p4ghaif2ncazi",
+      "usedBy": [
+        "assess-repository-scope"
+      ],
+      "requiredForRebuild": true
     }
   },
   "unused": [
