@@ -18,18 +18,34 @@ for (const [key, view] of Object.entries(views)) {
     assert(ids.has(edge.from) && ids.has(edge.to), `Dangling edge in ${key}`);
   }
 }
+// Leave room for the selection ring between adjacent routing cards.
+const routing = views.journey.nodes.filter(n => n.y >= 254 && n.y < 870 && n.layer !== "analysis-off");
+for (const upper of routing) {
+  for (const lower of routing) {
+    if (upper.y >= lower.y || upper.x + upper.width <= lower.x || lower.x + lower.width <= upper.x) continue;
+    assert(lower.y - upper.y - upper.height >= 14, `Crowded routing cards: ${upper.id}, ${lower.id}`);
+  }
+}
 for (const workflow of snapshot.workflows) {
   assert(views.manual.nodes.some(node => node.id === workflow.id), workflow.id);
 }
 for (const row of Object.values(snapshot.orchestrations)) {
   const configured = views["routes-" + row.id];
   const standalone = row.id.startsWith("standalone-");
-  assert.equal(configured.edges.length, row.routes.length + Number(standalone));
+  assert.equal(configured.edges.length, row.routes.length + (standalone ? row.entryTriggers.length + 2 : 0));
   if (standalone) {
+    assert.equal(configured.standalone, true);
     assert.deepEqual(row.allowedWorkflowIds, ["github-issue-intake", row.routes[0].to]);
     assert.equal(row.routes[0].from, "github-issue-intake");
     assert(row.entryTriggers.every(t => t.firstWorkflowId === row.routes[0].from));
-    assert(configured.edges.some(e => e.from === "entry" && e.to === "from-0"));
+    for (const t of row.entryTriggers) {
+      const start = configured.nodes.find(n => isDeepStrictEqual(n.trigger, t));
+      assert(start && configured.edges.some(e => e.from === start.id && e.to === "from-0"), row.id);
+    }
+    assert.deepEqual(configured.edges.filter(e => e.from === "from-0").map(e => e.to), ["to-0", "denied"]);
+    assert(configured.edges.some(e => e.from === "to-0" && e.to === "outcome"));
+    assert(!configured.edges.some(e => e.from === "denied" || e.from === "outcome"));
+    assert(configured.nodes.find(n => n.id === "outcome").title, row.id);
     const worker = snapshot.workflows.find(w => w.id === row.routes[0].to);
     assert(worker.orchestrationOnly);
     assert(row.entryTriggers.every(t => worker.requestTriggers.some(x => isDeepStrictEqual(t, x))));

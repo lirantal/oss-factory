@@ -4,7 +4,8 @@
   const data = window.FACTORY_SNAPSHOT;
   const el = id => document.getElementById(id);
   const flows = window.makeFactoryFlows(data);
-  const featuredOrchestrations = new Set([data.orchestration.id, data.prToReady.id, data.prToMerge.id]);
+  const guides = new Map([[data.orchestration.id, "journey"], [data.prToReady.id, "ready"], [data.prToMerge.id, "merge"]]);
+  const orchestrationView = q => guides.get(q.id) ?? "routes-" + q.id;
   const viewport = el("viewport"), graph = el("graph"), world = el("world");
   const ns = "http://www.w3.org/2000/svg";
   const palette = {
@@ -19,7 +20,9 @@
   };
   const lineColors = { next: "#617899", choice: "#8195b3", manual: "#258b84", hold: "#c4852b", loop: "#245fe5" };
   const icons = {
-    journey: "M5 4v16M5 8c0 7 14 1 14 8v4M2 4h6M16 4h6v6h-6zM19 10v6",
+    journey: "M9 2h6v6H9zM2 16h6v6H2zM16 16h6v6h-6zM12 8v4M5 16v-4h14v4",
+    panel: "M3 4h18v16H3zM15 4v16",
+    done: "M5 12l5 5L20 6",
     ready: "M9 12l2 2 5-5M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0",
     merge: "M6 4v16M18 4v3c0 6-12 4-12 10M3 4h6M15 4h6M3 20h6",
     manual: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
@@ -39,7 +42,7 @@
     return mark;
   }
   const issueScenes = {
-    none: { name: "Overview" },
+    none: { name: "Choose a scenario" },
     "orchestrate-stop": { name: "Scope conflict or uncertainty", nodes: ["opened","intake","pass","orchestrate","scope","scope-stop"] },
     feature: { name: "Feature needs requirements", nodes: ["opened","intake","pass","orchestrate","scope","triage","decide","requirements","requirements-handoff","design","design-handoff","create","review","done"] },
     bug: { name: "Bug and review fixes", nodes: ["opened","intake","pass","orchestrate","scope","triage","decide","rca","rca-handoff","design","design-handoff","create","review","fix","review","done"] },
@@ -49,7 +52,7 @@
     held: { name: "Intake needs review", nodes: ["opened","intake","review-hold"] },
   };
   const readyScenes = {
-    none: { name: "Overview" },
+    none: { name: "Choose a scenario" },
     "pr-ready-stop": { name: "Scope conflict or uncertainty", nodes: ["pr-label","prAuth","pr-handoff","pr-ready","scope","scope-stop"] },
     "in-repo": { name: "In-repo branch · push and re-review", nodes: ["pr-command","prAuth","pr-handoff","pr-ready","scope","review","fix","pr-branch","pr-push","review","pr-checks","pr-done"] },
     "fork-push": { name: "Fork with write access · push and re-review", nodes: ["pr-label","prAuth","pr-handoff","pr-ready","scope","review","fix","pr-branch","pr-push","review","pr-checks","pr-done"] },
@@ -58,7 +61,7 @@
     "unauthorized": { name: "Requester lacks write access", nodes: ["pr-label","prAuth","pr-denied"] },
   };
   const mergeScenes = {
-    none: { name: "Overview" },
+    none: { name: "Choose a scenario" },
     "merge-orchestration-stop": { name: "Scope conflict or uncertainty", nodes: ["merge-command","mergeAuth","merge-handoff","merge-orchestration","scope","scope-stop"] },
     "merge-now": { name: "Green CI · merge commit into main", nodes: ["merge-command","mergeAuth","merge-handoff","merge-orchestration","scope","review","mergeVerify","merge-ci","merge-done"] },
     "merge-waiting": { name: "Pending CI · wait and recheck", nodes: ["merge-label","mergeAuth","merge-handoff","merge-orchestration","scope","review","mergeVerify","merge-ci","merge-wait","mergeVerify","merge-ci"] },
@@ -208,11 +211,16 @@
   function pathKey(e) { return e.path ?? edgeId(e); }
   function edgeTitle(e) { return e.caption ?? (e.label || "Starts workflow"); }
   function examplesForView() {
-    if (flows[view].standalone) return {
-      none: { name: "Overview" },
-      allow: { name: "Authorized request", nodes: ["entry", "from-0", "to-0"] },
-      deny: { name: "Authorization failed", nodes: ["entry", "from-0"] },
-    };
+    if (flows[view].standalone) {
+      const entries = flows[view].nodes.filter(n => n.trigger);
+      const examples = { none: { name: "Choose a scenario" } };
+      entries.forEach((n, i) => {
+        const suffix = entries.length > 1 ? " · " + (namesForEvents[n.trigger.event] ?? n.title) : "";
+        examples["allow" + i] = { name: "Authorized" + suffix, nodes: [n.id, "from-0", "to-0", "outcome"] };
+        examples["deny" + i] = { name: "Denied" + suffix, nodes: [n.id, "from-0", "denied"] };
+      });
+      return examples;
+    }
     const examples = { journey: issueScenes, ready: readyScenes, merge: mergeScenes }[view] ?? {};
     const nodes = new Set(flows[view].nodes.map(node => node.id));
     return Object.fromEntries(Object.entries(examples).filter(([, example]) =>
@@ -279,18 +287,20 @@
       tabindex: "0", role: "button", "aria-label": (n.workflow?.name ?? n.title) + ". " + n.note,
       "aria-pressed": String(n.id === selected) });
     group.style.cursor = "pointer";
-    if (n.id === selected) group.append(svg("rect", { x: -4, y: -4, width: n.width+8, height: n.height+8, rx: 15, fill: "none", stroke: "#336bf0", "stroke-width": 2.4 }));
-    group.append(svg("rect", { x: 0, y: 0, width: n.width, height: n.height, rx: 11, fill, stroke, "stroke-width": n.id === selected ? 2 : 1.4 }));
+    if (n.id === selected) group.append(svg("rect", { x: -3, y: -3, width: n.width + 6, height: n.height + 6,
+      rx: 12, fill: "none", stroke: "#d0dfff", "stroke-width": 4 }));
+    group.append(svg("rect", { x: 0, y: 0, width: n.width, height: n.height, rx: 9, fill, stroke: n.id === selected ? "#2f64df" : stroke, "stroke-width": n.id === selected ? 2.2 : 1.3 }));
     const mark = icon(({manual: "event", done: "ready", orchestration: "journey"})[n.type] || n.type, 15);
-    mark.setAttribute("x", 11);
-    mark.setAttribute("y", 7);
+    mark.setAttribute("x", 13);
+    mark.setAttribute("y", n.height >= 78 ? 10 : 7);
     mark.setAttribute("color", kicker);
     group.append(mark);
-    group.append(svg("text", { x: 31, y: 19, fill: kicker, "font-size": 11, "font-weight": 700, "letter-spacing": ".09em" }, n.kicker ?? (n.stage && view === "journey" ? n.stage.label.toUpperCase() : label)));
-    const size = n.title.length > 38 ? 14.8 : 17;
-    const lines = wrappedText(group, n.title, 12, 40, { size, color: ink, weight: 650, max: Math.floor((n.width - 24) / (size * .54)) });
-    const bottom = 40 + (lines - 1) * size * 1.12 + 17;
-    if (bottom < n.height) group.append(svg("text", { x: 12, y: bottom, fill: kicker, "font-size": 11.8, "font-weight": 520 }, n.note));
+    group.append(svg("text", { x: 34, y: n.height >= 78 ? 22 : 19, fill: kicker, "font-size": 11, "font-weight": 700, "letter-spacing": ".065em" }, n.kicker ?? (n.stage && view === "journey" ? n.stage.label.toUpperCase() : label)));
+    const size = n.title.length > 36 ? 16 : 17;
+    const baseline = n.height >= 78 ? 45 : 39;
+    const lines = wrappedText(group, n.title, 14, baseline, { size, color: ink, weight: 620, max: Math.floor((n.width - 24) / (size * .49)) });
+    const bottom = baseline + (lines - 1) * size * 1.12 + (n.height >= 78 ? 21 : 17);
+    if (bottom <= n.height - 7) group.append(svg("text", { x: 14, y: bottom, fill: n.type === "workflow" ? "#4e627f" : kicker, "font-size": 13, "font-weight": 450 }, n.note));
     const inspect = () => { if (Date.now() >= clickSuppressed) selectNode(n.id); };
     group.addEventListener("click", inspect);
     group.addEventListener("keydown", e => {
@@ -331,8 +341,8 @@
     world.setAttribute("font-family", 'Inter, "Avenir Next", Arial, sans-serif');
     const defs = svg("defs");
     for (const [id, color] of Object.entries({ ...lineColors, trace: "#245fe5" })) {
-      const marker = svg("marker", { id: "arrow-" + id, markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: "auto", markerUnits: "strokeWidth" });
-      marker.append(svg("path", { d: "M0 1 L7 4 L0 7 Z", fill: color }));
+      const marker = svg("marker", { id: "arrow-" + id, markerWidth: 11, markerHeight: 11, refX: 10, refY: 5.5, orient: "auto", markerUnits: "userSpaceOnUse" });
+      marker.append(svg("path", { d: "M0 0.5 L10 5.5 L0 10.5 L2.5 5.5 Z", fill: color }));
       defs.append(marker);
     }
     world.append(defs);
@@ -388,7 +398,7 @@
       g.setAttribute("opacity", dim ? .15 : 1);
       g.setAttribute("aria-pressed", String(id === pinnedEdge));
       line.setAttribute("stroke", vivid ? lineColors.loop : lineColors[e.type]);
-      line.setAttribute("stroke-width", vivid ? 4 : e.type === "loop" ? 3 : 2.2);
+      line.setAttribute("stroke-width", vivid ? 3 : e.type === "loop" ? 2.4 : 1.8);
       line.setAttribute("marker-end", `url(#arrow-${vivid ? "trace" : e.type})`);
     });
     el("route-tip").hidden = !picked;
@@ -557,9 +567,10 @@
       handoff.append(html("p", "Continued from " + handoffOrigin() + "."));
       handoff.append(action("Back to Routing", returnToRouting));
     }
+    const nextAnchor = target.lastElementChild;
     if (q) {
       const s = section(target, "Entry triggers");
-      q.entryTriggers.forEach(t => s.append(triggerView(t)));
+      (current.trigger ? [current.trigger] : q.entryTriggers).forEach(t => s.append(triggerView(t)));
       const next = section(target, "How the orchestration runs");
       const first = data.workflows.find(w => w.id === q.entryTriggers[0]?.firstWorkflowId)?.name;
       list(next, [
@@ -570,12 +581,17 @@
       ]);
       const allowed = html("details");
       allowed.append(html("summary", `Allowed workflows (${q.allowedWorkflowIds.length})`));
-      list(allowed, q.allowedWorkflowIds.map(id => data.workflows.find(w => w.id === id)?.name ?? id));
+      const links = html("div", undefined, "related");
+      for (const id of q.allowedWorkflowIds) {
+        const worker = data.workflows.find(w => w.id === id);
+        if (worker) links.append(action(worker.name, () => selectWorkflow(worker)));
+      }
+      allowed.append(links);
       target.append(allowed);
       if (!flows[view].routeDetail) {
         target.append(action("View declared routes", () => setView("routes-" + q.id)));
       } else {
-        target.append(action("Back to workflows", () => setView("manual")));
+        if (guides.has(q.id)) target.append(action("Back to diagram", () => setView(guides.get(q.id))));
       }
     } else if (w) {
       const s = section(target, w.orchestrationOnly ? "How it starts" : "Exact standalone triggers");
@@ -583,11 +599,21 @@
         s.append(html("p", w.requestTriggers.length ? "Standalone requests start with Authorize Intake. The supervisor selects the worker after a pass." : "Only called by an orchestration."));
         for (const q of Object.values(data.orchestrations)) {
           if (!q.id.startsWith("standalone-") || q.routes[0].to !== w.id) continue;
-          q.entryTriggers.forEach(t => s.append(triggerView(t)));
+          (current.trigger ? [current.trigger] : q.entryTriggers).forEach(t => s.append(triggerView(t)));
           s.append(action("Trace " + q.name, () => setView("routes-" + q.id)));
         }
       } else {
         w.triggers.forEach(t => s.append(triggerView(t)));
+      }
+      const parents = Object.values(data.orchestrations).filter(q => q.allowedWorkflowIds.includes(w.id));
+      if (parents.length) {
+        const related = html("div", undefined, "related");
+        for (const q of parents) {
+          const key = orchestrationView(q);
+          const node = flows[key].nodes.find(n => n.workflow?.id === w.id);
+          related.append(action(q.name, () => setView(key, node?.id)));
+        }
+        section(target, "Used by orchestrations").append(related);
       }
       if (w.agents.length) list(section(target, "Agent roles"), w.agents);
       if (data.orchestration.allowedWorkflowIds.includes(w.id)) {
@@ -626,36 +652,79 @@
     } else if (current.trigger) {
       section(target, "Exact trigger").append(triggerView(current.trigger));
     }
-    const relatedIds = new Set([...(current.choices ?? []), ...visibleEdges.filter(e => e.from === current.id).map(e => e.to)]);
+    const relatedIds = new Set([...(current.choices ?? []), ...flows[view].edges
+      .filter(e => e.from === current.id && !flowNode(e.to)?.layer?.endsWith("-off")).map(e => e.to)]);
     const nextNodes = [...relatedIds].map(id => flows[view].nodes.find(n => n.id === id)).filter(Boolean);
     if (nextNodes.length) {
-      const next = section(target, "Explore connected nodes"), row = html("div", undefined, "related");
+      const next = section(target, "What happens next"), row = html("div", undefined, "related");
       nextNodes.forEach(n => row.append(action(n.title, () => revealNode(n.id))));
       next.append(row);
+      nextAnchor.after(next);
     }
   }
+  function matchesSearch(...values) {
+    const query = el("finder").value.trim().toLowerCase();
+    return !query || values.flat().some(value => String(value ?? "").toLowerCase().includes(query));
+  }
+  function triggerTerms(triggers) {
+    const terms = [];
+    function collect(condition) {
+      if (condition?.rules) condition.rules.forEach(collect);
+      else if (condition?.value) terms.push(condition.value);
+    }
+    for (const t of triggers) {
+      terms.push(t.event, namesForEvents[t.event], t.command);
+      collect(t.conditions);
+    }
+    return terms;
+  }
   function renderNav() {
-    const views = el("views"); views.replaceChildren();
-    for (const [key, f] of Object.entries(flows)) {
-      if (f.routeDetail && (f.standalone || featuredOrchestrations.has(f.nodes[0].orchestration.id)) && key !== view) continue;
-      const b = action(undefined, () => setView(key), "nav-item");
-      b.setAttribute("aria-current", String(key === view));
-      const symbol = icon(key);
-      b.append(symbol, html("span", f.title)); views.append(b);
+    const views = el("views");
+    views.replaceChildren();
+    const groups = [["Delivery", [...guides.keys()].map(id => data.orchestrations[id])],
+      ["Standalone", Object.values(data.orchestrations).filter(q => !guides.has(q.id))
+        .sort((a, b) => a.name.localeCompare(b.name))]];
+    for (const [name, items] of groups) {
+      const buttons = [];
+      for (const q of items) {
+        const key = orchestrationView(q), f = flows[key];
+        const triggers = [...q.entryTriggers, ...f.nodes.flatMap(n => n.trigger ? [n.trigger] : [])];
+        if (!matchesSearch(q.name, f.title, triggerTerms(triggers))) continue;
+        const query = el("finder").value.trim().toLowerCase();
+        const match = query && (f.nodes.find(n => n.trigger && n.title.toLowerCase() === query)
+          || f.nodes.find(n => n.trigger && matchesSearch(triggerTerms([n.trigger]))));
+        const button = action(undefined, () => setView(key, match?.id), "nav-item");
+        button.setAttribute("aria-current", String(key === view || "routes-" + q.id === view));
+        button.title = q.name;
+        button.append(icon("journey", 16), html("span", guides.has(q.id) ? f.title : q.name.replace(/^Standalone /, "")));
+        buttons.push(button);
+      }
+      if (buttons.length) views.append(html("h3", name, "nav-section"), ...buttons);
+    }
+    el("orchestration-count").textContent = views.querySelectorAll("button").length;
+    if (!views.children.length) views.append(html("p", "No orchestrations match.", "repo-list"));
+    const reference = el("reference");
+    reference.replaceChildren();
+    for (const key of ["manual", "pr"]) {
+      const button = action(undefined, () => setView(key), "nav-item");
+      button.setAttribute("aria-current", String(key === view));
+      button.append(icon(key, 16), html("span", flows[key].title));
+      reference.append(button);
     }
     renderWorkflowList();
   }
   function renderWorkflowList() {
-    const query = el("finder").value.trim().toLowerCase(), dest = el("workflow-list");
+    const dest = el("workflow-list");
     const current = activeNodes().find(n => n.id === selected);
     dest.replaceChildren();
-    for (const w of data.workflows) {
-      const haystack = [w.name, w.summary, ...[...w.triggers, ...w.requestTriggers].map(t => JSON.stringify(t))].join(" ").toLowerCase();
-      if (query && !haystack.includes(query)) continue;
-      const b = action(w.name, () => selectWorkflow(w), "workflow-item");
+    for (const w of [...data.workflows].sort((a, b) => a.name.localeCompare(b.name))) {
+      if (!matchesSearch(w.name, triggerTerms([...w.triggers, ...w.requestTriggers]))) continue;
+      const b = action(undefined, () => selectWorkflow(w), "workflow-item");
+      b.append(icon("workflow", 16), html("span", w.name));
       b.setAttribute("aria-current", String(current?.workflow?.id === w.id));
       dest.append(b);
     }
+    el("workflow-count").textContent = dest.children.length;
     if (!dest.children.length) dest.append(html("p", "No workflows match.", "repo-list"));
   }
   function selectWorkflow(w) {
@@ -753,7 +822,9 @@
         "unverified-head": data.routing.patch,
         "fork-patch": "The branch is current, but the runner credential can’t push to the fork. Fixes go back to the PR as a patch or suggestions.",
       };
-      const stepText = visited === "pr-branch" ? branchExamples[scene] : narration[visited];
+      const stepText = visited === "pr-branch" ? branchExamples[scene]
+        : visited === "outcome" ? "Expected result · " + flowNode(visited).title
+        : narration[visited];
       el("trace-summary").textContent = "Example route · " + (stepText ?? flowNode(visited)?.detail ?? flowNode(visited)?.note);
     }
   }
@@ -790,7 +861,18 @@
   };
   el("trace-prev").addEventListener("click", () => moveTrace(-1));
   el("trace-next").addEventListener("click", () => moveTrace(1));
-  el("finder").addEventListener("input", renderWorkflowList);
+  const navGroups = [el("orchestration-group"), el("workflow-group")];
+  let previousGroups;
+  el("finder").addEventListener("input", () => {
+    if (el("finder").value.trim()) {
+      previousGroups ??= navGroups.map(group => group.open);
+      navGroups.forEach(group => { group.open = true; });
+    } else if (previousGroups) {
+      navGroups.forEach((group, i) => { group.open = previousGroups[i]; });
+      previousGroups = null;
+    }
+    renderNav();
+  });
   el("zoom-out").addEventListener("click", () => zoom(1 / 1.2));
   el("zoom-in").addEventListener("click", () => zoom(1.2));
   el("fit").addEventListener("click", fit);
@@ -907,17 +989,22 @@
   menu.addEventListener("click", () => toggleMenu(menu.getAttribute("aria-expanded") !== "true"));
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") toggleMenu(false);
+    if (event.target === el("finder") && event.key === "Enter") {
+      document.querySelector("#views button, #workflow-list button")?.click();
+      return;
+    }
     if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey ||
         event.target.closest("input,select,textarea") || el("focus").getAttribute("aria-pressed") === "true") return;
     event.preventDefault();
     if (mobile.matches) toggleMenu(true);
-    el("workflow-group").open = true;
+
     el("finder").focus();
   });
   document.addEventListener("click", event => {
     if (event.target.closest("#menu")) return;
     const target = event.composedPath().find(item => item.matches?.(".workflow-item,.nav-item,.map-node,.map-edge,.outline-row"));
     if (target || !event.target.closest("#navigation")) toggleMenu(false);
+    if (target?.matches(".workflow-item,.outline-row") && panelToggle.getAttribute("aria-expanded") === "false") setInspector(true);
     if (!target || !matchMedia("(max-width: 980px)").matches ||
         el("focus").getAttribute("aria-pressed") === "true") return;
     const panel = target.matches(".nav-item") ? ".center" : ".inspector";
@@ -926,8 +1013,16 @@
   el("jump").addEventListener("click", () => document.querySelector(".center").scrollIntoView());
   el("export").prepend(icon("export", 16));
   el("verification").textContent = "Spec verified " + data.verifiedAt;
-  el("project-name").textContent = data.projectName;
-  document.title = "Workflow Explorer · " + data.projectName;
+  const panelToggle = el("panel-toggle");
+  panelToggle.append(icon("panel", 17));
+  function setInspector(open) {
+    document.querySelector(".workspace").classList.toggle("without-inspector", !open);
+    panelToggle.setAttribute("aria-expanded", String(open));
+    panelToggle.title = open ? "Hide inspector" : "Show inspector";
+    panelToggle.setAttribute("aria-label", panelToggle.title);
+    requestAnimationFrame(fit);
+  }
+  panelToggle.addEventListener("click", () => setInspector(panelToggle.getAttribute("aria-expanded") !== "true"));
   const params = new URLSearchParams(location.search);
   const linkedView = params.get("view");
   if (linkedView && Object.hasOwn(flows, linkedView)) {

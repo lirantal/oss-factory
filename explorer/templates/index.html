@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Explore the factory workflows, trigger filters, and the issue-to-PR, PR-to-ready, and PR-to-merge lifecycles.">
-  <title>Workflow Explorer · OSS Maintainer Factory</title>
+  <title>OSS Factory Explorer</title>
   <link rel="stylesheet" href="styles.css">
   <script defer src="snapshot.js"></script>
   <script defer src="flows.js"></script>
@@ -17,7 +17,7 @@
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 9 16 2l13 7-13 7z" fill="currentColor"/><path d="m3 16 13 7 13-7M3 23l13 7 13-7"/></svg>
       </span>
-      <div><div class="project-name" id="project-name">OSS Maintainer Factory</div><h1>Workflow Explorer</h1></div>
+      <h1>OSS Factory Explorer</h1>
     </div>
     <div class="header-tools">
       <span class="freshness"><span class="live-dot"></span><span id="verification">Published configuration</span></span>
@@ -27,14 +27,22 @@
   </header>
   <main class="workspace">
     <aside class="navigation" id="navigation" aria-label="Explorer navigation">
-      <h2>Explore</h2>
-      <nav id="views" class="view-list"></nav>
+      <label class="search">
+        <span class="sr-only">Search by name, command, label or event</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+        <input type="search" id="finder" placeholder="Search factory"><kbd>/</kbd>
+      </label>
+      <details open class="nav-group" id="orchestration-group">
+        <summary>Orchestrations <span id="orchestration-count" class="count"></span></summary>
+        <nav id="views" class="view-list" aria-label="Orchestrations"></nav>
+      </details>
       <div class="sidebar-divider"></div>
-      <details open class="nav-group" id="workflow-group">
+      <details class="nav-group" id="workflow-group">
         <summary>Workflows <span id="workflow-count" class="count"></span></summary>
-        <label class="search"><span class="sr-only">Find a workflow, label, or command</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg><input type="search" id="finder" placeholder="Search workflows"><kbd>/</kbd></label>
         <div id="workflow-list" class="workflow-list"></div>
       </details>
+      <div class="sidebar-divider"></div>
+      <nav id="reference" aria-label="Reference views"></nav>
       <div class="sidebar-divider"></div>
       <details class="nav-group">
         <summary>Repository access</summary>
@@ -48,6 +56,7 @@
         <div class="view-options">
           <div id="layer-controls" class="layer-controls" aria-label="Flow visibility"></div>
           <button type="button" id="layout" class="button" aria-controls="viewport outline">List view</button>
+          <button type="button" id="panel-toggle" class="button" aria-controls="inspector" aria-expanded="true" title="Hide inspector" aria-label="Hide inspector"></button>
         </div>
       </div>
       <div class="toolbar">
@@ -92,7 +101,7 @@
       <p id="trace-summary" class="trace-summary" aria-live="polite" hidden></p>
     </section>
 
-    <aside class="inspector" aria-label="Selected node details">
+    <aside id="inspector" class="inspector" aria-label="Selected node details">
       <div class="inspector-heading"><span>Inspector</span><span id="node-kind"></span></div>
       <button id="jump" class="button">Back to workflow ↑</button>
       <div id="detail" class="detail"></div>

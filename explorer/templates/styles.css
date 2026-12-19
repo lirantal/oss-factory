@@ -122,23 +122,31 @@ summary{cursor:pointer}
   font-weight: 700;
 }
 .navigation h2, .nav-group summary {color: #a1b6d6; padding: 0 10px 12px}
-.view-list {display: grid; gap: 4px}
+.view-list {display: grid; gap: 2px}
 .nav-item, .workflow-item {color: #d2def1; gap: 11px; padding: 9px 11px; line-height: 1.4}
 .nav-item svg {flex: none; color: #9bb9e9}
 .nav-item:hover, .workflow-item:hover {background: #213654; color: white}
 .nav-item[aria-current=true] {background: #285fe1; color: white}
 .nav-item[aria-current=true] svg {color: white}
 .workflow-item {font-size: 13px; font-weight: 450; min-height: 34px; padding-block: 7px}
-.workflow-item::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  flex: none;
-  border: 1.5px solid #86a3cf;
-  border-radius: 2px;
-}
 .workflow-item[aria-current=true] {background: #203e67; color: white}
-.workflow-item[aria-current=true]::before {background: #78aeff}
+.workflow-item svg {flex: none; color: #9bb9e9}
+.nav-section {font-size: 11px; color: #a1b6d6; font-weight: 500; margin: 9px 10px 4px}
+.nav-section:first-child {margin-top: 0}
+.nav-item {font-weight: 500; font-size: 13px; padding: 7px 9px; min-height: 34px; gap: 9px}
+.navigation .search {position: sticky; top: 0; z-index: 1; margin: 0 0 22px; box-shadow: 0 -12px 0 12px #112039}
+#panel-toggle {padding: 6px 8px; color: #466283}
+#panel-toggle[aria-expanded=false] {color: var(--accent); background: var(--accent-soft)}
+.focused #panel-toggle {display: none}
+.workspace.without-inspector .inspector {display: none}
+@media (min-width: 981px) {
+  .workspace.without-inspector:not(.focused) {grid-template-columns: clamp(216px,16.5vw,272px) minmax(0,1fr)}
+}
+@media (max-width: 980px) {
+  body .workspace {grid-template-columns: 212px minmax(0,1fr)}
+  #panel-toggle {display: none}
+  .workspace.without-inspector:not(.focused) .inspector {display: block}
+}
 .sidebar-divider {margin: 21px 6px; border-top: 1px solid #2a3d57}
 .count, kbd {float: right; background: #2c4361; border-radius: 5px; padding: 2px 6px; font: 12px monospace}
 .search {
@@ -241,7 +249,7 @@ summary{cursor:pointer}
 }
 .related .button::after {content: "→"; color: var(--accent); font-size: 17px}
 @media (max-width: 1199px) {
-  .workspace {grid-template-columns: 195px minmax(0,1fr) 248px}
+  .workspace {grid-template-columns: 211px minmax(0,1fr) 248px}
   .navigation {padding-inline: 9px}
   .center, .inspector {padding-inline: 14px}
   .view-head {flex-wrap: wrap}
@@ -258,10 +266,10 @@ summary{cursor:pointer}
 }
 @media (max-width: 760px) {
   .workspace {display: block}
-  .top {height: 64px; padding: 0 12px; gap: 8px}
+  .top {height: 64px; padding: 0 8px; gap: 5px}
   .brand, .header-tools {gap: 6px}
-  .brand-mark, .project-name, .gesture, #mini-button, kbd {display: none}
-  h1 {font-size: 16px; letter-spacing: -.035em}
+  .brand-mark, .gesture, #mini-button, kbd {display: none}
+  h1 {font-size: clamp(13px,4.3vw,17px); letter-spacing: -.035em}
   #menu {display: flex}
   .top .button {font-size: 12px; padding: 8px}
   #export {font-size: 0; gap: 0}
