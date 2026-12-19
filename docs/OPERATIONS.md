@@ -21,6 +21,14 @@ Use two disposable issues. Confirm no active owner first. Comment `/requirements
 
 On an authorization failure inspect the final step and supervisor history. Never force the worker past a failed check. If a worker was started incorrectly, stop it, preserve evidence, and suspend that specific standalone entry. Restore a matched set of versions. Restoring an old direct trigger alone would restore the bypass. Recheck current authorizations and pending instances before resuming.
 
+### Verify ownership and freshness
+
+For a first opening failure, compare the event URL and creation time with the canonical issue fields. A reopen cannot exercise that check. Use a disposable new issue with a clearly excluded proposal, verify a single scope stop and inspect remaining routing labels. Remove test-only routing labels after the instance terminates.
+
+For overlapping requests, record both provider request IDs, instance and run IDs, the decision that selected each worker, and any existing deliverable. A second comment is a new request even if its text matches. If the item is already owned, wait for completion and check the result before requesting more work. After an uncertain write, reconcile the actual comment and label history before retrying. Preserve newer label applications.
+
+Run `python3 scripts/test_handoff.py` for the offline replay and revocation contract. A live claim of redelivery protection requires replaying the same provider request and inspecting side effects. Never infer this from two comments.
+
 ## Rebuild or migrate
 
 1. Choose a staging repo and record the enabled GitHub repositories, branch protections, project membership, human access rules, service signer, review bot, secrets, rate limits, and runner capabilities. Confirm support for signed webhooks, Markdown comments and reviews, review-thread state, exact-head checkout, and atomic expected-SHA merge.

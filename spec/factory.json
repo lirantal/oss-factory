@@ -54,6 +54,7 @@
           "prior-merged-pr-in-maintainer-owned-repo"
         ]
       },
+      "firstOpening": "Match the event URL, creation time and actor to the GitHub issue URL, creation time and author before checking repository access.",
       "reopen": {
         "automatic": "skip",
         "writeLabels": false,
