@@ -262,3 +262,58 @@ for (const key of ["ready", "merge", "journey"]) {
   }
 }
 console.log("All 38 delivery layer selections passed.");
+
+require(resolve(output, "swimlanes.js"));
+let selections = 0;
+for (const key of ["journey", "ready", "merge"]) {
+  const guide = views[key];
+  for (let mask = 1; mask < 16; mask += 2) {
+    const visible = tracks.filter((_, i) => mask & (1 << i));
+    const full = window.makePRLayers(snapshot, guide, visible);
+    const make = name => window.makeSwimlanes(key, full, name);
+    const first = make("unknown");
+    assert.equal(first.scenario, "normal");
+    assert.equal(first.initial, { journey: "command", ready: "pr-command", merge: "merge-command" }[key]);
+    for (const name of Object.keys(first.scenarios)) {
+      const lanes = make(name);
+      const ids = new Set(lanes.nodes.map(n => n.id));
+      const has = (from, to) => lanes.edges.some(e => e.from === from && e.to === to);
+      assert(ids.has(lanes.initial));
+      assert.equal(ids.size, lanes.nodes.length);
+      assert.equal(lanes.scenario, name);
+      for (const [i, n] of lanes.nodes.entries()) {
+        assert(n.title && n.kicker && n.note && n.type, key + "/" + name + "/" + n.id);
+        assert(n.x >= 0 && n.y >= 0 && n.x + n.width <= lanes.width && n.y + n.height <= lanes.height);
+        for (const other of lanes.nodes.slice(i + 1)) {
+          if (n.y === other.y) assert(n.x + n.width < other.x, n.id + "/" + other.id);
+        }
+      }
+      for (const e of lanes.edges) assert(ids.has(e.from) && ids.has(e.to) && e.caption);
+      if (ids.has("head")) {
+        assert(visible.includes("ci") && has("head", "ci") && has("ci", "results"));
+        if (key === "journey") {
+          assert(has("create", "head"));
+          assert(!lanes.edges.some(e => e.from === "results"));
+        } else {
+          assert(lanes.edges.some(e => e.from === "results" && e.type === "manual"));
+        }
+      }
+      if (["denied", "outside", "unclear", "held", "reopened"].includes(name)) {
+        assert(!ids.has("review") && !ids.has("create"));
+      }
+      if (["stale", "patch", "limit", "pending", "blocked"].includes(name) && !(key === "merge" && name === "stale")) {
+        assert(!ids.has("landed") && !ids.has("merge-done") && !ids.has("pr-done"));
+      }
+      if (key === "journey" && name === "normal") assert(has("reuse", "create") && has("create", "implement") && has("implement", "review"));
+      if (name === "security") assert(has("review", "verify") && has("verify", "done"));
+      if (name === "existing") assert(!ids.has("create"));
+      if (key === "ready") assert(!ids.has("merge-done"));
+      if (key === "merge" && ids.has("merge-done")) assert(has("mergeVerify", "merge-done") || has("retry", "merge-done"));
+      selections++;
+    }
+  }
+}
+for (const from of ["design-handoff", "reuse-handoff", "rca-handoff"]) {
+  assert(views.journey.edges.some(e => e.from === from && e.to === "create"));
+}
+console.log("Swimlane scenarios and layer combinations passed:", selections);

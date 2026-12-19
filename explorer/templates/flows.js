@@ -81,7 +81,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       ]),
       node("analysis-summary", 341, 298, "Analysis and reuse options", "decision", "Expand to inspect each alternative", { width: 350, layer: "analysis-off", detail: "The supervisor can choose Requirements, RCA, Breakdown, Design, or a previously posted design." }),
       node("wait", 341, 788, "Wait or stop", "hold", "Input needed, duplicate, or no actionable work", { width: 342, height: 68, detail: data.routing.stop }),
-      workflow("create", 24, 909, "Create PR from Design", "Use an actionable plan", { width: 235, continuationPath: "deliver", detail: "Create a PR from the verified design or scoped implementation plan. A current design posted by a maintainer or standalone workflow can be reused." }),
+      workflow("create", 24, 909, "Create PR from Design", "Open draft · implement · finalize", { width: 235, continuationPath: "deliver", detail: "Open a linked draft, implement and validate the design, then mark the PR ready for review. GitHub can start CI as soon as the draft opens. The supervisor calls Code Review after implementation." }),
       workflow("review", 327, 909, "Code Review", "Review the exact PR head", { width: 235, layer: "review" }),
       workflow("fix", 630, 909, "Fix Review Comments", "Review found actionable issues", { width: 235, layer: "review" }),
       node("review-summary", 327, 909, "Review and fix cycle", "decision", "Expand to inspect the loop", { width: 235, layer: "review-off", detail: "Review findings can route through Fix Review Comments and then Code Review again." }),
@@ -108,8 +108,14 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       ]),
       edge("decide", "analysis-summary", { start: [290, 339], type: "choice", path: "analysis-summary", caption: "Choose an analysis or reuse route" }),
       edge("decide", "wait", { start: [290, 822], type: "hold", path: "wait", caption: "Pause or stop the issue" }),
-      edge("create", "review", { path: "deliver", caption: "PR is ready for review" }),
-      edge("create", "review-summary", { path: "deliver", caption: "PR is ready for review" }),
+      // Make the handoff visible in Overview even before an edge is pinned.
+      ...laneNodes.filter(lane => lane.choices.includes("create")).map(lane =>
+        edge(lane.to, "create", { type: "choice", input: "left", path: lane.id,
+          points: [[1145, lane.y + 41], [1145, 864], [11, 864], [11, 950]],
+          caption: "An actionable plan lets the supervisor start implementation",
+          ...(lane.id === "reuse" ? { label: "Actionable plan → create PR", labelAt: [878, 864] } : {}) })),
+      edge("create", "review", { path: "deliver", caption: "The supervisor requests review after implementation" }),
+      edge("create", "review-summary", { path: "deliver", caption: "The supervisor requests review after implementation" }),
       edge("review", "fix", { type: "choice", path: "review-loop", caption: "Review finds actionable changes" }),
       edge("fix", "review", { out: "bottom", input: "bottom", toOffset: [64, 0], type: "loop",
         points: [[747.5, 1030], [508.5, 1030]], path: "review-loop", caption: "Code changes return to review", label: "Re-review after fixes", labelAt: [661, 1030] }),
@@ -122,11 +128,11 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("verify", "done", { path: "verify-remediation", caption: "Security verification passes on the reviewed head" }),
     ],
     bands: [
-      { at: [24, 23], text: "INTAKE AND ENTRY EVENTS", region: "entry" },
+      { at: [24, 23], text: "ISSUE   /   INTAKE AND ENTRY EVENTS", region: "entry" },
       { at: [24, 278], text: "SUPERVISOR", region: "routing" },
       { at: [341, 278], text: "CHOOSE ONE ROUTE", region: "routing" },
       { at: [775, 278], text: "WHAT CAN HAPPEN NEXT", region: "routing" },
-      { at: [24, 890], text: "IMPLEMENTATION AND REVIEW", region: "delivery" },
+      { at: [24, 890], text: "PULL REQUEST   /   IMPLEMENTATION AND REVIEW", region: "delivery" },
     ],
   };
   const fieldValue = (condition, field) => {

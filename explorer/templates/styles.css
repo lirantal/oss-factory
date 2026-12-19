@@ -137,10 +137,10 @@ summary{cursor:pointer}
 #panel-toggle[aria-expanded=false] {color: var(--accent); background: var(--accent-soft)}
 .focused #panel-toggle {display: none}
 .workspace.without-inspector .inspector {display: none}
-@media (min-width: 981px) {
+@media (min-width: 1151px) {
   .workspace.without-inspector:not(.focused) {grid-template-columns: clamp(216px,16.5vw,272px) minmax(0,1fr)}
 }
-@media (max-width: 980px) {
+@media (max-width: 1150px) {
   body .workspace {grid-template-columns: 212px minmax(0,1fr)}
   #panel-toggle {display: none}
   .workspace.without-inspector:not(.focused) .inspector {display: block}
@@ -267,7 +267,7 @@ summary{cursor:pointer}
   .view-head {flex-wrap: wrap}
   .scope-button {padding-inline: 8px}
 }
-@media (max-width: 980px) {
+@media (max-width: 1150px) {
   .workspace {height: auto; grid-template-columns: 195px minmax(0,1fr)}
   .navigation {grid-row: 1 / 3; position: sticky; top: 0; max-height: 100dvh}
   .inspector {border-top: 1px solid var(--line)}
@@ -450,4 +450,14 @@ summary{cursor:pointer}
   #pr-layers > span {grid-row: 1}
   #pr-layers #all-tracks {grid-area: 1 / 2; justify-self: end}
   #pr-layers button {font-size: 11.5px; padding: 8px 5px}
+}
+
+#delivery-mode, .mode-switch {display: flex; align-items: center; flex-wrap: wrap; gap: 10px}
+#delivery-mode {justify-content: space-between}
+.mode-switch {gap: 2px; border-radius: 9px; padding: 4px; background: #e8edf5}
+#path-picker select {max-width: 245px}
+.outline-lane {font-size: 11px; color: var(--muted); letter-spacing: .06em; margin: 15px 0 5px}
+@media (max-width: 760px) {
+  #path-picker {width: 100%}
+  #path-picker select {flex: 1; min-width: 0}
 }

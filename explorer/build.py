@@ -10,7 +10,7 @@ from pathlib import Path
 DIRECTORY = Path(__file__).resolve().parent
 ROOT = DIRECTORY.parent
 TEMPLATES = DIRECTORY / "templates"
-ASSETS = ("app.js", "flows.js", "pr-layers.js", "index.html", "styles.css")
+ASSETS = ("app.js", "flows.js", "pr-layers.js", "swimlanes.js", "index.html", "styles.css")
 
 
 def adapt_filter(rule):

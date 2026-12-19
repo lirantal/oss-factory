@@ -6,17 +6,27 @@ The public site at [lirantal.github.io/oss-factory](https://lirantal.github.io/o
 
 Open **Orchestrations** for the three delivery paths. Open **Workflows** to inspect individual jobs and trace standalone requests. The workflow inspector links back to the orchestrations that can call it. Use the panel button beside **List view** to hide or restore the inspector on desktop.
 
-Press `/` to search both groups by name, command, label or event. Press Enter to open the first match. Choose a node and follow **What happens next** through the branches. Use **Trace** to walk through an example. Traces are illustrations drawn from the snapshot. They do not run workflows or report live outcomes.
+Press `/` to search both groups by name, command, label or event. Press Enter to open the first match. Choose a node and follow **What happens next** through the branches. Use **Scenario** for a single path or **Full graph** and **Trace** to walk through an example among all branches. Traces are illustrations drawn from the snapshot. They do not run workflows or report live outcomes.
 
 **List view** shows the same visible nodes as the diagram and opens by default on phones. Choose **Browse** for navigation on small screens. Switch to **Diagram** to pin a connection or follow a handoff. **Export SVG** saves the diagram for the current section from either view.
 
-Copy the address bar to share a selection. For example, [inspect the requirements workflow](https://lirantal.github.io/oss-factory/?view=journey&section=routing&node=requirements). Links preserve the view, issue section and selected node. Zoom, pinned edges and trace progress are local.
+Copy the address bar to share a selection. For example, [inspect the requirements workflow](https://lirantal.github.io/oss-factory/?view=journey&section=routing&node=requirements). Links preserve the mode, scenario, layers, issue section and selected node. Existing section and node links open the full graph. Zoom, pinned edges and trace progress are local.
+
+## Follow a delivery scenario
+
+[Issue to PR](https://lirantal.github.io/oss-factory/?view=journey), [PR to Ready](https://lirantal.github.io/oss-factory/?view=ready) and [PR to Merge](https://lirantal.github.io/oss-factory/?view=merge) start in **Swimlanes**. Pick a scenario and select a step for its incoming evidence and next actions. Factory work moves across a row. Dashed lines connect GitHub events and check results.
+
+- In Issue to PR, **Reuse a posted design** follows a command through intake, scope and triage. The supervisor sends a design link to Create PR from Design. Opening the draft can trigger CI. The worker implements, validates and finalizes the PR before the supervisor calls Code Review. For a separate `/pr` request, open the standalone trace from the worker inspector.
+- In PR to Ready, try [Fork patch](https://lirantal.github.io/oss-factory/?view=ready&path=patch). The contributor needs to apply the patch before review can resume. A ready result leaves the PR open.
+- In PR to Merge, try [Head changed](https://lirantal.github.io/oss-factory/?view=merge&path=stale). A fresh review and verification on the new head precede the merge.
+
+**Full graph** opens the advanced diagram, including the end-to-end Overview for Issue to PR. Use **Fit width** and drag the canvas to read a long route. **Fit** restores the entire diagram. Switch back to **Swimlanes** to restore the scenario. Both modes support list view, Pencil and SVG export. The paths are examples, not live run history.
 
 ## Compare PR lifecycle layers
 
 Open [Issue to PR · Delivery](https://lirantal.github.io/oss-factory/?view=journey&section=delivery&layers=factory,ci,governance,post), [PR to Ready](https://lirantal.github.io/oss-factory/?view=ready&layers=factory,ci,governance,post) or [PR to Merge](https://lirantal.github.io/oss-factory/?view=merge&layers=factory,ci,governance,post) with all layers shown. From the original factory guide, choose **Show all**. Select individual layers to compare them. The address bar, list and SVG export reflect your selection.
 
-- **OSS Factory** keeps the full guide visible as you add layers. In Issue to PR, the factory stays visible and layers are available in Delivery and Overview. Opening a PR can start checks alongside review. Intake and Routing have no PR checks.
+- Swimlanes include factory steps by default and show extra layers where they apply to the selected scenario. In the full PR graphs, **OSS Factory** controls the detailed factory path. In the full Issue to PR graph, the factory stays visible and layers are available in Delivery and Overview. Opening a PR can start checks alongside review. Intake and Routing have no PR checks.
 - **Repository CI** shows parallel work triggered by repository events. Open **Node CI** for the job steps. Follow **Checks for this head** to the existing readiness or merge decision. Issue to PR has no general CI gate. Trace **New head · refresh evidence** to see why a pushed fix needs fresh checks and review.
 - **GitHub governance** separates reviewer assignment from approval and branch requirements. The reference had CODEOWNERS and no active protection on main. Its independent squash automation is described under **Merge eligibility**.
 - **After merge** begins with a confirmed merge. Ready leaves the PR open. Main pushes drive CI and release evaluation. The separate merged-PR scan remains limited to Paperlens and event delivery during an active orchestration is unresolved ([#10](https://github.com/lirantal/oss-factory/issues/10)).
