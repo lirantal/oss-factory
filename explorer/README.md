@@ -1,10 +1,20 @@
-# Workflow Explorer
+# OSS Factory Explorer
 
 The public site at [lirantal.github.io/oss-factory](https://lirantal.github.io/oss-factory/) deploys from `main` through GitHub Pages. The build uses [the portable factory spec](../spec/factory.json) and versioned files in [templates](templates/). It takes no runtime credentials or vendor API access.
 
+## Navigate the Explorer
+
+Open **Orchestrations** for complete delivery paths and standalone requests. Open **Workflows** to inspect individual jobs. The workflow inspector links back to the orchestrations that can call it. Use the panel button beside **List view** to hide or restore the inspector on desktop.
+
+Press `/` to search both groups by name, command, label or event. Press Enter to open the first match. Choose a node and follow **What happens next** through the branches. Use **Trace** to walk through an example. Traces are illustrations drawn from the snapshot. They do not run workflows or report live outcomes.
+
+**List view** shows the same visible nodes as the diagram and opens by default on phones. Choose **Browse** for navigation on small screens. Switch to **Diagram** to pin a connection or follow a handoff. **Export SVG** saves the diagram for the current section from either view.
+
+Copy the address bar to share a selection. For example, [inspect the requirements workflow](https://lirantal.github.io/oss-factory/?view=journey&section=routing&node=requirements). Links preserve the view, issue section and selected node. Zoom, pinned edges and trace progress are local.
+
 ## Trace one standalone job
 
-Open the workflow catalog, select Generate Requirements, then choose the standalone trace in its inspector. Select the authorized and failed examples. The entry shows both the command and the newly applied label. The successful path shows the intake decision followed by a single worker. The failure example describes the expected stop. The supervisor still controls the second step.
+Search for `needs-requirements` and select **Generate Requirements** under **Orchestrations**. The label and `/requirements` command lead to the same intake workflow. Choose the authorized label example under **Trace** and advance through the worker to the expected issue update. Switch to the denied example and confirm the path stops before the worker. The supervisor still controls the second step.
 
 ## Rebuild locally
 

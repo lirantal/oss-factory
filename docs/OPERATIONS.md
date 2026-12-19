@@ -71,7 +71,7 @@ A reopen can arrive as an opening event. Expect a successful skip and no label w
 4. GitHub `403` at label write suggests a credential scope or selected-repo issue. Verify GitHub's response and `X-Accepted-GitHub-Permissions` when logged. Distinguish this from eligibility checks, an absent fork credential, or a local script error.
 5. On rollout trouble, disable intake triggers first. Let already authorized mutations finish only if appropriate. Roll back published versions and check for duplicate event subscriptions before resuming. Rotate secrets if exposed and update the records without including values.
 
-Use the [public Workflow Explorer](https://lirantal.github.io/oss-factory/) to inspect routes. A spec change merged to `main` rebuilds and deploys the Explorer through GitHub Pages. If a policy changes how a guided route should be explained, update its [visual template](../explorer/README.md) in the same change.
+Use the [public OSS Factory Explorer](https://lirantal.github.io/oss-factory/) to inspect routes. A spec change merged to `main` rebuilds and deploys the Explorer through GitHub Pages. If a policy changes how a guided route should be explained, update its [visual template](../explorer/README.md) in the same change.
 
 ## Configuration sync
 

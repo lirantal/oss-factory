@@ -4,22 +4,45 @@
   const data = window.FACTORY_SNAPSHOT;
   const el = id => document.getElementById(id);
   const flows = window.makeFactoryFlows(data);
-  const featuredOrchestrations = new Set([data.orchestration.id, data.prToReady.id, data.prToMerge.id]);
+  const guides = new Map([[data.orchestration.id, "journey"], [data.prToReady.id, "ready"], [data.prToMerge.id, "merge"]]);
+  const orchestrationView = q => guides.get(q.id) ?? "routes-" + q.id;
   const viewport = el("viewport"), graph = el("graph"), world = el("world");
   const ns = "http://www.w3.org/2000/svg";
   const palette = {
-    event: ["#e6f6ef", "#82b5a4", "#226455", "#203d37", "EVENT / LABEL"],
-    workflow: ["#f2ebff", "#bca6e5", "#66409c", "#2f2147", "WORKFLOW"],
-    orchestration: ["#58318b", "#58318b", "#ead7ff", "#ffffff", "ORCHESTRATION"],
-    manual: ["#f7edf9", "#d2acd7", "#84478c", "#4d305d", "MANUAL ENTRY"],
-    decision: ["#efeafb", "#b0a2cf", "#644b86", "#322542", "SUPERVISOR DECISION"],
-    handoff: ["#ffffff", "#b5a3ce", "#644884", "#322542", "HANDOFF"],
-    hold: ["#fff1d7", "#d2a96e", "#805319", "#513512", "WAIT / STOP"],
-    done: ["#e8f5ef", "#88b5a4", "#246658", "#254335", "STATE"],
+    event: ["#ecfdf5", "#77cbb0", "#08755b", "#123f32", "EVENT / LABEL"],
+    workflow: ["#ffffff", "#94b6f9", "#2457c4", "#142b52", "WORKFLOW"],
+    orchestration: ["#20375b", "#20375b", "#b4d4ff", "#ffffff", "ORCHESTRATION"],
+    manual: ["#eefaf8", "#72c5b8", "#087265", "#10423e", "MANUAL ENTRY"],
+    decision: ["#f4f0ff", "#bcabed", "#6941b6", "#302052", "DECISION"],
+    handoff: ["#ecfafb", "#7bcbd1", "#096672", "#11424f", "HANDOFF"],
+    hold: ["#fffaec", "#efbd62", "#945505", "#613b0c", "WAIT / STOP"],
+    done: ["#ecfdf5", "#77cbb0", "#08755b", "#123f32", "STATE"],
   };
-  const lineColors = { next: "#72608e", choice: "#a18bbf", manual: "#ac77b4", hold: "#bc8741", loop: "#7d48bb" };
+  const lineColors = { next: "#617899", choice: "#8195b3", manual: "#258b84", hold: "#c4852b", loop: "#245fe5" };
+  const icons = {
+    journey: "M9 2h6v6H9zM2 16h6v6H2zM16 16h6v6h-6zM12 8v4M5 16v-4h14v4",
+    panel: "M3 4h18v16H3zM15 4v16",
+    done: "M5 12l5 5L20 6",
+    ready: "M9 12l2 2 5-5M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0",
+    merge: "M6 4v16M18 4v3c0 6-12 4-12 10M3 4h6M15 4h6M3 20h6",
+    manual: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+    pr: "M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6",
+    workflow: "M3 3h7v7H3zM14 14h7v7h-7zM6 10v7h8",
+    decision: "M12 2 22 12 12 22 2 12zM12 8v5m0 3v.1",
+    handoff: "M3 12h18m-7-7 7 7-7 7",
+    hold: "M8 5v14m8-14v14",
+    event: "M14 2 4 14h7l-1 8 10-12h-7z",
+    export: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
+    trace: "M6 3v18l14-9z",
+  };
+  function icon(key, size = 18) {
+    const mark = svg("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none",
+      stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": true });
+    mark.append(svg("path", { d: icons[key] ?? icons.workflow }));
+    return mark;
+  }
   const issueScenes = {
-    none: { name: "Overview" },
+    none: { name: "Choose a scenario" },
     "orchestrate-stop": { name: "Scope conflict or uncertainty", nodes: ["opened","intake","pass","orchestrate","scope","scope-stop"] },
     feature: { name: "Feature needs requirements", nodes: ["opened","intake","pass","orchestrate","scope","triage","decide","requirements","requirements-handoff","design","design-handoff","create","review","done"] },
     bug: { name: "Bug and review fixes", nodes: ["opened","intake","pass","orchestrate","scope","triage","decide","rca","rca-handoff","design","design-handoff","create","review","fix","review","done"] },
@@ -29,7 +52,7 @@
     held: { name: "Intake needs review", nodes: ["opened","intake","review-hold"] },
   };
   const readyScenes = {
-    none: { name: "Overview" },
+    none: { name: "Choose a scenario" },
     "pr-ready-stop": { name: "Scope conflict or uncertainty", nodes: ["pr-label","prAuth","pr-handoff","pr-ready","scope","scope-stop"] },
     "in-repo": { name: "In-repo branch · push and re-review", nodes: ["pr-command","prAuth","pr-handoff","pr-ready","scope","review","fix","pr-branch","pr-push","review","pr-checks","pr-done"] },
     "fork-push": { name: "Fork with write access · push and re-review", nodes: ["pr-label","prAuth","pr-handoff","pr-ready","scope","review","fix","pr-branch","pr-push","review","pr-checks","pr-done"] },
@@ -38,7 +61,7 @@
     "unauthorized": { name: "Requester lacks write access", nodes: ["pr-label","prAuth","pr-denied"] },
   };
   const mergeScenes = {
-    none: { name: "Overview" },
+    none: { name: "Choose a scenario" },
     "merge-orchestration-stop": { name: "Scope conflict or uncertainty", nodes: ["merge-command","mergeAuth","merge-handoff","merge-orchestration","scope","scope-stop"] },
     "merge-now": { name: "Green CI · merge commit into main", nodes: ["merge-command","mergeAuth","merge-handoff","merge-orchestration","scope","review","mergeVerify","merge-ci","merge-done"] },
     "merge-waiting": { name: "Pending CI · wait and recheck", nodes: ["merge-label","mergeAuth","merge-handoff","merge-orchestration","scope","review","mergeVerify","merge-ci","merge-wait","mergeVerify","merge-ci"] },
@@ -188,11 +211,16 @@
   function pathKey(e) { return e.path ?? edgeId(e); }
   function edgeTitle(e) { return e.caption ?? (e.label || "Starts workflow"); }
   function examplesForView() {
-    if (flows[view].standalone) return {
-      none: { name: "Overview" },
-      allow: { name: "Authorized request", nodes: ["entry", "from-0", "to-0"] },
-      deny: { name: "Authorization failed", nodes: ["entry", "from-0"] },
-    };
+    if (flows[view].standalone) {
+      const entries = flows[view].nodes.filter(n => n.trigger);
+      const examples = { none: { name: "Choose a scenario" } };
+      entries.forEach((n, i) => {
+        const suffix = entries.length > 1 ? " · " + (namesForEvents[n.trigger.event] ?? n.title) : "";
+        examples["allow" + i] = { name: "Authorized" + suffix, nodes: [n.id, "from-0", "to-0", "outcome"] };
+        examples["deny" + i] = { name: "Denied" + suffix, nodes: [n.id, "from-0", "denied"] };
+      });
+      return examples;
+    }
     const examples = { journey: issueScenes, ready: readyScenes, merge: mergeScenes }[view] ?? {};
     const nodes = new Set(flows[view].nodes.map(node => node.id));
     return Object.fromEntries(Object.entries(examples).filter(([, example]) =>
@@ -237,7 +265,7 @@
     if (edge.label) {
       const [x, y] = edge.labelAt ? yAdjusted(edge.labelAt) : [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2 - 15];
       const width = edge.label.length * 6.6 + 12;
-      g.append(svg("rect", { x: x - width / 2, y: y - 10, width, height: 20, rx: 6, fill: "#fcfaff" }));
+      g.append(svg("rect", { x: x - width / 2, y: y - 10, width, height: 20, rx: 6, fill: "#f8fafe" }));
       g.append(svg("text", { x, y: y + 3, "text-anchor": "middle", "font-size": 12,
         "font-weight": 650, fill: color }, edge.label));
     }
@@ -259,51 +287,90 @@
       tabindex: "0", role: "button", "aria-label": (n.workflow?.name ?? n.title) + ". " + n.note,
       "aria-pressed": String(n.id === selected) });
     group.style.cursor = "pointer";
-    if (n.id === selected) group.append(svg("rect", { x: -4, y: -4, width: n.width+8, height: n.height+8, rx: 15, fill: "none", stroke: "#9261e9", "stroke-width": 2.4 }));
-    group.append(svg("rect", { x: 0, y: 0, width: n.width, height: n.height, rx: 11, fill, stroke, "stroke-width": n.id === selected ? 2 : 1.4 }));
-    group.append(svg("text", { x: 12, y: 19, fill: kicker, "font-size": 10.5, "font-weight": 800, "letter-spacing": ".09em" }, n.kicker ?? (n.stage && view === "journey" ? n.stage.label.toUpperCase() : label)));
-    const size = n.title.length > 38 ? 14.8 : 17;
-    const lines = wrappedText(group, n.title, 12, 40, { size, color: ink, weight: 740, max: Math.floor((n.width - 24) / (size * .54)) });
-    const bottom = 40 + (lines - 1) * size * 1.12 + 17;
-    if (bottom < n.height) group.append(svg("text", { x: 12, y: bottom, fill: kicker, "font-size": 11.8, "font-weight": 520 }, n.note));
+    if (n.id === selected) group.append(svg("rect", { x: -3, y: -3, width: n.width + 6, height: n.height + 6,
+      rx: 12, fill: "none", stroke: "#d0dfff", "stroke-width": 4 }));
+    group.append(svg("rect", { x: 0, y: 0, width: n.width, height: n.height, rx: 9, fill, stroke: n.id === selected ? "#2f64df" : stroke, "stroke-width": n.id === selected ? 2.2 : 1.3 }));
+    const mark = icon(({manual: "event", done: "ready", orchestration: "journey"})[n.type] || n.type, 15);
+    mark.setAttribute("x", 13);
+    mark.setAttribute("y", n.height >= 78 ? 10 : 7);
+    mark.setAttribute("color", kicker);
+    group.append(mark);
+    group.append(svg("text", { x: 34, y: n.height >= 78 ? 22 : 19, fill: kicker, "font-size": 11, "font-weight": 700, "letter-spacing": ".065em" }, n.kicker ?? (n.stage && view === "journey" ? n.stage.label.toUpperCase() : label)));
+    const size = n.title.length > 36 ? 16 : 17;
+    const baseline = n.height >= 78 ? 45 : 39;
+    const lines = wrappedText(group, n.title, 14, baseline, { size, color: ink, weight: 620, max: Math.floor((n.width - 24) / (size * .49)) });
+    const bottom = baseline + (lines - 1) * size * 1.12 + (n.height >= 78 ? 21 : 17);
+    if (bottom <= n.height - 7) group.append(svg("text", { x: 14, y: bottom, fill: n.type === "workflow" ? "#4e627f" : kicker, "font-size": 13, "font-weight": 450 }, n.note));
     const inspect = () => { if (Date.now() >= clickSuppressed) selectNode(n.id); };
     group.addEventListener("click", inspect);
     group.addEventListener("keydown", e => {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inspect(); }
     });
     world.append(group);
+    for (const line of group.querySelectorAll("text:not(:has(tspan)), tspan")) {
+      const available = n.width - Number(line.getAttribute("x")) - 9;
+      if (line.getComputedTextLength() > available) {
+        line.setAttribute("textLength", available);
+        line.setAttribute("lengthAdjust", "spacingAndGlyphs");
+      }
+    }
+  }
+  function renderOutline(nodes) {
+    const list = el("outline");
+    list.replaceChildren();
+    if (list.hidden) return;
+    const trace = traceNodes();
+    for (const n of nodes) {
+      const row = action(undefined, () => selectNode(n.id), "outline-row");
+      const colors = palette[n.type];
+      row.style.setProperty("--tone", colors[2]);
+      row.style.setProperty("--tint", colors[0]);
+      row.setAttribute("aria-pressed", String(n.id === selected));
+      if (trace.length && !trace.includes(n.id)) row.classList.add("outside");
+      const label = html("span", colors[4], "node-label");
+      const description = html("span", n.title, "node-title");
+      row.append(label, description);
+      if (n.note) row.append(html("span", n.note, "node-note"));
+      list.append(row);
+    }
+    const current = list.querySelector('[aria-pressed="true"]');
+    if (current) list.scrollTop = Math.max(0, current.offsetTop - list.clientHeight / 3);
   }
   function renderGraph() {
     world.replaceChildren();
     world.setAttribute("font-family", 'Inter, "Avenir Next", Arial, sans-serif');
     const defs = svg("defs");
-    for (const [id, color] of Object.entries({ ...lineColors, trace: "#653ba4" })) {
-      const marker = svg("marker", { id: "arrow-" + id, markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: "auto", markerUnits: "strokeWidth" });
-      marker.append(svg("path", { d: "M0 1 L7 4 L0 7 Z", fill: color }));
+    for (const [id, color] of Object.entries({ ...lineColors, trace: "#245fe5" })) {
+      const marker = svg("marker", { id: "arrow-" + id, markerWidth: 11, markerHeight: 11, refX: 10, refY: 5.5, orient: "auto", markerUnits: "userSpaceOnUse" });
+      marker.append(svg("path", { d: "M0 0.5 L10 5.5 L0 10.5 L2.5 5.5 Z", fill: color }));
       defs.append(marker);
     }
     world.append(defs);
     const nodes = activeNodes(), index = Object.fromEntries(nodes.map(n => [n.id, n]));
-    if (view === "journey" && (scope === "all" || scope === "routing")) {
-      for (const n of nodes.filter(node => node.type === "handoff")) {
-        world.append(svg("rect", { x: 326, y: n.y - 6, width: 818, height: n.height + 12,
-          rx: 14, fill: "#f7f2fc", stroke: "#eee6f7", "pointer-events": "none" }));
-      }
-    }
     for (const band of flows[view].bands) {
       if (view === "journey" && scope !== "all" && band.region !== scope) continue;
-      world.append(svg("text", { x: band.at[0], y: applyFold(band.at[1]), fill: "#756482",
+      world.append(svg("text", { x: band.at[0], y: applyFold(band.at[1]), fill: "#506481",
         "font-size": 12, "font-weight": 780, "letter-spacing": ".12em" }, band.text));
     }
     for (const rail of flows[view].rails ?? []) {
       if (scope !== "all" && rail.region !== scope) continue;
       world.append(svg("path", { d: route(rail.points.map(([x,y]) => [x, applyFold(y)])), fill: "none",
-        stroke: "#d4c6e8", "stroke-width": 2.5, class: "route-rail" }));
+        stroke: "#c7d4e7", "stroke-width": 2.5, class: "route-rail" }));
     }
     visibleEdges = flows[view].edges.filter(e => index[e.from] && index[e.to]);
     if (!visibleEdges.some(e => edgeId(e) === hoveredEdge)) hoveredEdge = null;
     for (const e of visibleEdges) paintEdge(e, index[e.from], index[e.to]);
     for (const n of nodes) paintNode(n);
+    renderOutline(nodes);
+    const url = new URL(location.href);
+    url.searchParams.set("view", view);
+    url.searchParams.set("node", selected);
+    if (view === "journey") url.searchParams.set("section", scope);
+    else url.searchParams.delete("section");
+    if (url.href !== location.href) {
+      try { history.replaceState(null, "", url); }
+      catch { /* Some browsers restrict local file history updates. */ }
+    }
     updateHighlight();
     updateTransform();
   }
@@ -331,7 +398,7 @@
       g.setAttribute("opacity", dim ? .15 : 1);
       g.setAttribute("aria-pressed", String(id === pinnedEdge));
       line.setAttribute("stroke", vivid ? lineColors.loop : lineColors[e.type]);
-      line.setAttribute("stroke-width", vivid ? 4 : e.type === "loop" ? 3 : 2.2);
+      line.setAttribute("stroke-width", vivid ? 3 : e.type === "loop" ? 2.4 : 1.8);
       line.setAttribute("marker-end", `url(#arrow-${vivid ? "trace" : e.type})`);
     });
     el("route-tip").hidden = !picked;
@@ -355,7 +422,7 @@
     const bridge = svg("g", { class: "handoff-bridge", "pointer-events": "none" });
     bridge.append(svg("path", { d: route([start, [1145, start[1]], [1145, middleY], [12, middleY], [12, end[1]], end]),
       fill: "none", stroke: lineColors.loop, "stroke-width": 3, "stroke-dasharray": "7 5", "marker-end": "url(#arrow-trace)" }));
-    bridge.append(svg("rect", { x: 488, y: middleY - 10, width: 183, height: 21, rx: 6, fill: "#fcfaff" }));
+    bridge.append(svg("rect", { x: 488, y: middleY - 10, width: 183, height: 21, rx: 6, fill: "#f8fafe" }));
     bridge.append(svg("text", { x: 579.5, y: middleY + 4, "text-anchor": "middle",
       fill: lineColors.loop, "font-size": 13, "font-weight": 700 }, "Pinned handoff to Delivery"));
     world.insertBefore(bridge, world.querySelector(".map-node"));
@@ -392,24 +459,25 @@
   function renderMinimap() {
     const mini = el("minimap"), f = bounds(), ratio = Math.min(151 / f.width, 85 / f.height);
     const ox = (160 - f.width * ratio) / 2, oy = (94 - f.height * ratio) / 2 - f.y * ratio;
-    mini.replaceChildren(svg("rect", { x: 0, y: 0, width: 160, height: 94, rx: 5, fill: "#f6f0fc" }));
+    mini.replaceChildren(svg("rect", { x: 0, y: 0, width: 160, height: 94, rx: 5, fill: "#f6f8fc" }));
     for (const n of activeNodes()) {
       mini.append(svg("rect", { x: ox + n.x * ratio, y: oy + n.y * ratio, width: n.width * ratio, height: n.height * ratio,
-        rx: 1.5, fill: n.id === selected ? "#8452c2" : palette[n.type][1] }));
+        rx: 1.5, fill: n.id === selected ? "#2365ed" : palette[n.type][1] }));
     }
     const x = Math.max(0, ox - pan.x / scale * ratio), y = Math.max(0, oy - pan.y / scale * ratio);
     const xr = Math.min(160, ox + (viewport.clientWidth - pan.x) / scale * ratio);
     const yr = Math.min(94, oy + (viewport.clientHeight - pan.y) / scale * ratio);
-    if (xr > x && yr > y) mini.append(svg("rect", { x, y, width: xr - x, height: yr - y, rx: 3, fill: "none", stroke: "#69449b", "stroke-width": 1.5 }));
+    if (xr > x && yr > y) mini.append(svg("rect", { x, y, width: xr - x, height: yr - y, rx: 3, fill: "none", stroke: "#375abb", "stroke-width": 1.5 }));
   }
   function fit() {
-    const f = bounds(), pad = viewport.clientWidth < 600 ? 24 : 35;
-    const actual = Math.min((viewport.clientWidth - pad) / f.width, (viewport.clientHeight - pad - 25) / f.height, 1.25);
+    if (!viewport.clientWidth) return;
+    const f = bounds(), pad = viewport.clientWidth < 600 ? 18 : 24;
+    const actual = Math.min((viewport.clientWidth - pad) / f.width, (viewport.clientHeight - pad - 76) / f.height, 1.25);
     minScale = Math.min(.20, Math.max(.08, actual * .68));
     scale = Math.max(minScale, actual);
-    const freeHeight = viewport.clientHeight - f.height * scale - 24;
+    const freeHeight = viewport.clientHeight - f.height * scale - 76;
     pan = { x: (viewport.clientWidth - f.width * scale) / 2,
-      y: Math.max(38, Math.min(72, freeHeight * .23)) - f.y * scale };
+      y: Math.max(12, freeHeight / 2) - f.y * scale };
     updateTransform();
   }
   function zoom(factor, anchorX = viewport.clientWidth / 2, anchorY = viewport.clientHeight / 2) {
@@ -459,6 +527,7 @@
   }
   function renderInspector() {
     const target = el("detail");
+    target.parentElement.scrollTop = 0;
     target.replaceChildren();
     const pinned = pinnedTransition();
     if (pinned && inspectTransition) {
@@ -484,7 +553,13 @@
       return;
     }
     const w = current.workflow, q = current.orchestration, stage = current.stage;
-    el("node-kind").textContent = current.type === "workflow" ? "Workflow" : current.type === "orchestration" ? "Orchestration" : current.type === "decision" ? "Decision" : current.type === "manual" ? "Manual" : "Event / state";
+    el("node-kind").textContent = current.type[0].toUpperCase() + current.type.slice(1);
+    const badge = html("div", undefined, "kind-icon");
+    badge.append(icon(current.type === "done" ? "ready" : current.type, 23));
+    badge.style.background = palette[current.type][0];
+    badge.style.color = palette[current.type][2];
+    badge.style.borderColor = palette[current.type][1];
+    target.append(badge);
     target.append(html("h2", current.triggerEntry ? current.title : w?.name ?? current.title));
     target.append(html("p", current.detail ?? w?.summary ?? current.note, "summary"));
     if (followedHandoff && journeyRegion(current) === "delivery" && followsPin(current.id)) {
@@ -492,9 +567,10 @@
       handoff.append(html("p", "Continued from " + handoffOrigin() + "."));
       handoff.append(action("Back to Routing", returnToRouting));
     }
+    const nextAnchor = target.lastElementChild;
     if (q) {
       const s = section(target, "Entry triggers");
-      q.entryTriggers.forEach(t => s.append(triggerView(t)));
+      (current.trigger ? [current.trigger] : q.entryTriggers).forEach(t => s.append(triggerView(t)));
       const next = section(target, "How the orchestration runs");
       const first = data.workflows.find(w => w.id === q.entryTriggers[0]?.firstWorkflowId)?.name;
       list(next, [
@@ -505,12 +581,17 @@
       ]);
       const allowed = html("details");
       allowed.append(html("summary", `Allowed workflows (${q.allowedWorkflowIds.length})`));
-      list(allowed, q.allowedWorkflowIds.map(id => data.workflows.find(w => w.id === id)?.name ?? id));
+      const links = html("div", undefined, "related");
+      for (const id of q.allowedWorkflowIds) {
+        const worker = data.workflows.find(w => w.id === id);
+        if (worker) links.append(action(worker.name, () => selectWorkflow(worker)));
+      }
+      allowed.append(links);
       target.append(allowed);
       if (!flows[view].routeDetail) {
         target.append(action("View declared routes", () => setView("routes-" + q.id)));
       } else {
-        target.append(action("Back to workflows", () => setView("manual")));
+        if (guides.has(q.id)) target.append(action("Back to diagram", () => setView(guides.get(q.id))));
       }
     } else if (w) {
       const s = section(target, w.orchestrationOnly ? "How it starts" : "Exact standalone triggers");
@@ -518,11 +599,21 @@
         s.append(html("p", w.requestTriggers.length ? "Standalone requests start with Authorize Intake. The supervisor selects the worker after a pass." : "Only called by an orchestration."));
         for (const q of Object.values(data.orchestrations)) {
           if (!q.id.startsWith("standalone-") || q.routes[0].to !== w.id) continue;
-          q.entryTriggers.forEach(t => s.append(triggerView(t)));
+          (current.trigger ? [current.trigger] : q.entryTriggers).forEach(t => s.append(triggerView(t)));
           s.append(action("Trace " + q.name, () => setView("routes-" + q.id)));
         }
       } else {
         w.triggers.forEach(t => s.append(triggerView(t)));
+      }
+      const parents = Object.values(data.orchestrations).filter(q => q.allowedWorkflowIds.includes(w.id));
+      if (parents.length) {
+        const related = html("div", undefined, "related");
+        for (const q of parents) {
+          const key = orchestrationView(q);
+          const node = flows[key].nodes.find(n => n.workflow?.id === w.id);
+          related.append(action(q.name, () => setView(key, node?.id)));
+        }
+        section(target, "Used by orchestrations").append(related);
       }
       if (w.agents.length) list(section(target, "Agent roles"), w.agents);
       if (data.orchestration.allowedWorkflowIds.includes(w.id)) {
@@ -561,36 +652,79 @@
     } else if (current.trigger) {
       section(target, "Exact trigger").append(triggerView(current.trigger));
     }
-    const relatedIds = new Set([...(current.choices ?? []), ...visibleEdges.filter(e => e.from === current.id).map(e => e.to)]);
+    const relatedIds = new Set([...(current.choices ?? []), ...flows[view].edges
+      .filter(e => e.from === current.id && !flowNode(e.to)?.layer?.endsWith("-off")).map(e => e.to)]);
     const nextNodes = [...relatedIds].map(id => flows[view].nodes.find(n => n.id === id)).filter(Boolean);
     if (nextNodes.length) {
-      const next = section(target, "Explore connected nodes"), row = html("div", undefined, "related");
+      const next = section(target, "What happens next"), row = html("div", undefined, "related");
       nextNodes.forEach(n => row.append(action(n.title, () => revealNode(n.id))));
       next.append(row);
+      nextAnchor.after(next);
     }
   }
+  function matchesSearch(...values) {
+    const query = el("finder").value.trim().toLowerCase();
+    return !query || values.flat().some(value => String(value ?? "").toLowerCase().includes(query));
+  }
+  function triggerTerms(triggers) {
+    const terms = [];
+    function collect(condition) {
+      if (condition?.rules) condition.rules.forEach(collect);
+      else if (condition?.value) terms.push(condition.value);
+    }
+    for (const t of triggers) {
+      terms.push(t.event, namesForEvents[t.event], t.command);
+      collect(t.conditions);
+    }
+    return terms;
+  }
   function renderNav() {
-    const views = el("views"); views.replaceChildren();
-    for (const [key, f] of Object.entries(flows)) {
-      if (f.routeDetail && (f.standalone || featuredOrchestrations.has(f.nodes[0].orchestration.id)) && key !== view) continue;
-      const b = action(undefined, () => setView(key), "nav-item");
-      b.setAttribute("aria-current", String(key === view));
-      const icon = html("span", f.icon, "nav-icon"); icon.setAttribute("aria-hidden","true");
-      b.append(icon, html("span", f.title)); views.append(b);
+    const views = el("views");
+    views.replaceChildren();
+    const groups = [["Delivery", [...guides.keys()].map(id => data.orchestrations[id])],
+      ["Standalone", Object.values(data.orchestrations).filter(q => !guides.has(q.id))
+        .sort((a, b) => a.name.localeCompare(b.name))]];
+    for (const [name, items] of groups) {
+      const buttons = [];
+      for (const q of items) {
+        const key = orchestrationView(q), f = flows[key];
+        const triggers = [...q.entryTriggers, ...f.nodes.flatMap(n => n.trigger ? [n.trigger] : [])];
+        if (!matchesSearch(q.name, f.title, triggerTerms(triggers))) continue;
+        const query = el("finder").value.trim().toLowerCase();
+        const match = query && (f.nodes.find(n => n.trigger && n.title.toLowerCase() === query)
+          || f.nodes.find(n => n.trigger && matchesSearch(triggerTerms([n.trigger]))));
+        const button = action(undefined, () => setView(key, match?.id), "nav-item");
+        button.setAttribute("aria-current", String(key === view || "routes-" + q.id === view));
+        button.title = q.name;
+        button.append(icon("journey", 16), html("span", guides.has(q.id) ? f.title : q.name.replace(/^Standalone /, "")));
+        buttons.push(button);
+      }
+      if (buttons.length) views.append(html("h3", name, "nav-section"), ...buttons);
+    }
+    el("orchestration-count").textContent = views.querySelectorAll("button").length;
+    if (!views.children.length) views.append(html("p", "No orchestrations match.", "repo-list"));
+    const reference = el("reference");
+    reference.replaceChildren();
+    for (const key of ["manual", "pr"]) {
+      const button = action(undefined, () => setView(key), "nav-item");
+      button.setAttribute("aria-current", String(key === view));
+      button.append(icon(key, 16), html("span", flows[key].title));
+      reference.append(button);
     }
     renderWorkflowList();
   }
   function renderWorkflowList() {
-    const query = el("finder").value.trim().toLowerCase(), dest = el("workflow-list");
+    const dest = el("workflow-list");
     const current = activeNodes().find(n => n.id === selected);
     dest.replaceChildren();
-    for (const w of data.workflows) {
-      const haystack = [w.name, w.summary, ...[...w.triggers, ...w.requestTriggers].map(t => JSON.stringify(t))].join(" ").toLowerCase();
-      if (query && !haystack.includes(query)) continue;
-      const b = action(w.name, () => selectWorkflow(w), "workflow-item");
+    for (const w of [...data.workflows].sort((a, b) => a.name.localeCompare(b.name))) {
+      if (!matchesSearch(w.name, triggerTerms([...w.triggers, ...w.requestTriggers]))) continue;
+      const b = action(undefined, () => selectWorkflow(w), "workflow-item");
+      b.append(icon("workflow", 16), html("span", w.name));
       b.setAttribute("aria-current", String(current?.workflow?.id === w.id));
       dest.append(b);
     }
+    el("workflow-count").textContent = dest.children.length;
     if (!dest.children.length) dest.append(html("p", "No workflows match.", "repo-list"));
   }
   function selectWorkflow(w) {
@@ -642,7 +776,7 @@
     scopes.hidden = view !== "journey";
     const examples = examplesForView(), scenario = el("scenario");
     el("trace-bar").hidden = !Object.keys(examples).length;
-    el("trace-label").textContent = flows[view].standalone ? "Trace a request" : view === "journey" ? "Trace an issue" : "Trace a PR";
+    el("trace-label").replaceChildren(icon("trace", 14), "Trace");
     if (scenario.dataset.view !== view) {
       scenario.replaceChildren();
       for (const [value, example] of Object.entries(examples)) {
@@ -688,7 +822,9 @@
         "unverified-head": data.routing.patch,
         "fork-patch": "The branch is current, but the runner credential can’t push to the fork. Fixes go back to the PR as a patch or suggestions.",
       };
-      const stepText = visited === "pr-branch" ? branchExamples[scene] : narration[visited];
+      const stepText = visited === "pr-branch" ? branchExamples[scene]
+        : visited === "outcome" ? "Expected result · " + flowNode(visited).title
+        : narration[visited];
       el("trace-summary").textContent = "Example route · " + (stepText ?? flowNode(visited)?.detail ?? flowNode(visited)?.note);
     }
   }
@@ -725,7 +861,18 @@
   };
   el("trace-prev").addEventListener("click", () => moveTrace(-1));
   el("trace-next").addEventListener("click", () => moveTrace(1));
-  el("finder").addEventListener("input", renderWorkflowList);
+  const navGroups = [el("orchestration-group"), el("workflow-group")];
+  let previousGroups;
+  el("finder").addEventListener("input", () => {
+    if (el("finder").value.trim()) {
+      previousGroups ??= navGroups.map(group => group.open);
+      navGroups.forEach(group => { group.open = true; });
+    } else if (previousGroups) {
+      navGroups.forEach((group, i) => { group.open = previousGroups[i]; });
+      previousGroups = null;
+    }
+    renderNav();
+  });
   el("zoom-out").addEventListener("click", () => zoom(1 / 1.2));
   el("zoom-in").addEventListener("click", () => zoom(1.2));
   el("fit").addEventListener("click", fit);
@@ -798,9 +945,15 @@
   viewport.addEventListener("pointerleave", e => { if (!viewport.hasPointerCapture(e.pointerId)) endPointer(e); });
 
   el("export").addEventListener("click", () => {
+    // Measure SVG labels even when the list is currently visible.
+    if (viewport.hidden) {
+      viewport.hidden = false;
+      renderGraph();
+      viewport.hidden = true;
+    }
     const f = bounds(), exported = svg("svg", { width: f.width, height: f.height, viewBox: `0 ${f.y} ${f.width} ${f.height}` });
     exported.append(svg("title", {}, flows[view].title + " · OSS Maintainer Factory"));
-    exported.append(svg("rect", { y: f.y, width: f.width, height: f.height, fill: "#fcfaff" }));
+    exported.append(svg("rect", { y: f.y, width: f.width, height: f.height, fill: "#f8fafe" }));
     const content = world.cloneNode(true); content.removeAttribute("transform");
     content.querySelectorAll("[tabindex]").forEach(n => { n.removeAttribute("tabindex"); n.removeAttribute("role"); n.removeAttribute("aria-pressed"); });
     exported.append(content);
@@ -812,20 +965,82 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
   });
 
+  const mobile = matchMedia("(max-width: 760px)");
+  function showList(enabled) {
+    if (enabled && el("focus").getAttribute("aria-pressed") === "true") el("focus").click();
+    el("outline").hidden = !enabled;
+    viewport.hidden = enabled;
+    document.querySelector(".canvas-foot").hidden = enabled;
+    el("layout").textContent = enabled ? "Diagram" : "List view";
+    render(true);
+  }
+  el("layout").addEventListener("click", () => showList(el("outline").hidden));
+  mobile.addEventListener("change", () => {
+    toggleMenu(false);
+    showList(mobile.matches);
+  });
+  const menu = el("menu");
+  function toggleMenu(open) {
+    if (open && el("focus").getAttribute("aria-pressed") === "true") el("focus").click();
+    menu.setAttribute("aria-expanded", String(open));
+    el("navigation").classList.toggle("open", open);
+    menu.textContent = open ? "Close" : "Browse";
+  }
+  menu.addEventListener("click", () => toggleMenu(menu.getAttribute("aria-expanded") !== "true"));
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") toggleMenu(false);
+    if (event.target === el("finder") && event.key === "Enter") {
+      document.querySelector("#views button, #workflow-list button")?.click();
+      return;
+    }
+    if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey ||
+        event.target.closest("input,select,textarea") || el("focus").getAttribute("aria-pressed") === "true") return;
+    event.preventDefault();
+    if (mobile.matches) toggleMenu(true);
+
+    el("finder").focus();
+  });
+  document.addEventListener("click", event => {
+    if (event.target.closest("#menu")) return;
+    const target = event.composedPath().find(item => item.matches?.(".workflow-item,.nav-item,.map-node,.map-edge,.outline-row"));
+    if (target || !event.target.closest("#navigation")) toggleMenu(false);
+    if (target?.matches(".workflow-item,.outline-row") && panelToggle.getAttribute("aria-expanded") === "false") setInspector(true);
+    if (!target || !matchMedia("(max-width: 980px)").matches ||
+        el("focus").getAttribute("aria-pressed") === "true") return;
+    const panel = target.matches(".nav-item") ? ".center" : ".inspector";
+    document.querySelector(panel).scrollIntoView({ block: "start" });
+  });
+  el("jump").addEventListener("click", () => document.querySelector(".center").scrollIntoView());
+  el("export").prepend(icon("export", 16));
   el("verification").textContent = "Spec verified " + data.verifiedAt;
-  el("project-name").textContent = data.projectName;
-  document.title = "Workflow Explorer · " + data.projectName;
-  const linkedView = new URLSearchParams(location.search).get("view");
+  const panelToggle = el("panel-toggle");
+  panelToggle.append(icon("panel", 17));
+  function setInspector(open) {
+    document.querySelector(".workspace").classList.toggle("without-inspector", !open);
+    panelToggle.setAttribute("aria-expanded", String(open));
+    panelToggle.title = open ? "Hide inspector" : "Show inspector";
+    panelToggle.setAttribute("aria-label", panelToggle.title);
+    requestAnimationFrame(fit);
+  }
+  panelToggle.addEventListener("click", () => setInspector(panelToggle.getAttribute("aria-expanded") !== "true"));
+  const params = new URLSearchParams(location.search);
+  const linkedView = params.get("view");
   if (linkedView && Object.hasOwn(flows, linkedView)) {
     view = linkedView;
     selected = flows[view].initial;
   }
   el("workflow-count").textContent = data.workflows.length;
   const repos = el("repos");
-  repos.append(html("p", "Project repository access: " + data.repositories.projectAccess + "."));
+  repos.append(html("p", "Project access · " + data.repositories.projectAccess + "."));
   data.repositories.workspaceInventory.forEach(repo => repos.append(code(repo)));
-  repos.append(html("p", "Intake needs Issues write access on each repository."));
-  render(true);
+  repos.append(html("p", "Workspace inventory only. See the access guide before enabling another repository."));
+  const sectionKey = params.get("section");
+  if (view === "journey" && Object.hasOwn(flows.journey.regions, sectionKey)) scope = sectionKey;
+  const linkedNode = flowNode(params.get("node"));
+  if (linkedNode?.layer?.endsWith("-off")) layers[linkedNode.layer.slice(0, -4)] = false;
+  if (activeNodes().some(n => n.id === linkedNode?.id)) selected = linkedNode.id;
+  else if (!activeNodes().some(n => n.id === selected)) selected = activeNodes()[0]?.id;
+  showList(mobile.matches);
   let lastWidth = viewport.clientWidth, lastHeight = viewport.clientHeight;
   new ResizeObserver(() => {
     const w = viewport.clientWidth, h = viewport.clientHeight;

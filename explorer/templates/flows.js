@@ -34,7 +34,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
   ];
   const journey = {
     title: "Issue to PR",
-    description: "Follow intake, explore one supervisor choice at a time, then see how the PR review loop closes.",
+    description: "Follow an issue from authorization through triage, implementation and review.",
     icon: "◎", width: 1156, height: 1141, initial: "decide",
     orchestrationId: data.orchestration.id,
     entryWorkflowId: names.intake,
@@ -54,14 +54,14 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
     regions: {
       all: { title: "Overview", y: 0, height: 1141 },
       entry: { title: "Intake", y: 0, height: 252 },
-      routing: { title: "Routing", y: 254, height: 595 },
+      routing: { title: "Routing", y: 254, height: 610 },
       delivery: { title: "Delivery", y: 870, width: 891, height: 271 },
     },
-    rails: [{ region: "routing", points: [[235, 339], [290, 339], [290, 808]] }],
+    rails: [{ region: "routing", points: [[235, 339], [290, 339], [290, 822]] }],
     nodes: [
-      node("opened", 24, 32, "GitHub issue opened", "event", "Checks the issue author", { width: 193, height: 67, requiresTrigger: true, trigger: triggerFor(intakeTriggers, "issue_opened"), detail: "Intake checks lifecycle history first. For a new issue, verify the opening evidence. " + data.intake.firstOpening }),
-      node("command", 24, 106, caption(triggerFor(intakeTriggers, "issue_commented"), "Issue command"), "manual", "Checks the commenter", { width: 193, height: 67, requiresTrigger: true, trigger: triggerFor(intakeTriggers, "issue_commented"), detail: "The GitHub issue comment matches this exact command. Intake evaluates the person who posted it using the same rules as automatic intake." }),
-      node("issue-label", 24, 180, data.intake.passLabel, "event", "Checks who added the label", { width: 193, height: 67, requiresTrigger: true, trigger: triggerFor(intakeTriggers, "issue_labeled"), detail: "A human can add intake-passed to request implementation. Intake checks the person who added the label before handing off." }),
+      node("opened", 24, 34, "GitHub issue opened", "event", "Checks the issue author", { width: 193, height: 63, requiresTrigger: true, trigger: triggerFor(intakeTriggers, "issue_opened"), detail: "Intake checks lifecycle history first. For a new issue, verify the opening evidence. " + data.intake.firstOpening }),
+      node("command", 24, 108, caption(triggerFor(intakeTriggers, "issue_commented"), "Issue command"), "manual", "Checks the commenter", { width: 193, height: 63, requiresTrigger: true, trigger: triggerFor(intakeTriggers, "issue_commented"), detail: "The GitHub issue comment matches this exact command. Intake evaluates the person who posted it using the same rules as automatic intake." }),
+      node("issue-label", 24, 182, data.intake.passLabel, "event", "Checks who added the label", { width: 193, height: 63, requiresTrigger: true, trigger: triggerFor(intakeTriggers, "issue_labeled"), detail: "A human can add intake-passed to request implementation. Intake checks the person who added the label before handing off." }),
       workflow("intake", 252, 106, "Authorize Intake", "Write, maintain or admin", { width: 226, height: 67, detail: "New issues check the author. The command and label check the requester. Each path uses the same repository writer policy." }),
       node("pass", 515, 45, gate, "event", "Internal GitHub handoff", { width: 220, requiresTrigger: true, trigger: data.orchestration.entryTriggers[0], detail: "Only the configured automation identity may fire this orchestration entry. On automatic intake, the script also records intake-passed on the issue." }),
       node("orchestrate", 766, 45, data.orchestration.name, "orchestration", "Starts with scope", { width: 196, orchestration: data.orchestration, detail: "The verified label event starts this tracked instance. Scope assessment precedes triage." }),
@@ -72,15 +72,15 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
         width: 226, height: 59, detail: data.intake.reopen.explicitRequest,
       }),
       node("review-hold", 515, 165, reviewLabel, "hold", "Review the issue or re-request", { width: 220, detail: "Failed automatic intake adds intake-needs-review. A denied command or label request cannot emit the authorized handoff." }),
-      node("decide", 24, 298, "Choose the next step", "decision", "Supervisor reads triage results", { width: 211, height: 102, detail: "Choose one row based on the issue and prior work. After that job reports back, reevaluate the issue state. The rows are alternatives, not a queue." }),
+      node("decide", 24, 298, "Choose the next step", "decision", "Based on ticket triage", { width: 211, height: 82, detail: "Choose one row based on the issue and prior work. After that job reports back, reevaluate the issue state. The rows are alternatives, not a queue." }),
       ...laneNodes.flatMap(lane => [
         lane.id === "reuse"
-          ? node(lane.id, 341, lane.y, lane.title, "decision", lane.when, { width: 255, layer: "analysis", detail: lane.detail })
-          : workflow(lane.id, 341, lane.y, lane.title, lane.when, { width: 255, layer: "analysis" }),
+          ? node(lane.id, 341, lane.y, lane.title, "decision", lane.when, { width: 342, layer: "analysis", detail: lane.detail })
+          : workflow(lane.id, 341, lane.y, lane.title, lane.when, { width: 342, layer: "analysis" }),
         node(lane.to, 775, lane.y, lane.result, "handoff", lane.next, { width: 357, layer: "analysis", choices: lane.choices, detail: lane.detail }),
       ]),
       node("analysis-summary", 341, 298, "Analysis and reuse options", "decision", "Expand to inspect each alternative", { width: 350, layer: "analysis-off", detail: "The supervisor can choose Requirements, RCA, Breakdown, Design, or a previously posted design." }),
-      node("wait", 341, 774, "Wait or stop", "hold", "Input needed, duplicate, or no actionable work", { width: 425, height: 68, detail: data.routing.stop }),
+      node("wait", 341, 788, "Wait or stop", "hold", "Input needed, duplicate, or no actionable work", { width: 342, height: 68, detail: data.routing.stop }),
       workflow("create", 24, 909, "Create PR from Design", "Use an actionable plan", { width: 235, continuationPath: "deliver", detail: "Create a PR from the verified design or scoped implementation plan. A current design posted by a maintainer or standalone workflow can be reused." }),
       workflow("review", 327, 909, "Code Review", "Review the exact PR head", { width: 235, layer: "review" }),
       workflow("fix", 630, 909, "Fix Review Comments", "Review found actionable issues", { width: 235, layer: "review" }),
@@ -107,7 +107,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
           caption: lane.result, detail: lane.detail }),
       ]),
       edge("decide", "analysis-summary", { start: [290, 339], type: "choice", path: "analysis-summary", caption: "Choose an analysis or reuse route" }),
-      edge("decide", "wait", { start: [290, 808], type: "hold", path: "wait", caption: "Pause or stop the issue" }),
+      edge("decide", "wait", { start: [290, 822], type: "hold", path: "wait", caption: "Pause or stop the issue" }),
       edge("create", "review", { path: "deliver", caption: "PR is ready for review" }),
       edge("create", "review-summary", { path: "deliver", caption: "PR is ready for review" }),
       edge("review", "fix", { type: "choice", path: "review-loop", caption: "Review finds actionable changes" }),
@@ -336,16 +336,60 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("merge-ci", "merge-blocked", { start: [802, 342], points: [[802, 365], [1117, 365], [1117, 507], [992, 507]], input: "top", type: "hold", path: "merge-blocked", caption: "Stop on a review or branch policy block or a rejected merge" }),
     ],
   };
+  // These are intended worker results. Only the provider can confirm delivery.
+  const outcomes = {
+    [names.requirements]: "Requirements posted on the issue",
+    [names.rca]: "Root cause analysis posted",
+    [names.breakdown]: "Issue split into follow-up tasks",
+    [names.design]: "Technical design posted",
+    [names.triage]: "Triage decision recorded",
+    [names.create]: "Pull request proposed",
+    [names.review]: "Review submitted on the PR head",
+    [names.fix]: "Fix pushed or patch offered",
+    [names.scan]: "Clean scan or findings reported",
+    [names.verify]: "Remediation verdict recorded",
+  };
   const views = { journey, ready, merge, manual, pr };
   for (const item of Object.values(data.orchestrations)) {
     const key = "routes-" + item.id;
+    if (item.id.startsWith("standalone-")) {
+      const { from, to } = item.routes[0];
+      const outcome = outcomes[to] ?? "Worker result recorded";
+      const sources = item.entryTriggers.map(entryTitle);
+      const triggerNodes = item.entryTriggers.map((trigger, i) => node(
+        i ? "entry-" + i : "entry", 20, 48 + i * 112, sources[i], "event",
+        trigger.event.replaceAll("_", " "), {
+          width: 256, trigger, orchestration: item,
+          detail: "This GitHub event starts " + item.name + ". Intake must authorize the original request before the worker can run.",
+        }));
+      const triggerEdges = triggerNodes.map((n, i) => edge(n.id, "from-0", {
+        caption: "Check the original " + n.trigger.event.replaceAll("_", " "),
+        points: i ? [[302, n.y + 41], [302, 89]] : [],
+      }));
+      const gate = item.id === "standalone-security-scan-merged" ? "Verify the merger and merge SHA"
+        : item.id === "standalone-review-opened" ? "Check the PR author’s write access" : "Check the requester’s write access";
+      views[key] = {
+        title: item.name, description: "One authorized request runs one worker. Select a trigger to inspect its conditions.",
+        routeDetail: true, standalone: true, width: 988, height: 282, initial: "entry",
+        bands: [{ at: [20, 26], text: "TRIGGER" }, { at: [335, 26], text: "AUTHORIZATION" },
+          { at: [656, 26], text: "WORKER & OUTCOME" }],
+        nodes: [...triggerNodes,
+          node("from-0", 335, 48, w[from].name, "workflow", gate, { width: 262, workflow: w[from], detail: gate + ". Stop if evidence is missing, stale or inconsistent." }),
+          node("to-0", 656, 48, w[to].name, "workflow", "Only after authorization", { width: 312, workflow: w[to], detail: "Intended result · " + outcome }),
+          node("denied", 335, 160, "Request stopped", "hold", "No worker runs", { width: 262, detail: "Intake denied the request or could not validate it. No worker should run." }),
+          node("outcome", 656, 160, outcome, "done", "Expected on success", { width: 312, detail: "Expected result for a successful run. Inspect the actual workflow result and GitHub state to verify delivery." }),
+        ],
+        edges: [...triggerEdges,
+          edge("from-0", "to-0", { caption: "Authorized · " + item.routes[0].when.replaceAll("-", " ") }),
+          edge("from-0", "denied", { type: "hold", out: "bottom", input: "top", caption: "Authorization failed" }),
+          edge("to-0", "outcome", { out: "bottom", input: "top", caption: "Worker succeeds" })],
+      };
+      continue;
+    }
     const routeNodes = [node("entry", 24, 44, item.name, "orchestration", "Inspect the entry triggers", {
       width: 278, orchestration: item,
     })];
     const routeEdges = [];
-    if (item.id.startsWith("standalone-")) {
-      routeEdges.push(edge("entry", "from-0", { caption: "Check access" }));
-    }
     for (const [i, route] of item.routes.entries()) {
       const y = 44 + i * 100, from = w[route.from], to = w[route.to];
       routeNodes.push(node("from-" + i, 337, y, from.name, "workflow", "From workflow", {
@@ -362,7 +406,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       title: item.name + " routes", description: "Workflow transitions declared in the factory spec.",
       icon: "◇", width: 1156, height: Math.max(140, item.routes.length * 100 + 52), initial: "entry",
       nodes: routeNodes, edges: routeEdges, bands: [{ at: [337, 24], text: "FROM WORKFLOW" },
-        { at: [790, 24], text: "NEXT WORKFLOW" }], routeDetail: true, standalone: item.id.startsWith("standalone-"),
+        { at: [790, 24], text: "NEXT WORKFLOW" }], routeDetail: true, standalone: false,
     };
   }
   for (const view of Object.values(views)) {
