@@ -57,6 +57,10 @@ Run `python3 scripts/test_intake.py` to test both intake decisions and their exa
 | Authorized disposable PR into `main` | Verify a two-parent merge commit, reviewed SHA as a parent, and a body explaining the PR. Confirm actual GitHub merge result. |
 | Marked scanner issue | Deduplicate by fingerprint. Verify current-head evidence, catch moved equivalent findings and regressions, and block on absent or stale scanner evidence. |
 
+## Check post-merge scan delivery
+
+For a Paperlens merge into `main`, compare the GitHub merge time and commit with the PR owner's history, standalone scan intake and actual scanner result. A completed merge alone cannot establish scan coverage. A clean scan may create no issue. If evidence is missing, check for ongoing or duplicate attempts before requesting a manual scan. Automatic delivery while another orchestration owns the PR remains unverified. [Issue #10](https://github.com/lirantal/oss-factory/issues/10) records the investigation and deferred options.
+
 ## Inspect and recover
 
 A reopen can arrive as an opening event. Expect a successful skip and no label writes. To request implementation, post `/issue-to-pr` or newly apply `intake-passed` after the latest reopen. If the label is present, prefer the command. A request timestamp in the same second is ambiguous and rejected. Check for a stale authorized label and an existing instance before retrying. A skip does not clear existing labels. Check whether Overcut already tracks the item before requesting standalone scope. If the result says `Missing target evidence`, compare the quoted text with the actual repository guidance. A paraphrase fails the script even if the verdict seems plausible. For `Invalid decision`, compare the returned case ID with the full snapshot revision and check the verdict enum. Keep the item open until a fresh assessment or maintainer review.
