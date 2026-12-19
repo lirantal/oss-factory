@@ -195,7 +195,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
     ],
     bands: [
       { at: [24, 27], text: "REQUEST AND AUTHORIZE" },
-      { at: [24, 258], text: "REVIEW AND FIX" },
+      { at: [24, 258], text: "REVIEW" },
       { at: [772, 258], text: "DELIVERY OUTCOME" },
     ],
     nodes: [
@@ -256,8 +256,8 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
     ],
     bands: [
       { at: [24, 27], text: "REQUEST AND AUTHORIZE" },
-      { at: [24, 236], text: "SHARED REVIEW AND FIX" },
-      { at: [333, 236], text: "VERIFY AND MERGE" },
+      { at: [24, 246], text: "REVIEW" },
+      { at: [333, 246], text: "VERIFY AND MERGE" },
     ],
     nodes: [
       node("merge-command", 24, 49, caption(triggerFor(mergeTriggers, "pull_request_commented"), "PR command"), "manual", "Exact GitHub PR comment", {

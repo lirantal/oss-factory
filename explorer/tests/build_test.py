@@ -1,5 +1,6 @@
 """Check spec projection and reproducibility without a browser or a network."""
 
+import base64
 import json
 import tempfile
 import unittest
@@ -25,8 +26,11 @@ class ExplorerBuildTest(unittest.TestCase):
             second = {p.name: p.read_bytes() for p in (root / "second").iterdir()}
             self.assertEqual(first, second)
             self.assertEqual(set(first), {
-                "index.html", "styles.css", "app.js", "flows.js", "snapshot.js", ".nojekyll",
+                "index.html", "styles.css", "app.js", "flows.js", "pencil.js", "snapshot.js", ".nojekyll",
             })
+            fonts = EXPLORER / "fonts"
+            self.assertIn(base64.b64encode((fonts / "PatrickHand-Regular.ttf").read_bytes()), first["pencil.js"])
+            self.assertIn(json.dumps((fonts / "OFL.txt").read_text(encoding="utf-8")).encode(), first["pencil.js"])
             for private in (b"overcut.ai/", b"GITHUB_ISSUE_AUTOMATION_TOKEN", b"SNYK_TOKEN"):
                 self.assertNotIn(private, first["snapshot.js"])
 

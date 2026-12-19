@@ -18,7 +18,11 @@
     hold: ["#fffaec", "#efbd62", "#945505", "#613b0c", "WAIT / STOP"],
     done: ["#ecfdf5", "#77cbb0", "#08755b", "#123f32", "STATE"],
   };
-  const lineColors = { next: "#617899", choice: "#8195b3", manual: "#258b84", hold: "#c4852b", loop: "#245fe5" };
+  const colorLines = { next: "#617899", choice: "#8195b3", manual: "#258b84", hold: "#c4852b", loop: "#245fe5" };
+  const sketch = window.makePencil(svg);
+  const graphite = Object.fromEntries(Object.keys(colorLines).map(key => [key, sketch.ink]));
+  let pencil = false, lineColors = colorLines;
+  let sketchDefs;
   const icons = {
     journey: "M9 2h6v6H9zM2 16h6v6H2zM16 16h6v6h-6zM12 8v4M5 16v-4h14v4",
     panel: "M3 4h18v16H3zM15 4v16",
@@ -261,11 +265,20 @@
       "stroke-width": edge.type === "loop" ? 3 : 2.2,
       "stroke-dasharray": ["manual","choice","hold"].includes(edge.type) ? "6 5" : "",
       "stroke-linecap": "round", "marker-end": `url(#arrow-${edge.type})` }));
+    if (pencil) {
+      const echo = g.firstElementChild.cloneNode();
+      echo.removeAttribute("marker-end");
+      echo.setAttribute("class", "pencil-echo");
+      echo.setAttribute("transform", "translate(1.1 1.25)");
+      echo.setAttribute("opacity", ".33");
+      echo.setAttribute("stroke-width", "1");
+      g.append(echo);
+    }
     g.append(svg("path", { d, fill: "none", stroke: "transparent", "stroke-width": 21, class: "edge-hit" }));
     if (edge.label) {
       const [x, y] = edge.labelAt ? yAdjusted(edge.labelAt) : [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2 - 15];
       const width = edge.label.length * 6.6 + 12;
-      g.append(svg("rect", { x: x - width / 2, y: y - 10, width, height: 20, rx: 6, fill: "#f8fafe" }));
+      g.append(svg("rect", { x: x - width / 2, y: y - 10, width, height: 20, rx: 6, fill: pencil ? sketch.paper : "#f8fafe" }));
       g.append(svg("text", { x, y: y + 3, "text-anchor": "middle", "font-size": 12,
         "font-weight": 650, fill: color }, edge.label));
     }
@@ -282,25 +295,30 @@
     world.append(g);
   }
   function paintNode(n) {
-    const [fill, stroke, kicker, ink, label] = palette[n.type];
+    const [fill, stroke, accent, titleColor, label] = palette[n.type];
+    const kicker = pencil ? "#444444" : accent, ink = pencil ? "#202020" : titleColor;
     const group = svg("g", { transform: `translate(${n.x} ${n.y})`, class: "map-node", "data-node": n.id,
       tabindex: "0", role: "button", "aria-label": (n.workflow?.name ?? n.title) + ". " + n.note,
       "aria-pressed": String(n.id === selected) });
     group.style.cursor = "pointer";
-    if (n.id === selected) group.append(svg("rect", { x: -3, y: -3, width: n.width + 6, height: n.height + 6,
-      rx: 12, fill: "none", stroke: "#d0dfff", "stroke-width": 4 }));
-    group.append(svg("rect", { x: 0, y: 0, width: n.width, height: n.height, rx: 9, fill, stroke: n.id === selected ? "#2f64df" : stroke, "stroke-width": n.id === selected ? 2.2 : 1.3 }));
+    if (pencil) {
+      sketch.box(group, n, n.id === selected);
+    } else {
+      if (n.id === selected) group.append(svg("rect", { x: -3, y: -3, width: n.width + 6, height: n.height + 6,
+        rx: 12, fill: "none", stroke: "#d0dfff", "stroke-width": 4 }));
+      group.append(svg("rect", { x: 0, y: 0, width: n.width, height: n.height, rx: 9, fill, stroke: n.id === selected ? "#2f64df" : stroke, "stroke-width": n.id === selected ? 2.2 : 1.3 }));
+    }
     const mark = icon(({manual: "event", done: "ready", orchestration: "journey"})[n.type] || n.type, 15);
     mark.setAttribute("x", 13);
     mark.setAttribute("y", n.height >= 78 ? 10 : 7);
     mark.setAttribute("color", kicker);
     group.append(mark);
-    group.append(svg("text", { x: 34, y: n.height >= 78 ? 22 : 19, fill: kicker, "font-size": 11, "font-weight": 700, "letter-spacing": ".065em" }, n.kicker ?? (n.stage && view === "journey" ? n.stage.label.toUpperCase() : label)));
-    const size = n.title.length > 36 ? 16 : 17;
+    group.append(svg("text", { x: 34, y: n.height >= 78 ? 22 : 19, fill: kicker, "font-size": pencil ? 13 : 11, "font-weight": pencil ? 400 : 700, "letter-spacing": ".065em" }, n.kicker ?? (n.stage && view === "journey" ? n.stage.label.toUpperCase() : label)));
+    const size = pencil ? (n.height >= 78 ? 21 : 18) : n.title.length > 36 ? 16 : 17;
     const baseline = n.height >= 78 ? 45 : 39;
-    const lines = wrappedText(group, n.title, 14, baseline, { size, color: ink, weight: 620, max: Math.floor((n.width - 24) / (size * .49)) });
+    const lines = wrappedText(group, n.title, 14, baseline, { size, color: ink, weight: pencil ? 400 : 620, max: Math.floor((n.width - 24) / (size * (pencil ? .415 : .49))) });
     const bottom = baseline + (lines - 1) * size * 1.12 + (n.height >= 78 ? 21 : 17);
-    if (bottom <= n.height - 7) group.append(svg("text", { x: 14, y: bottom, fill: n.type === "workflow" ? "#4e627f" : kicker, "font-size": 13, "font-weight": 450 }, n.note));
+    if (bottom <= n.height - 7) group.append(svg("text", { x: 14, y: bottom, fill: !pencil && n.type === "workflow" ? "#4e627f" : kicker, "font-size": pencil ? 15 : 13, "font-weight": 450 }, n.note));
     const inspect = () => { if (Date.now() >= clickSuppressed) selectNode(n.id); };
     group.addEventListener("click", inspect);
     group.addEventListener("keydown", e => {
@@ -338,24 +356,24 @@
   }
   function renderGraph() {
     world.replaceChildren();
-    world.setAttribute("font-family", 'Inter, "Avenir Next", Arial, sans-serif');
+    world.setAttribute("font-family", pencil ? "FactoryHand, cursive" : 'Inter, "Avenir Next", Arial, sans-serif');
     const defs = svg("defs");
-    for (const [id, color] of Object.entries({ ...lineColors, trace: "#245fe5" })) {
+    for (const [id, color] of Object.entries({ ...lineColors, trace: lineColors.loop })) {
       const marker = svg("marker", { id: "arrow-" + id, markerWidth: 11, markerHeight: 11, refX: 10, refY: 5.5, orient: "auto", markerUnits: "userSpaceOnUse" });
-      marker.append(svg("path", { d: "M0 0.5 L10 5.5 L0 10.5 L2.5 5.5 Z", fill: color }));
+      marker.append(pencil ? sketch.arrow() : svg("path", { d: "M0 0.5 L10 5.5 L0 10.5 L2.5 5.5 Z", fill: color }));
       defs.append(marker);
     }
     world.append(defs);
     const nodes = activeNodes(), index = Object.fromEntries(nodes.map(n => [n.id, n]));
     for (const band of flows[view].bands) {
       if (view === "journey" && scope !== "all" && band.region !== scope) continue;
-      world.append(svg("text", { x: band.at[0], y: applyFold(band.at[1]), fill: "#506481",
-        "font-size": 12, "font-weight": 780, "letter-spacing": ".12em" }, band.text));
+      world.append(svg("text", { x: band.at[0], y: applyFold(band.at[1]), fill: pencil ? sketch.ink : "#506481",
+        "font-size": pencil ? 15 : 12, "font-weight": pencil ? 400 : 780, "letter-spacing": ".12em" }, band.text));
     }
     for (const rail of flows[view].rails ?? []) {
       if (scope !== "all" && rail.region !== scope) continue;
       world.append(svg("path", { d: route(rail.points.map(([x,y]) => [x, applyFold(y)])), fill: "none",
-        stroke: "#c7d4e7", "stroke-width": 2.5, class: "route-rail" }));
+        stroke: pencil ? "#555555" : "#c7d4e7", "stroke-width": 2.5, class: "route-rail" }));
     }
     visibleEdges = flows[view].edges.filter(e => index[e.from] && index[e.to]);
     if (!visibleEdges.some(e => edgeId(e) === hoveredEdge)) hoveredEdge = null;
@@ -364,6 +382,8 @@
     renderOutline(nodes);
     const url = new URL(location.href);
     url.searchParams.set("view", view);
+    if (pencil) url.searchParams.set("style", "pencil");
+    else url.searchParams.delete("style");
     url.searchParams.set("node", selected);
     if (view === "journey") url.searchParams.set("section", scope);
     else url.searchParams.delete("section");
@@ -422,7 +442,7 @@
     const bridge = svg("g", { class: "handoff-bridge", "pointer-events": "none" });
     bridge.append(svg("path", { d: route([start, [1145, start[1]], [1145, middleY], [12, middleY], [12, end[1]], end]),
       fill: "none", stroke: lineColors.loop, "stroke-width": 3, "stroke-dasharray": "7 5", "marker-end": "url(#arrow-trace)" }));
-    bridge.append(svg("rect", { x: 488, y: middleY - 10, width: 183, height: 21, rx: 6, fill: "#f8fafe" }));
+    bridge.append(svg("rect", { x: 488, y: middleY - 10, width: 183, height: 21, rx: 6, fill: pencil ? sketch.paper : "#f8fafe" }));
     bridge.append(svg("text", { x: 579.5, y: middleY + 4, "text-anchor": "middle",
       fill: lineColors.loop, "font-size": 13, "font-weight": 700 }, "Pinned handoff to Delivery"));
     world.insertBefore(bridge, world.querySelector(".map-node"));
@@ -944,27 +964,52 @@
   viewport.addEventListener("lostpointercapture", endPointer);
   viewport.addEventListener("pointerleave", e => { if (!viewport.hasPointerCapture(e.pointerId)) endPointer(e); });
 
-  el("export").addEventListener("click", () => {
+  el("export").addEventListener("click", async () => {
+    if (pencil) await document.fonts.ready;
     // Measure SVG labels even when the list is currently visible.
     if (viewport.hidden) {
       viewport.hidden = false;
       renderGraph();
       viewport.hidden = true;
     }
-    const f = bounds(), exported = svg("svg", { width: f.width, height: f.height, viewBox: `0 ${f.y} ${f.width} ${f.height}` });
+    const f = bounds(), margin = pencil ? 16 : 0;
+    const x = -margin, y = f.y - margin;
+    const width = f.width + 2 * margin, height = f.height + 2 * margin;
+    const exported = svg("svg", { width, height, viewBox: `${x} ${y} ${width} ${height}` });
     exported.append(svg("title", {}, flows[view].title + " · OSS Maintainer Factory"));
-    exported.append(svg("rect", { y: f.y, width: f.width, height: f.height, fill: "#f8fafe" }));
+    if (pencil) exported.append(sketchDefs.cloneNode(true));
+    exported.append(svg("rect", { x, y, width, height, fill: pencil ? sketch.paper : "#f8fafe" }));
     const content = world.cloneNode(true); content.removeAttribute("transform");
     content.querySelectorAll("[tabindex]").forEach(n => { n.removeAttribute("tabindex"); n.removeAttribute("role"); n.removeAttribute("aria-pressed"); });
     exported.append(content);
     const blob = new Blob([new XMLSerializer().serializeToString(exported)], { type: "image/svg+xml;charset=utf-8" });
     const url = URL.createObjectURL(blob), a = html("a");
-    a.href = url; a.download = "factory-" + view + (view === "journey" ? "-" + scope : "") + ".svg"; document.body.append(a); a.click(); a.remove();
+    a.href = url; a.download = "factory-" + view + (view === "journey" ? "-" + scope : "") + (pencil ? "-pencil" : "") + ".svg"; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     const toast = el("toast"); toast.textContent = "SVG exported"; toast.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
   });
 
+  function setDrawingStyle(enabled) {
+    pencil = enabled;
+    lineColors = pencil ? graphite : colorLines;
+    document.querySelector(".center").classList.toggle("pencil", pencil);
+    el("pencil").setAttribute("aria-pressed", String(pencil));
+    el("color").setAttribute("aria-pressed", String(!pencil));
+    if (pencil && !sketchDefs) {
+      sketchDefs = sketch.definitions();
+      graph.prepend(sketchDefs, svg("rect", { class: "paper", width: "100%", height: "100%",
+        fill: sketch.paper, "pointer-events": "none" }));
+      // Re-measure labels once the embedded typeface replaces the fallback.
+      document.fonts.load("21px FactoryHand").then(() => { if (pencil) renderGraph(); });
+    }
+  }
+  for (const id of ["color", "pencil"]) {
+    el(id).addEventListener("click", () => {
+      setDrawingStyle(id === "pencil");
+      renderGraph();
+    });
+  }
   const mobile = matchMedia("(max-width: 760px)");
   function showList(enabled) {
     if (enabled && el("focus").getAttribute("aria-pressed") === "true") el("focus").click();
@@ -1012,6 +1057,10 @@
   });
   el("jump").addEventListener("click", () => document.querySelector(".center").scrollIntoView());
   el("export").prepend(icon("export", 16));
+  for (const chip of document.querySelectorAll(".swatch:not(.dashed)")) {
+    const kind = chip.classList[1];
+    chip.append(icon(kind === "orchestration" ? "journey" : kind, 14));
+  }
   el("verification").textContent = "Spec verified " + data.verifiedAt;
   const panelToggle = el("panel-toggle");
   panelToggle.append(icon("panel", 17));
@@ -1040,6 +1089,7 @@
   if (linkedNode?.layer?.endsWith("-off")) layers[linkedNode.layer.slice(0, -4)] = false;
   if (activeNodes().some(n => n.id === linkedNode?.id)) selected = linkedNode.id;
   else if (!activeNodes().some(n => n.id === selected)) selected = activeNodes()[0]?.id;
+  setDrawingStyle(params.get("style") === "pencil");
   showList(mobile.matches);
   let lastWidth = viewport.clientWidth, lastHeight = viewport.clientHeight;
   new ResizeObserver(() => {
