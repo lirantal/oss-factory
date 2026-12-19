@@ -2,6 +2,10 @@
 
 The public site at [lirantal.github.io/oss-factory](https://lirantal.github.io/oss-factory/) deploys from `main` through GitHub Pages. The build uses [the portable factory spec](../spec/factory.json) and versioned files in [templates](templates/). It takes no runtime credentials or vendor API access.
 
+## Trace one standalone job
+
+Open the workflow catalog, select Generate Requirements, then choose the standalone trace in its inspector. Select the authorized and failed examples. The entry shows both the command and the newly applied label. The successful path shows the intake decision followed by a single worker. The failure example describes the expected stop. The supervisor still controls the second step.
+
 ## Rebuild locally
 
 From the repository root:

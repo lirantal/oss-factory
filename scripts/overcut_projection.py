@@ -89,7 +89,7 @@ def project_workflow(archive, settings, agent_ids):
         if (len(triggers) != 1 or len(rules) != 2 or triggers[0]["conditions"]["combinator"] != "and"
                 or rules[0]["field"] != rules[1]["field"] or rules[0]["value"] != rules[1]["value"]
                 or {rule["operator"] for rule in rules} != {"equals", "notEquals"}):
-            raise ValueError("Merge worker must remain orchestration-only")
+            raise ValueError("Worker must remain orchestration-only")
         triggers = []
     return {
         "name": workflow["name"].strip(),

@@ -35,10 +35,7 @@
         "maintain",
         "admin"
       ],
-      "alternativeEvidence": [
-        "prior-merged-pr-in-target-repo",
-        "prior-merged-pr-in-maintainer-owned-repo"
-      ],
+      "alternativeEvidence": [],
       "maintainerOwner": "lirantal",
       "externalContributorRule": {
         "enabled": false,
@@ -48,6 +45,14 @@
         "minimumRepositoryStars": 20,
         "excludeContributorOwnedRepositories": true,
         "requireIndependentApprovalOrMerge": true
+      },
+      "policy": "repository-writer",
+      "trustedContributor": {
+        "enabled": false,
+        "alternativeEvidence": [
+          "prior-merged-pr-in-target-repo",
+          "prior-merged-pr-in-maintainer-owned-repo"
+        ]
       }
     },
     "pr": {
@@ -61,6 +66,12 @@
     "scope": {
       "standalone": "Require a human requester with effective write, maintain or admin on the target repository.",
       "orchestrated": "Require the signed handoff from issue intake or the corresponding PR authorizer."
+    },
+    "standalone": {
+      "policy": "repository-writer",
+      "actor": "requester or opening PR author",
+      "automaticMerge": "trusted-event only for a verified Paperlens merge into main",
+      "handoff": "supervisor after a successful recheck"
     }
   },
   "labels": {
@@ -111,6 +122,24 @@
       "overrides": {
         "issue-to-pr-implementation": "true"
       }
+    },
+    {
+      "key": "standalone_intake_route",
+      "default": "issue-to-pr",
+      "overrides": {
+        "standalone-requirements": "requirements",
+        "standalone-review": "review",
+        "standalone-review-opened": "review-opened",
+        "standalone-triage": "triage",
+        "standalone-pr": "pr",
+        "standalone-bug-rca": "bug-rca",
+        "standalone-fix-review": "fix-review",
+        "standalone-design": "design",
+        "standalone-breakdown": "breakdown",
+        "standalone-security-scan": "security-scan",
+        "standalone-security-scan-merged": "security-scan-merged",
+        "standalone-security-verify": "security-verify"
+      }
     }
   ],
   "credentials": [
@@ -156,25 +185,7 @@
   "workflows": {
     "code-review": {
       "name": "Code Review",
-      "triggers": [
-        {
-          "event": "pull_request_opened",
-          "filter": {
-            "and": [
-              {
-                "field": "pr.draft",
-                "operator": "equals",
-                "value": false
-              }
-            ]
-          }
-        },
-        {
-          "event": "manual",
-          "command": "/review",
-          "requireMention": false
-        }
-      ],
+      "triggers": [],
       "executionOrder": [
         {
           "key": "git-clone",
@@ -210,13 +221,7 @@
     },
     "automated-ticket-triage": {
       "name": "Automated Ticket Triage",
-      "triggers": [
-        {
-          "event": "manual",
-          "command": "/triage",
-          "requireMention": false
-        }
-      ],
+      "triggers": [],
       "executionOrder": [
         {
           "key": "identify-repos",
@@ -238,13 +243,7 @@
     },
     "create-pr-from-design": {
       "name": "Create PR from Design",
-      "triggers": [
-        {
-          "event": "manual",
-          "command": "/pr",
-          "requireMention": false
-        }
-      ],
+      "triggers": [],
       "executionOrder": [
         {
           "key": "identify-repos",
@@ -287,25 +286,7 @@
     },
     "generate-requirements": {
       "name": "Generate Requirements",
-      "triggers": [
-        {
-          "event": "issue_labeled",
-          "filter": {
-            "and": [
-              {
-                "field": "label.added",
-                "operator": "equals",
-                "value": "needs-requirements"
-              }
-            ]
-          }
-        },
-        {
-          "event": "manual",
-          "command": "/requirements",
-          "requireMention": false
-        }
-      ],
+      "triggers": [],
       "executionOrder": [
         {
           "key": "identify-repos",
@@ -337,25 +318,7 @@
     },
     "auto-root-cause-analysis": {
       "name": "Auto Root Cause Analysis",
-      "triggers": [
-        {
-          "event": "issue_labeled",
-          "filter": {
-            "and": [
-              {
-                "field": "label.added",
-                "operator": "equals",
-                "value": "needs-rca"
-              }
-            ]
-          }
-        },
-        {
-          "event": "manual",
-          "command": "/bug-rca",
-          "requireMention": false
-        }
-      ],
+      "triggers": [],
       "executionOrder": [
         {
           "key": "identify-repos",
@@ -377,13 +340,7 @@
     },
     "fix-review-comments": {
       "name": "Fix Review Comments",
-      "triggers": [
-        {
-          "event": "manual",
-          "command": "/fix-review",
-          "requireMention": false
-        }
-      ],
+      "triggers": [],
       "executionOrder": [
         {
           "key": "git-clone",
@@ -417,25 +374,7 @@
     },
     "generate-technical-design-proposal": {
       "name": "Generate Technical Design Proposal",
-      "triggers": [
-        {
-          "event": "issue_labeled",
-          "filter": {
-            "and": [
-              {
-                "field": "label.added",
-                "operator": "equals",
-                "value": "needs-design"
-              }
-            ]
-          }
-        },
-        {
-          "event": "manual",
-          "command": "/design",
-          "requireMention": false
-        }
-      ],
+      "triggers": [],
       "executionOrder": [
         {
           "key": "identify-repos",
@@ -463,25 +402,7 @@
     },
     "break-down-ticket": {
       "name": "Break Down Ticket",
-      "triggers": [
-        {
-          "event": "issue_labeled",
-          "filter": {
-            "and": [
-              {
-                "field": "label.added",
-                "operator": "equals",
-                "value": "needs-breakdown"
-              }
-            ]
-          }
-        },
-        {
-          "event": "manual",
-          "command": "/breakdown",
-          "requireMention": false
-        }
-      ],
+      "triggers": [],
       "executionOrder": [
         {
           "key": "identify-repos",
@@ -507,30 +428,7 @@
     },
     "snyk-evo-scan-merged-code": {
       "name": "Snyk Evo - Scan Merged Code",
-      "triggers": [
-        {
-          "event": "pull_request_merged",
-          "filter": {
-            "and": [
-              {
-                "field": "repository",
-                "operator": "equals",
-                "value": "lirantal/paperlens"
-              },
-              {
-                "field": "pr.baseBranch",
-                "operator": "equals",
-                "value": "main"
-              }
-            ]
-          }
-        },
-        {
-          "event": "manual",
-          "command": "/security-scan",
-          "requireMention": false
-        }
-      ],
+      "triggers": [],
       "executionOrder": [
         {
           "key": "clone-repo",
@@ -558,13 +456,7 @@
     },
     "snyk-evo-verify-security-fix": {
       "name": "Snyk Evo - Verify Security Fix",
-      "triggers": [
-        {
-          "event": "manual",
-          "command": "/security-verify",
-          "requireMention": false
-        }
-      ],
+      "triggers": [],
       "executionOrder": [
         {
           "key": "clone-repo",
@@ -591,7 +483,7 @@
       ]
     },
     "github-issue-intake": {
-      "name": "GitHub Issue Intake",
+      "name": "Authorize Intake",
       "triggers": [
         {
           "event": "issue_opened",
@@ -652,7 +544,11 @@
       ],
       "executionOrder": [
         {
-          "key": "check-issue-author",
+          "key": "authorize",
+          "kind": "script"
+        },
+        {
+          "key": "route",
           "kind": "script"
         }
       ],
@@ -1175,6 +1071,724 @@
           "when": "fix-pushed-or-contributor-applied-patch"
         }
       ]
+    },
+    "standalone-requirements": {
+      "routes": [
+        {
+          "to": "generate-requirements",
+          "when": "authorized-requirements",
+          "from": "github-issue-intake"
+        }
+      ],
+      "name": "Standalone Generate Requirements",
+      "entries": [
+        {
+          "event": "issue_commented",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "comment.body",
+                "operator": "matches",
+                "value": "^\\s*/requirements(?:\\s+[\\s\\S]*)?$"
+              }
+            ]
+          },
+          "first": "github-issue-intake"
+        },
+        {
+          "event": "issue_labeled",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "label.added",
+                "operator": "equals",
+                "value": "needs-requirements"
+              }
+            ]
+          },
+          "first": "github-issue-intake"
+        }
+      ],
+      "workflows": [
+        "github-issue-intake",
+        "generate-requirements"
+      ],
+      "limits": {
+        "maxSteps": 2,
+        "maxRepeatsPerWorkflow": 1,
+        "maxActiveInstances": 25,
+        "idleTimeoutHours": 24,
+        "maxParallelSteps": 1,
+        "maxIdleHours": 48
+      },
+      "autoApproveThreshold": 0.95,
+      "gates": []
+    },
+    "standalone-review": {
+      "routes": [
+        {
+          "to": "code-review",
+          "when": "authorized-review",
+          "from": "github-issue-intake"
+        }
+      ],
+      "name": "Standalone Code Review",
+      "entries": [
+        {
+          "event": "pull_request_commented",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "comment.body",
+                "operator": "matches",
+                "value": "^\\s*/review(?:\\s+[\\s\\S]*)?$"
+              }
+            ]
+          },
+          "first": "github-issue-intake"
+        }
+      ],
+      "workflows": [
+        "github-issue-intake",
+        "code-review"
+      ],
+      "limits": {
+        "maxSteps": 2,
+        "maxRepeatsPerWorkflow": 1,
+        "maxActiveInstances": 25,
+        "idleTimeoutHours": 24,
+        "maxParallelSteps": 1,
+        "maxIdleHours": 48
+      },
+      "autoApproveThreshold": 0.95,
+      "gates": []
+    },
+    "standalone-review-opened": {
+      "routes": [
+        {
+          "to": "code-review",
+          "when": "authorized-review-opened",
+          "from": "github-issue-intake"
+        }
+      ],
+      "name": "Standalone Review on PR Open",
+      "entries": [
+        {
+          "event": "pull_request_opened",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "pr.draft",
+                "operator": "equals",
+                "value": false
+              }
+            ]
+          },
+          "first": "github-issue-intake"
+        }
+      ],
+      "workflows": [
+        "github-issue-intake",
+        "code-review"
+      ],
+      "limits": {
+        "maxSteps": 2,
+        "maxRepeatsPerWorkflow": 1,
+        "maxActiveInstances": 25,
+        "idleTimeoutHours": 24,
+        "maxParallelSteps": 1,
+        "maxIdleHours": 48
+      },
+      "autoApproveThreshold": 0.95,
+      "gates": []
+    },
+    "standalone-triage": {
+      "routes": [
+        {
+          "to": "automated-ticket-triage",
+          "when": "authorized-triage",
+          "from": "github-issue-intake"
+        }
+      ],
+      "name": "Standalone Automated Ticket Triage",
+      "entries": [
+        {
+          "event": "issue_commented",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "comment.body",
+                "operator": "matches",
+                "value": "^\\s*/triage(?:\\s+[\\s\\S]*)?$"
+              }
+            ]
+          },
+          "first": "github-issue-intake"
+        }
+      ],
+      "workflows": [
+        "github-issue-intake",
+        "automated-ticket-triage"
+      ],
+      "limits": {
+        "maxSteps": 2,
+        "maxRepeatsPerWorkflow": 1,
+        "maxActiveInstances": 25,
+        "idleTimeoutHours": 24,
+        "maxParallelSteps": 1,
+        "maxIdleHours": 48
+      },
+      "autoApproveThreshold": 0.95,
+      "gates": []
+    },
+    "standalone-pr": {
+      "routes": [
+        {
+          "to": "create-pr-from-design",
+          "when": "authorized-pr",
+          "from": "github-issue-intake"
+        }
+      ],
+      "name": "Standalone Create PR from Design",
+      "entries": [
+        {
+          "event": "issue_commented",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "comment.body",
+                "operator": "matches",
+                "value": "^\\s*/pr(?:\\s+[\\s\\S]*)?$"
+              }
+            ]
+          },
+          "first": "github-issue-intake"
+        }
+      ],
+      "workflows": [
+        "github-issue-intake",
+        "create-pr-from-design"
+      ],
+      "limits": {
+        "maxSteps": 2,
+        "maxRepeatsPerWorkflow": 1,
+        "maxActiveInstances": 25,
+        "idleTimeoutHours": 24,
+        "maxParallelSteps": 1,
+        "maxIdleHours": 48
+      },
+      "autoApproveThreshold": 0.95,
+      "gates": []
+    },
+    "standalone-bug-rca": {
+      "routes": [
+        {
+          "to": "auto-root-cause-analysis",
+          "when": "authorized-bug-rca",
+          "from": "github-issue-intake"
+        }
+      ],
+      "name": "Standalone Auto Root Cause Analysis",
+      "entries": [
+        {
+          "event": "issue_commented",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "comment.body",
+                "operator": "matches",
+                "value": "^\\s*/bug-rca(?:\\s+[\\s\\S]*)?$"
+              }
+            ]
+          },
+          "first": "github-issue-intake"
+        },
+        {
+          "event": "issue_labeled",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "label.added",
+                "operator": "equals",
+                "value": "needs-rca"
+              }
+            ]
+          },
+          "first": "github-issue-intake"
+        }
+      ],
+      "workflows": [
+        "github-issue-intake",
+        "auto-root-cause-analysis"
+      ],
+      "limits": {
+        "maxSteps": 2,
+        "maxRepeatsPerWorkflow": 1,
+        "maxActiveInstances": 25,
+        "idleTimeoutHours": 24,
+        "maxParallelSteps": 1,
+        "maxIdleHours": 48
+      },
+      "autoApproveThreshold": 0.95,
+      "gates": []
+    },
+    "standalone-fix-review": {
+      "routes": [
+        {
+          "to": "fix-review-comments",
+          "when": "authorized-fix-review",
+          "from": "github-issue-intake"
+        }
+      ],
+      "name": "Standalone Fix Review Comments",
+      "entries": [
+        {
+          "event": "pull_request_commented",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "comment.body",
+                "operator": "matches",
+                "value": "^\\s*/fix-review(?:\\s+[\\s\\S]*)?$"
+              }
+            ]
+          },
+          "first": "github-issue-intake"
+        }
+      ],
+      "workflows": [
+        "github-issue-intake",
+        "fix-review-comments"
+      ],
+      "limits": {
+        "maxSteps": 2,
+        "maxRepeatsPerWorkflow": 1,
+        "maxActiveInstances": 25,
+        "idleTimeoutHours": 24,
+        "maxParallelSteps": 1,
+        "maxIdleHours": 48
+      },
+      "autoApproveThreshold": 0.95,
+      "gates": []
+    },
+    "standalone-design": {
+      "routes": [
+        {
+          "to": "generate-technical-design-proposal",
+          "when": "authorized-design",
+          "from": "github-issue-intake"
+        }
+      ],
+      "name": "Standalone Generate Technical Design Proposal",
+      "entries": [
+        {
+          "event": "issue_commented",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "comment.body",
+                "operator": "matches",
+                "value": "^\\s*/design(?:\\s+[\\s\\S]*)?$"
+              }
+            ]
+          },
+          "first": "github-issue-intake"
+        },
+        {
+          "event": "issue_labeled",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "label.added",
+                "operator": "equals",
+                "value": "needs-design"
+              }
+            ]
+          },
+          "first": "github-issue-intake"
+        }
+      ],
+      "workflows": [
+        "github-issue-intake",
+        "generate-technical-design-proposal"
+      ],
+      "limits": {
+        "maxSteps": 2,
+        "maxRepeatsPerWorkflow": 1,
+        "maxActiveInstances": 25,
+        "idleTimeoutHours": 24,
+        "maxParallelSteps": 1,
+        "maxIdleHours": 48
+      },
+      "autoApproveThreshold": 0.95,
+      "gates": []
+    },
+    "standalone-breakdown": {
+      "routes": [
+        {
+          "to": "break-down-ticket",
+          "when": "authorized-breakdown",
+          "from": "github-issue-intake"
+        }
+      ],
+      "name": "Standalone Break Down Ticket",
+      "entries": [
+        {
+          "event": "issue_commented",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "comment.body",
+                "operator": "matches",
+                "value": "^\\s*/breakdown(?:\\s+[\\s\\S]*)?$"
+              }
+            ]
+          },
+          "first": "github-issue-intake"
+        },
+        {
+          "event": "issue_labeled",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "label.added",
+                "operator": "equals",
+                "value": "needs-breakdown"
+              }
+            ]
+          },
+          "first": "github-issue-intake"
+        }
+      ],
+      "workflows": [
+        "github-issue-intake",
+        "break-down-ticket"
+      ],
+      "limits": {
+        "maxSteps": 2,
+        "maxRepeatsPerWorkflow": 1,
+        "maxActiveInstances": 25,
+        "idleTimeoutHours": 24,
+        "maxParallelSteps": 1,
+        "maxIdleHours": 48
+      },
+      "autoApproveThreshold": 0.95,
+      "gates": []
+    },
+    "standalone-security-scan": {
+      "routes": [
+        {
+          "to": "snyk-evo-scan-merged-code",
+          "when": "authorized-security-scan",
+          "from": "github-issue-intake"
+        }
+      ],
+      "name": "Standalone Snyk Evo - Scan Merged Code",
+      "entries": [
+        {
+          "event": "pull_request_commented",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "repository",
+                "operator": "equals",
+                "value": "lirantal/paperlens"
+              },
+              {
+                "field": "comment.body",
+                "operator": "matches",
+                "value": "^\\s*/security-scan(?:\\s+[\\s\\S]*)?$"
+              }
+            ]
+          },
+          "first": "github-issue-intake"
+        }
+      ],
+      "workflows": [
+        "github-issue-intake",
+        "snyk-evo-scan-merged-code"
+      ],
+      "limits": {
+        "maxSteps": 2,
+        "maxRepeatsPerWorkflow": 1,
+        "maxActiveInstances": 25,
+        "idleTimeoutHours": 24,
+        "maxParallelSteps": 1,
+        "maxIdleHours": 48
+      },
+      "autoApproveThreshold": 0.95,
+      "gates": []
+    },
+    "standalone-security-scan-merged": {
+      "routes": [
+        {
+          "to": "snyk-evo-scan-merged-code",
+          "when": "authorized-security-scan-merged",
+          "from": "github-issue-intake"
+        }
+      ],
+      "name": "Standalone Scan on Merge",
+      "entries": [
+        {
+          "event": "pull_request_merged",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "repository",
+                "operator": "equals",
+                "value": "lirantal/paperlens"
+              },
+              {
+                "field": "pr.baseBranch",
+                "operator": "equals",
+                "value": "main"
+              }
+            ]
+          },
+          "first": "github-issue-intake"
+        }
+      ],
+      "workflows": [
+        "github-issue-intake",
+        "snyk-evo-scan-merged-code"
+      ],
+      "limits": {
+        "maxSteps": 2,
+        "maxRepeatsPerWorkflow": 1,
+        "maxActiveInstances": 25,
+        "idleTimeoutHours": 24,
+        "maxParallelSteps": 1,
+        "maxIdleHours": 48
+      },
+      "autoApproveThreshold": 0.95,
+      "gates": []
+    },
+    "standalone-security-verify": {
+      "routes": [
+        {
+          "to": "snyk-evo-verify-security-fix",
+          "when": "authorized-security-verify",
+          "from": "github-issue-intake"
+        }
+      ],
+      "name": "Standalone Snyk Evo - Verify Security Fix",
+      "entries": [
+        {
+          "event": "issue_commented",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "repository",
+                "operator": "equals",
+                "value": "lirantal/paperlens"
+              },
+              {
+                "field": "comment.body",
+                "operator": "matches",
+                "value": "^\\s*/security-verify(?:\\s+[\\s\\S]*)?$"
+              }
+            ]
+          },
+          "first": "github-issue-intake"
+        },
+        {
+          "event": "pull_request_commented",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "repository",
+                "operator": "equals",
+                "value": "lirantal/paperlens"
+              },
+              {
+                "field": "comment.body",
+                "operator": "matches",
+                "value": "^\\s*/security-verify(?:\\s+[\\s\\S]*)?$"
+              }
+            ]
+          },
+          "first": "github-issue-intake"
+        }
+      ],
+      "workflows": [
+        "github-issue-intake",
+        "snyk-evo-verify-security-fix"
+      ],
+      "limits": {
+        "maxSteps": 2,
+        "maxRepeatsPerWorkflow": 1,
+        "maxActiveInstances": 25,
+        "idleTimeoutHours": 24,
+        "maxParallelSteps": 1,
+        "maxIdleHours": 48
+      },
+      "autoApproveThreshold": 0.95,
+      "gates": []
     }
   },
   "agents": {

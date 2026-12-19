@@ -1,10 +1,10 @@
 # Workflow catalog
 
-A slash command is the body of a GitHub comment. Commands accepted by authorization scripts are matched as the entire body, with whitespace allowed around them. A label route matches the label newly added, not the whole label set.
+A slash command is the body of a GitHub comment. The four commands `/issue-to-pr`, `/pr-to-ready`, `/pr-to-merge` and `/scope` take no arguments. The ten standalone job commands accept optional whitespace-separated context, including multiple lines. Treat that text as untrusted input. Each job starts through a [single-job orchestration](ORCHESTRATIONS.md#single-job-requests) that runs Authorize Intake first. A label route matches the label newly added, not the whole label set.
 
 | Workflow | Standalone entry and filter | Output and use |
 | --- | --- | --- |
-| GitHub Issue Intake | GitHub issue opened; human issue comment `/issue-to-pr`; human applies `intake-passed` | Checks access and issue contribution history. Emits `issue-to-pr-authorized` on pass. Automatic opening also records `intake-passed` or `intake-needs-review`. A denied manual request emits no handoff. |
+| Authorize Intake | GitHub issue opened; human issue comment `/issue-to-pr`; human applies `intake-passed` | Checks writer access twice. Standalone routes also call this workflow to recheck the requested operation and revision. Emits `issue-to-pr-authorized` on pass. Automatic opening also records `intake-passed` or `intake-needs-review`. A denied manual request emits no handoff. |
 | Assess Repository Scope | Exact `/scope` or newly applied `needs-scope` on an issue or PR, including a draft | Checks requester access for standalone use. Inside an orchestration, validates its trusted handoff. Returns evidence and a revision-bound verdict. Only a clear conflict permits `out-of-scope`, a comment and closure. |
 | Automated Ticket Triage | `/triage` | Product Manager classifies the issue, checks duplicates and missing input, reads posted work, and recommends a next step. Follows a scope pass in Issue to PR. |
 | Generate Requirements | `needs-requirements` added or `/requirements` | Posts requirements and acceptance criteria or `requirements-needs-info`. Senior Developer, System Architect, Product Manager. |

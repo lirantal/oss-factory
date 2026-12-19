@@ -46,6 +46,9 @@
   };
   const narration = {
     opened: "GitHub sends issue_opened. The intake workflow matches because the source is GitHub.",
+    entry: "A matching GitHub event starts one standalone request.",
+    "from-0": "Authorize Intake checks the original request and rechecks the current target. Stop if verification fails.",
+    "to-0": "After a verified pass the supervisor can invoke the selected worker once.",
     intake: "Intake checks the author on a new issue or the requester on a command or label.",
     pass: "The verified request is handed off through the issue-to-pr-authorized label.",
     orchestrate: "The runner opens an Issue to PR Implementation instance and starts its first workflow.",
@@ -181,6 +184,11 @@
   function pathKey(e) { return e.path ?? edgeId(e); }
   function edgeTitle(e) { return e.caption ?? (e.label || "Starts workflow"); }
   function examplesForView() {
+    if (flows[view].standalone) return {
+      none: { name: "Overview" },
+      allow: { name: "Authorized request", nodes: ["entry", "from-0", "to-0"] },
+      deny: { name: "Authorization failed", nodes: ["entry", "from-0"] },
+    };
     const examples = { journey: issueScenes, ready: readyScenes, merge: mergeScenes }[view] ?? {};
     const nodes = new Set(flows[view].nodes.map(node => node.id));
     return Object.fromEntries(Object.entries(examples).filter(([, example]) =>
@@ -486,10 +494,10 @@
       const next = section(target, "How the orchestration runs");
       const first = data.workflows.find(w => w.id === q.entryTriggers[0]?.firstWorkflowId)?.name;
       list(next, [
-        q.id === data.orchestration.id ? "Opens one tracked instance for the issue." : "Opens one tracked instance for the existing PR.",
+        "Tracks the GitHub item that matched this entry.",
         first ? "Immediately calls " + first + "." : "Starts the configured first workflow.",
         "The supervisor chooses subsequent workflows from the allowed set.",
-        `Up to ${q.limits.steps} steps, ${q.limits.parallel} active step at a time, and ${q.limits.repeats} runs per workflow.`,
+        `Up to ${q.limits.steps} steps, ${q.limits.parallel} active step at a time, and ${q.limits.repeats} ${q.limits.repeats === 1 ? "run" : "runs"} per workflow.`,
       ]);
       const allowed = html("details");
       allowed.append(html("summary", `Allowed workflows (${q.allowedWorkflowIds.length})`));
@@ -503,7 +511,12 @@
     } else if (w) {
       const s = section(target, w.orchestrationOnly ? "How it starts" : "Exact standalone triggers");
       if (w.orchestrationOnly) {
-        s.append(html("p", "Only called by an orchestration."));
+        s.append(html("p", w.requestTriggers.length ? "Standalone requests start with Authorize Intake. The supervisor selects the worker after a pass." : "Only called by an orchestration."));
+        for (const q of Object.values(data.orchestrations)) {
+          if (!q.id.startsWith("standalone-") || q.routes[0].to !== w.id) continue;
+          q.entryTriggers.forEach(t => s.append(triggerView(t)));
+          s.append(action("Trace " + q.name, () => setView("routes-" + q.id)));
+        }
       } else {
         w.triggers.forEach(t => s.append(triggerView(t)));
       }
@@ -534,7 +547,7 @@
         list(phases, [`Active: ${stage.label}`, `Waiting for input: ${stage.waiting}`, `Output: ${stage.result}`, "The workflow clears its routing label when it finishes."]);
       }
       if (w.id === data.intake.workflow) {
-        const s = section(target, "Automatic pass when one rule matches");
+        const s = section(target, "Requester policy");
         list(s, [...data.intake.rules, `External contributor rule ${data.intake.externalRuleEnabled ? "enabled" : "disabled"}.`]);
       }
       const steps = html("details");
@@ -555,7 +568,7 @@
   function renderNav() {
     const views = el("views"); views.replaceChildren();
     for (const [key, f] of Object.entries(flows)) {
-      if (f.routeDetail && featuredOrchestrations.has(f.nodes[0].orchestration.id) && key !== view) continue;
+      if (f.routeDetail && (f.standalone || featuredOrchestrations.has(f.nodes[0].orchestration.id)) && key !== view) continue;
       const b = action(undefined, () => setView(key), "nav-item");
       b.setAttribute("aria-current", String(key === view));
       const icon = html("span", f.icon, "nav-icon"); icon.setAttribute("aria-hidden","true");
@@ -568,7 +581,7 @@
     const current = activeNodes().find(n => n.id === selected);
     dest.replaceChildren();
     for (const w of data.workflows) {
-      const haystack = [w.name, w.summary, ...w.triggers.map(t => JSON.stringify(t))].join(" ").toLowerCase();
+      const haystack = [w.name, w.summary, ...[...w.triggers, ...w.requestTriggers].map(t => JSON.stringify(t))].join(" ").toLowerCase();
       if (query && !haystack.includes(query)) continue;
       const b = action(w.name, () => selectWorkflow(w), "workflow-item");
       b.setAttribute("aria-current", String(current?.workflow?.id === w.id));
@@ -625,7 +638,7 @@
     scopes.hidden = view !== "journey";
     const examples = examplesForView(), scenario = el("scenario");
     el("trace-bar").hidden = !Object.keys(examples).length;
-    el("trace-label").textContent = view === "journey" ? "Trace an issue" : "Trace a PR";
+    el("trace-label").textContent = flows[view].standalone ? "Trace a request" : view === "journey" ? "Trace an issue" : "Trace a PR";
     if (scenario.dataset.view !== view) {
       scenario.replaceChildren();
       for (const [value, example] of Object.entries(examples)) {
