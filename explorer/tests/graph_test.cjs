@@ -97,6 +97,10 @@ function checkGuidedViews(data, diagrams) {
 }
 
 checkGuidedViews(snapshot, views);
+assert.equal(snapshot.intake.reopen.automatic, "skip");
+assert.equal(snapshot.intake.reopen.writeLabels, false);
+assert(views.journey.edges.some(e => e.from === "intake" && e.to === "reopen-stop"));
+assert(!views.journey.edges.some(e => e.from === "reopen-stop"));
 
 const changed = structuredClone(snapshot);
 changed.orchestrations[changed.prToMerge.id].routes.push({

@@ -4,6 +4,7 @@
 
 | Request | Subject | Pass criteria |
 | --- | --- | --- |
+| Reopened issue | No automatic grant | Leave labels untouched. Require a fresh explicit request after the latest reopen. |
 | New issue | Verified issue author | Effective write, maintain or admin on the event repository. |
 | `/issue-to-pr` or newly applied `intake-passed` | Person who commented or applied the label | Same writer policy as a new issue. |
 | Standalone command or analysis label | Verified comment author or label actor | Effective write, maintain or admin on the event repository. |

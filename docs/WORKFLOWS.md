@@ -4,7 +4,7 @@ A slash command is the body of a GitHub comment. The four commands `/issue-to-pr
 
 | Workflow | Standalone entry and filter | Output and use |
 | --- | --- | --- |
-| Authorize Intake | GitHub issue opened; human issue comment `/issue-to-pr`; human applies `intake-passed` | Checks writer access twice. Standalone routes also call this workflow to recheck the requested operation and revision. Emits `issue-to-pr-authorized` on pass. Automatic opening also records `intake-passed` or `intake-needs-review`. A denied manual request emits no handoff. |
+| Authorize Intake | GitHub issue opened; human issue comment `/issue-to-pr`; human applies `intake-passed` | Checks writer access twice. Standalone routes also call this workflow to recheck the requested operation and revision. Emits `issue-to-pr-authorized` on pass. A reopen returns `dispatch=skip` with no label writes. A first opening also records `intake-passed` or `intake-needs-review`. A denied manual request emits no handoff. |
 | Assess Repository Scope | Exact `/scope` or newly applied `needs-scope` on an issue or PR, including a draft | Checks requester access for standalone use. Inside an orchestration, validates its trusted handoff. Returns evidence and a revision-bound verdict. Only a clear conflict permits `out-of-scope`, a comment and closure. |
 | Automated Ticket Triage | `/triage` | Product Manager classifies the issue, checks duplicates and missing input, reads posted work, and recommends a next step. Follows a scope pass in Issue to PR. |
 | Generate Requirements | `needs-requirements` added or `/requirements` | Posts requirements and acceptance criteria or `requirements-needs-info`. Senior Developer, System Architect, Product Manager. |

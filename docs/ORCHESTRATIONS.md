@@ -19,7 +19,7 @@ All three signed label events start **Assess Repository Scope**. Read the final 
 
 ## Issue to PR Implementation
 
-1. **Enter through intake.** A new issue, exact `/issue-to-pr` comment, or newly applied `intake-passed` label enters the intake workflow. The orchestration starts from a GitHub `issue-to-pr-authorized` label event by the configured user identity. After scope passes, run Automated Ticket Triage.
+1. **Enter through intake.** Reopening an issue never starts implementation on its own. A new issue, exact `/issue-to-pr` comment, or newly applied `intake-passed` label enters the intake workflow. The orchestration starts from a GitHub `issue-to-pr-authorized` label event by the configured user identity. After scope passes, run Automated Ticket Triage.
 2. **Decide where to start.** Classify the issue, read later comments and existing RCA, requirements and designs, and check for duplicates, blocked or non-actionable work. Work that already has a current actionable plan can skip redundant design. Ask for evidence or clarification before using an assumption that changes scope.
 3. **Analyze or split when necessary.** RCA for a bug with an unknown cause, requirements for uncertain behavior, design for sufficiently scoped work without a plan, breakdown for independently deliverable work. A successfully split parent can finish with linked sub-issues. Otherwise route again from the actual result. The workflow that runs owns its temporary routing label.
 4. **Implement and review.** Create PR from Design handles a new feature branch and PR. Review the resulting PR and use Fix Review Comments for actionable findings. Re-review a changed head. Stop or wait when requirements remain unclear, the issue is a duplicate, or there is no actionable work.

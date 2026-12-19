@@ -91,6 +91,7 @@ def to_snapshot(spec):
         "orchestrations": orchestrations,
         "repositories": spec["repositories"],
         "intake": {
+            "reopen": issue_access["reopen"],
             "workflow": "github-issue-intake", "handoffLabel": issue["authorized"],
             "reviewLabel": issue["review"], "passLabel": issue["request"], "rules": intake_rules,
             "externalRuleEnabled": issue_access["externalContributorRule"]["enabled"],

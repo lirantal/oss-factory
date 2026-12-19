@@ -17,6 +17,10 @@ The stable key `github-issue-intake` now maps to Authorize Intake. Install Pytho
 
 Recreate each standalone orchestration with its own operation override, the same intake ID first and exactly one worker. Use the nested trigger fields in the committed definitions. A missing or wrong route may fail closed or select direct intake. Verify the effective override in a real instance before enabling traffic. The override constrains routing and cannot prove authorization. The worker has no direct trigger. Two contradictory label predicates encode this platform requirement. Keep the command and label filters on the orchestration. Check for active instances and coordinate the worker and entry changes during migration.
 
+### Reopened issues
+
+A reopen may arrive as `issue_opened`. Authorize Intake checks GitHub lifecycle history twice. The no-op result has `authorized=false`, `passed=false`, `dispatch=skip` and no label writes. Presence of a reopen prevents the automatic issue branch from granting permission. Explicit requests must postdate the most recent reopen. The URL and actor comparisons on a skip are diagnostics only. Keep them separate from mandatory verification for first openings. A full event page or unavailable history stops verification.
+
 ## Scope runtime
 
 Install Python 3 and GitHub CLI on the script runner. Bind the workflow PAT by name and keep the Custom assessor isolated as described in [Access](../../docs/ACCESS.md). Remap the trusted login in both scripts, including comment attribution. Verify the nested live bindings `trigger.trigger.commentId`, `trigger.trigger.commentBody` and `trigger.trigger.label` in both script steps. A manual fixture alone cannot verify those fields. Keep the three internal labels exclusively on the orchestration triggers. Each entry references the same scope workflow as its first worker.

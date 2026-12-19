@@ -25,6 +25,7 @@
     bug: { name: "Bug and review fixes", nodes: ["opened","intake","pass","orchestrate","scope","triage","decide","rca","rca-handoff","design","design-handoff","create","review","fix","review","done"] },
     large: { name: "Issue needs breakdown", nodes: ["opened","intake","pass","orchestrate","scope","triage","decide","breakdown","breakdown-handoff"] },
     resume: { name: "Resume with a posted design", nodes: ["command","intake","pass","orchestrate","scope","triage","decide","reuse","reuse-handoff","create","review","done"] },
+    reopened: { name: "Issue reopened", nodes: ["opened","intake","reopen-stop"] },
     held: { name: "Intake needs review", nodes: ["opened","intake","review-hold"] },
   };
   const readyScenes = {
@@ -49,7 +50,7 @@
     entry: "A matching GitHub event starts one standalone request.",
     "from-0": "Authorize Intake checks the original request and rechecks the current target. Stop if verification fails.",
     "to-0": "After a verified pass the supervisor can invoke the selected worker once.",
-    intake: "Intake checks the author on a new issue or the requester on a command or label.",
+    intake: "Intake checks for a reopen, verifies a new issue’s author or checks a fresh request’s sender.",
     pass: "The verified request is handed off through the issue-to-pr-authorized label.",
     orchestrate: "The runner opens an Issue to PR Implementation instance and starts its first workflow.",
     scope: "Check repository purpose and exclusions. Record the evidence and reason for this revision.",
@@ -73,6 +74,7 @@
     wait: "The parent stops after a successful breakdown, or the instance waits when it still needs input.",
     done: "The orchestration records its outcome when the completion criteria are satisfied.",
     command: "The /issue-to-pr command requests intake authorization. Triage can reuse work already posted on the issue.",
+    "reopen-stop": "Intake leaves labels unchanged and starts no implementation. " + data.intake.reopen.explicitRequest,
     "review-hold": "Intake applies intake-needs-review. The issue waits for maintainer action.",
     "pr-command": "The exact /pr-to-ready comment reaches the authorization workflow.",
     "pr-label": "The pr-to-ready label reaches the same authorization workflow.",

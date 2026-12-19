@@ -432,7 +432,74 @@ def matrix():
     return count
 
 
+def reopen_cases():
+    at = "2026-10-12T00:00:00Z"
+    later = "2026-10-12T00:00:01Z"
+
+    def fixture(via="open", role="write"):
+        f = Fixture(route=via, role=role)
+        f.e["INTAKE_ROUTE"] = "issue-to-pr"
+        f.events[:0] = [
+            dict(event="reopened", created_at="2026-10-11T00:00:00Z"),
+            dict(event="reopened", created_at=at),
+        ]
+        return f
+
+    def prepare(f):
+        d = intake(f.e, f.api)
+        f.e.update(PRIOR_BINDING=d["binding"], PRIOR_DECISION=d["decision"])
+        return d
+
+    for role in ("read", "write", "admin", "error"):
+        for actor in ("operator", "different"):
+            f = fixture(role=role)
+            f.e.update(ACTOR=actor, URL="", OBJECT_URL=f.item["html_url"])
+            d = prepare(f)
+            result = dispatch(f.e, f.api, f.api)
+            assert not d["authorized"] and d["trigger"] == "issue_reopened"
+            assert result["dispatch"] == "skip" and not result["passed"]
+            assert result["reason"] == "explicit-request-required"
+            assert result["labels"] == [] and not f.posts
+            assert not any("collaborators" in path for path in f.calls)
+
+    for via in ("comment", "label"):
+        for when in ("2026-10-11T12:00:00Z", at, later):
+            for role in ("read", "write"):
+                f = fixture(via, role)
+                if via == "comment":
+                    f.comment.update(created_at=when, updated_at=when)
+                else:
+                    f.events[-1]["created_at"] = when
+                if when <= at:
+                    expect_stop(lambda: prepare(f))
+                else:
+                    prepare(f)
+                    result = dispatch(f.e, f.api, f.api)
+                    assert result["passed"] == (role == "write")
+                    assert result["labels"] == (["issue-to-pr-authorized"] if role == "write" else [])
+                assert len(f.posts) == int(when == later and role == "write")
+
+    f = fixture()
+    f.events.clear()
+    prepare(f)
+    f.events.append(dict(event="reopened", created_at=at))
+    expect_stop(lambda: dispatch(f.e, f.api, f.api))
+    assert not f.posts
+    f = fixture()
+    f.item["state"] = "closed"
+    expect_stop(lambda: prepare(f))
+    f = fixture()
+    f.events.clear()
+    f.e.update(URL="", OBJECT_URL=f.item["html_url"])
+    expect_stop(lambda: prepare(f))
+    f = fixture()
+    f.events *= 50
+    expect_stop(lambda: prepare(f))
+    return 24
+
+
 if __name__ == "__main__":
+    print(reopen_cases(), "reopen cases passed")
     print(suite(), "policy checks passed")
     print(matrix(), "standalone cases passed")
     for via in ("open", "comment", "label"):
