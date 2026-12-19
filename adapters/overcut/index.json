@@ -170,7 +170,7 @@
       "file": "workflows/github-issue-intake.json",
       "exportedName": "Authorize Intake",
       "sourceId": "cmxqmlo6m02obcuwwgahgjb62",
-      "publishedVersionId": "cmxuepwm200324ghadeyv1eww",
+      "publishedVersionId": "cmxunfqhe006z4gha0yfycdie",
       "agents": [],
       "secrets": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN"

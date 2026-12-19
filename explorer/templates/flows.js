@@ -59,7 +59,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
     },
     rails: [{ region: "routing", points: [[235, 339], [290, 339], [290, 808]] }],
     nodes: [
-      node("opened", 24, 32, "GitHub issue opened", "event", "Checks the issue author", { width: 193, height: 67, requiresTrigger: true, trigger: triggerFor(intakeTriggers, "issue_opened"), detail: "New GitHub issues enter intake automatically. The workflow checks the issue author." }),
+      node("opened", 24, 32, "GitHub issue opened", "event", "Checks the issue author", { width: 193, height: 67, requiresTrigger: true, trigger: triggerFor(intakeTriggers, "issue_opened"), detail: "GitHub openings and reopens can share an event. Intake checks lifecycle history before authorizing a new issue." }),
       node("command", 24, 106, caption(triggerFor(intakeTriggers, "issue_commented"), "Issue command"), "manual", "Checks the commenter", { width: 193, height: 67, requiresTrigger: true, trigger: triggerFor(intakeTriggers, "issue_commented"), detail: "The GitHub issue comment matches this exact command. Intake evaluates the person who posted it using the same rules as automatic intake." }),
       node("issue-label", 24, 180, data.intake.passLabel, "event", "Checks who added the label", { width: 193, height: 67, requiresTrigger: true, trigger: triggerFor(intakeTriggers, "issue_labeled"), detail: "A human can add intake-passed to request implementation. Intake checks the person who added the label before handing off." }),
       workflow("intake", 252, 106, "Authorize Intake", "Write, maintain or admin", { width: 226, height: 67, detail: "New issues check the author. The command and label check the requester. Each path uses the same repository writer policy." }),
@@ -68,6 +68,9 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       workflow("scope", 985, 45, "Assess Repository Scope", "", { width: 160, height: 76, detail: "Compare the submission with the target repository’s purpose and exclusions. Only a verified in-scope result continues." }),
       node("scope-stop", 766, 165, "Close or pause", "hold", "Conflict or uncertainty", { width: 196, height: 72, detail: "Clear conflicts receive out-of-scope, an explanation and closure. Ambiguous or unverified results pause for a maintainer." }),
       workflow("triage", 985, 163, "Ticket Triage", "", { width: 160, height: 74, detail: "Classifies the issue, checks for duplicates, and reads the issue and comments for reusable requirements, RCA or design. Its result guides the supervisor.", choices: ["decide"] }),
+      node("reopen-stop", 252, 191, "Reopened issue", "hold", "Await a fresh request", {
+        width: 226, height: 59, detail: data.intake.reopen.explicitRequest,
+      }),
       node("review-hold", 515, 165, reviewLabel, "hold", "Review the issue or re-request", { width: 220, detail: "Failed automatic intake adds intake-needs-review. A denied command or label request cannot emit the authorized handoff." }),
       node("decide", 24, 298, "Choose the next step", "decision", "Supervisor reads triage results", { width: 211, height: 102, detail: "Choose one row based on the issue and prior work. After that job reports back, reevaluate the issue state. The rows are alternatives, not a queue." }),
       ...laneNodes.flatMap(lane => [
@@ -86,7 +89,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       node("done", 327, 1064, "Complete", "done", "Issue-to-PR outcome recorded", { width: 235, height: 65, detail: "Complete when the PR and review criteria are satisfied. Marked Paperlens security work also needs successful verification against the current PR head." }),
     ],
     edges: [
-      edge("opened", "intake", { points: [[234, 65.5], [234, 139.5]], path: "opening", caption: "New issue enters intake" }),
+      edge("opened", "intake", { points: [[234, 65.5], [234, 139.5]], path: "opening", caption: "Check issue lifecycle" }),
       edge("command", "intake", { type: "manual", path: "manual-entry", caption: "Verify the command sender" }),
       edge("issue-label", "intake", { points: [[241, 213.5], [241, 139.5]], path: "label-entry", caption: "Verify the label sender" }),
       edge("intake", "pass", { points: [[496, 139.5], [496, 86]], path: "accepted", caption: "Authorize the request", detail: "The script applies issue-to-pr-authorized after confirming repository write access." }),
@@ -94,6 +97,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("orchestrate", "scope", { path: "orchestration-entry", caption: "Check repository scope first" }),
       edge("scope", "scope-stop", { out: "bottom", input: "top", points: [[1065, 144], [864, 144]], caption: "Stop before further work" }),
       edge("scope", "triage", { out: "bottom", input: "top", caption: "Verified in scope" }),
+      edge("intake", "reopen-stop", { out: "bottom", input: "top", type: "hold", path: "reopened", caption: "Reopened issue · no label changes" }),
       edge("intake", "review-hold", { points: [[495, 139.5], [495, 206]], type: "hold", path: "held", caption: "Automatic intake needs review" }),
       edge("triage", "decide", { out: "bottom", input: "top", points: [[1065, 253], [129.5, 253]], type: "choice", path: "decision-entry", caption: "Triage returns its findings" }),
       ...laneNodes.flatMap(lane => [

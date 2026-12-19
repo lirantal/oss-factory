@@ -53,6 +53,11 @@
           "prior-merged-pr-in-target-repo",
           "prior-merged-pr-in-maintainer-owned-repo"
         ]
+      },
+      "reopen": {
+        "automatic": "skip",
+        "writeLabels": false,
+        "explicitRequest": "Require a new /issue-to-pr comment or intake-passed application strictly after the latest reopen."
       }
     },
     "pr": {
