@@ -1,146 +1,106 @@
-// Compact companion to the factory guides. Hiding a lane never relaxes a gate.
+// Extend the authored guides without substituting a shorter factory path.
 window.makePRLayers = function makePRLayers(data, guide, tracks) {
-  const has = key => tracks.includes(key);
-  if (tracks.length === 1 && has("factory")) return guide;
+  const issue = !!guide.regions;
   const merge = guide.orchestrationId === data.prToMerge.id;
-  const factory = has("factory"), activities = data.lifecycle.activities;
-  const nodes = [], edges = [], bands = [];
-  const scenes = { none: { name: "Choose a scenario" } };
-  const xs = [18, 272, 526, 788, 1030];
-  const band = (text, y, x = 18) => bands.push({ text, at: [x, y - 15] });
-  function card(id, col, y, type, kicker, fields) {
-    nodes.push({ id, x: xs[col], y, type, kicker, width: col === 3 ? 198 : 216, height: 86, ...fields });
+  const factory = issue || tracks.includes("factory");
+  if (tracks.every(key => key === "factory")) return guide;
+  const nodes = factory ? [...guide.nodes] : [];
+  const edges = factory ? [...guide.edges] : [];
+  const bands = factory ? [...guide.bands] : [];
+  const scenes = {};
+  let y = factory ? guide.height : 0;
+
+  function band(text) {
+    bands.push({ text, at: [24, y + 27], region: "delivery" });
+  }
+  function card(id, x, top, type, kicker, fields = {}) {
+    nodes.push({ id, x, y: top, type, kicker, width: 246, height: 82, context: true,
+      ...data.lifecycle.activities[id], ...fields });
   }
   function connect(from, to, caption, options = {}) {
     edges.push({ from, to, caption, type: "next", ...options });
   }
-  const activity = (id, col, y, type = "workflow") =>
-    card(id, col, y, type, "TARGET", { ...activities[id], target: true });
-  const original = id => guide.nodes.find(n => n.id === id);
-  const request = original(merge ? "merge-command" : "pr-command");
-  const label = original(merge ? "merge-label" : "pr-label");
-  const lanes = [];
-  let y = 46;
-  if (factory) {
-    band("OSS FACTORY  /  CONFIGURED", y);
-    card("request", 0, y, "event", "REQUEST", {
-      title: request.title, note: "Or label · " + label.title, guideNode: request.id,
-      detail: "Verify the original requester’s repository write access and PR eligibility. A trusted authorization label starts the orchestration. Scope must pass before review."
+  if (tracks.includes("ci")) {
+    if (factory && !issue) y += 24;
+    band("REPOSITORY AUTOMATION");
+    card("head", 24, y + 93, "event", "GITHUB EVENT", {
+      title: "PR opened or updated", note: "Each new head starts checks",
+      detail: "Opening a PR or pushing a fix can start CI independently of review. A push and a pull request event can both produce runs."
     });
-    card("assessment", 1, y, "workflow", "FACTORY", {
-      title: original("scope").title, note: "Stop or pause on conflict", guideNode: "scope",
-      detail: original("scope").detail
+    if (issue) connect("create", "head", "Opening the PR starts repository automation alongside review",
+      { out: "left", input: "left", points: [[10, 950], [10, y + 134]] });
+    card("ci", 427, y + 41, "workflow", "CI JOB");
+    card("checks", 427, y + 145, "workflow", "PARALLEL JOBS");
+    card("results", 830, y + 93, "decision", "CHECK RESULTS", {
+      title: "Checks for this head",
+      note: issue ? "Available on the PR" : merge ? "Used by merge verification" : "Required checks for readiness",
+      detail: "Match each check to its issuer and revision. A new commit invalidates previous evidence. " +
+        (issue ? "Repository checks run alongside factory review. Issue to PR has no general CI gate."
+          : merge ? "The merge verifier rechecks current runs, statuses and branch requirements. Missing or failing evidence can block merging."
+          : "The supervisor checks applicable required results before reporting readiness. The PR stays open.")
     });
-    card("revision", 2, y, "workflow", "FACTORY", {
-      title: original("review").title, note: "Fix · push · review again", guideNode: "review",
-      detail: "Review the exact PR head. A pushed fix requires another review and new checks. If delivery needs a patch, wait for a contributor to apply it.",
-      steps: ["Confirm the branch and revision before delivery.", "Discard stale evidence on a new head.", "Run review and repository checks again for the new revision."]
-    });
-    connect("request", "assessment", "Authorized handoff");
-    connect("assessment", "revision", "Scope passed");
-    lanes.push(["request", "assessment", "revision"]);
-    y += 138;
-  }
-  if (has("ci")) {
-    band("REPOSITORY AUTOMATION  /  DESIRED", y);
-    card("head", 0, y, "event", "GITHUB EVENT", {
-      title: "PR opened or updated", note: "Check the new revision", target: true,
-      detail: "Repository automation can start before any factory command. A push and a pull request event can both produce runs. Compare the commit and issuer before counting a result."
-    });
-    activity("ci", 1, y);
-    activity("checks", 2, y);
-    connect("head", "ci", "Start the Node job");
-    // The two jobs are siblings, not consecutive steps.
-    connect("head", "checks", "Start other eligible jobs in parallel", { out: "bottom", input: "bottom",
-      points: [[126, y + 100], [634, y + 100]] });
-    lanes.push(["head", "ci", "checks"]);
-    y += 138;
-  }
-  if (has("governance")) {
-    band("GITHUB GOVERNANCE  /  DESIRED", y);
-    activity("owners", 0, y, "event");
-    activity("rules", 1, y, "decision");
-    activity("policy", 2, y, "decision");
-    connect("owners", "rules", "Consider owner approval only when a rule requires it", { type: "choice" });
-    connect("rules", "policy", "Evaluate applicable review and branch requirements");
-    lanes.push(["owners", "rules", "policy"]);
-    y += 138;
-  }
-  if (lanes.length) {
-    const mid = 46 + (lanes.length - 1) * 69 + (lanes.length === 1 ? 54 : 0);
-    const final = merge ? "mergeVerify" : "pr-checks";
-    const policy = data.prToMerge.ci;
-    band(factory ? "FACTORY DECISION" : "TARGET DECISION", mid, xs[3]);
-    card("gate", 3, mid, "decision", factory ? "FACTORY" : "TARGET", {
-      title: merge ? "Merge checks" : "Ready checks", note: "Same reviewed head",
-      guideNode: factory ? final : undefined, target: !factory,
-      detail: !factory ? "Assess current evidence together. Visible layers are a filter, never permission to skip an omitted check."
-        : merge ? "The deterministic verifier checks fresh authorization and approval on the exact head, review blockers, checks, branch policy and mergeability."
-        : "The supervisor needs a clean review and passing applicable required checks for this SHA. Ready has no final merge operation.",
-      steps: factory && merge ? [
-        "Require fresh approval from the configured reviewer after authorization. Resolve current blocking threads.",
-        "Check emitted runs, commit statuses and required contexts, including the configured issuer. Accepted check conclusions: " + policy.acceptedCheckConclusions.join(", ") + ".",
-        "Poll every " + policy.pollSeconds + " seconds for up to " + policy.waitWindowMinutes + " minutes per window. A new head requires fresh review."
-      ] : ["Check the current head and relevant review evidence.", "Investigate unavailable, failing or stale results before proceeding."]
-    });
-    const recipients = lanes.flatMap(row => row[0] === "head" ? row.slice(1) : row.slice(-1));
-    recipients.forEach((id, i) => {
-      const node = nodes.find(n => n.id === id);
-      const offset = (i - (recipients.length - 1) / 2) * 16;
-      const bus = 756 + i * 6;
-      const lower = id === "ci";
-      const points = lower ? [[380, node.y - 7], [bus, node.y - 7]] : [[bus, node.y + 43]];
-      points.push([bus, mid + 43 + offset]);
-      connect(id, "gate", "Evaluate " + node.title + " for this head", {
-        out: lower ? "top" : "right", points, toOffset: [0, offset]
-      });
-    });
-    card("passed", 4, mid - 50, "done", "IF CLEAR", {
-      title: merge ? "Merge into main" : "Ready for maintainer",
-      note: merge ? "Reviewed SHA required" : "PR stays open",
-      detail: merge ? "Confirm the merge in GitHub and use its actual merge commit for follow-up work." : "Report readiness and leave the merge decision to a maintainer. A later merge is a separate action.",
-      guideNode: factory ? (merge ? "merge-done" : "pr-done") : undefined
-    });
-    card("blocked", 4, mid + 58, "hold", "IF BLOCKED", {
-      title: "Wait or stop", note: "Recheck changed evidence",
-      detail: "Do not report success on missing or failed required checks. Re-evaluate the actual blocker. A changed head needs new review and CI.",
-      guideNode: factory && merge ? "merge-wait" : undefined
-    });
-    connect("gate", "passed", "Evidence is current and sufficient", { points: [[1008, mid + 43], [1008, mid - 7]] });
-    connect("gate", "blocked", "Evidence is stale, missing or blocking", { type: "hold", points: [[1008, mid + 43], [1008, mid + 101]] });
-    y = Math.max(y, mid + 208);
-    const evidence = lanes.flat();
-    scenes.success = { name: "Parallel work · checks pass", nodes: [...evidence, "gate", "passed"] };
-    scenes.failed = { name: "Missing or failing checks", nodes: [...evidence, "gate", "blocked"] };
-    if (has("ci")) {
-      const rerun = [...(factory ? ["revision"] : []), "head", "ci", "checks"];
-      scenes.changed = { name: "New head · refresh evidence", nodes: [...evidence, "gate", "blocked", ...rerun,
-        ...(has("governance") ? ["owners", "rules", "policy"] : []), "gate", "passed"],
-        restart: evidence.length + 2 };
+    for (const [id, offset] of [["ci", 82], ["checks", 186]]) {
+      connect("head", id, "Run eligible jobs in parallel", { points: [[348, y + 134], [348, y + offset]] });
+      connect(id, "results", "Report results for this revision", { points: [[751, y + offset], [751, y + 134]] });
     }
+    const jobs = ["head", "ci", "checks", "results"];
+    const gate = merge ? "mergeVerify" : "pr-checks";
+    const decision = !factory || issue ? [] : merge ? [gate, "merge-ci", "merge-done"] : [gate, "pr-done"];
+    if (decision.length) {
+      // Keep the evidence line separate from the push/review loop.
+      connect("results", gate, "Read current check results for the reviewed head", {
+        out: "top", input: merge ? "right" : "left", type: "choice", toOffset: merge ? [0, 12] : [0, 0],
+        points: merge ? [[953, y - 6], [594, y - 6], [594, 313]] : [[953, y - 6], [10, y - 6], [10, 471]],
+        label: "Current check results", labelAt: [773, y - 6]
+      });
+    }
+    const start = issue ? ["create"] : [];
+    const review = factory ? ["review"] : [];
+    scenes.ci = { name: "PR opened · parallel checks", nodes: [...start, ...jobs, ...review, ...decision] };
+    scenes.failed = { name: "Missing or failing checks", nodes: [...start, ...jobs, ...review,
+      ...(decision.length ? (merge ? [gate, "merge-ci", "merge-wait"] : [gate]) : [])] };
+    const first = [...start, ...jobs, ...review];
+    scenes.changed = { name: "New head · refresh evidence", restart: first.length,
+      nodes: [...first, ...jobs, ...review, ...decision] };
+    y += 248;
   }
-  if (has("post")) {
-    // A separate event boundary, including when Ready leaves the PR open.
-    band(merge ? "AFTER MERGE  /  SEPARATE EVENTS" : "AFTER A LATER MERGE  /  OUTSIDE PR TO READY", y);
-    card("landed", 0, y, "event", "GITHUB EVENT", {
+  if (tracks.includes("governance")) {
+    band("GITHUB GOVERNANCE");
+    card("owners", 24, y + 48, "event", "REVIEW");
+    card("rules", 427, y + 48, "decision", "POLICY");
+    card("policy", 830, y + 48, "decision", "GITHUB");
+    connect("owners", "rules", "Owner approval applies only if required", { type: "choice" });
+    connect("rules", "policy", "Evaluate applicable review and branch requirements");
+    scenes.policy = { name: "Review and branch rules", nodes: ["owners", "rules", "policy"] };
+    y += 150;
+  }
+  if (tracks.includes("post")) {
+    band(merge ? "AFTER MERGE" : "AFTER A LATER MERGE");
+    card("landed", 24, y + 48, "event", "GITHUB EVENT", {
       title: "Merged into main", note: "Actual merge SHA",
-      detail: "GitHub confirms a merge into main. A main push and a merged PR event have different consumers. Readiness alone triggers neither."
+      detail: "A main push and a merged PR event have different consumers. Opening a PR or reporting readiness triggers neither."
     });
-    activity("main-ci", 1, y);
-    activity("release", 2, y);
+    card("main-ci", 310, y + 48, "workflow", "PUSH");
+    card("release", 596, y + 48, "workflow", "PUSH");
     const scope = data.repositories.securityScanScope;
-    card("scan-target", 3, y, "workflow", "PAPERLENS ONLY", {
-      title: "Scan merged code", note: "Delivery unverified", width: 458, scan: true,
-      detail: "The separate automatic scan is configured only for " + scope.repository + " merges into " + scope.baseBranch + ". Verify the merger and actual merge SHA before scanning. Delivery while another orchestration owns the PR is unresolved. A merge alone does not prove a scan ran."
+    card("scan-target", 882, y + 48, "workflow", "PAPERLENS ONLY", {
+      title: "Scan merged code", note: "Delivery unverified", scan: true,
+      detail: "The separate scan is configured only for " + scope.repository + " merges into " + scope.baseBranch +
+        ". Delivery while another orchestration owns the PR is unresolved. Verify the run and its actual merge SHA."
     });
-    for (const [id, x, caption] of [["main-ci", 380, "Run CI on push"], ["release", 634, "Evaluate release on push"], ["scan-target", 1017, "Eligible merge event targets separate intake"]]) {
+    for (const [id, x, caption] of [["main-ci", 433, "Run CI on push"], ["release", 719, "Evaluate release on push"], ["scan-target", 1005, "Eligible merge event targets separate intake"]]) {
       connect("landed", id, caption, { out: "bottom", input: "bottom", type: id === "scan-target" ? "choice" : "next",
-        points: [[126, y + 108], [x, y + 108]] });
+        points: [[147, y + 151], [x, y + 151]] });
       scenes[id] = { name: "After merge · " + nodes.find(n => n.id === id).title, nodes: ["landed", id] };
     }
-    y += 136;
+    y += 173;
   }
-  return { title: guide.title, width: 1264, height: y - 6, nodes, bands, edges, scenes,
-    initial: lanes.length ? "gate" : "landed", layered: true,
-    description: "Repository target based on Paperlens · illustrative scenarios only." };
+  const flow = { ...guide, height: y, nodes, bands, edges, scenes, layered: true,
+    initial: factory ? guide.initial : nodes[0].id };
+  if (issue) {
+    const { all, delivery } = guide.regions;
+    flow.regions = { ...guide.regions, all: { ...all, height: y },
+      delivery: { ...delivery, width: guide.width, height: y - delivery.y } };
+  }
+  return flow;
 };
