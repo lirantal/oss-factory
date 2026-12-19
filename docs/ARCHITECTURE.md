@@ -6,10 +6,16 @@ The factory accepts GitHub events, validates who requested consequential work, a
 | --- | --- |
 | Event adapter | Normalize provider, event, repository, item kind and number, actor type and login, command text or **newly applied** label, and current head when available. Validate webhook authenticity and deduplicate deliveries. |
 | Authorization | Use the event sender for manual requests. Use the issue author for issue opening. Check effective repository access against GitHub. Write a purpose-specific handoff using the expected service identity. |
-| Orchestration | Track an item by provider, repository and item ID. Start with the declared first workflow. Reuse existing posted evidence when current. Maintain one driver per item so internally generated labels do not dispatch duplicate jobs. |
+| Orchestration | Track an item by provider, repository and item ID. Run Assess Repository Scope after the trusted handoff. Continue only on a verified pass. Reuse existing posted evidence when current. Maintain one driver per item so internally generated labels do not dispatch duplicate jobs. |
 | Workflows | Check out exact Git refs. Keep structured outputs such as verdict, checked-out SHA, findings, delivery outcome, blocker, and merge SHA. Publish evidence on the relevant GitHub item. |
 | Execution | Built-in GitHub integration handles agent Git and API work. Deterministic shell steps use scoped credentials and bind event data through environment variables. |
 | Authority for completion | GitHub confirms branch state and merge. The repository's branch policy and CI govern the exact commit. A workflow or agent summary alone is insufficient. |
+
+## Scope assessment
+
+A script authenticates the request and snapshots the proposal and target repository guidance. The Repository Scope Assessor receives that evidence as untrusted data and returns a classification, quote, reason and case ID. A second script validates the result and owns all GitHub writes. This keeps the assessment inside one workflow without an external callback, a reader account or a token in the prompt.
+
+Overcut fixes the first workflow at entry. The supervisor interprets the validated output for the next route. Preserve this distinction when migrating. A successful workflow run alone can also mean closure or uncertainty. Independent workers such as automatic PR review retain their own triggers.
 
 ## Deployment scope
 

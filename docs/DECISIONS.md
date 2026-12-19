@@ -39,7 +39,23 @@
 
 The regression fixture exercises the exact exported script against mocked GitHub responses. It verifies that a passing new issue applies both `issue-to-pr-authorized` and `intake-passed`, and that a low-history issue applies only `intake-needs-review`. It also covers manual label and command calls, both merged-PR history rules, failed permission lookup, and mismatched signer. All nine fixture cases passed locally and in the Overcut runner on jq 1.6 before publication. This checks the intended handoff without generating public test issues or invoking the live orchestration.
 
+## 008 · Check repository scope immediately after authorization
+
+**Accepted on 2026-12-19.** Use one workflow for both item kinds and all three orchestrations. A Custom assessor classifies evidence between two scripts. Only the scripts need GitHub access. The final script checks request provenance, the revision, policy digest, quote and reason before acting. An exact quote establishes where the evidence came from. The interpretation still depends on the model. A maintainer resolves ambiguity.
+
+Live events exposed a difference from manual fixtures. The first version read comment and label fields at the wrong level. The two affected orchestration tests waited for a human without doing downstream work. We cancelled those instances and requested fresh authorization after publishing the nested bindings in v2. The offline fixture checks both steps for these bindings.
+
+- [Paperlens #116](https://github.com/lirantal/paperlens/pull/116) passed standalone `/scope` and `needs-scope` on the same draft head. Merge authorization rejected the draft before scope.
+- [Issue #117](https://github.com/lirantal/paperlens/issues/117#issuecomment-7865332686) entered through `/issue-to-pr` and [PR #118](https://github.com/lirantal/paperlens/pull/118#issuecomment-7865333310) through the public Ready label. Both received the classification, one explanation and closure. Each instance completed with only the scope workflow.
+- [PR #119](https://github.com/lirantal/paperlens/pull/119) entered through `/pr-to-ready`. Scope passed, Code Review approved `e0516e1` and Ready completed with green checks on that head. We closed the disposable PR without merging.
+- Reopening #117 with an unspecified format request produced an `issue_opened` intake run. Scope returned `uncertain` and the instance waited for a human without triage. We cancelled that instance. A separate standalone attempt returned a paraphrased quote. The verifier rejected it as missing evidence and left the issue open.
+- With a citation documentation proposal on the same fixture, standalone `/scope` passed. One `needs-scope` assessment returned 57 characters for a 64-character revision ID. The final script rejected that result without classifying or closing the issue. A fresh label request passed with the full ID.
+
 ## Known gaps to carry forward
+
+- The authorized Merge route is covered by its published entry definition and offline scope tests. Exercise it live only on an explicitly selected PR that can land. The scope and intake checks on reopening are significant for recovery. A simultaneous `/scope` appeared in the active case file without a separate scope run.
+- Overcut fixes the first worker. Subsequent routing depends on the supervisor following the validated result. Independent worker triggers are unchanged.
+- GitHub closure has no atomic expected-head condition. Rechecking immediately before closure narrows the race. The revision marker helps on retries but concurrent deliveries could still duplicate a comment. Inspect partial writes before retrying.
 
 - Scanner-created issue routing is not proven end to end. Its `issue_opened` event still goes through intake, where a non-human actor does not pass. Confirm the desired handling of automation-created findings before enabling autonomous remediation from scans.
 - PR merge compares branch policy and current status directly. Earlier Ready completion used supervisor inference about required-looking jobs. Passing observed jobs is not proof that every branch-protection rule was identified by Ready.

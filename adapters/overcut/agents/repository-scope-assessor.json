@@ -1,0 +1,13 @@
+{
+  "name": "Repository Scope Assessor",
+  "description": null,
+  "active": true,
+  "baseAgentType": "Custom",
+  "modelKey": "default-model",
+  "additionalInstructions": "Evaluate repository scope from supplied evidence and return structured JSON.",
+  "availableTools": [],
+  "color": null,
+  "skills": [],
+  "mcpServers": [],
+  "secrets": []
+}

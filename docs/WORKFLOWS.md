@@ -5,7 +5,8 @@ A slash command is the body of a GitHub comment. Commands accepted by authorizat
 | Workflow | Standalone entry and filter | Output and use |
 | --- | --- | --- |
 | GitHub Issue Intake | GitHub issue opened; human issue comment `/issue-to-pr`; human applies `intake-passed` | Checks access and issue contribution history. Emits `issue-to-pr-authorized` on pass. Automatic opening also records `intake-passed` or `intake-needs-review`. A denied manual request emits no handoff. |
-| Automated Ticket Triage | `/triage` | Product Manager classifies the issue, checks duplicates and missing input, reads posted work, and recommends a next step. First workflow in Issue to PR. |
+| Assess Repository Scope | Exact `/scope` or newly applied `needs-scope` on an issue or PR, including a draft | Checks requester access for standalone use. Inside an orchestration, validates its trusted handoff. Returns evidence and a revision-bound verdict. Only a clear conflict permits `out-of-scope`, a comment and closure. |
+| Automated Ticket Triage | `/triage` | Product Manager classifies the issue, checks duplicates and missing input, reads posted work, and recommends a next step. Follows a scope pass in Issue to PR. |
 | Generate Requirements | `needs-requirements` added or `/requirements` | Posts requirements and acceptance criteria or `requirements-needs-info`. Senior Developer, System Architect, Product Manager. |
 | Auto Root Cause Analysis | `needs-rca` added or `/bug-rca` | Posts evidence and cause, or `rca-needs-info`. Conclusive results can apply `conf-high`, `conf-med`, or `conf-low`. RCA Expert. |
 | Break Down Ticket | `needs-breakdown` added or `/breakdown` | Posts decomposition, creates independently actionable linked issues, or applies `breakdown-needs-info`. Child issues exclude parent routing and intake labels. Senior Developer. |
