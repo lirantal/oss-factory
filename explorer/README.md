@@ -12,6 +12,12 @@ Press `/` to search both groups by name, command, label or event. Press Enter to
 
 Copy the address bar to share a selection. For example, [inspect the requirements workflow](https://lirantal.github.io/oss-factory/?view=journey&section=routing&node=requirements). Links preserve the view, issue section and selected node. Zoom, pinned edges and trace progress are local.
 
+## Color and Pencil diagrams
+
+**Color** is the default. Choose **Pencil** beside **Export SVG** for graphite outlines, hatched shadows and paper texture. The legend uses icons in this mode. The current style follows the diagram link, so adding `&style=pencil` to a view URL opens it in Pencil mode. Toggling styles preserves zoom, section and trace progress.
+
+Export saves the whole visible section in the selected style, including highlighted paths. Pencil files end in `-pencil.svg` and embed the unmodified [Patrick Hand typeface](https://github.com/google/fonts/tree/main/ofl/patrickhand) and its [SIL Open Font License](fonts/OFL.txt). The static build packages them in `pencil.js` for offline use. Open the SVG in a browser to see the embedded font and paper grain. Some vector editors substitute fonts or skip SVG filters.
+
 ## Trace one standalone job
 
 Search for `needs-requirements` and select **Generate Requirements** under **Orchestrations**. The label and `/requirements` command lead to the same intake workflow. Choose the authorized label example under **Trace** and advance through the worker to the expected issue update. Switch to the denied example and confirm the path stops before the worker. The supervisor still controls the second step.

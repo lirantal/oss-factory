@@ -1,6 +1,7 @@
 """Build a standalone Explorer from the portable factory specification."""
 
 import argparse
+import base64
 import json
 import shutil
 from pathlib import Path
@@ -129,12 +130,19 @@ def build(spec_path, destination):
     if destination.resolve() in {ROOT, DIRECTORY, TEMPLATES}:
         raise ValueError("Choose a separate build output directory")
     destination.mkdir(parents=True, exist_ok=True)
-    expected = {*ASSETS, "snapshot.js", ".nojekyll"}
+    expected = {*ASSETS, "pencil.js", "snapshot.js", ".nojekyll"}
     if any(item.name not in expected or item.is_symlink() or not item.is_file()
            for item in destination.iterdir()):
         raise ValueError("Build output directory contains files outside the Explorer artifact")
     for name in ASSETS:
         shutil.copyfile(TEMPLATES / name, destination / name)
+    fonts = DIRECTORY / "fonts"
+    font = base64.b64encode((fonts / "PatrickHand-Regular.ttf").read_bytes()).decode("ascii")
+    license_text = (fonts / "OFL.txt").read_text(encoding="utf-8")
+    pencil = (TEMPLATES / "pencil.js").read_text(encoding="utf-8")
+    pencil = pencil.replace('/* FONT_DATA */ ""', json.dumps(font))
+    pencil = pencil.replace('/* FONT_LICENSE */ ""', json.dumps(license_text))
+    (destination / "pencil.js").write_text(pencil, encoding="utf-8")
     data = json.dumps(to_snapshot(spec), ensure_ascii=True, separators=(",", ":"))
     (destination / "snapshot.js").write_text(f"window.FACTORY_SNAPSHOT = {data};\n", encoding="utf-8")
     # Deploy this directory as static files, without Jekyll processing.
