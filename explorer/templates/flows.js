@@ -59,7 +59,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
     },
     rails: [{ region: "routing", points: [[235, 339], [290, 339], [290, 808]] }],
     nodes: [
-      node("opened", 24, 32, "GitHub issue opened", "event", "Checks the issue author", { width: 193, height: 67, requiresTrigger: true, trigger: triggerFor(intakeTriggers, "issue_opened"), detail: "GitHub openings and reopens can share an event. Intake checks lifecycle history before authorizing a new issue." }),
+      node("opened", 24, 32, "GitHub issue opened", "event", "Checks the issue author", { width: 193, height: 67, requiresTrigger: true, trigger: triggerFor(intakeTriggers, "issue_opened"), detail: "Intake checks lifecycle history first. For a new issue, verify the opening evidence. " + data.intake.firstOpening }),
       node("command", 24, 106, caption(triggerFor(intakeTriggers, "issue_commented"), "Issue command"), "manual", "Checks the commenter", { width: 193, height: 67, requiresTrigger: true, trigger: triggerFor(intakeTriggers, "issue_commented"), detail: "The GitHub issue comment matches this exact command. Intake evaluates the person who posted it using the same rules as automatic intake." }),
       node("issue-label", 24, 180, data.intake.passLabel, "event", "Checks who added the label", { width: 193, height: 67, requiresTrigger: true, trigger: triggerFor(intakeTriggers, "issue_labeled"), detail: "A human can add intake-passed to request implementation. Intake checks the person who added the label before handing off." }),
       workflow("intake", 252, 106, "Authorize Intake", "Write, maintain or admin", { width: 226, height: 67, detail: "New issues check the author. The command and label check the requester. Each path uses the same repository writer policy." }),

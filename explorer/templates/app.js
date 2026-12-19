@@ -46,7 +46,7 @@
     "merge-fork-patch": { name: "Fork patch · wait for contributor", nodes: ["merge-label","mergeAuth","merge-handoff","merge-orchestration","scope","review","fix","merge-patch"] },
   };
   const narration = {
-    opened: "GitHub sends issue_opened. The intake workflow matches because the source is GitHub.",
+    opened: "GitHub sends an opening event. Intake checks for a reopen first. " + data.intake.firstOpening,
     entry: "A matching GitHub event starts one standalone request.",
     "from-0": "Authorize Intake checks the original request and rechecks the current target. Stop if verification fails.",
     "to-0": "After a verified pass the supervisor can invoke the selected worker once.",

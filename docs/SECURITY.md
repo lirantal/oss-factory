@@ -62,6 +62,12 @@ The receiver must be able to answer each question from trusted runtime metadata 
 | Scope to supervisor | First worker fixed at entry and a final structured decision | A supervisor can misinterpret a result. A standalone worker may also run on an independent event. |
 | Review to merge | Current authorization, trusted approval on the exact head, blockers, CI, branch policy and expected-SHA merge | A passed check on a previous commit cannot be carried forward to a new head. |
 
+### Ownership after authorization
+
+A current writer check can become stale while a worker is queued. Before a privileged action, verify the original request, current role, revision and producing attempt. Separate the stable provider request identity from delivery IDs and retry attempts. A different delivery must not make a consumed request reusable. A new request on an owned item needs a separate decision after the owner finishes.
+
+The [handoff tests](../scripts/test_handoff.py) exercise the exported intake code against simulated provider data and model an exclusive claim in a temporary database. The producer identity and claim mechanism are test assumptions. Live standalone workers still rely on supervisor routing. No runtime claim store or independent worker recheck has been deployed.
+
 ## Worked example — repository scope
 
 The [scope implementation and published exports](https://github.com/lirantal/oss-factory/pull/2) illustrate how to keep judgment and write access separate inside one workflow. The diagram shows intended data and authority flows. Verify actual runtime access on each deployment.

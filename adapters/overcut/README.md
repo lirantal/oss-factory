@@ -17,7 +17,11 @@ The stable key `github-issue-intake` now maps to Authorize Intake. Install Pytho
 
 Recreate each standalone orchestration with its own operation override, the same intake ID first and exactly one worker. Use the nested trigger fields in the committed definitions. A missing or wrong route may fail closed or select direct intake. Verify the effective override in a real instance before enabling traffic. The override constrains routing and cannot prove authorization. The worker has no direct trigger. Two contradictory label predicates encode this platform requirement. Keep the command and label filters on the orchestration. Check for active instances and coordinate the worker and entry changes during migration.
 
-### Reopened issues
+### First openings and reopens
+
+On a first issue opening, bind both intake steps to `{{trigger.trigger.triggerObjectUrl}}` and `{{trigger.issue.createdAt}}`. Compare them exactly with GitHub’s `html_url` and `created_at` for the event repository and issue number. The live event lacked `trigger.issue.url`. Keep that field for skip diagnostics only. Never reconstruct a missing event URL from the API response. PR openings have a separate URL binding.
+
+The [field check](https://app.overcut.ai/cmw9m5slf00ed3s4ajf9ip0im/cmw9m5t5h00ep3s4azldg5b48/runs/5b6a9ee8-9555-4cc1-a3d5-4de9db66f257) compared a real reopening with a known issue. Version 10 then verified a first opening. For an instance audit, match the worker’s `causedByStepIds` and its decision’s `basisStepIds` to the exact intake step. Inspect both run IDs and their terminal outputs. This operator view supplies no worker credential or atomic claim.
 
 A reopen may arrive as `issue_opened`. Authorize Intake checks GitHub lifecycle history twice. The no-op result has `authorized=false`, `passed=false`, `dispatch=skip` and no label writes. Presence of a reopen prevents the automatic issue branch from granting permission. Explicit requests must postdate the most recent reopen. The URL and actor comparisons on a skip are diagnostics only. Keep them separate from mandatory verification for first openings. A full event page or unavailable history stops verification.
 

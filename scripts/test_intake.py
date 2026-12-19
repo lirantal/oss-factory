@@ -7,6 +7,11 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 export = ROOT / "adapters/overcut/workflows/github-issue-intake.json"
 steps = json.loads(export.read_text())["workflow"]["definition"]["steps"]
+for step in steps:
+    env = step["params"]["env"]
+    assert env["URL"] == "{{trigger.trigger.triggerObjectUrl}}"
+    assert env["ISSUE_CREATED"] == "{{trigger.issue.createdAt}}"
+
 scripts = {step["id"]: step["params"]["script"] for step in steps}
 assert set(scripts) == {"authorize", "route"}
 for script in scripts.values():
@@ -72,6 +77,7 @@ class Fixture:
             COMMAND=body,
             LABEL=label,
             URL=url,
+            ISSUE_CREATED=self.date,
             OPEN="enabled",
             EVENT="evt-1",
         )
@@ -136,7 +142,7 @@ class Fixture:
             return self.item
         if p == self.issue + "/events?per_page=100":
             return self.events
-        if p == self.root + "/issues/comments/45":
+        if p == self.root + "/issues/comments/" + str(self.comment["id"]):
             return self.comment
         if p == self.root + "/collaborators/" + self.e["ACTOR"] + "/permission":
             if self.role == "error":
@@ -432,6 +438,24 @@ def matrix():
     return count
 
 
+def opening_cases():
+    cases = [
+        dict(URL=""),
+        dict(URL="https://github.com/other/project/issues/23"),
+        dict(URL="https://github.com/demo/project/issues/24"),
+        dict(URL="https://api.github.com/repos/demo/project/issues/23"),
+        dict(ISSUE_CREATED=""),
+        dict(ISSUE_CREATED="2026-10-11T00:00:00Z"),
+        dict(ACTOR="someone-else"),
+    ]
+    for change in cases:
+        f = Fixture(route="open")
+        f.e.update(INTAKE_ROUTE="issue-to-pr", ISSUE_URL=f.item["html_url"], **change)
+        expect_stop(lambda: intake(f.e, f.api))
+        assert not f.posts
+    return len(cases)
+
+
 def reopen_cases():
     at = "2026-10-12T00:00:00Z"
     later = "2026-10-12T00:00:01Z"
@@ -453,7 +477,7 @@ def reopen_cases():
     for role in ("read", "write", "admin", "error"):
         for actor in ("operator", "different"):
             f = fixture(role=role)
-            f.e.update(ACTOR=actor, URL="", OBJECT_URL=f.item["html_url"])
+            f.e.update(ACTOR=actor, URL="", ISSUE_URL=f.item["html_url"])
             d = prepare(f)
             result = dispatch(f.e, f.api, f.api)
             assert not d["authorized"] and d["trigger"] == "issue_reopened"
@@ -490,7 +514,7 @@ def reopen_cases():
     expect_stop(lambda: prepare(f))
     f = fixture()
     f.events.clear()
-    f.e.update(URL="", OBJECT_URL=f.item["html_url"])
+    f.e.update(URL="", ISSUE_URL=f.item["html_url"])
     expect_stop(lambda: prepare(f))
     f = fixture()
     f.events *= 50
@@ -499,6 +523,7 @@ def reopen_cases():
 
 
 if __name__ == "__main__":
+    print(opening_cases(), "opening mismatch cases passed")
     print(reopen_cases(), "reopen cases passed")
     print(suite(), "policy checks passed")
     print(matrix(), "standalone cases passed")

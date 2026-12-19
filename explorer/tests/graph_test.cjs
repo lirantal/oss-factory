@@ -97,6 +97,8 @@ function checkGuidedViews(data, diagrams) {
 }
 
 checkGuidedViews(snapshot, views);
+assert.match(snapshot.intake.firstOpening, /event URL, creation time and actor/);
+assert(views.journey.nodes.find(n => n.id === "opened").detail.includes(snapshot.intake.firstOpening));
 assert.equal(snapshot.intake.reopen.automatic, "skip");
 assert.equal(snapshot.intake.reopen.writeLabels, false);
 assert(views.journey.edges.some(e => e.from === "intake" && e.to === "reopen-stop"));
