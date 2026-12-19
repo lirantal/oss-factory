@@ -4,7 +4,7 @@ The public site at [lirantal.github.io/oss-factory](https://lirantal.github.io/o
 
 ## Navigate the Explorer
 
-Open **Orchestrations** for complete delivery paths and standalone requests. Open **Workflows** to inspect individual jobs. The workflow inspector links back to the orchestrations that can call it. Use the panel button beside **List view** to hide or restore the inspector on desktop.
+Open **Orchestrations** for the three delivery paths. Open **Workflows** to inspect individual jobs and trace standalone requests. The workflow inspector links back to the orchestrations that can call it. Use the panel button beside **List view** to hide or restore the inspector on desktop.
 
 Press `/` to search both groups by name, command, label or event. Press Enter to open the first match. Choose a node and follow **What happens next** through the branches. Use **Trace** to walk through an example. Traces are illustrations drawn from the snapshot. They do not run workflows or report live outcomes.
 
@@ -14,10 +14,10 @@ Copy the address bar to share a selection. For example, [inspect the requirement
 
 ## Compare PR lifecycle layers
 
-Open [PR to Ready](https://lirantal.github.io/oss-factory/?view=ready&layers=factory,ci,governance,post) or [PR to Merge](https://lirantal.github.io/oss-factory/?view=merge&layers=factory,ci,governance,post) with all layers shown. From the original factory guide, choose **Show all**. Select individual layers to compare them. The address bar, list and SVG export reflect your selection.
+Open [Issue to PR · Delivery](https://lirantal.github.io/oss-factory/?view=journey&section=delivery&layers=factory,ci,governance,post), [PR to Ready](https://lirantal.github.io/oss-factory/?view=ready&layers=factory,ci,governance,post) or [PR to Merge](https://lirantal.github.io/oss-factory/?view=merge&layers=factory,ci,governance,post) with all layers shown. From the original factory guide, choose **Show all**. Select individual layers to compare them. The address bar, list and SVG export reflect your selection.
 
-- **OSS Factory** summarizes the configured path. Select **Open factory detail** on a linked card to return to the full guide.
-- **Repository CI** shows parallel work triggered by repository events. Open **Node CI** for the job steps. Trace **New head · refresh evidence** to see why a pushed fix needs fresh checks and review.
+- **OSS Factory** keeps the full guide visible as you add layers. In Issue to PR, the factory stays visible and layers are available in Delivery and Overview. Opening a PR can start checks alongside review. Intake and Routing have no PR checks.
+- **Repository CI** shows parallel work triggered by repository events. Open **Node CI** for the job steps. Follow **Checks for this head** to the existing readiness or merge decision. Issue to PR has no general CI gate. Trace **New head · refresh evidence** to see why a pushed fix needs fresh checks and review.
 - **GitHub governance** separates reviewer assignment from approval and branch requirements. The reference had CODEOWNERS and no active protection on main. Its independent squash automation is described under **Merge eligibility**.
 - **After merge** begins with a confirmed merge. Ready leaves the PR open. Main pushes drive CI and release evaluation. The separate merged-PR scan remains limited to Paperlens and event delivery during an active orchestration is unresolved ([#10](https://github.com/lirantal/oss-factory/issues/10)).
 
@@ -31,7 +31,7 @@ Export saves the whole visible section in the selected style, including highligh
 
 ## Trace one standalone job
 
-Search for `needs-requirements` and select **Generate Requirements** under **Orchestrations**. The label and `/requirements` command lead to the same intake workflow. Choose the authorized label example under **Trace** and advance through the worker to the expected issue update. Switch to the denied example and confirm the path stops before the worker. The supervisor still controls the second step.
+Search for `needs-requirements` and select **Generate Requirements** under **Workflows**. In the inspector, select **Trace Standalone Generate Requirements**. The label and `/requirements` command lead to the same intake workflow. Choose the authorized label example under **Trace** and advance through the worker to the expected issue update. Switch to the denied example and confirm the path stops before the worker. The supervisor still controls the second step.
 
 ## Rebuild locally
 

@@ -131,8 +131,6 @@ summary{cursor:pointer}
 .workflow-item {font-size: 13px; font-weight: 450; min-height: 34px; padding-block: 7px}
 .workflow-item[aria-current=true] {background: #203e67; color: white}
 .workflow-item svg {flex: none; color: #9bb9e9}
-.nav-section {font-size: 11px; color: #a1b6d6; font-weight: 500; margin: 9px 10px 4px}
-.nav-section:first-child {margin-top: 0}
 .nav-item {font-weight: 500; font-size: 13px; padding: 7px 9px; min-height: 34px; gap: 9px}
 .navigation .search {position: sticky; top: 0; z-index: 1; margin: 0 0 22px; box-shadow: 0 -12px 0 12px #112039}
 #panel-toggle {padding: 6px 8px; color: #466283}

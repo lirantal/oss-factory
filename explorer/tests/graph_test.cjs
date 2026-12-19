@@ -203,29 +203,36 @@ assert.deepEqual(select("pull_request_merged", { ...merged, "pr.baseBranch": "ot
 assert.deepEqual(select("pull_request_merged", { ...merged, repository: "other/project" }), []);
 console.log("Standalone command, label and automatic event filters passed.");
 
-// All nonempty layer selections must form a self-contained, navigable diagram.
+// Adding context must preserve the full guide, including route and inspector metadata.
 require(resolve(output, "pr-layers.js"));
 const tracks = ["factory", "ci", "governance", "post"];
-for (const key of ["ready", "merge"]) {
+for (const key of ["ready", "merge", "journey"]) {
   const guide = views[key];
+  const issue = key === "journey";
   for (let mask = 1; mask < 16; mask++) {
+    if (issue && !(mask & 1)) continue;
     const selected = tracks.filter((_, i) => mask & (1 << i));
     const flow = window.makePRLayers(snapshot, guide, selected);
+    const ids = new Set(flow.nodes.map(n => n.id));
+    assert.equal(ids.size, flow.nodes.length);
+    assert(ids.has(flow.initial));
     if (mask === 1) {
       assert.equal(flow, guide);
       continue;
     }
-    const ids = new Set(flow.nodes.map(n => n.id));
-    assert.equal(ids.size, flow.nodes.length);
-    assert(ids.has(flow.initial));
-    for (const [i, id] of ["revision", "ci", "rules", "landed"].entries()) {
+    if (selected.includes("factory")) {
+      for (const field of ["nodes", "edges", "bands"]) {
+        assert.deepEqual(flow[field].slice(0, guide[field].length), guide[field]);
+      }
+    }
+    for (const [i, id] of ["review", "ci", "rules", "landed"].entries()) {
       assert.equal(ids.has(id), selected.includes(tracks[i]));
     }
-    for (const [i, n] of flow.nodes.entries()) {
+    for (const n of flow.nodes.filter(n => n.context)) {
       assert(n.title && n.detail, n.id);
-      if (n.guideNode) assert(guide.nodes.some(g => g.id === n.guideNode), n.guideNode);
       assert(n.x >= 0 && n.y >= 0 && n.x + n.width <= flow.width && n.y + n.height <= flow.height);
-      for (const other of flow.nodes.slice(i + 1)) {
+      for (const other of flow.nodes) {
+        if (n === other) continue;
         assert(n.x + n.width + 12 <= other.x || other.x + other.width + 12 <= n.x ||
           n.y + n.height + 12 <= other.y || other.y + other.height + 12 <= n.y, n.id + "/" + other.id);
       }
@@ -235,20 +242,23 @@ for (const key of ["ready", "merge"]) {
       assert.notEqual(edge.to, "landed");
     }
     for (const scene of Object.values(flow.scenes)) {
-      for (const id of scene.nodes ?? []) assert(ids.has(id), id);
+      for (const id of scene.nodes) assert(ids.has(id), id);
     }
-    if (ids.has("gate")) {
-      assert.equal(flow.scenes.success.nodes.at(-1), "passed");
-      assert.equal(flow.scenes.failed.nodes.at(-1), "blocked");
-      assert.equal(flow.nodes.find(n => n.id === "passed").title, key === "merge" ? "Merge into main" : "Ready for maintainer");
-    }
+    const targets = id => flow.edges.filter(e => e.from === id).map(e => e.to);
     if (ids.has("ci")) {
-      const changed = flow.scenes.changed;
-      const fresh = changed.nodes.slice(changed.restart);
-      assert.equal(changed.nodes[changed.restart - 1], "blocked");
-      assert(fresh.includes("ci") && fresh.includes("checks") && fresh.at(-2) === "gate");
-      if (ids.has("revision")) assert(fresh.includes("revision"));
+      assert.deepEqual(targets("head"), ["ci", "checks"]);
+      for (const id of targets("head")) assert.deepEqual(targets(id), ["results"]);
+      assert.deepEqual(targets("results"), issue || !ids.has("review") ? [] :
+        [key === "merge" ? "mergeVerify" : "pr-checks"]);
+      if (issue) assert(targets("create").includes("head"));
+      const { nodes, restart } = flow.scenes.changed;
+      for (const revision of [nodes.slice(0, restart), nodes.slice(restart)]) {
+        for (const id of ["head", "ci", "checks", "results"]) assert(revision.includes(id));
+        if (ids.has("review")) assert(revision.includes("review"));
+      }
     }
+    if (issue) assert.equal(flow.regions.delivery.y + flow.regions.delivery.height, flow.height);
     if (ids.has("landed")) assert.deepEqual(flow.scenes["scan-target"].nodes, ["landed", "scan-target"]);
   }
 }
+console.log("All 38 delivery layer selections passed.");

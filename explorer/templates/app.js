@@ -5,14 +5,14 @@
   const el = id => document.getElementById(id);
   const guidesByView = window.makeFactoryFlows(data);
   const flows = { ...guidesByView };
-  const prView = key => key === "ready" || key === "merge";
+  const prView = key => key === "ready" || key === "merge" || key === "journey";
   const trackButtons = [...document.querySelectorAll("[data-track]")];
   const trackNames = trackButtons.map(button => button.dataset.track);
   let tracks = ["factory"];
   function configureLayers(requested) {
     tracks = trackNames.filter(name => requested.includes(name));
     if (!tracks.length) tracks = ["factory"];
-    for (const key of ["ready", "merge"]) {
+    for (const key of ["ready", "merge", "journey"]) {
       flows[key] = window.makePRLayers(data, guidesByView[key], tracks);
     }
   }
@@ -227,7 +227,6 @@
   function pathKey(e) { return e.path ?? edgeId(e); }
   function edgeTitle(e) { return e.caption ?? (e.label || "Starts workflow"); }
   function examplesForView() {
-    if (flows[view].layered) return flows[view].scenes;
     if (flows[view].standalone) {
       const entries = flows[view].nodes.filter(n => n.trigger);
       const examples = { none: { name: "Choose a scenario" } };
@@ -240,7 +239,7 @@
     }
     const examples = { journey: issueScenes, ready: readyScenes, merge: mergeScenes }[view] ?? {};
     const nodes = new Set(flows[view].nodes.map(node => node.id));
-    return Object.fromEntries(Object.entries(examples).filter(([, example]) =>
+    return Object.fromEntries(Object.entries({ ...examples, ...flows[view].scenes }).filter(([, example]) =>
       !example.nodes || example.nodes.every(id => nodes.has(id))));
   }
   function traceNodes() {
@@ -432,7 +431,7 @@
     }
     world.querySelectorAll(".map-edge").forEach((g, i) => {
       const e = visibleEdges[i], id = edgeId(e);
-      const tracedEdge = flows[view].layered ? traced.has(e.from) && traced.has(e.to)
+      const tracedEdge = flows[view].scenes?.[scene] ? traced.has(e.from) && traced.has(e.to)
         : trace.some((value, at) => at && value === e.to && trace[at - 1] === e.from);
       const vivid = isolate ? ids.has(id) : tracedEdge;
       const dim = isolate ? !vivid : trace.length && !vivid;
@@ -610,19 +609,15 @@
       handoff.append(action("Back to Routing", returnToRouting));
     }
     const nextAnchor = target.lastElementChild;
-    if (flows[view].layered) {
+    if (current.context) {
       el("node-kind").textContent = current.kicker;
-      if (current.guideNode) {
-        target.append(action("Open factory detail", () => setView(view, current.guideNode)));
-      }
       if (current.scan) {
         target.append(action("Inspect scan intake", () => setView("routes-standalone-security-scan-merged")));
       }
       if (current.steps) list(section(target, current.id === "ci" ? "Job steps" : "Evidence and policy"), current.steps, current.id === "ci");
-      if (current.target || current.sources) {
+      if (current.sources) {
         const ref = data.lifecycle.reference;
-        const source = section(target, "Desired state");
-        source.append(html("p", "Based on Paperlens on " + ref.observed + ". Confirm each repository’s setup separately."));
+        const source = section(target, "Reference files");
         for (const file of current.sources ?? []) {
           const link = html("a", file.split("/").pop() + " ↗", "source-link");
           link.href = "https://github.com/" + ref.repository + "/blob/" + ref.revision + "/.github/" + file;
@@ -745,25 +740,19 @@
   function renderNav() {
     const views = el("views");
     views.replaceChildren();
-    const groups = [["Delivery", [...guides.keys()].map(id => data.orchestrations[id])],
-      ["Standalone", Object.values(data.orchestrations).filter(q => !guides.has(q.id))
-        .sort((a, b) => a.name.localeCompare(b.name))]];
-    for (const [name, items] of groups) {
-      const buttons = [];
-      for (const q of items) {
-        const key = orchestrationView(q), f = guidesByView[key];
-        const triggers = [...q.entryTriggers, ...f.nodes.flatMap(n => n.trigger ? [n.trigger] : [])];
-        if (!matchesSearch(q.name, f.title, triggerTerms(triggers))) continue;
-        const query = el("finder").value.trim().toLowerCase();
-        const match = query && (f.nodes.find(n => n.trigger && n.title.toLowerCase() === query)
-          || f.nodes.find(n => n.trigger && matchesSearch(triggerTerms([n.trigger]))));
-        const button = action(undefined, () => setView(key, match?.id), "nav-item");
-        button.setAttribute("aria-current", String(key === view || "routes-" + q.id === view));
-        button.title = q.name;
-        button.append(icon("journey", 16), html("span", guides.has(q.id) ? f.title : q.name.replace(/^Standalone /, "")));
-        buttons.push(button);
-      }
-      if (buttons.length) views.append(html("h3", name, "nav-section"), ...buttons);
+    for (const id of guides.keys()) {
+      const q = data.orchestrations[id];
+      const key = orchestrationView(q), f = guidesByView[key];
+      const triggers = [...q.entryTriggers, ...f.nodes.flatMap(n => n.trigger ? [n.trigger] : [])];
+      if (!matchesSearch(q.name, f.title, triggerTerms(triggers))) continue;
+      const query = el("finder").value.trim().toLowerCase();
+      const match = query && (f.nodes.find(n => n.trigger && n.title.toLowerCase() === query)
+        || f.nodes.find(n => n.trigger && matchesSearch(triggerTerms([n.trigger]))));
+      const button = action(undefined, () => setView(key, match?.id), "nav-item");
+      button.setAttribute("aria-current", String(key === view || "routes-" + q.id === view));
+      button.title = q.name;
+      button.append(icon("journey", 16), html("span", f.title));
+      views.append(button);
     }
     el("orchestration-count").textContent = views.querySelectorAll("button").length;
     if (!views.children.length) views.append(html("p", "No orchestrations match.", "repo-list"));
@@ -835,11 +824,13 @@
   function renderControls() {
     el("view-title").textContent = flows[view].title;
     el("view-description").textContent = flows[view].description;
-    el("pr-layers").hidden = !prView(view);
+    const delivery = view === "journey";
+    el("pr-layers").hidden = !prView(view) || (delivery && !["all", "delivery"].includes(scope));
     for (const button of trackButtons) {
+      button.hidden = delivery && button.dataset.track === "factory";
       const enabled = tracks.includes(button.dataset.track);
       button.setAttribute("aria-pressed", String(enabled));
-      button.disabled = enabled && tracks.length === 1;
+      button.disabled = !delivery && enabled && tracks.length === 1;
     }
     el("all-tracks").textContent = tracks.length === trackNames.length ? "Factory only" : "Show all";
     const controls = el("layer-controls"); controls.replaceChildren();
@@ -897,12 +888,11 @@
       const stepText = visited === "pr-branch" ? branchExamples[scene]
         : visited === "outcome" ? "Expected result · " + flowNode(visited).title
         : narration[visited];
-      if (flows[view].layered) {
+      if (flows[view].scenes?.[scene]) {
         const restart = examples[scene].restart;
         const revision = restart === undefined ? "" : step < restart ? "Head A · " : "Head B · ";
         const message = step === restart ? "New commit. Previous approval and CI evidence no longer apply."
-          : visited === "blocked" && restart !== undefined ? "A new commit arrived. Stop and check the new revision."
-          : flowNode(visited).detail;
+          : flowNode(visited).detail ?? flowNode(visited).note;
         el("trace-summary").textContent = revision + message;
       } else {
         el("trace-summary").textContent = "Example route · " + (stepText ?? flowNode(visited)?.detail ?? flowNode(visited)?.note);
@@ -915,7 +905,14 @@
   }
   function changeLayers(next) {
     const id = selected;
-    configureLayers(next);
+    configureLayers(view === "journey" ? ["factory", ...next] : next);
+    if (view === "journey") {
+      if (!activeNodes().some(n => n.id === id)) selected = "create";
+      scene = "none"; step = 0;
+      resetRoute();
+      render(true);
+      return;
+    }
     const visible = flows[view].nodes.some(node => node.id === id);
     setView(view, visible ? id : undefined);
   }
@@ -927,6 +924,7 @@
   }
   el("all-tracks").addEventListener("click", () => changeLayers(tracks.length === trackNames.length ? ["factory"] : trackNames));
   function setView(key, n) {
+    if (key === "journey" && !tracks.includes("factory")) configureLayers(["factory", ...tracks]);
     if (prView(key) && n && !flows[key].nodes.some(node => node.id === n)) configureLayers(["factory"]);
     view = key; scene = "none"; step = 0; el("scenario").value = "none";
     selected = n ?? flows[key].initial;
@@ -1149,7 +1147,7 @@
   panelToggle.addEventListener("click", () => setInspector(panelToggle.getAttribute("aria-expanded") !== "true"));
   const params = new URLSearchParams(location.search);
   const linkedView = params.get("view");
-  if (prView(linkedView)) configureLayers((params.get("layers") ?? "").split(","));
+  if (prView(linkedView)) configureLayers([...(linkedView === "journey" ? ["factory"] : []), ...(params.get("layers") ?? "").split(",")]);
   if (linkedView && Object.hasOwn(flows, linkedView)) {
     view = linkedView;
     selected = flows[view].initial;
@@ -1161,7 +1159,13 @@
   repos.append(html("p", "Workspace inventory only. See the access guide before enabling another repository."));
   const sectionKey = params.get("section");
   if (view === "journey" && Object.hasOwn(flows.journey.regions, sectionKey)) scope = sectionKey;
-  const linkedNode = flowNode(params.get("node"));
+  // Keep links from the former compact layer diagrams useful.
+  const legacy = view === "merge"
+    ? { request: "merge-command", gate: "mergeVerify", passed: "merge-done", blocked: "merge-wait" }
+    : { request: "pr-command", gate: "pr-checks", passed: "pr-done", blocked: "pr-checks" };
+  const nodeKey = params.get("node");
+  const linkedNode = flowNode(nodeKey) ?? (flows[view].layered && view !== "journey" &&
+    flowNode({ ...legacy, revision: "review", assessment: "scope" }[nodeKey]));
   if (linkedNode?.layer?.endsWith("-off")) layers[linkedNode.layer.slice(0, -4)] = false;
   if (activeNodes().some(n => n.id === linkedNode?.id)) selected = linkedNode.id;
   else if (!activeNodes().some(n => n.id === selected)) selected = activeNodes()[0]?.id;
