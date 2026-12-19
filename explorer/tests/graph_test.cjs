@@ -97,6 +97,11 @@ function checkGuidedViews(data, diagrams) {
 }
 
 checkGuidedViews(snapshot, views);
+assert(views.ready.nodes.find(n => n.id === "pr-branch").detail.includes(snapshot.routing.patch));
+assert(views.ready.edges.some(e => e.from === "pr-branch" && e.to === "pr-stale"));
+assert(!views.ready.edges.some(e => e.from === "pr-stale"));
+assert.equal(views.pr.nodes.find(n => n.id === "scan").detail, snapshot.routing.scan);
+assert.equal(views.pr.nodes.find(n => n.id === "verify").detail, snapshot.routing.security);
 assert.match(snapshot.intake.firstOpening, /event URL, creation time and actor/);
 assert(views.journey.nodes.find(n => n.id === "opened").detail.includes(snapshot.intake.firstOpening));
 assert.equal(snapshot.intake.reopen.automatic, "skip");

@@ -95,3 +95,21 @@ Record the deployment version, fixture, sanitized run references, observed capab
 3. Preserve restricted audit evidence. Correlate provider events, actors, versions, attempts, revisions and writes. Check logs, comments and artifacts for disclosure without copying sensitive content into public issues or this repository.
 4. Reconcile GitHub state with a maintainer. Review unexpected approvals, pushes, merges, label changes and closures individually. Avoid blind replay or automatic reversal of unrelated work.
 5. Correct the failed control, rerun the relevant negative tests and verify a limited benign operation before restoring triggers. Record sanitized findings and remaining risks in the decision log.
+
+## Offline regression suites
+
+Run the [Factory contract](../.github/workflows/factory-contract.yml) commands from the repository root with Python 3.11+, Bash, Git, jq and Node.js. Keep Python assertions enabled. The regression scripts need no service credentials or model access. Review changes to exported scripts before executing them locally because the tests execute code from the checkout.
+
+| Command | What it exercises |
+| --- | --- |
+| `python3 scripts/test_rebuild.py` | Remaps role, workflow and orchestration IDs in memory. Checks the projected definitions, defaults and route overrides against the manifest. This does not provision another account. |
+| `python3 scripts/test_analysis.py` | Runs intake and exported verdict checks with synthetic requests and fixed assessor responses. Models the standalone scope pilot and stops before worker inference. |
+| `python3 scripts/test_boundaries.py` | Models the evidence required for patching, targeting and post-merge reconciliation. A successful simulation does not establish a deployed receipt store. |
+| `python3 scripts/test_delivery.py` | Executes exported Bash against disposable local Git remotes and simulated GitHub metadata. Checks exact heads, push rejection, patch application and re-review inputs. |
+| `python3 scripts/test_scanner.py` | Runs exported scanner scripts with local Git, synthetic API responses, a fake CLI and stand-ins for the install, authentication and summary helpers. Exercises target drift, stale results, normalization, identity and summary redaction. |
+
+The same job checks intake, scope, handoffs, the portable manifest and Explorer. The verdicts in CI are fixtures. Agent previews and real ticket work run separately through the configured automation account. Their conclusions and wording can vary. Inspect provider state and exact step outputs independently of agent summaries.
+
+### Delivery and scanner recovery
+
+If PR metadata cannot be confirmed, leave the prepared patch unpublished. Confirm the current head and source branch, then request a fresh review. For a scanner stop, inspect the target repository, main base, state, revision, finding identity and linked issue. Check for rate limits and incomplete history before retrying. A failed scan never establishes that the repository is clean. After a merge, match one completed scanner run to the exact merge SHA before treating detection as complete.

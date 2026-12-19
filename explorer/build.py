@@ -115,7 +115,9 @@ def to_snapshot(spec):
         "routing": {
             "stop": "Wait for missing information or stop when there is no actionable work.",
             "labelOwnership": "The orchestration owns labels for its tracked issue while a run is active.",
-            "security": "Verify remediation at the current PR head for marked security issues in the configured repository.",
+            "security": spec["access"]["delivery"]["verify"],
+            "scan": spec["access"]["delivery"]["scan"],
+            "patch": spec["access"]["delivery"]["patch"],
         },
     }
 

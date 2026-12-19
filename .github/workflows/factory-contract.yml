@@ -16,6 +16,14 @@ jobs:
       - run: python3 scripts/test_intake.py
       - run: python3 scripts/test_handoff.py
       - run: python3 -I scripts/test_scope.py
+      - name: Test analysis, delivery and scanner contracts offline
+        timeout-minutes: 5
+        run: |
+          python3 scripts/test_rebuild.py
+          python3 scripts/test_analysis.py
+          python3 scripts/test_boundaries.py
+          python3 scripts/test_delivery.py
+          python3 scripts/test_scanner.py
       - run: python3 explorer/tests/build_test.py
       - run: python3 explorer/build.py
       - run: node explorer/tests/graph_test.cjs

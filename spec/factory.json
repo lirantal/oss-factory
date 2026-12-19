@@ -61,6 +61,11 @@
         "explicitRequest": "Require a new /issue-to-pr comment or intake-passed application strictly after the latest reopen."
       }
     },
+    "delivery": {
+      "patch": "Before offering a patch, confirm the open PR, source repository, branch, edit policy and exact checkout SHA. Missing or changed evidence stops delivery.",
+      "scan": "Check the Paperlens PR against GitHub before checkout, before scanning and before reporting. Require the actual merge commit into main.",
+      "verify": "Require an open Paperlens PR targeting main, its current head and one unambiguous link to the open issue with the matching finding fingerprint."
+    },
     "pr": {
       "human": true,
       "effectiveRoles": [
