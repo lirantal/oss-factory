@@ -4,8 +4,11 @@
 
 | Request | Subject | Pass criteria |
 | --- | --- | --- |
-| New issue | Issue author from the GitHub event and issue | Human with write, maintain or admin on the target repo, **or** a prior merged PR in the same repo, **or** a prior merged PR in a searchable repo owned by the configured maintainer (`lirantal`). A mere prior issue, open PR, or org membership is insufficient. |
-| `/issue-to-pr` or newly applied `intake-passed` | Person who commented or applied the label | Same three checks as a new issue. Contribution history is evaluated for the requester. |
+| New issue | Verified issue author | Effective write, maintain or admin on the event repository. |
+| `/issue-to-pr` or newly applied `intake-passed` | Person who commented or applied the label | Same writer policy as a new issue. |
+| Standalone command or analysis label | Verified comment author or label actor | Effective write, maintain or admin on the event repository. |
+| Automatic review | Opening PR author | Same writer policy, open non-draft PR. |
+| Automatic merged-code scan | GitHub merge event | Paperlens only. Verify merged state, main base, merger and merge commit against GitHub. |
 | PR Ready and Merge commands and public labels | Person who commented or applied the label | Human with effective write, maintain or admin on the PR's target repo. Prior contributions do not grant authority to review, push, or merge on request. |
 | Standalone `/scope` or `needs-scope` | Comment author or label actor | Human with effective write, maintain or admin on the target repository. Recheck the original unedited command or active label event against GitHub. |
 | Internal handoff event | Verified GitHub event actor | Exact expected newly applied label, exact configured signer `lirantal`, GitHub source, human account identity. PR routes also exclude drafts. |
@@ -14,7 +17,7 @@
 
 Owners and org members qualify through effective write rights on that repository. GitHub may report maintain as write. A triage role and ability to add a request label alone do not qualify for a PR request. On issue intake, the inactive external-contributor rule remains recorded in the implementation. It would require an account at least 90 days old and at least one independently merged or approved PR in the past 12 months in a repository with at least 20 stars that the contributor does not own. GitHub API uncertainty fails closed. The historical merged-PR rules use a cutoff before the triggering request or issue opening.
 
-The access gate applies to the orchestrated entries above. Standalone worker triggers such as `/review`, `/fix-review`, `/pr` and analysis labels have their own published trigger filters. They do not independently call the shared repository-role gate. Keep their platform and repository access controls in mind when porting or enabling them.
+The default policy is `repository-writer`. The implementation retains `trusted-contributor` for future use. No route enables it. Prior contributions alone cannot qualify a requester. The `trusted-event` exception applies only to the automatic merged-code scan. A manual scan requires a writer. A GitHub User event excludes ordinary Bot events but cannot prove human presence. Check effective permission and request provenance independently.
 
 ## Review a credential grant
 
@@ -26,7 +29,7 @@ A shared token carries its full grants wherever it is available. For example, a 
 
 | Secret or integration | Purpose | Requirements |
 | --- | --- | --- |
-| `GITHUB_ISSUE_AUTOMATION_TOKEN` | Shared GitHub fine-grained PAT for Issue Intake, Assess Repository Scope, both PR authorizers, and final PR merge | Owner `lirantal` for the current handoff configuration. Only selected repositories. Issues, Pull requests and Contents **read/write**. Administration **read** for branch rules and protection, Commit statuses **read**. Current token recipe also includes Actions, Repository security advisories, Code scanning alerts, and Dependabot alerts **read**. Metadata read is included by GitHub. |
+| `GITHUB_ISSUE_AUTOMATION_TOKEN` | Shared GitHub fine-grained PAT for Authorize Intake, Assess Repository Scope, both PR authorizers, and final PR merge | Owner `lirantal` for the current handoff configuration. Only selected repositories. Issues, Pull requests and Contents **read/write**. Administration **read** for branch rules and protection, Commit statuses **read**. Current token recipe also includes Actions, Repository security advisories, Code scanning alerts, and Dependabot alerts **read**. Metadata read is included by GitHub. |
 | GitHub App / runner integration | GitHub webhooks, repository and PR access, Git clone and branch push when allowed, reviews and comments | Install on enabled repos and grant required integration permissions. Registered workspaces and selected project repos are separate from PAT access. The runner does not automatically carry upstream credentials to arbitrary forks. |
 | `SNYK_TOKEN` | Defensive Evo scan and remediation verification | Scoped credential for the scanner account, attached only to the two scan workflows. Pin and verify scanner inputs and revision. |
 | `PAPERLENS_INTAKE_GITHUB_TOKEN` | Legacy vault entry | No workflow or agent attachment in the observed project. Exclude it from a new deployment. |

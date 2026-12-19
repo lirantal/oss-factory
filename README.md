@@ -7,7 +7,7 @@ This repository is the canonical design and rebuild record for the maintainer au
 | [Architecture](docs/ARCHITECTURE.md) | Events, identities, state, ownership, portability |
 | [Security architecture](docs/SECURITY.md) | Threat model, agent isolation, privileged operations and secure handoffs |
 | [Workflow catalog](docs/WORKFLOWS.md) | Entry filters, agents, steps, labels, outputs |
-| [Orchestrations](docs/ORCHESTRATIONS.md) | Issue to PR, PR to Ready, PR to Merge |
+| [Orchestrations](docs/ORCHESTRATIONS.md) | Single-job requests, Issue to PR, PR to Ready, PR to Merge |
 | [Access and credentials](docs/ACCESS.md) | Trust rules, token scopes, rotation |
 | [Maintainer runbook](docs/OPERATIONS.md) | Commands, saved replies, rebuild and test plan |
 | [Decision log](docs/DECISIONS.md) | Why the factory works this way, evidence, known gaps |

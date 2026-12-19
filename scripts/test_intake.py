@@ -1,138 +1,456 @@
-"""Exercise the exported issue intake script against a hermetic GitHub fixture."""
+"""Exercise the committed intake implementation against a synthetic GitHub API."""
 
-import argparse
 import json
-import os
-import subprocess
-import sys
-import tempfile
 from pathlib import Path
-
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPORT = ROOT / "adapters/overcut/workflows/github-issue-intake.json"
-MOCK_CURL = r'''
-import json
-import os
-import sys
-from pathlib import Path
-from urllib.parse import urlparse
-
-args = sys.argv[1:]
-url = urlparse(next(arg for arg in args if arg.startswith("https://")))
-assert url.netloc == "api.github.com", url
-method = args[args.index("--request") + 1] if "--request" in args else "GET"
-case = os.environ["INTAKE_TEST_CASE"]
-actor = os.environ["ISSUE_ACTOR"]
-repo = "/repos/lirantal/paperlens"
-status = 200
-
-if url.path == repo + "/issues/42" and method == "GET":
-    response = {
-        "number": 42, "state": "open", "user": {"login": actor, "type": "User"},
-        "created_at": "2026-12-17T10:00:00Z",
-        "html_url": os.environ["ISSUE_URL"],
-        "labels": [{"name": "intake-passed"}] if case == "manual_label" else [],
-    }
-elif url.path == repo + f"/collaborators/{actor}/permission":
-    status = 403 if case == "permission_error" else 200
-    response = {"user": {"login": actor},
-                "permission": "write" if case in {"write", "manual_label", "manual_command", "wrong_signer"} else "read"}
-elif url.path == "/search/issues":
-    query = next(arg for arg in args if arg.startswith("q="))
-    assert f"author:{actor} is:pr is:merged merged:<" in query
-    found = ((case == "same_repo_history" and "repo:lirantal/paperlens" in query)
-             or (case == "owner_history" and "user:lirantal" in query))
-    response = {"incomplete_results": False, "total_count": int(found)}
-elif url.path == "/user":
-    response = {"login": "wrong-signer" if case == "wrong_signer" else "lirantal", "type": "User"}
-elif url.path.startswith(repo + "/labels/") and method == "GET":
-    status = 404
-    response = {"message": "Label not found"}
-elif url.path in {repo + "/labels", repo + "/issues/42/labels"} and method == "POST":
-    payload = json.loads(args[args.index("--data") + 1])
-    if url.path == repo + "/labels":
-        assert payload["color"] in {"1D76DB", "0E8A16", "FBCA04"}
-        response, status = payload, 201
-        action = ["create", payload["name"]]
-    else:
-        assert len(payload["labels"]) == 1
-        label = payload["labels"][0]
-        response = [{"name": label}]
-        action = ["apply", label]
-    with Path(os.environ["INTAKE_TEST_WRITES"]).open("a", encoding="utf-8") as log:
-        print(json.dumps(action), file=log)
-else:
-    raise RuntimeError((method, url.path))
-
-if "--output" in args:
-    Path(args[args.index("--output") + 1]).write_text(json.dumps(response), encoding="utf-8")
-    print(status, end="")
-elif status >= 400 and "--fail" in args:
-    sys.exit(22)
-else:
-    print(json.dumps(response), end="")
-'''
-
-HANDOFF = "issue-to-pr-authorized"
-PASS = "intake-passed"
-REVIEW = "intake-needs-review"
-CASES = {
-    "write": ([HANDOFF, PASS], "repository-write-access"),
-    "same_repo_history": ([HANDOFF, PASS], "prior-merged-pull-request"),
-    "owner_history": ([HANDOFF, PASS], "prior-merged-pull-request-in-owner-repository"),
-    "review": ([REVIEW], "insufficient-history"),
-    "manual_label": ([HANDOFF], "repository-write-access"),
-    "manual_command": ([HANDOFF], "repository-write-access"),
-    "denied_command": ([], "insufficient-history"),
-    "permission_error": ([], None),
-    "wrong_signer": ([], None),
-}
+export = ROOT / "adapters/overcut/workflows/github-issue-intake.json"
+steps = json.loads(export.read_text())["workflow"]["definition"]["steps"]
+scripts = {step["id"]: step["params"]["script"] for step in steps}
+assert set(scripts) == {"authorize", "route"}
+for script in scripts.values():
+    subprocess.run(["bash", "-n"], input=script, text=True, check=True)
 
 
-def check_script(workflow):
-    definition = json.loads(workflow.read_text(encoding="utf-8"))["workflow"]["definition"]
-    script = next(step["params"]["script"] for step in definition["steps"]
-                  if step["id"] == "check-issue-author")
-    assert "--arg label " not in script, "jq label is a reserved word"
-    with tempfile.TemporaryDirectory() as temporary:
-        directory = Path(temporary)
-        stub = directory / "curl"
-        stub.write_text(f"#!{sys.executable}\n{MOCK_CURL}", encoding="utf-8")
-        stub.chmod(0o700)
-        for case, (labels, reason) in CASES.items():
-            writes = directory / "writes.jsonl"
-            output = directory / "result.json"
-            writes.unlink(missing_ok=True)
-            output.unlink(missing_ok=True)
-            issue_url = "https://github.com/lirantal/paperlens/issues/42"
-            is_comment = case in {"manual_command", "denied_command"}
-            actor = "maintainer" if case != "wrong_signer" else "trusted-contributor"
-            env = dict(os.environ, PATH=os.pathsep.join([temporary, os.environ["PATH"]]),
-                       INTAKE_TEST_CASE=case, INTAKE_TEST_WRITES=str(writes),
-                       ISSUE_URL=issue_url, ISSUE_ACTOR=actor, ISSUE_ACTOR_TYPE="User",
-                       ISSUE_LABEL=PASS if case == "manual_label" else "",
-                       ISSUE_NUMBER="42", ISSUE_COMMENT_ID="123" if is_comment else "",
-                       ISSUE_OBJECT_URL=issue_url + ("#issuecomment-123" if is_comment else ""),
-                       ISSUE_REPOSITORY="lirantal/paperlens", GITHUB_TRUSTED_REPOSITORY_OWNER="lirantal",
-                       EXTERNAL_CONTRIBUTOR_PASS_ENABLED="false",
-                       GITHUB_ISSUE_AUTOMATION_TOKEN="fixture_token", OC_OUTPUT_FILE=str(output))
-            result = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True)
-            assert (result.returncode == 0) == (reason is not None), (case, result.stderr)
-            actual_writes = [json.loads(line) for line in writes.read_text().splitlines()] if writes.exists() else []
-            assert actual_writes == [[action, label] for label in labels for action in ("create", "apply")], (
-                case, actual_writes
+def source(script):
+    return script.split("<<'INTAKE'\n")[1].split("\nINTAKE")[0].rsplit("\nemit(", 1)
+
+
+core, first = source(scripts["authorize"])
+second_core, second = source(scripts["route"])
+assert core == second_core
+assert first.strip() == "intake(os.environ,read_only))"
+assert second.strip() == "dispatch(os.environ,read_only,github))"
+# Remove the network adapter before loading the shared implementation.
+core = core[: core.index("def github(")] + core[core.index("def emit(") :]
+exec(compile(core, str(export), "exec"))
+
+
+class Fixture:
+    def __init__(
+        self,
+        kind="issue",
+        op="issue-to-pr",
+        route="comment",
+        role="write",
+        actor="operator",
+        typ="User",
+        context="",
+        repo="demo/project",
+    ):
+        self.role = role
+        self.calls = []
+        self.posts = []
+        self.history = [0, 0]
+        self.signer = SIGNER
+        self.permission_actor = actor
+        self.root = "repos/" + repo
+        self.issue = self.root + "/issues/23"
+        self.path = self.issue if kind == "issue" else self.root + "/pulls/23"
+        user = dict(login=actor, type=typ)
+        label = (
+            next((k for k, v in LABELS.items() if v == op), "")
+            if route == "label"
+            else ""
+        )
+        body = "/" + op + context if route == "comment" else ""
+        self.date = "2026-10-10T00:00:00Z"
+        url = (
+            "https://github.com/"
+            + repo
+            + ("/pull/" if kind == "pr" else "/issues/")
+            + "23"
+        )
+        self.e = dict(
+            REPO=repo,
+            TYPE=typ,
+            ACTOR=actor,
+            ISSUE="23" if kind == "issue" else "",
+            PR="23" if kind == "pr" else "",
+            COMMENT_ID="45" if route == "comment" else "",
+            COMMAND=body,
+            LABEL=label,
+            URL=url,
+            OPEN="enabled",
+            EVENT="evt-1",
+        )
+        self.item = dict(
+            id=660,
+            number=23,
+            html_url=url,
+            user=user if route == "open" else dict(login="outsider", type="User"),
+            title="Example",
+            body="Untrusted",
+            state="open",
+            created_at=self.date,
+            labels=[{"name": label}] if label else [],
+        )
+        if kind == "pr":
+            self.item.update(
+                base=dict(sha="a" * 40, ref="main", repo=dict(full_name=repo, id=1)),
+                head=dict(sha="b" * 40, ref="work/test", repo=dict(id=2)),
+                draft=False,
             )
-            if reason is not None:
-                assert json.loads(output.read_text()) == {
-                    "passed": HANDOFF in labels,
-                    "label": labels[0] if labels else "",
-                    "reason": reason,
-                }, case
-            print(f"{case}: passed")
+        if route == "merged":
+            self.item["merged_by"] = user
+            self.e.update(NATIVE_EVENT="pull_request_merged", MERGE_SHA="c" * 40)
+            self.item.update(
+                state="closed",
+                merged=True,
+                merged_at=self.date,
+                merge_commit_sha="c" * 40,
+            )
+        self.comment = dict(
+            id=45,
+            body=body,
+            user=user,
+            created_at=self.date,
+            updated_at=self.date,
+            issue_url="https://api.github.com/" + self.issue,
+        )
+        self.events = (
+            [
+                dict(
+                    event="labeled",
+                    actor=user,
+                    created_at=self.date,
+                    id=123,
+                    label=dict(name=label),
+                )
+            ]
+            if label
+            else []
+        )
+
+        if route == "merged":
+            self.events.append(dict(event="merged", commit_id="c" * 40))
+
+    def api(self, p, data=None):
+        self.calls.append(p)
+        if data is not None:
+            self.posts.append((p, data))
+            check(p == self.issue + "/labels", "Unexpected write")
+            return [dict(name=n) for n in data["labels"]]
+        if p == self.path:
+            return self.item
+        if p == self.issue + "/events?per_page=100":
+            return self.events
+        if p == self.root + "/issues/comments/45":
+            return self.comment
+        if p == self.root + "/collaborators/" + self.e["ACTOR"] + "/permission":
+            if self.role == "error":
+                raise SystemExit("Cannot verify GitHub response")
+            return dict(permission=self.role, user=dict(login=self.permission_actor))
+        if p.startswith("search/issues?"):
+            return dict(total_count=self.history.pop(0), incomplete_results=False)
+        if p == "user":
+            return dict(type="User", login=self.signer)
+        if p == self.root + "/labels?per_page=100":
+            return [
+                dict(name=n)
+                for n in (
+                    "issue-to-pr-authorized",
+                    "intake-passed",
+                    "intake-needs-review",
+                )
+            ]
+        raise AssertionError("Unexpected fixture API")
+
+
+def suite():
+    count = 0
+
+    def verify(ok):
+        nonlocal count
+        assert ok, count
+        count += 1
+
+    def stop(fn, reason):
+        try:
+            fn()
+        except SystemExit as error:
+            verify(reason in str(error))
+            return
+        raise AssertionError("Expected stop: " + reason)
+
+    def run(f, op="issue-to-pr", policy=None):
+        return authorize(
+            f.e, {op}, f.api, OVERRIDES if policy is None else {op: policy}
+        )
+
+    for kind, ops in [("pr", PR), ("issue", ISSUE)]:
+        for op in sorted(ops - {"security-scan"}):
+            for role in ("read", "write"):
+                f = Fixture(
+                    kind,
+                    op,
+                    role=role,
+                    repo="lirantal/paperlens"
+                    if op.startswith("security-")
+                    else "demo/project",
+                )
+                d = run(f, op)
+                verify(
+                    d["operation"] == op
+                    and d["authorized"] == (role == "write")
+                    and d["requester"] == "operator"
+                    and not f.posts
+                )
+    for op in LABELS.values():
+        f = Fixture("pr" if op.startswith("pr-") else "issue", op, "label")
+        verify(run(f, op)["requestId"] == "label-123")
+    for op in ("scope", "pr-to-ready", "pr-to-merge"):
+        verify(run(Fixture("pr", op, "label"), op)["authorized"])
+    for role in ("admin", "maintain", "write", "read", "triage", "none"):
+        f = Fixture(route="open", role=role)
+        f.history = [5, 7]
+        d = run(f)
+        ok = role in ("write", "maintain", "admin")
+        verify(d["authorized"] == ok and f.history == [5, 7])
+        routed = route_issue(d, f.api, f.api)
+        verify(
+            routed["labels"]
+            == (
+                ["issue-to-pr-authorized", "intake-passed"]
+                if ok
+                else ["intake-needs-review"]
+            )
+        )
+    f = Fixture(role="read")
+    verify(not route_issue(run(f), f.api, f.api)["labels"] and not f.posts)
+    f = Fixture(route="open", typ="Bot")
+    verify(not run(f)["authorized"] and not any("collaborators" in p for p in f.calls))
+    for history, reason in [
+        ([1], "merged-target"),
+        ([0, 1], "merged-owner"),
+        ([0, 0], "insufficient-access"),
+    ]:
+        f = Fixture(role="read")
+        f.history = history
+        verify(run(f, policy="trusted-contributor")["reason"] == reason)
+    f = Fixture(
+        "pr", "security-scan-merged", "merged", repo="lirantal/paperlens", typ="Bot"
+    )
+    verify(run(f, "security-scan-merged")["reason"] == "verified-merge")
+    f.e["MERGE_SHA"] = "d" * 40
+    stop(lambda: run(f, "security-scan-merged"), "merge SHA")
+    stop(lambda: run(Fixture(), policy="trusted-event"), "Policy/event")
+    stop(lambda: run(Fixture(), policy="other"), "Invalid policy")
+    stop(lambda: run(Fixture(role="error")), "Cannot verify")
+    stop(lambda: run(Fixture("pr", "security-verify"), "security-verify"), "scanner")
+    stop(lambda: run(Fixture(context=" more")), "arguments")
+    stop(lambda: run(Fixture(typ="Bot")), "comment event")
+    f = Fixture()
+    f.permission_actor = "other"
+    stop(lambda: run(f), "permission")
+    f = Fixture()
+    f.signer = "other"
+    stop(lambda: route_issue(run(f), f.api, f.api), "identity")
+    verify(not f.posts)
+    f = Fixture()
+    f.comment["updated_at"] = "2026-10-11T00:00:00Z"
+    stop(lambda: run(f), "provenance")
+    f = Fixture(route="label")
+    f.events[0]["actor"]["login"] = "other"
+    stop(lambda: run(f), "provenance")
+    f = Fixture(route="label")
+    f.events.append(dict(f.events[0], event="unlabeled"))
+    stop(lambda: run(f), "Inactive")
+    f = Fixture()
+    f.events.append(dict(event="reopened", created_at="2026-10-12T00:00:00Z"))
+    stop(lambda: run(f), "provenance")
+    f = Fixture("pr", "review", "open")
+    f.item["draft"] = True
+    stop(lambda: run(f, "review"), "Draft")
+    f = Fixture("pr", "review", context="\nReview & check <types>\n/merge is data")
+    f.item["draft"] = True
+    verify(
+        run(f, "review")["contextDigest"]
+        == digest("Review & check <types>\n/merge is data")
+    )
+    stop(lambda: run(f, "fix-review"), "Operation mismatch")
+    for cmd in ["/review-other", "some /review", "/review;echo"]:
+        f.e["COMMAND"] = f.comment["body"] = cmd
+        stop(
+            lambda: run(f, "review"),
+            "Operation mismatch" if cmd == "/review-other" else "Invalid command",
+        )
+    for mutation in (
+        "head",
+        "body",
+        "permission",
+        "request",
+        "repository",
+        "label",
+        "actor",
+        "base",
+        "context",
+    ):
+        f = Fixture("pr", "review", "comment")
+        d = run(f, "review")
+        if mutation in ("head", "base"):
+            f.item[mutation]["sha"] = "c" * 40
+        if mutation == "permission":
+            f.role = "read"
+        if mutation == "body":
+            f.item["body"] = "changed"
+        if mutation == "request":
+            f.e["EVENT"] = "evt-2"
+        if mutation == "repository":
+            f = Fixture("pr", "review", repo="other/project")
+        if mutation == "label":
+            f.e["LABEL"] = "pr-to-merge"
+        if mutation == "actor":
+            f = Fixture("pr", "review", actor="other")
+        if mutation == "context":
+            f.comment["body"] = f.e["COMMAND"] = "/review other"
+        stop(
+            lambda: consume(f.e, {"review"}, f.api, d["binding"], "allow"),
+            "Conflicting" if mutation == "label" else "changed",
+        )
+        verify(not f.posts)
+    f = Fixture(route="label")
+    f.item["labels"].append({"name": "issue-to-pr-authorized"})
+    verify(
+        route_issue(run(f), f.api, f.api)["dispatch"] == "already-marked"
+        and not f.posts
+    )
+    for kind, op in [("issue", "requirements"), ("pr", "review")]:
+        f = Fixture(kind, op, context=" Check types\nUse <data> & quotes")
+        d = run(f, op)
+        verify(
+            d["authorized"]
+            and command(f.e["COMMAND"])[1] == "Check types\nUse <data> & quotes"
+        )
+        verify(consume(f.e, {op}, f.api, d["binding"], "allow") == d)
+        stop(lambda: route_issue(d, f.api, f.api), "Wrong destination")
+    f = Fixture("pr", "security-scan-merged", "merged", repo="lirantal/paperlens")
+    f.e["COMMAND"] = "/security-scan"
+    f.e["COMMENT_ID"] = "45"
+    f.comment["body"] = f.e["COMMAND"]
+    verify(run(f, "security-scan")["policy"] == "repository-writer")
+    f = Fixture("pr", "review", "open", role="read")
+    verify(not run(f, "review")["authorized"])
+    f = Fixture(role="read", context="")
+    f.history = [3, 5]
+    f.e["POLICY"] = "trusted-contributor"
+    verify(not run(f)["authorized"] and f.history == [3, 5])
+    return count
+
+
+def sample(route, kind, via, role):
+    op = "review" if route == "review-opened" else route
+    f = Fixture(
+        kind,
+        op,
+        via,
+        role=role,
+        repo="lirantal/paperlens" if route.startswith("security-") else "demo/project",
+        context=" focus & verify\nsecond line",
+    )
+    f.e.update(INTAKE_ROUTE=route, PR_URL=f.e["URL"])
+    if via == "merged":
+        f.item.update(merged_by=dict(login="operator", type="User"))
+
+    if route == "security-scan":
+        f.item.update(state="closed", merged=True, merge_commit_sha="c" * 40)
+    return f
+
+
+def expect_stop(fn):
+    try:
+        fn()
+    except SystemExit:
+        return
+    raise AssertionError("Expected rejection")
+
+
+def matrix():
+    count = 0
+    for route in sorted(ROUTES):
+        kinds = (
+            ["issue", "pr"]
+            if route == "security-verify"
+            else [
+                "pr"
+                if route in PR or route in ("review-opened", "security-scan-merged")
+                else "issue"
+            ]
+        )
+        via = (
+            ["open"]
+            if route == "review-opened"
+            else ["merged"]
+            if route == "security-scan-merged"
+            else ["comment", "label"]
+            if route in LABELS.values()
+            else ["comment"]
+        )
+        for kind in kinds:
+            for event in via:
+                for role in ["admin", "maintain", "write", "triage", "read", "none"]:
+                    f = sample(route, kind, event, role)
+                    count += 1
+                    if role in ("triage", "read", "none") and event != "merged":
+                        expect_stop(lambda: intake(f.e, f.api))
+                    else:
+                        first = intake(f.e, f.api)
+                        f.e.update(
+                            PRIOR_BINDING=first["binding"],
+                            PRIOR_DECISION=first["decision"],
+                        )
+                        out = dispatch(f.e, f.api, f.api)
+                        assert (
+                            out["dispatch"] == "standalone"
+                            and out["intakeRoute"] == route
+                        )
+                        if event == "comment":
+                            assert out["contextDigest"] == digest(
+                                "focus & verify\nsecond line"
+                            )
+                        f.item["body"] = "changed"
+                        expect_stop(lambda: dispatch(f.e, f.api, f.api))
+                        f.item["body"] = "Untrusted"
+                        if event == "merged":
+                            f.events.clear()
+                        else:
+                            f.role = "read"
+                        expect_stop(lambda: dispatch(f.e, f.api, f.api))
+                    assert not f.posts
+    assert count == 102
+    for changes in [
+        dict(INTAKE_ROUTE="fix-review"),
+        dict(INTAKE_ROUTE="review-opened"),
+        dict(COMMENT_ID=""),
+        dict(TYPE="Bot"),
+        dict(COMMAND="/review-extra"),
+    ]:
+        f = sample("review", "pr", "comment", "write")
+        f.e.update(changes)
+        expect_stop(lambda: intake(f.e, f.api))
+    return count
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--workflow", type=Path, default=EXPORT, help="workflow export to test")
-    check_script(parser.parse_args().workflow)
+    print(suite(), "policy checks passed")
+    print(matrix(), "standalone cases passed")
+    for via in ("open", "comment", "label"):
+        for role in ("read", "write"):
+            fixture = sample("issue-to-pr", "issue", via, role)
+            fixture.e["COMMAND"] = fixture.comment["body"] = (
+                "/issue-to-pr" if via == "comment" else ""
+            )
+            decision = intake(fixture.e, fixture.api)
+            fixture.e.update(
+                PRIOR_BINDING=decision["binding"], PRIOR_DECISION=decision["decision"]
+            )
+            result = dispatch(fixture.e, fixture.api, fixture.api)
+            assert result["passed"] == (role == "write")
+            expected = ["issue-to-pr-authorized"] if role == "write" else []
+            if via == "open":
+                expected.append(
+                    "intake-passed" if role == "write" else "intake-needs-review"
+                )
+            assert result["labels"] == expected
+    print("6 issue routing cases passed")

@@ -62,7 +62,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       node("opened", 24, 32, "GitHub issue opened", "event", "Checks the issue author", { width: 193, height: 67, requiresTrigger: true, trigger: triggerFor(intakeTriggers, "issue_opened"), detail: "New GitHub issues enter intake automatically. The workflow checks the issue author." }),
       node("command", 24, 106, caption(triggerFor(intakeTriggers, "issue_commented"), "Issue command"), "manual", "Checks the commenter", { width: 193, height: 67, requiresTrigger: true, trigger: triggerFor(intakeTriggers, "issue_commented"), detail: "The GitHub issue comment matches this exact command. Intake evaluates the person who posted it using the same rules as automatic intake." }),
       node("issue-label", 24, 180, data.intake.passLabel, "event", "Checks who added the label", { width: 193, height: 67, requiresTrigger: true, trigger: triggerFor(intakeTriggers, "issue_labeled"), detail: "A human can add intake-passed to request implementation. Intake checks the person who added the label before handing off." }),
-      workflow("intake", 252, 106, "GitHub Issue Intake", "Repository access or merged PR history", { width: 226, height: 67, detail: "New issues check the author. The command and label check the requester. Each path uses the same repository permission and contribution-history rules." }),
+      workflow("intake", 252, 106, "Authorize Intake", "Write, maintain or admin", { width: 226, height: 67, detail: "New issues check the author. The command and label check the requester. Each path uses the same repository writer policy." }),
       node("pass", 515, 45, gate, "event", "Internal GitHub handoff", { width: 220, requiresTrigger: true, trigger: data.orchestration.entryTriggers[0], detail: "Only the configured automation identity may fire this orchestration entry. On automatic intake, the script also records intake-passed on the issue." }),
       node("orchestrate", 766, 45, data.orchestration.name, "orchestration", "Starts with scope", { width: 196, orchestration: data.orchestration, detail: "The verified label event starts this tracked instance. Scope assessment precedes triage." }),
       workflow("scope", 985, 45, "Assess Repository Scope", "", { width: 160, height: 76, detail: "Compare the submission with the target repository’s purpose and exclusions. Only a verified in-scope result continues." }),
@@ -89,7 +89,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("opened", "intake", { points: [[234, 65.5], [234, 139.5]], path: "opening", caption: "New issue enters intake" }),
       edge("command", "intake", { type: "manual", path: "manual-entry", caption: "Verify the command sender" }),
       edge("issue-label", "intake", { points: [[241, 213.5], [241, 139.5]], path: "label-entry", caption: "Verify the label sender" }),
-      edge("intake", "pass", { points: [[496, 139.5], [496, 86]], path: "accepted", caption: "Authorize the request", detail: "The script applies issue-to-pr-authorized after access or contribution history passes." }),
+      edge("intake", "pass", { points: [[496, 139.5], [496, 86]], path: "accepted", caption: "Authorize the request", detail: "The script applies issue-to-pr-authorized after confirming repository write access." }),
       edge("pass", "orchestrate", { path: "accepted", caption: "Verified label starts the orchestration" }),
       edge("orchestrate", "scope", { path: "orchestration-entry", caption: "Check repository scope first" }),
       edge("scope", "scope-stop", { out: "bottom", input: "top", points: [[1065, 144], [864, 144]], caption: "Stop before further work" }),
@@ -144,11 +144,12 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
   const split = Math.ceil(data.workflows.length / 2);
   data.workflows.forEach((spec, i) => {
     const x = i < split ? 25 : 600, y = 44 + (i % split) * 100;
-    const trigger = spec.triggers[0], extras = spec.triggers.length - 1;
+    const entries = [...spec.triggers, ...spec.requestTriggers];
+    const trigger = entries[0], extras = entries.length - 1;
     const type = trigger?.event === "manual" ? "manual" : trigger ? "event" : "handoff";
     const state = stateByName[spec.id];
     manual.nodes.push(node(spec.id + "-entry", x, y, trigger ? entryTitle(trigger) : "Orchestration only", type,
-      extras > 0 ? `+${extras} other ${extras === 1 ? "trigger" : "triggers"}` : "Inspect entry", {
+      spec.requestTriggers.length ? "Via Authorize Intake" : extras > 0 ? `+${extras} other ${extras === 1 ? "trigger" : "triggers"}` : "Inspect entry", {
         width: 191, workflow: spec, triggerEntry: true,
       }));
     manual.nodes.push(node(spec.id, x + 217, y, spec.name, "workflow",
@@ -161,15 +162,18 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
     icon: "⑂", width: 1156, height: 545, initial: "pr-open",
     bands: [{ at: [26, 29], text: "STANDALONE PR EVENTS" }, { at: [26, 296], text: "CONDITIONAL ORCHESTRATION CHECK" }],
     nodes: [
-      node("pr-open", 26, 56, "PR opened", "event", "Non-draft pull requests", { width: 246, requiresTrigger: true, trigger: w[names.review]?.triggers.find(t => t.event === "pull_request_opened"), detail: owned }),
-      workflow("review", 344, 56, "Code Review", "Also available via /review", { width: 285 }),
-      node("merge", 26, 170, "Paperlens PR merged", "event", "Base branch = main", { width: 246, requiresTrigger: true, trigger: w[names.scan]?.triggers.find(t => t.event === "pull_request_merged"), detail: "The standalone merged-code scan is scoped to lirantal/paperlens and the main base branch." }),
-      workflow("scan", 344, 170, "Scan Merged Code", "Snyk Evo · /security-scan", { width: 285 }),
+      node("pr-open", 26, 56, "PR opened", "event", "Non-draft pull requests", { width: 246, requiresTrigger: true, trigger: w[names.review]?.requestTriggers.find(t => t.event === "pull_request_opened"), detail: owned }),
+      node("review-access", 344, 56, w[names.intake].name, "workflow", "Opening author must have write access", { width: 285, workflow: w[names.intake] }),
+      workflow("review", 726, 56, "Code Review", "Also available via /review", { width: 285 }),
+      node("merge", 26, 170, "Paperlens PR merged", "event", "Base branch = main", { width: 246, requiresTrigger: true, trigger: w[names.scan]?.requestTriggers.find(t => t.event === "pull_request_merged"), detail: "The standalone merged-code scan is scoped to lirantal/paperlens and the main base branch." }),
+      node("scan-access", 344, 170, w[names.intake].name, "workflow", "Verify merger and exact merge commit", { width: 285, workflow: w[names.intake] }),
+      workflow("scan", 726, 170, "Scan Merged Code", "Snyk Evo · /security-scan", { width: 285 }),
       node("marked", 26, 323, "Marked security issue", "decision", "Paperlens orchestration case", { width: 246, detail: data.routing.security }),
       workflow("verify", 344, 323, "Verify Security Fix", "Snyk Evo · /security-verify", { width: 285, detail: data.routing.security }),
       node("verified", 726, 323, "Verification result", "done", "Current PR head required", { width: 296, detail: "For marked Paperlens work, the supervisor requires valid verification tied to the current PR head before completion. If fixes change the head, recheck it." }),
     ],
-    edges: [edge("pr-open", "review"), edge("merge", "scan"), edge("marked", "verify", { type: "choice" }), edge("verify", "verified")],
+    edges: [edge("pr-open", "review-access"), edge("review-access", "review"),
+      edge("merge", "scan-access"), edge("scan-access", "scan"), edge("marked", "verify", { type: "choice" }), edge("verify", "verified")],
   };
   const q = data.prToReady;
   const authTriggers = w[names.prAuth]?.triggers;
@@ -335,6 +339,9 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       width: 278, orchestration: item,
     })];
     const routeEdges = [];
+    if (item.id.startsWith("standalone-")) {
+      routeEdges.push(edge("entry", "from-0", { caption: "Check access" }));
+    }
     for (const [i, route] of item.routes.entries()) {
       const y = 44 + i * 100, from = w[route.from], to = w[route.to];
       routeNodes.push(node("from-" + i, 337, y, from.name, "workflow", "From workflow", {
@@ -351,7 +358,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       title: item.name + " routes", description: "Workflow transitions declared in the factory spec.",
       icon: "◇", width: 1156, height: Math.max(140, item.routes.length * 100 + 52), initial: "entry",
       nodes: routeNodes, edges: routeEdges, bands: [{ at: [337, 24], text: "FROM WORKFLOW" },
-        { at: [790, 24], text: "NEXT WORKFLOW" }], routeDetail: true,
+        { at: [790, 24], text: "NEXT WORKFLOW" }], routeDetail: true, standalone: item.id.startsWith("standalone-"),
     };
   }
   for (const view of Object.values(views)) {
