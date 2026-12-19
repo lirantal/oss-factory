@@ -20,3 +20,18 @@ For every workflow or orchestration change, including a published export sync, c
 - Before opening or updating the PR, run `python3 explorer/build.py`, `python3 explorer/tests/build_test.py`, and `node explorer/tests/graph_test.cjs`. Open the rebuilt guide and follow the changed paths. In the PR description, say which views changed or which changes came through the spec-generated display.
 
 The Factory contract run attaches the interactive preview to the PR. GitHub Pages rebuilds from `main`. See [how to review an Explorer change](explorer/README.md#review-explorer-changes-in-a-pull-request).
+
+## Security review for automation changes
+
+Use the [security architecture](docs/SECURITY.md) when designing or modifying automation. Summarize changed boundaries, test evidence and unresolved risks in the PR. For each affected path, check the following.
+
+- [ ] Identify untrusted inputs, including repository code, logs and previous agent outputs.
+- [ ] List credential consumers and effective permissions on each target repository.
+- [ ] Verify agent access to environment, shell, files, network, memory and inherited tools.
+- [ ] Trace what a manipulated model response could cause a privileged component to do.
+- [ ] Enforce requester authorization and target selection deterministically.
+- [ ] Check handoff provenance, replay, attempt identity and revision changes.
+- [ ] Validate agent outputs before routing or writing. Keep operations and destinations under trusted control.
+- [ ] Define the stop or recovery path for missing, malformed, ambiguous or stale evidence.
+- [ ] Exclude secrets and private findings from prompts, logs, artifacts, comments and exports.
+- [ ] Run relevant [negative tests](docs/OPERATIONS.md#security-acceptance-tests). Distinguish mocked evidence from verified runtime capabilities.

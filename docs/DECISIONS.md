@@ -45,3 +45,19 @@ The regression fixture exercises the exact exported script against mocked GitHub
 - PR merge compares branch policy and current status directly. Earlier Ready completion used supervisor inference about required-looking jobs. Passing observed jobs is not proof that every branch-protection rule was identified by Ready.
 - The merge verifier does not use a merge queue and cannot satisfy a required linear history with a merge commit. Use a repository compatible with the agreed merge policy or make a separate design decision.
 - Capture duplicate delivery and retries on real runner events as part of onboarding. A durable internal label prevents repeat starts but makes a fresh retry an operator decision after an instance stops.
+
+## 009 · Isolate inference from privileged execution and validate handoffs
+
+**Accepted.** For repository scope, use a credentialed evidence collector, a restricted classifier and a deterministic verifier in one execution. The classifier has no need to call GitHub. The verifier uses the original request and snapshot to constrain which action a recommendation can cause. Apply the [handoff contract](SECURITY.md#handoff-contract) whenever a future design crosses an execution boundary.
+
+| Alternative considered | Decision |
+| --- | --- |
+| Give the assessor the shared PAT | Rejected. Reading hostile content would coincide with repository write authority. |
+| Separate assessment and write workflows | Viable only with authenticated provenance, exact execution correlation and freshness checks. A routing summary alone loses those guarantees. |
+| Retrieve a prior output through a runtime API | Requires a scoped reader and proof of the right producing run within the same instance. Operator visibility during a run establishes neither property for a script. |
+| Provision a separate reader identity | Adds account ownership, access reviews, rotation and deprovisioning for a lookup that this design avoids. |
+| Exchange a decision through GitHub | A comment or label can be copied or replayed. Signer, request, lifecycle and exact revision still need independent verification. |
+| Move inference to another provider | Introduces another credential and data boundary while leaving the receiver responsible for validation. |
+| Use direct outputs in one workflow | Selected. Keeps the original evidence available to the verifier without another reader identity or public result transport. |
+
+[Paperlens scope tests and implementation](https://github.com/lirantal/oss-factory/pull/2) showed why validation matters. The verifier rejected a paraphrased quote and a shortened revision ID. Successful retries do not remove the risk of a plausible wrong verdict. Revisit the design if a new runtime cannot isolate inference or if a separate workflow becomes necessary. See the [adapter evidence](../adapters/overcut/README.md#verify-assessor-isolation).

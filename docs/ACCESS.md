@@ -15,6 +15,12 @@ Owners and org members qualify through effective write rights on that repository
 
 The access gate applies to the orchestrated entries above. Standalone worker triggers such as `/review`, `/fix-review`, `/pr` and analysis labels have their own published trigger filters. They do not independently call the shared repository-role gate. Keep their platform and repository access controls in mind when porting or enabling them.
 
+## Review a credential grant
+
+For each privileged action, record the requesting actor, authorizing rule, executing identity, selected repositories, required permissions and actual grants. Check the intersection of project attachment and credential coverage for the event target. Never infer fork write access from upstream rights. Review automatic entries separately from manual requests.
+
+A shared token carries its full grants wherever it is available. For example, a label writer using the merge PAT inherits contents write. Prefer dedicated grants when practical. If a workflow combines inference and scripts, verify the [runtime isolation boundary](SECURITY.md#prompt-injection-and-agent-isolation) before attaching the credential. Recheck all consumers on rotation. Use the [incident procedure](OPERATIONS.md#suspected-exposure-or-unauthorized-action) for suspected leaks.
+
 ## Credentials inventory
 
 | Secret or integration | Purpose | Requirements |

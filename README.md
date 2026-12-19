@@ -5,6 +5,7 @@ This repository is the canonical design and rebuild record for the maintainer au
 | Start here | What it covers |
 | --- | --- |
 | [Architecture](docs/ARCHITECTURE.md) | Events, identities, state, ownership, portability |
+| [Security architecture](docs/SECURITY.md) | Threat model, agent isolation, privileged operations and secure handoffs |
 | [Workflow catalog](docs/WORKFLOWS.md) | Entry filters, agents, steps, labels, outputs |
 | [Orchestrations](docs/ORCHESTRATIONS.md) | Issue to PR, PR to Ready, PR to Merge |
 | [Access and credentials](docs/ACCESS.md) | Trust rules, token scopes, rotation |

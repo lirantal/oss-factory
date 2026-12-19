@@ -2,6 +2,8 @@
 
 The factory accepts GitHub events, validates who requested consequential work, and hands a single tracked issue or pull request to an orchestration. A workflow does one job and produces evidence. An orchestration selects reusable workflows and decides whether to progress, retry, wait, or finish.
 
+The [security architecture](SECURITY.md) describes what can cross each boundary. Apply the [handoff contract](SECURITY.md#handoff-contract) whenever a step, workflow or supervisor consumes a result from another component.
+
 | Boundary | Contract |
 | --- | --- |
 | Event adapter | Normalize provider, event, repository, item kind and number, actor type and login, command text or **newly applied** label, and current head when available. Validate webhook authenticity and deduplicate deliveries. |
