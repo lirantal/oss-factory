@@ -15,6 +15,12 @@ In a comment box use `/saved-replies` or choose **Saved replies** from GitHub's 
 
 [GitHub slash commands](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/about-slash-commands) · [Creating saved replies](https://docs.github.com/en/get-started/writing-on-github/working-with-saved-replies/creating-a-saved-reply)
 
+## Standalone rollout and recovery
+
+Use two disposable issues. Confirm no active owner first. Comment `/requirements` on one and add `needs-requirements` to the other. Verify the first workflow, requester, decision, one worker, one posted document and cleanup of only the requested label. Distinguish status comments from deliverables. Check the original command text and label history before retrying. A reopen can also produce an opening event. Investigate any unrelated run separately.
+
+On an authorization failure inspect the final step and supervisor history. Never force the worker past a failed check. If a worker was started incorrectly, stop it, preserve evidence, and suspend that specific standalone entry. Restore a matched set of versions. Restoring an old direct trigger alone would restore the bypass. Recheck current authorizations and pending instances before resuming.
+
 ## Rebuild or migrate
 
 1. Choose a staging repo and record the enabled GitHub repositories, branch protections, project membership, human access rules, service signer, review bot, secrets, rate limits, and runner capabilities. Confirm support for signed webhooks, Markdown comments and reviews, review-thread state, exact-head checkout, and atomic expected-SHA merge.
@@ -31,7 +37,7 @@ Run `python3 scripts/test_intake.py` to test both intake decisions and their exa
 
 | Fixture | Expected evidence |
 | --- | --- |
-| Authorized issue author and a low-history outsider | Pass starts one scope check and only in-scope work reaches Triage. An outsider gets `intake-needs-review` and no orchestration. Verify approved history-only issue authors separately. |
+| Authorized issue author and a low-history outsider | Pass starts one scope check and only in-scope work reaches Triage. An outsider gets `intake-needs-review` and no orchestration. Verify that prior merges alone never grant access. |
 | Manual issue command and `intake-passed` | Evaluate the requester and reject unqualified actors. A previously posted design can be reused. |
 | Standalone `/scope` and `needs-scope` | Exercise both item types. Verify a recorded pass, no classification or closure on uncertainty or denied access, and one explanation plus closure on a clear conflict. |
 | Four analysis request labels | Exactly one standalone job per matching event. Orchestrated execution owns the active routing label and clears it. |

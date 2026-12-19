@@ -24,6 +24,24 @@
       "overrides": {
         "issue-to-pr-implementation": "true"
       }
+    },
+    {
+      "key": "standalone_intake_route",
+      "default": "issue-to-pr",
+      "overrides": {
+        "standalone-requirements": "requirements",
+        "standalone-review": "review",
+        "standalone-review-opened": "review-opened",
+        "standalone-triage": "triage",
+        "standalone-pr": "pr",
+        "standalone-bug-rca": "bug-rca",
+        "standalone-fix-review": "fix-review",
+        "standalone-design": "design",
+        "standalone-breakdown": "breakdown",
+        "standalone-security-scan": "security-scan",
+        "standalone-security-scan-merged": "security-scan-merged",
+        "standalone-security-verify": "security-verify"
+      }
     }
   ],
   "workflows": {
@@ -31,118 +49,128 @@
       "file": "workflows/code-review.json",
       "exportedName": "Code Review",
       "sourceId": "cmwi2gjdg017ri4v4pkkb3lra",
-      "publishedVersionId": "cmxrlcpek03lacuww3nbi6nbc",
+      "publishedVersionId": "cmxuf351k003q14kyel56u0wv",
       "agents": [
         "senior-developer",
         "code-reviewer",
         "technical-writer"
       ],
-      "secrets": []
+      "secrets": [],
+      "standaloneFilterIntentionallyImpossible": true
     },
     "automated-ticket-triage": {
       "file": "workflows/automated-ticket-triage.json",
       "exportedName": "Automated Ticket Triage ",
       "sourceId": "cmwi2i2kx017si4v4rn08g43v",
-      "publishedVersionId": "cmxr98o5z032ccuww3tggpts5",
+      "publishedVersionId": "cmxuf2sxy003a4gha4gg4lbzm",
       "agents": [
         "product-manager"
       ],
-      "secrets": []
+      "secrets": [],
+      "standaloneFilterIntentionallyImpossible": true
     },
     "create-pr-from-design": {
       "file": "workflows/create-pr-from-design.json",
       "exportedName": "Create PR from Design",
       "sourceId": "cmwi2o24j0189luxp79c9x59l",
-      "publishedVersionId": "cmxr98mh8031g6356wbiv7j8k",
+      "publishedVersionId": "cmxuf2vs3003h14kymj0s04nz",
       "agents": [
         "backend-developer",
         "frontend-developer"
       ],
-      "secrets": []
+      "secrets": [],
+      "standaloneFilterIntentionallyImpossible": true
     },
     "generate-requirements": {
       "file": "workflows/generate-requirements.json",
       "exportedName": "Generate Requirements",
       "sourceId": "cmwi2xmwo0189i4v4waxa4lo9",
-      "publishedVersionId": "cmxr98fkd0326cuwwbd4gzatu",
+      "publishedVersionId": "cmxueq8z400354ghajmafl8pf",
       "agents": [
         "senior-developer",
         "system-architect",
         "product-manager"
       ],
-      "secrets": []
+      "secrets": [],
+      "standaloneFilterIntentionallyImpossible": true
     },
     "auto-root-cause-analysis": {
       "file": "workflows/auto-root-cause-analysis.json",
       "exportedName": "Auto Root Cause Analysis",
       "sourceId": "cmwi2xrpy018jmgp1a5rm3krb",
-      "publishedVersionId": "cmxr98hbw031r54k1j9xjc8g9",
+      "publishedVersionId": "cmxuf2zqq003bukqmaav9wlee",
       "agents": [
         "root-cause-analysis-rca-expert"
       ],
-      "secrets": []
+      "secrets": [],
+      "standaloneFilterIntentionallyImpossible": true
     },
     "fix-review-comments": {
       "file": "workflows/fix-review-comments.json",
       "exportedName": "Fix Review Comments",
       "sourceId": "cmwi2y5jy018bi4v4f1e275w9",
-      "publishedVersionId": "cmxrlcrpr03jy635627j78043",
+      "publishedVersionId": "cmxuf378a003hukqmimbw5d2k",
       "agents": [
         "pr-review-fixer"
       ],
-      "secrets": []
+      "secrets": [],
+      "standaloneFilterIntentionallyImpossible": true
     },
     "generate-technical-design-proposal": {
       "file": "workflows/generate-technical-design-proposal.json",
       "exportedName": "Generate Technical Design Proposal",
       "sourceId": "cmwi35e7g018lmgp1p404k12c",
-      "publishedVersionId": "cmxr98izp031d635664o46dut",
+      "publishedVersionId": "cmxuf32m7003d4ghallloy06d",
       "agents": [
         "senior-developer",
         "technical-writer",
         "product-manager"
       ],
-      "secrets": []
+      "secrets": [],
+      "standaloneFilterIntentionallyImpossible": true
     },
     "break-down-ticket": {
       "file": "workflows/break-down-ticket.json",
       "exportedName": "Break Down Ticket",
       "sourceId": "cmwi35e8e018mmgp1uv9zizks",
-      "publishedVersionId": "cmxr98kn80329cuwwivy61o22",
+      "publishedVersionId": "cmxuf370o003t14kyeao0g972",
       "agents": [
         "senior-developer"
       ],
-      "secrets": []
+      "secrets": [],
+      "standaloneFilterIntentionallyImpossible": true
     },
     "snyk-evo-scan-merged-code": {
       "file": "workflows/snyk-evo-scan-merged-code.json",
       "exportedName": "Snyk Evo - Scan Merged Code",
       "sourceId": "cmwmhkluu01wgvuhw82cgdhxz",
-      "publishedVersionId": "cmwmiw0f201xz13hrwip1fei9",
+      "publishedVersionId": "cmxuf3dn2003j4ghao64emu0s",
       "agents": [
         "secure-coding"
       ],
       "secrets": [
         "SNYK_TOKEN"
-      ]
+      ],
+      "standaloneFilterIntentionallyImpossible": true
     },
     "snyk-evo-verify-security-fix": {
       "file": "workflows/snyk-evo-verify-security-fix.json",
       "exportedName": "Snyk Evo - Verify Security Fix",
       "sourceId": "cmwmhkpta01whvuhwzjz532v7",
-      "publishedVersionId": "cmwmivw3h01xqvuhwwg33xte1",
+      "publishedVersionId": "cmxuf3hek003m4gha3kbnsy1d",
       "agents": [
         "secure-coding"
       ],
       "secrets": [
         "SNYK_TOKEN"
-      ]
+      ],
+      "standaloneFilterIntentionallyImpossible": true
     },
     "github-issue-intake": {
       "file": "workflows/github-issue-intake.json",
-      "exportedName": "GitHub Issue Intake",
+      "exportedName": "Authorize Intake",
       "sourceId": "cmxqmlo6m02obcuwwgahgjb62",
-      "publishedVersionId": "cmxrwos55041054k18rh24dty",
+      "publishedVersionId": "cmxuepwm200324ghadeyv1eww",
       "agents": [],
       "secrets": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN"
@@ -209,6 +237,78 @@
       "file": "orchestrations/pr-to-ready.json",
       "sourceId": "cmxre6zbf03946356bd2s9v5a",
       "publishedVersionId": "cmxu9jrol0011ukqmkfbwryuo",
+      "defaultModelKey": null
+    },
+    "standalone-requirements": {
+      "file": "orchestrations/standalone-requirements.json",
+      "sourceId": "cmxude83a001yukqmrwpwiiqs",
+      "publishedVersionId": "cmxueqhcj003b14ky92fmhuqp",
+      "defaultModelKey": null
+    },
+    "standalone-review": {
+      "file": "orchestrations/standalone-review.json",
+      "sourceId": "cmxuddwcw001q4ghanwm2zljp",
+      "publishedVersionId": "cmxuf393e003kukqm7vequ6vb",
+      "defaultModelKey": null
+    },
+    "standalone-review-opened": {
+      "file": "orchestrations/standalone-review-opened.json",
+      "sourceId": "cmxudf708002d14ky6dxun6ua",
+      "publishedVersionId": "cmxuf3hxo003qukqmgl0sf8i7",
+      "defaultModelKey": null
+    },
+    "standalone-triage": {
+      "file": "orchestrations/standalone-triage.json",
+      "sourceId": "cmxude4zb001xukqmssriwrad",
+      "publishedVersionId": "cmxuf2y0h003k14kypsqzvui7",
+      "defaultModelKey": null
+    },
+    "standalone-pr": {
+      "file": "orchestrations/standalone-pr.json",
+      "sourceId": "cmxudea0u001zukqmheryqlhk",
+      "publishedVersionId": "cmxuf305k003n14kyidi8var5",
+      "defaultModelKey": null
+    },
+    "standalone-bug-rca": {
+      "file": "orchestrations/standalone-bug-rca.json",
+      "sourceId": "cmxudec290022ukqmpw5k8s46",
+      "publishedVersionId": "cmxuf34hd003eukqmofzb5h3x",
+      "defaultModelKey": null
+    },
+    "standalone-fix-review": {
+      "file": "orchestrations/standalone-fix-review.json",
+      "sourceId": "cmxudeiyw002814ky7ebyyvgm",
+      "publishedVersionId": "cmxuf3dk0003nukqmk7mwpw5r",
+      "defaultModelKey": null
+    },
+    "standalone-design": {
+      "file": "orchestrations/standalone-design.json",
+      "sourceId": "cmxudenev0028ukqmuikj2w4h",
+      "publishedVersionId": "cmxuf37e0003g4ghaw8oi4ax7",
+      "defaultModelKey": null
+    },
+    "standalone-breakdown": {
+      "file": "orchestrations/standalone-breakdown.json",
+      "sourceId": "cmxudelpn0027ukqmqalt44wf",
+      "publishedVersionId": "cmxuf390l003w14ky1lqc179f",
+      "defaultModelKey": null
+    },
+    "standalone-security-scan": {
+      "file": "orchestrations/standalone-security-scan.json",
+      "sourceId": "cmxudepvx001v4gha4epjdkzp",
+      "publishedVersionId": "cmxuf3n9q003z14kyriali3lk",
+      "defaultModelKey": null
+    },
+    "standalone-security-scan-merged": {
+      "file": "orchestrations/standalone-security-scan-merged.json",
+      "sourceId": "cmxudfbsb002e14kybyj0kiv4",
+      "publishedVersionId": "cmxuf3upj003p4gha2g10jout",
+      "defaultModelKey": null
+    },
+    "standalone-security-verify": {
+      "file": "orchestrations/standalone-security-verify.json",
+      "sourceId": "cmxudf35g002dukqm22afeh89",
+      "publishedVersionId": "cmxuf3p58004214kyovg9gko7",
       "defaultModelKey": null
     }
   },

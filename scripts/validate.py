@@ -60,6 +60,34 @@ def check(root=ROOT):
         for entry in item["entries"]:
             require(entry["first"] in allowed, f"{key}: invalid first workflow")
 
+    routes = {k: v for k, v in spec["orchestrations"].items() if k.startswith("standalone-")}
+    parameter = next(p for p in spec["parameters"] if p["key"] == "standalone_intake_route")
+    require(parameter["default"] == "issue-to-pr", "Direct issue intake must retain its own route")
+    require(parameter["overrides"] == {k: k.removeprefix("standalone-") for k in routes},
+            "Standalone route must match its orchestration")
+    require(spec["access"]["issue"]["policy"] == "repository-writer"
+            and not spec["access"]["issue"]["alternativeEvidence"], "Unexpected intake policy")
+    for key, item in routes.items():
+        intake = "github-issue-intake"
+        require(len(item["routes"]) == 1, f"{key}: expected one route")
+        route = item["routes"][0]
+        worker = spec["workflows"][route["to"]]
+        require(route["from"] == intake and item["workflows"] == [intake, route["to"]]
+                and route["when"] == "authorized-" + parameter["overrides"][key],
+                f"{key}: expected intake and one worker")
+        require(not worker["triggers"] and "GITHUB_ISSUE_AUTOMATION_TOKEN" not in worker["credentials"],
+                f"{key}: direct worker trigger or intake credential")
+        require(item["limits"]["maxSteps"] == 2 and item["limits"]["maxRepeatsPerWorkflow"] == 1,
+                f"{key}: unexpected retry budget")
+        for entry in item["entries"]:
+            require(entry["first"] == intake, f"{key}: authorization must run first")
+            rules = entry["filter"]["and"]
+            require({"field": "source", "operator": "equals", "value": "Github"} in rules,
+                    f"{key}: missing GitHub source")
+            if key != "standalone-security-scan-merged":
+                require({"field": "actor.kind", "operator": "equals", "value": "User"} in rules,
+                        f"{key}: missing requester filter")
+
     for key, item in spec["agents"].items():
         meta = index["agents"][key]
         profile = read(adapter / meta["file"])

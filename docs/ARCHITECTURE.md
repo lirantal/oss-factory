@@ -17,7 +17,7 @@ The [security architecture](SECURITY.md) describes what can cross each boundary.
 
 A script authenticates the request and snapshots the proposal and target repository guidance. The Repository Scope Assessor receives that evidence as untrusted data and returns a classification, quote, reason and case ID. A second script validates the result and owns all GitHub writes. This keeps the assessment inside one workflow without an external callback, a reader account or a token in the prompt.
 
-Overcut fixes the first workflow at entry. The supervisor interprets the validated output for the next route. Preserve this distinction when migrating. A successful workflow run alone can also mean closure or uncertainty. Independent workers such as automatic PR review retain their own triggers.
+Overcut fixes the first workflow at entry. The supervisor interprets the validated output for the next route. Preserve this distinction when migrating. A successful workflow run alone can also mean closure or uncertainty. A single-job request starts with Authorize Intake. These short orchestrations reuse workers without giving them the intake credential. They do not run the scope assessor.
 
 ## Deployment scope
 

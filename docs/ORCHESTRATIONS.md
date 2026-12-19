@@ -1,6 +1,15 @@
 # Orchestrations
 
-## Shared first workflow
+## Single-job requests
+
+Each [standalone job](WORKFLOWS.md) has one allowed worker after **Authorize Intake**. The two automatic events have separate routes so a missing comment cannot select automatic review or scanning. The event supplies the repository and original item. The route selects the permitted operation. Neither a route name nor a supervisor message grants authority.
+
+1. Match the GitHub event, actor type, command boundary or newly applied label. A human request must come from a GitHub User. The automatic merge route instead verifies a Paperlens merge into main.
+2. Check the current issue or PR and fetch the original comment or latest matching label event. Reject edits, wrong actors, stale requests, insufficient permission or missing evidence. Compare the decision and revision again before returning a result. A full page of 100 lifecycle events stops processing because completeness is uncertain.
+3. Only a successful final result with the expected route, policy, item and operation permits the supervisor to select that worker once. On denial, failure or drift, stop. The two-step limit bounds retries. This is supervisor guidance after the fixed first step. It does not give the worker a verifiable single-use grant.
+4. A request during another active instance may go to its supervisor. Check ownership before retrying. These routes do not add a standalone scope check or trigger an entire delivery flow. The three signed flows still call their workers directly after their own checks.
+
+## Shared first workflow for signed handoffs
 
 All three signed label events start **Assess Repository Scope**. Read the final `decide` result for this repository, item, request and revision before selecting any other worker.
 

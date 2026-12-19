@@ -2,7 +2,7 @@
 
 ## 001 · Keep entry authorization deterministic
 
-**Accepted.** A provider event is evidence of what happened; the actor's effective repository role decides access. Authorized requests create a distinct internal handoff with trusted signer provenance. Public labels are requests, since some repository roles can apply labels without code write rights. Issue intake retains the two merged-contribution rules; PR automation does not grant authority from contribution history. The external-history rule is recorded and disabled.
+**Accepted.** A provider event is evidence of what happened; the actor's effective repository role decides access. Authorized requests create a distinct internal handoff with trusted signer provenance. Public labels are requests, since some repository roles can apply labels without code write rights. Decision 010 disables both merged-contribution shortcuts. The external-history rule is recorded and disabled.
 
 ## 002 · Separate issue routing, PR readiness and consent to merge
 
@@ -77,3 +77,18 @@ Live events exposed a difference from manual fixtures. The first version read co
 | Use direct outputs in one workflow | Selected. Keeps the original evidence available to the verifier without another reader identity or public result transport. |
 
 [Paperlens scope tests and implementation](https://github.com/lirantal/oss-factory/pull/2) showed why validation matters. The verifier rejected a paraphrased quote and a shortened revision ID. Successful retries do not remove the risk of a plausible wrong verdict. Revisit the design if a new runtime cannot isolate inference or if a separate workflow becomes necessary. See the [adapter evidence](../adapters/overcut/README.md#verify-assessor-isolation).
+
+## 010 · Gate standalone jobs through Authorize Intake
+
+**Accepted on 2026-12-19.** Default to effective repository write, maintain or admin access on the event target. Contribution history remains an unused policy option. Keep the stable intake key so rebuilds and rollback history refer to the same workflow. Automatic review checks the opening author. Automatic scanning uses verified Paperlens merge evidence. A manual scan still requires a writer.
+
+Each single-job orchestration allows intake and one worker. Native event filters reject unrelated requests. Intake verifies the provider evidence and rechecks permission and revision. The supervisor interprets the resulting decision. The worker has no direct public trigger and receives no intake PAT. This replaces manual command shortcuts with GitHub comment filters, so an active instance may consume a second command. Check ownership before retrying.
+
+| Paperlens request | Recorded evidence |
+| --- | --- |
+| [Command on #112](https://github.com/lirantal/paperlens/issues/112#issuecomment-7867239141) | [Two completed runs](https://app.overcut.ai/cmw9m5slf00ed3s4ajf9ip0im/cmw9m5t5h00ep3s4azldg5b48/orchestration-instances/cmxuer0ei0ych5bt3j37q4jxq). One [requirements document](https://github.com/lirantal/paperlens/issues/112#issuecomment-7867325967) identified open questions. The worker added `requirements-needs-info` and preserved the review label. |
+| Newly applied `needs-requirements` on #113 | [Two completed runs](https://app.overcut.ai/cmw9m5slf00ed3s4ajf9ip0im/cmw9m5t5h00ep3s4azldg5b48/orchestration-instances/cmxuer27w0ydh5bt3c23y5k3c). One [requirements document](https://github.com/lirantal/paperlens/issues/113#issuecomment-7867349423). The worker removed the request label and kept both existing labels. |
+
+Both cases verified the actual requester as a repository admin and completed without a second worker. The disposable issues were restored and closed. Reopening each produced a separate opening event that stopped with `Unverified opening` before routing. This does not establish fresh issue opening behavior. Status comments are separate from the deliverable.
+
+**Open boundary.** The first workflow is fixed. The subsequent supervisor decision is not a cryptographic or platform-enforced grant. A [synthetic denial](https://app.overcut.ai/cmw9m5slf00ed3s4ajf9ip0im/cmw9m5t5h00ep3s4azldg5b48/runs/cmxudhs8x000d01iu4lye1s8m) stopped before the second script. That test cannot establish live supervisor behavior on denial. [Issue 4](https://github.com/lirantal/oss-factory/issues/4) remains open for single-use authorization, replay, freshness, ownership and isolated standalone scope. No credential grant was added. Existing signed orchestrations still start with scope. Other standalone routes have fixture and configuration evidence only. No real merge, security scan, branch push or new approval was performed for this rollout.

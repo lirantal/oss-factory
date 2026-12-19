@@ -23,7 +23,17 @@ for (const workflow of snapshot.workflows) {
 }
 for (const row of Object.values(snapshot.orchestrations)) {
   const configured = views["routes-" + row.id];
-  assert.equal(configured.edges.length, row.routes.length);
+  const standalone = row.id.startsWith("standalone-");
+  assert.equal(configured.edges.length, row.routes.length + Number(standalone));
+  if (standalone) {
+    assert.deepEqual(row.allowedWorkflowIds, ["github-issue-intake", row.routes[0].to]);
+    assert.equal(row.routes[0].from, "github-issue-intake");
+    assert(row.entryTriggers.every(t => t.firstWorkflowId === row.routes[0].from));
+    assert(configured.edges.some(e => e.from === "entry" && e.to === "from-0"));
+    const worker = snapshot.workflows.find(w => w.id === row.routes[0].to);
+    assert(worker.orchestrationOnly);
+    assert(row.entryTriggers.every(t => worker.requestTriggers.some(x => isDeepStrictEqual(t, x))));
+  }
   for (const [index, route] of row.routes.entries()) {
     assert.equal(configured.nodes.find(node => node.id === "from-" + index).workflow.id, route.from);
     assert.equal(configured.nodes.find(node => node.id === "to-" + index).workflow.id, route.to);
@@ -108,3 +118,60 @@ for (const view of ["ready", "merge"]) {
 assert(views.merge.edges.some(edge => edge.from === "merge-ci" && edge.to === "merge-wait"));
 assert(views.merge.edges.some(edge => edge.from === "merge-ci" && edge.to === "merge-done"));
 console.log("Explorer graph, workflow catalog, declared routes, and guided view coverage passed.");
+
+for (const [event, check, worker] of [
+  ["pr-open", "review-access", "review"], ["merge", "scan-access", "scan"],
+]) {
+  const { nodes, edges } = views.pr;
+  assert(nodes.find(n => n.id === event)?.trigger);
+  assert.equal(nodes.find(n => n.id === check)?.workflow.id, snapshot.intake.workflow);
+  assert(edges.some(e => e.from === event && e.to === check));
+  assert(edges.some(e => e.from === check && e.to === worker));
+}
+
+// Replay public event shapes against the portable projection of native filters.
+const requests = Object.values(snapshot.orchestrations)
+  .filter(q => q.id.startsWith("standalone-"))
+  .flatMap(q => q.entryTriggers.map(trigger => ({ id: q.id, trigger })));
+function select(event, fields) {
+  return requests.filter(({ trigger }) => trigger.event === event &&
+    trigger.conditions.join === "and" && trigger.conditions.rules.every(rule => {
+      const value = fields[rule.field];
+      if (rule.operator === "matches") return typeof value === "string" && new RegExp(rule.value).test(value);
+      return rule.operator === "equals" && value === rule.value;
+    })).map(row => row.id);
+}
+const user = { source: "Github", "actor.kind": "User", repository: "lirantal/paperlens" };
+const commands = {
+  issue: ["triage", "pr", "requirements", "bug-rca", "breakdown", "design", "security-verify"],
+  pull_request: ["review", "fix-review", "security-verify", "security-scan"],
+};
+assert.equal(requests.length, 17);
+for (const [kind, ops] of Object.entries(commands)) {
+  for (const op of ops) {
+    const match = (body, values = {}) => select(kind + "_commented", { ...user, "comment.body": body, ...values });
+    for (const suffix of ["", " focus on error handling", "\nA & B\nC"]) {
+      assert.deepEqual(match("/" + op + suffix), ["standalone-" + op]);
+    }
+    for (const body of ["/" + op + "-other", "text /" + op, "/" + op + "/review"]) {
+      assert.deepEqual(match(body), []);
+    }
+    assert.deepEqual(match("/" + op, { "actor.kind": "Bot" }), []);
+    assert.deepEqual(match("/" + op, { source: "Gitlab" }), []);
+    if (op.startsWith("security-")) assert.deepEqual(match("/" + op, { repository: "other/project" }), []);
+  }
+}
+for (const op of ["requirements", "bug-rca", "design", "breakdown"]) {
+  const label = "needs-" + (op === "bug-rca" ? "rca" : op);
+  const fields = { ...user, "label.added": label };
+  assert.deepEqual(select("issue_labeled", fields), ["standalone-" + op]);
+  assert.deepEqual(select("issue_labeled", { ...fields, "actor.kind": "Bot" }), []);
+  assert.deepEqual(select("issue_unlabeled", fields), []);
+}
+assert.deepEqual(select("pull_request_opened", { ...user, "pr.draft": false }), ["standalone-review-opened"]);
+assert.deepEqual(select("pull_request_opened", { ...user, "pr.draft": true }), []);
+const merged = { ...user, "pr.baseBranch": "main" };
+assert.deepEqual(select("pull_request_merged", merged), ["standalone-security-scan-merged"]);
+assert.deepEqual(select("pull_request_merged", { ...merged, "pr.baseBranch": "other" }), []);
+assert.deepEqual(select("pull_request_merged", { ...merged, repository: "other/project" }), []);
+console.log("Standalone command, label and automatic event filters passed.");

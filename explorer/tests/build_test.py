@@ -32,7 +32,7 @@ class ExplorerBuildTest(unittest.TestCase):
 
     def test_spec_changes_reach_the_snapshot(self):
         spec = json.loads(SPEC.read_text(encoding="utf-8"))
-        spec["workflows"]["code-review"]["triggers"][1]["command"] = "/review-fixture"
+        spec["orchestrations"]["standalone-review"]["entries"][0]["event"] = "fixture_event"
         spec["workflows"]["code-review"]["executionOrder"].append(
             {"key": "record-fixture-verdict", "kind": "script"}
         )
@@ -40,7 +40,7 @@ class ExplorerBuildTest(unittest.TestCase):
         spec["orchestrations"]["pr-to-ready"]["routes"][0]["when"] = "fixture-finding"
         snapshot = to_snapshot(spec)
         review = next(row for row in snapshot["workflows"] if row["id"] == "code-review")
-        self.assertEqual(review["triggers"][1]["command"], "/review-fixture")
+        self.assertEqual(review["requestTriggers"][0]["event"], "fixture_event")
         self.assertEqual(review["steps"][-1], {"name": "record-fixture-verdict", "action": "script"})
         self.assertEqual(snapshot["prToReady"]["limits"]["steps"], 8)
         self.assertEqual(snapshot["prToReady"]["routes"][0]["when"], "fixture-finding")
