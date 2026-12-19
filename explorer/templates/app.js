@@ -33,6 +33,7 @@
     "pr-ready-stop": { name: "Scope conflict or uncertainty", nodes: ["pr-label","prAuth","pr-handoff","pr-ready","scope","scope-stop"] },
     "in-repo": { name: "In-repo branch · push and re-review", nodes: ["pr-command","prAuth","pr-handoff","pr-ready","scope","review","fix","pr-branch","pr-push","review","pr-checks","pr-done"] },
     "fork-push": { name: "Fork with write access · push and re-review", nodes: ["pr-label","prAuth","pr-handoff","pr-ready","scope","review","fix","pr-branch","pr-push","review","pr-checks","pr-done"] },
+    "unverified-head": { name: "Missing PR evidence · stop delivery", nodes: ["pr-command","prAuth","pr-handoff","pr-ready","scope","review","fix","pr-branch","pr-stale"] },
     "fork-patch": { name: "Fork without bot write access · post patch", nodes: ["pr-command","prAuth","pr-handoff","pr-ready","scope","review","fix","pr-branch","pr-patch","pr-wait"] },
     "unauthorized": { name: "Requester lacks write access", nodes: ["pr-label","prAuth","pr-denied"] },
   };
@@ -70,7 +71,7 @@
     create: "The supervisor can proceed when it has an actionable design, including a prior standalone design.",
     review: "Code Review checks the current PR changes. The supervisor uses the result to choose what follows.",
     fix: "Actionable review findings go to Fix Review Comments, then the supervisor can call Code Review again.",
-    verify: "Marked Paperlens remediation requires security verification on the reviewed PR head.",
+    verify: data.routing.security,
     wait: "The parent stops after a successful breakdown, or the instance waits when it still needs input.",
     done: "The orchestration records its outcome when the completion criteria are satisfied.",
     command: "The /issue-to-pr command requests intake authorization. Triage can reuse work already posted on the issue.",
@@ -84,7 +85,8 @@
     "pr-denied": "The requester’s access is insufficient. No review or fix work starts.",
     "pr-branch": "The runner checks the exact source branch and whether it can push there.",
     "pr-push": "GitHub accepts the commit. The new head goes back through Code Review.",
-    "pr-patch": "The runner posts a patch or suggestions on the original PR.",
+    "pr-stale": "GitHub could not confirm the current PR and checkout. Stop without pushing or posting a patch.",
+    "pr-patch": "The verified head is still current. The runner can post a patch or suggestions on the original PR.",
     "pr-wait": "The contributor or maintainer needs to apply the fix before re-review.",
     "pr-checks": "Required GitHub checks must pass on the exact head that was reviewed.",
     "pr-done": "The PR is ready for maintainer action. Merge remains manual.",
@@ -98,7 +100,7 @@
     "merge-done": "GitHub confirms a merge commit on main. The run records the merge commit SHA.",
     "merge-wait": "Pending, failed, or missing checks can clear on a later poll. The runner waits and checks again.",
     "merge-stale": "The head changed after review. Review the new commit before retrying the merge.",
-    "merge-patch": "The runner posts the patch and waits for a contributor or maintainer to apply it, then the new head needs review.",
+    "merge-patch": "After confirming the checkout SHA, the runner posts the patch. Review the new head once the contributor or maintainer applies it.",
   };
 
   let view = "journey", scope = "routing", selected = flows.journey.initial, scene = "none", step = 0;
@@ -683,6 +685,7 @@
       const branchExamples = {
         "in-repo": "The source branch is in the target repository. The runner verifies it can push to that branch.",
         "fork-push": "The fork author enabled maintainer edits and the runner has a credential that can push to the fork branch.",
+        "unverified-head": data.routing.patch,
         "fork-patch": "The branch is current, but the runner credential can’t push to the fork. Fixes go back to the PR as a patch or suggestions.",
       };
       const stepText = visited === "pr-branch" ? branchExamples[scene] : narration[visited];
