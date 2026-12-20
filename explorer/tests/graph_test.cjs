@@ -317,3 +317,42 @@ for (const from of ["design-handoff", "reuse-handoff", "rca-handoff"]) {
   assert(views.journey.edges.some(e => e.from === from && e.to === "create"));
 }
 console.log("Swimlane scenarios and layer combinations passed:", selections);
+
+require(resolve(output, "full-lanes.js"));
+function port(n, side) {
+  const { x, y, width: w, height: h } = n;
+  return { left: [x, y+h/2], right: [x+w, y+h/2], top: [x+w/2, y], bottom: [x+w/2, y+h] }[side];
+}
+for (const key of ["journey", "ready", "merge"]) {
+  for (let mask = 1; mask < 16; mask++) {
+    if (key === "journey" && !(mask & 1)) continue;
+    const base = window.makePRLayers(snapshot, views[key], tracks.filter((_, i) => mask & (1 << i)));
+    const graph = window.makeFullLanes(key, base);
+    const byId = new Map(graph.nodes.map(n => [n.id, n]));
+    assert.equal(byId.size, graph.nodes.length);
+    for (const n of base.nodes) assert(byId.has(n.id), n.id);
+    for (const e of base.edges) assert(graph.edges.some(x => x.from === e.from && x.to === e.to));
+    for (const n of graph.nodes) {
+      const lane = graph.bands.find(b => b.text === n.lane);
+      assert(lane && lane.tone && n.y >= lane.top && n.y + n.height <= lane.top + lane.height);
+      assert(n.x >= 0 && n.x + n.width <= graph.width);
+    }
+    for (const e of graph.edges) {
+      const a = byId.get(e.from), b = byId.get(e.to);
+      const start = e.start ?? port(a, e.out ?? "right");
+      const end = port(b, e.input ?? "left").map((v,i) => v + (e.toOffset?.[i] ?? 0));
+      const points = [start, ...(e.points ?? []), end];
+      for (let i = 1; i < points.length; i++) {
+        const [x,y] = points[i-1], [u,v] = points[i];
+        const context = key + " " + e.from + " → " + e.to;
+        assert(x === u || y === v, context + " diagonal");
+        for (const n of graph.nodes) {
+          if (n === a || n === b || n.layer?.endsWith("-off") || a.layer?.endsWith("-off") || b.layer?.endsWith("-off")) continue;
+          assert(Math.max(x,u) <= n.x || Math.min(x,u) >= n.x+n.width ||
+            Math.max(y,v) <= n.y || Math.min(y,v) >= n.y+n.height, context + " crosses " + n.id);
+        }
+      }
+    }
+  }
+}
+console.log("Full swimlane routes and connector clearance passed.");

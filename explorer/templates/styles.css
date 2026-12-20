@@ -461,3 +461,8 @@ summary{cursor:pointer}
   #path-picker {width: 100%}
   #path-picker select {flex: 1; min-width: 0}
 }
+
+/* Give the full route room when the inspector moves below the canvas. */
+@media (min-width: 761px) and (max-width: 1150px) {
+  .workspace:not(.focused) #viewport.branched {min-height: clamp(470px, 61dvh, 800px)}
+}
