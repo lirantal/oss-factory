@@ -14,13 +14,15 @@ Copy the address bar to share a selection. For example, [inspect the requirement
 
 ## Follow a delivery scenario
 
-[Issue to PR](https://lirantal.github.io/oss-factory/?view=journey), [PR to Ready](https://lirantal.github.io/oss-factory/?view=ready) and [PR to Merge](https://lirantal.github.io/oss-factory/?view=merge) start in **Swimlanes**. Pick a scenario and select a step for its incoming evidence and next actions. Factory work moves across a row. Dashed lines connect GitHub events and check results.
+[Issue to PR](https://lirantal.github.io/oss-factory/?view=journey), [PR to Ready](https://lirantal.github.io/oss-factory/?view=ready) and [PR to Merge](https://lirantal.github.io/oss-factory/?view=merge) start in **Single path**. Both modes use swimlanes. Pick a scenario and select a step for its incoming evidence and next actions. Factory work moves across a row. Dashed lines connect GitHub events and check results.
 
 - In Issue to PR, **Reuse a posted design** follows a command through intake, scope and triage. The supervisor sends a design link to Create PR from Design. Opening the draft can trigger CI. The worker implements, validates and finalizes the PR before the supervisor calls Code Review. For a separate `/pr` request, open the standalone trace from the worker inspector.
 - In PR to Ready, try [Fork patch](https://lirantal.github.io/oss-factory/?view=ready&path=patch). The contributor needs to apply the patch before review can resume. A ready result leaves the PR open.
 - In PR to Merge, try [Head changed](https://lirantal.github.io/oss-factory/?view=merge&path=stale). A fresh review and verification on the new head precede the merge.
 
-**Full graph** opens the advanced diagram, including the end-to-end Overview for Issue to PR. Use **Fit width** and drag the canvas to read a long route. **Fit** restores the entire diagram. Switch back to **Swimlanes** to restore the scenario. Both modes support list view, Pencil and SVG export. The paths are examples, not live run history.
+**Full graph** keeps the same lane colors and expands the branches, waits and return paths. [Issue to PR Overview](https://lirantal.github.io/oss-factory/?view=journey&mode=full&layers=factory,ci) joins intake, analysis and PR delivery. Follow the design handoff into implementation or the existing PR branch directly to review.
+
+Desktop diagrams open at **Fit width**. Scroll or drag through the lanes, pinch or use the zoom controls for detail, and choose **Fit** to see the entire graph. Select an edge to pin its route. **Single path** restores the previous scenario. Both modes support list view, Pencil and SVG export. The paths are examples, not live run history.
 
 ## Compare PR lifecycle layers
 

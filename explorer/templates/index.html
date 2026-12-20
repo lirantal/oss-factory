@@ -11,6 +11,7 @@
   <script defer src="pencil.js"></script>
   <script defer src="pr-layers.js"></script>
   <script defer src="swimlanes.js"></script>
+  <script defer src="full-lanes.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -74,8 +75,8 @@
       </div>
       <div id="delivery-mode" hidden>
         <div class="mode-switch" role="group" aria-label="Diagram detail">
-          <button class="button scope-button" id="swim" type="button">Swimlanes</button>
-          <button class="button scope-button" id="full" type="button" title="Advanced view with every branch">Full graph</button>
+          <button class="button scope-button" id="swim" type="button" title="Follow one scenario in swimlanes">Single path</button>
+          <button class="button scope-button" id="full" type="button" title="Show every branch in swimlanes">Full graph</button>
         </div>
         <div class="trace-bar" id="path-picker">
           <label for="path-choice">Scenario</label>

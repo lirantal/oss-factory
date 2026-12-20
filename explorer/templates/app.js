@@ -18,7 +18,7 @@
     if (!tracks.length) tracks = ["factory"];
     for (const key of ["ready", "merge", "journey"]) {
       const graph = window.makePRLayers(data, guidesByView[key], tracks);
-      flows[key] = full ? graph : window.makeSwimlanes(key, graph, paths[key]);
+      flows[key] = full ? window.makeFullLanes(key, graph) : window.makeSwimlanes(key, graph, paths[key]);
       if (!full) paths[key] = flows[key].scenario;
     }
   }
@@ -154,7 +154,7 @@
   let drag = null;
   const pointers = new Map();
   let pinch = null;
-  let clickSuppressed = 0;
+  let clickSuppressed = 0, hoverAfter = 0;
   let toastTimer;
   let visibleEdges = [];
   let hoveredEdge = null, pinnedEdge = null;
@@ -194,12 +194,10 @@
     parent.append(t);
     return lines.length;
   }
-  function journeyRegion(node) {
-    if (node.y < 244) return "entry";
-    return node.y < 870 ? "routing" : "delivery";
-  }
+  function journeyRegion(node) { return node.region; }
   function applyFold(y) {
-    return issueGraph() && !layers.analysis && y >= 770 ? y - 350 : y;
+    const fold = flows[view].fold;
+    return fold && !layers.analysis && y >= fold.at ? y - fold.amount : y;
   }
   function bounds() {
     const f = flows[view], r = issueGraph() ? f.regions[scope] : { y: 0, height: f.height };
@@ -309,7 +307,7 @@
     }
     const show = () => { if (!drag?.moved && !pinch) { hoveredEdge = id; updateHighlight(); } };
     const hide = () => { if (hoveredEdge === id) { hoveredEdge = null; updateHighlight(); } };
-    g.addEventListener("pointerenter", show);
+    g.addEventListener("pointerenter", () => { if (Date.now() >= hoverAfter) show(); });
     g.addEventListener("pointerleave", hide);
     g.addEventListener("focus", show);
     g.addEventListener("blur", hide);
@@ -365,9 +363,10 @@
     const trace = traceNodes();
     let lane;
     for (const n of nodes) {
-      if (inLanes() && lane !== n.y) {
-        lane = n.y;
-        list.append(html("h3", flows[view].bands.find(b => b.at[1] === lane - 17).text, "outline-lane"));
+      const title = n.lane ?? (inLanes() && flows[view].bands.find(b => b.at[1] === n.y - 17).text);
+      if (title && lane !== title) {
+        lane = title;
+        list.append(html("h3", title, "outline-lane"));
       }
       const row = action(undefined, () => selectNode(n.id), "outline-row");
       const colors = palette[n.type];
@@ -396,16 +395,17 @@
     world.append(defs);
     const nodes = activeNodes(), index = Object.fromEntries(nodes.map(n => [n.id, n]));
     for (const band of flows[view].bands) {
+      if (issueGraph() && scope !== "all" && band.region !== scope) continue;
       if (band.tone) {
         const [tint, ink] = { blue: ["#edf4ff", "#295ba6"], teal: ["#e7f8f5", "#086959"], purple: ["#f3efff", "#6546a1"] }[band.tone];
-        const top = band.at[1] - 22;
-        world.append(svg("rect", { x: 3, y: top, width: flows[view].width - 6, height: 157, rx: 12,
+        const top = applyFold(band.at[1] - 22);
+        const height = band.height ? applyFold(band.top + band.height) - top : 157;
+        world.append(svg("rect", { x: 3, y: top, width: flows[view].width - 6, height, rx: 12,
           fill: pencil ? "none" : tint, "fill-opacity": .76, stroke: pencil ? "#aaa" : "none" }));
-        world.append(svg("text", { x: band.at[0], y: band.at[1], fill: pencil ? sketch.ink : ink,
+        world.append(svg("text", { x: band.at[0], y: applyFold(band.at[1]), fill: pencil ? sketch.ink : ink,
           "font-size": pencil ? 17 : 14, "font-weight": pencil ? 400 : 730, "letter-spacing": ".075em" }, band.text));
         continue;
       }
-      if (issueGraph() && scope !== "all" && band.region !== scope) continue;
       world.append(svg("text", { x: band.at[0], y: applyFold(band.at[1]), fill: pencil ? sketch.ink : "#506481",
         "font-size": pencil ? 15 : 12, "font-weight": pencil ? 400 : 780, "letter-spacing": ".12em" }, band.text));
     }
@@ -475,24 +475,6 @@
         ? "Pinned · " + handoffOrigin() + " to " + flowNode(followedHandoff.to).title
         : (pinnedEdge ? "Pinned · " : "") + edgeTitle(picked);
     }
-    drawHandoffBridge();
-  }
-  function drawHandoffBridge() {
-    world.querySelector(".handoff-bridge")?.remove();
-    if (!followedHandoff || scope !== "all") return;
-    if (visibleEdges.some(e => e.from === followedHandoff.from && e.to === followedHandoff.to)) return;
-    const visible = activeNodes();
-    const from = visible.find(n => n.id === followedHandoff.from);
-    const to = visible.find(n => n.id === followedHandoff.to);
-    if (!from || !to) return;
-    const start = port(from, "right"), end = port(to, "left"), middleY = to.y - 43;
-    const bridge = svg("g", { class: "handoff-bridge", "pointer-events": "none" });
-    bridge.append(svg("path", { d: route([start, [1145, start[1]], [1145, middleY], [12, middleY], [12, end[1]], end]),
-      fill: "none", stroke: lineColors.loop, "stroke-width": 3, "stroke-dasharray": "7 5", "marker-end": "url(#arrow-trace)" }));
-    bridge.append(svg("rect", { x: 488, y: middleY - 10, width: 183, height: 21, rx: 6, fill: pencil ? sketch.paper : "#f8fafe" }));
-    bridge.append(svg("text", { x: 579.5, y: middleY + 4, "text-anchor": "middle",
-      fill: lineColors.loop, "font-size": 13, "font-weight": 700 }, "Pinned handoff to Delivery"));
-    world.insertBefore(bridge, world.querySelector(".map-node"));
   }
   function toggleEdge(id) {
     const previous = pinnedEdge;
@@ -535,6 +517,34 @@
     const xr = Math.min(160, ox + (viewport.clientWidth - pan.x) / scale * ratio);
     const yr = Math.min(94, oy + (viewport.clientHeight - pan.y) / scale * ratio);
     if (xr > x && yr > y) mini.append(svg("rect", { x, y, width: xr - x, height: yr - y, rx: 3, fill: "none", stroke: "#375abb", "stroke-width": 1.5 }));
+  }
+  function revealSelection() {
+    if (!flows[view].branched || !viewport.clientWidth) return;
+    const n = activeNodes().find(n => n.id === selected);
+    if (!n) return;
+    const top = n.y * scale + pan.y, bottom = top + n.height * scale;
+    if (top < 0 || bottom > viewport.clientHeight - 80) {
+      pan.y += (viewport.clientHeight - 80 - top - bottom) / 2;
+      clampScroll();
+      updateTransform();
+    }
+  }
+  function clampScroll() {
+    const f = bounds(), max = 14 - f.y * scale;
+    const min = Math.min(max, viewport.clientHeight - 90 - (f.y + f.height) * scale);
+    pan.y = Math.max(min, Math.min(max, pan.y));
+  }
+  function fitWidth() {
+    if (!viewport.clientWidth) return;
+    const f = bounds();
+    scale = Math.min(1.5, (viewport.clientWidth - 28) / f.width);
+    pan = { x: (viewport.clientWidth - f.width * scale) / 2, y: 14 - f.y * scale };
+    updateTransform();
+  }
+  function frameGuide() {
+    if (!flows[view].branched || mobile.matches) return fit();
+    fitWidth();
+    revealSelection();
   }
   function fit() {
     if (!viewport.clientWidth) return;
@@ -634,8 +644,8 @@
       handoff.append(html("p", "Continued from " + handoffOrigin() + "."));
       handoff.append(action("Back to Routing", returnToRouting));
     }
-    const incoming = flows[view].edges.filter(e => e.to === current.id);
-    if (inLanes() || current.id === "create" || current.id === "review") {
+    const incoming = flows[view].edges.filter(e => e.to === current.id && !flowNode(e.from)?.layer?.endsWith("-off"));
+    if (inLanes() || (flows[view].branched && incoming.length)) {
       const start = section(target, "What starts it");
       if (current.id === "create" && !inLanes()) {
         start.append(html("p", "After triage, the supervisor can reuse a design or request one. A separate /pr request starts with Authorize Intake."));
@@ -844,7 +854,7 @@
     const handoff = issueGraph() && pinnedEdge && from?.type === "handoff" &&
       from.choices?.includes(id) && followsPin(from.id) && journeyRegion(node) === "delivery";
     if (handoff) followedHandoff = { from: fromId, to: id };
-    if (issueGraph() && (handoff || scope !== "all") && scope !== journeyRegion(node)) {
+    if (issueGraph() && scope !== "all" && scope !== journeyRegion(node)) {
       scope = journeyRegion(node);
       if (node.layer && !node.layer.endsWith("-off")) layers[node.layer] = true;
       selected = id; hoveredEdge = null; inspectTransition = false;
@@ -860,12 +870,14 @@
       return;
     }
     selectNode(id);
+    revealSelection();
   }
   function renderControls() {
     el("view-title").textContent = flows[view].title;
     el("view-description").textContent = flows[view].description;
     const delivery = issueGraph(), swim = inLanes();
     el("delivery-mode").hidden = !prView(view);
+    viewport.classList.toggle("branched", !!flows[view].branched);
     el("swim").setAttribute("aria-pressed", String(swim));
     el("full").setAttribute("aria-pressed", String(full));
     el("path-picker").hidden = !swim;
@@ -888,6 +900,8 @@
       button.disabled = !delivery && !swim && enabled && tracks.length === 1;
     }
     el("all-tracks").textContent = available.every(name => tracks.includes(name)) ? "Factory only" : "Show all";
+    document.querySelector(".gesture").textContent = flows[view].branched
+      ? "Scroll through lanes · click a line to pin" : "Hover a line to trace it · click to pin";
     el("fit-width").hidden = !prView(view) || swim;
     const controls = el("layer-controls"); controls.replaceChildren();
     const scopes = el("scope-controls"); scopes.replaceChildren();
@@ -923,7 +937,7 @@
           layers[key] = !layers[key];
           if (!activeNodes().some(n => n.id === selected)) selected = key + "-summary";
           if (scene !== "none") { scene = "none"; step = 0; el("scenario").value = "none"; }
-          render(false);
+          render(true);
         }, "button layer-button");
         b.setAttribute("aria-pressed", String(layers[key])); controls.append(b);
       }
@@ -957,7 +971,7 @@
   }
   function render(shouldFit) {
     renderNav(); renderControls(); renderGraph(); renderInspector();
-    if (shouldFit) requestAnimationFrame(fit);
+    if (shouldFit) requestAnimationFrame(frameGuide);
   }
   function rebuildDelivery(next, id) {
     configureLayers(!full || view === "journey" ? ["factory", ...next] : next);
@@ -1012,7 +1026,7 @@
     if (scene !== "none") {
       layers = { analysis: true, review: true };
       selected = examplesForView()[scene].nodes[0];
-      if (view === "journey") scope = journeyRegion(flowNode(selected));
+      if (issueGraph() && scope !== "all") scope = journeyRegion(flowNode(selected));
     }
     resetRoute();
     render(true);
@@ -1040,12 +1054,7 @@
   el("zoom-out").addEventListener("click", () => zoom(1 / 1.2));
   el("zoom-in").addEventListener("click", () => zoom(1.2));
   el("fit").addEventListener("click", fit);
-  el("fit-width").addEventListener("click", () => {
-    const f = bounds();
-    scale = Math.min(1.5, (viewport.clientWidth - 28) / f.width);
-    pan = { x: (viewport.clientWidth - f.width * scale) / 2, y: 14 - f.y * scale };
-    updateTransform();
-  });
+  el("fit-width").addEventListener("click", fitWidth);
   el("mini-button").addEventListener("click", fit);
   el("clear-route").addEventListener("click", clearRoute);
   el("back-to-routing").addEventListener("click", returnToRouting);
@@ -1053,10 +1062,19 @@
     const focused = document.querySelector(".workspace").classList.toggle("focused");
     el("focus").setAttribute("aria-pressed", String(focused));
     el("focus").textContent = focused ? "Show panels" : "Focus canvas";
-    requestAnimationFrame(fit);
+    requestAnimationFrame(frameGuide);
   });
   viewport.addEventListener("wheel", event => {
     if (event.target.closest("button")) return;
+    if (flows[view].branched && !event.ctrlKey && !event.metaKey) {
+      hoverAfter = Date.now() + 160;
+      if (hoveredEdge) { hoveredEdge = null; updateHighlight(); }
+      const before = pan.y;
+      pan.y -= event.deltaY * (event.deltaMode === 1 ? 16 : 1);
+      clampScroll();
+      if (pan.y !== before) { event.preventDefault(); updateTransform(); }
+      return;
+    }
     event.preventDefault();
     const r = viewport.getBoundingClientRect();
     zoom(Math.exp(-event.deltaY * .0013), event.clientX - r.left, event.clientY - r.top);
@@ -1219,7 +1237,7 @@
     panelToggle.setAttribute("aria-expanded", String(open));
     panelToggle.title = open ? "Hide inspector" : "Show inspector";
     panelToggle.setAttribute("aria-label", panelToggle.title);
-    requestAnimationFrame(fit);
+    requestAnimationFrame(frameGuide);
   }
   panelToggle.addEventListener("click", () => setInspector(panelToggle.getAttribute("aria-expanded") !== "true"));
   const params = new URLSearchParams(location.search);
@@ -1255,6 +1273,6 @@
   let lastWidth = viewport.clientWidth, lastHeight = viewport.clientHeight;
   new ResizeObserver(() => {
     const w = viewport.clientWidth, h = viewport.clientHeight;
-    if (Math.abs(w - lastWidth) > 20 || Math.abs(h - lastHeight) > 25) { lastWidth = w; lastHeight = h; fit(); }
+    if (Math.abs(w - lastWidth) > 20 || Math.abs(h - lastHeight) > 25) { lastWidth = w; lastHeight = h; frameGuide(); }
   }).observe(viewport);
 })();
