@@ -80,7 +80,7 @@ def to_snapshot(spec):
     stages = []
     for workflow in published:
         standalone = [item for key, item in spec["orchestrations"].items()
-                      if key.startswith("standalone-") and item["routes"][0]["to"] == workflow["id"]]
+                      if key.startswith("standalone-") and item["routes"][-1]["to"] == workflow["id"]]
         entries = [entry for item in standalone for entry in item["entries"]]
         workflow["requestTriggers"] = [adapt_trigger(t) for t in entries]
         for trigger in workflows[workflow["id"]]["triggers"] + entries:

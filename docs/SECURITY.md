@@ -58,8 +58,8 @@ The receiver must be able to answer each question from trusted runtime metadata 
 | --- | --- | --- |
 | Authorization to orchestration | Purpose-specific label event, target and configured signer | The event alone cannot prove which workflow applied the label. Preserve the authorization run for audit. |
 | Collector to scope verifier | Direct step outputs, request identity, full revision and policy digest | The agent can copy an ID while returning a wrong judgment. The receiver must check the current item independently. |
-| Standalone intake to worker | Fixed first workflow, verified request and revision, one allowed worker, no PAT assignment to that worker | The supervisor interprets the decision. A worker cannot independently prove the preceding result or atomically prevent replay. See [issue 4](https://github.com/lirantal/oss-factory/issues/4). |
-| Scope to supervisor | First worker fixed at entry and a final structured decision | A supervisor can misinterpret a result. A standalone worker may also run on an independent event. |
+| Standalone intake to worker | Fixed first workflow, verified request and revision, one final worker without the intake PAT. Standalone Code Review also allows credentialed scope checks that independently revalidate the original PR request before closure | The supervisor interprets the decision. A worker cannot independently prove the preceding result or atomically prevent replay. See [issue 4](https://github.com/lirantal/oss-factory/issues/4). |
+| Scope to supervisor | Signed delivery entries start at scope. Standalone review reaches scope through intake. Both require a final structured decision | A supervisor can misinterpret a result. A standalone worker may also run on an independent event. |
 | Review to merge | Current authorization, trusted approval on the exact head, blockers, CI, branch policy and expected-SHA merge | A passed check on a previous commit cannot be carried forward to a new head. |
 
 ### Ownership after authorization

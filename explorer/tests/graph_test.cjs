@@ -32,10 +32,11 @@ for (const workflow of snapshot.workflows) {
 for (const row of Object.values(snapshot.orchestrations)) {
   const configured = views["routes-" + row.id];
   const standalone = row.id.startsWith("standalone-");
-  assert.equal(configured.edges.length, row.routes.length + (standalone ? row.entryTriggers.length + 2 : 0));
+  const scoped = row.id === "standalone-review";
+  assert.equal(configured.edges.length, row.routes.length + (standalone ? row.entryTriggers.length + (scoped ? 3 : 2) : 0));
   if (standalone) {
     assert.equal(configured.standalone, true);
-    assert.deepEqual(row.allowedWorkflowIds, ["github-issue-intake", row.routes[0].to]);
+    assert.deepEqual(row.allowedWorkflowIds, ["github-issue-intake", ...row.routes.map(r => r.to)]);
     assert.equal(row.routes[0].from, "github-issue-intake");
     assert(row.entryTriggers.every(t => t.firstWorkflowId === row.routes[0].from));
     for (const t of row.entryTriggers) {
@@ -43,15 +44,20 @@ for (const row of Object.values(snapshot.orchestrations)) {
       assert(start && configured.edges.some(e => e.from === start.id && e.to === "from-0"), row.id);
     }
     assert.deepEqual(configured.edges.filter(e => e.from === "from-0").map(e => e.to), ["to-0", "denied"]);
-    assert(configured.edges.some(e => e.from === "to-0" && e.to === "outcome"));
+    if (scoped) {
+      assert.deepEqual(row.allowedWorkflowIds, ["github-issue-intake", "assess-repository-scope", "code-review"]);
+      assert.deepEqual(configured.edges.filter(e => e.from === "to-0").map(e => e.to), ["to-1", "scope-stop"]);
+      assert(!configured.edges.some(e => e.from === "scope-stop"));
+    }
+    assert(configured.edges.some(e => e.from === (scoped ? "to-1" : "to-0") && e.to === "outcome"));
     assert(!configured.edges.some(e => e.from === "denied" || e.from === "outcome"));
     assert(configured.nodes.find(n => n.id === "outcome").title, row.id);
-    const worker = snapshot.workflows.find(w => w.id === row.routes[0].to);
+    const worker = snapshot.workflows.find(w => w.id === row.routes.at(-1).to);
     assert(worker.orchestrationOnly);
     assert(row.entryTriggers.every(t => worker.requestTriggers.some(x => isDeepStrictEqual(t, x))));
   }
   for (const [index, route] of row.routes.entries()) {
-    assert.equal(configured.nodes.find(node => node.id === "from-" + index).workflow.id, route.from);
+    assert.equal(configured.nodes.find(node => node.id === (scoped && index === 1 ? "to-0" : "from-" + index)).workflow.id, route.from);
     assert.equal(configured.nodes.find(node => node.id === "to-" + index).workflow.id, route.to);
   }
 }

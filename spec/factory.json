@@ -76,7 +76,7 @@
     },
     "scope": {
       "standalone": "Require a human requester with effective write, maintain or admin on the target repository.",
-      "orchestrated": "Require the signed handoff from issue intake or the corresponding PR authorizer."
+      "orchestrated": "Standalone Code Review rechecks the original opening author or commenter after intake. Delivery flows require a signed handoff from issue intake or the corresponding PR authorizer."
     },
     "standalone": {
       "policy": "repository-writer",
@@ -1157,9 +1157,14 @@
     "standalone-review": {
       "routes": [
         {
-          "to": "code-review",
+          "to": "assess-repository-scope",
           "when": "authorized-review",
           "from": "github-issue-intake"
+        },
+        {
+          "from": "assess-repository-scope",
+          "to": "code-review",
+          "when": "in-scope"
         }
       ],
       "name": "Standalone Code Review",
@@ -1213,10 +1218,11 @@
       ],
       "workflows": [
         "github-issue-intake",
+        "assess-repository-scope",
         "code-review"
       ],
       "limits": {
-        "maxSteps": 2,
+        "maxSteps": 3,
         "maxRepeatsPerWorkflow": 1,
         "maxActiveInstances": 25,
         "idleTimeoutHours": 24,

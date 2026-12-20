@@ -69,15 +69,21 @@ def check(root=ROOT):
             and not spec["access"]["issue"]["alternativeEvidence"], "Unexpected intake policy")
     for key, item in routes.items():
         intake = "github-issue-intake"
-        require(len(item["routes"]) == 1, f"{key}: expected one route")
-        route = item["routes"][0]
-        worker = spec["workflows"][route["to"]]
-        require(route["from"] == intake and item["workflows"] == [intake, route["to"]]
-                and route["when"] == "authorized-" + parameter["overrides"][key],
-                f"{key}: expected intake and one worker")
+        review = key == "standalone-review"
+        scope = "assess-repository-scope"
+        require(len(item["routes"]) == (2 if review else 1), f"{key}: unexpected route count")
+        target = "code-review" if review else item["routes"][0]["to"]
+        worker = spec["workflows"][target]
+        expected = [{"from": intake, "to": scope if review else target,
+                     "when": "authorized-" + parameter["overrides"][key]}]
+        if review:
+            expected.append({"from": scope, "to": target, "when": "in-scope"})
+        require(item["routes"] == expected
+                and item["workflows"] == [intake] + [r["to"] for r in expected],
+                f"{key}: unexpected standalone route")
         require(not worker["triggers"] and "GITHUB_ISSUE_AUTOMATION_TOKEN" not in worker["credentials"],
                 f"{key}: direct worker trigger or intake credential")
-        require(item["limits"]["maxSteps"] == 2 and item["limits"]["maxRepeatsPerWorkflow"] == 1,
+        require(item["limits"]["maxSteps"] == len(expected) + 1 and item["limits"]["maxRepeatsPerWorkflow"] == 1,
                 f"{key}: unexpected retry budget")
         for entry in item["entries"]:
             require(entry["first"] == intake, f"{key}: authorization must run first")

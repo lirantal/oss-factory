@@ -133,3 +133,7 @@ A [read-only run](https://app.overcut.ai/cmw9m5slf00ed3s4ajf9ip0im/cmw9m5t5h00ep
 ## 014 · Share the standalone code review route
 
 Both PR opening and comment events reach the first workflow with a distinct provider event type. Use one orchestration and verify that type during authorization and dispatch. For a non-draft opening verify the author. For a comment verify the original command and its author. Reject absent, unknown or conflicting evidence. A missing comment can never authorize automatic review. The worker and its permissions stay unchanged.
+
+## 015 · Check scope before standalone code review
+
+Both review triggers now use the same scope policy as delivery flows. This avoids approving changes that clearly conflict with repository purpose. Scope independently verifies the original human request and access, including before closure. A clear conflict may close the PR. Missing or uncertain evidence stops review. The supervisor compares the final decision with intake before choosing Code Review. This ordering remains supervisor guidance and the review worker cannot independently verify that handoff.

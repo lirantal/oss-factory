@@ -7,6 +7,7 @@ Create personal GitHub [saved replies](https://github.com/settings/replies) name
 | Saved reply body | Effect |
 | --- | --- |
 | `/scope` | Assess an issue or PR independently. The `needs-scope` label requests the same check. Neither starts implementation or review. |
+| `/review` | Check access and scope before reviewing the PR. A clear scope conflict can close it. Uncertainty pauses review. |
 | `/pr-to-ready` | Authorize review and fixes. Ready leaves merge under maintainer control. |
 | `/pr-to-merge` | Authorize review, fixes, CI wait, and an actual merge commit into `main` when eligible. |
 | `/issue-to-pr` | Authorize using issue intake rules, then scope, triage, implementation and verification as needed. |
