@@ -2,7 +2,7 @@
 
 ## Single-job requests
 
-Each [standalone job](WORKFLOWS.md) has one allowed worker after **Authorize Intake**. The two automatic events have separate routes so a missing comment cannot select automatic review or scanning. The event supplies the repository and original item. The route selects the permitted operation. Neither a route name nor a supervisor message grants authority.
+Each [standalone job](WORKFLOWS.md) has one allowed worker after **Authorize Intake**. Standalone Code Review accepts both non-draft PR openings and `/review` comments. Intake checks the opening author or the commenter according to the original event type on both passes. Missing or inconsistent evidence stops the request. The automatic merged-code scan has a separate route. The event supplies the repository and original item. The route selects the permitted operation. Neither a route name nor a supervisor message grants authority.
 
 1. Match the GitHub event, actor type, command boundary or newly applied label. A human request must come from a GitHub User. The automatic merge route instead verifies a Paperlens merge into main.
 2. Check the current issue or PR and fetch the original comment or latest matching label event. Reject edits, wrong actors, stale requests, insufficient permission or missing evidence. Compare the decision and revision again before returning a result. A full page of 100 lifecycle events stops processing because completeness is uncertain.

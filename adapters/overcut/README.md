@@ -1,15 +1,17 @@
 # Overcut adapter
 
-This directory records the published implementation verified on 2026-12-19. [index.json](index.json) maps the portable keys to native export files, original IDs for remapping, published version IDs, and explicit dependencies. The workflow and orchestration files use Overcut's own export format. They include commands, conditions, prompts, scripts, step graphs, and native limits. The agent files capture configuration metadata for rebuilding worker roles.
+This directory records the published implementation verified on 2026-12-20. [index.json](index.json) maps the portable keys to native export files, original IDs for remapping, published version IDs, and explicit dependencies. The workflow and orchestration files use Overcut's own export format. They include commands, conditions, prompts, scripts, step graphs, and native limits. The agent files capture configuration metadata for rebuilding worker roles.
 
 ## Deployment inventory
 
-On 2026-12-19, all 15 active published workflows and 15 active published orchestrations matched the version IDs in the index. All 13 agent profiles matched the recorded role metadata and skill names. These checks do not establish effective runner permissions or credential coverage. Only Paperlens is verified.
+On 2026-12-20, all 15 active published workflows and 14 active published orchestrations matched the version IDs in the index. On 2026-12-19, all 13 agent profiles matched the recorded role metadata and skill names. These checks do not establish effective runner permissions or credential coverage. Only Paperlens is verified.
 
-The project listing also included the following diagnostics outside the rebuild set.
+The project listing also included the following inactive objects outside the rebuild set.
 
 | Live state | Objects | Treatment |
 | --- | --- | --- |
+| Retired orchestration | Standalone Review on PR Open | Keep disabled. Standalone Code Review now handles both events. |
+| Inactive workflow and orchestration | Paperlens event probe 01a29424 | Leave disabled. Binding test only. |
 | Inactive, never published | Phase 8.3 Requirements scope preview and Phase 8.4 Isolated analysis previews | Retired. Never publish or import either harness. |
 | Inactive workflows with committed versions | Intake probe 81 fixture check, Intake probe 81 count only, Phase 8.2 event binding check | Leave disabled. Exclude from the production inventory. |
 | Inactive orchestration with a committed version | Intake probe 81 isolated handoff | Leave disabled. Exclude from the production inventory. |
@@ -28,6 +30,8 @@ Compare activation, publication and dependency references separately before reti
 ## Authorize Intake runtime
 
 The stable key `github-issue-intake` now maps to Authorize Intake. Install Python 3 and GitHub CLI. Bind the existing PAT only to its indexed consumers. Keep both intake scripts identical through the shared implementation, with separate final calls to authorize and dispatch. The second reads the first decision and binding through native step outputs. Only the issue-to-PR branch can write intake labels.
+
+Use one Standalone Code Review orchestration with the `review` override. Bind `REVIEW_EVENT` to `{{trigger.trigger.eventType}}` in both intake steps. Only `pull_request_opened` and `pull_request_commented` are valid for this route. Do not infer an opening from a missing comment. Leave the former Standalone Review on PR Open disabled.
 
 Recreate each standalone orchestration with its own operation override, the same intake ID first and exactly one worker. Use the nested trigger fields in the committed definitions. A missing or wrong route may fail closed or select direct intake. Verify the effective override in a real instance before enabling traffic. The override constrains routing and cannot prove authorization. The worker has no direct trigger. Two contradictory label predicates encode this platform requirement. Keep the command and label filters on the orchestration. Check for active instances and coordinate the worker and entry changes during migration.
 
@@ -50,6 +54,8 @@ Install Python 3 and GitHub CLI on the script runner. Bind the workflow PAT by n
 - Permanent artifacts exclude live logs, private scanner results, tokens and token storage, tentative drafts, and the diagnostic workflow used for #110. The source project URL and saved version IDs are provenance. No destination account should reuse source object IDs as credentials or authority.
 
 ## Verification history
+
+A temporary single-orchestration probe on [Paperlens #123](https://github.com/lirantal/paperlens/pull/123) confirmed the nested event type for a [draft opening](https://app.overcut.ai/cmw9m5slf00ed3s4ajf9ip0im/cmw9m5t5h00ep3s4azldg5b48/runs/d486a4fd-0873-458d-ace5-6b35e294736a) and a [marker comment](https://app.overcut.ai/cmw9m5slf00ed3s4ajf9ip0im/cmw9m5t5h00ep3s4azldg5b48/runs/7b8528cb-3b36-4323-8fa2-8cc86de05701). The top-level event type was empty. This tested binding only. Production review and overlapping requests were outside the probe.
 
 - [PR to Ready #108](https://app.overcut.ai/cmw9m5slf00ed3s4azldg5b48/cmw9m5t5h00ep3s4azldg5b48/orchestration-instances/cmxrp0e4ye8fhpf0nwkubpzct)
 - [PR to Merge #107](https://app.overcut.ai/cmw9m5slf00ed3s4azldg5b48/cmw9m5t5h00ep3s4azldg5b48/orchestration-instances/cmxrsfbznh3xypf0nidzmnk8j)

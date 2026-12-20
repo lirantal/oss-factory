@@ -195,7 +195,7 @@ for (const op of ["requirements", "bug-rca", "design", "breakdown"]) {
   assert.deepEqual(select("issue_labeled", { ...fields, "actor.kind": "Bot" }), []);
   assert.deepEqual(select("issue_unlabeled", fields), []);
 }
-assert.deepEqual(select("pull_request_opened", { ...user, "pr.draft": false }), ["standalone-review-opened"]);
+assert.deepEqual(select("pull_request_opened", { ...user, "pr.draft": false }), ["standalone-review"]);
 assert.deepEqual(select("pull_request_opened", { ...user, "pr.draft": true }), []);
 const merged = { ...user, "pr.baseBranch": "main" };
 assert.deepEqual(select("pull_request_merged", merged), ["standalone-security-scan-merged"]);
