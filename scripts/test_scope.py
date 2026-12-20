@@ -161,6 +161,10 @@ def check(route, kind, verdict="in_scope", fail="", decision=None, **kwargs):
         return
     expected = "uncertain" if E["COMPLETE"] != "yes" else verdict
     assert not fail and output["verdict"] == expected
+    if E.get("INTAKE_ROUTE") == "review":
+        key = "comment-42" if E["COMMENT_ID"] else "open-23-2026-01-01"
+        assert output["request"] == key
+        assert output["event"] == (E["EVENT"] or key)
     assert output["proceed"] == (expected == "in_scope")
     assert output.get("closed", False) == (expected == "out_of_scope")
     assert calls == (
@@ -208,6 +212,10 @@ opening = dict(INTAKE_ROUTE="review", REVIEW_EVENT="pull_request_opened",
 review_comment = dict(INTAKE_ROUTE="review", REVIEW_EVENT="pull_request_commented",
                COMMAND="/review focus on parsing", AUTHOR="external")
 for event in (opening, review_comment):
+    check("", "pr", EVENT="", **event)
+    check("", "pr", EVENT="", fail="Invalid review command", **(event | {"REVIEW_EVENT": ""}))
+    check("", "pr", EVENT="", ROLE="read", fail="Write access", **event)
+    check("", "pr", EVENT="", decision={"EVENT": "different"}, fail="Stale scope", **event)
     for verdict in ("in_scope", "out_of_scope", "uncertain"):
         check("", "pr", verdict, **event)
     check("", "pr", "out_of_scope", "Write access", decision={"ROLE": "read"}, **event)
