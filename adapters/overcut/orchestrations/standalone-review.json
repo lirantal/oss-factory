@@ -3,7 +3,7 @@
   "orchestration": {
     "name": "Standalone Code Review",
     "definition": {
-      "goal": "For one review event, stop on denial or failure. Only after explicit fresh authorization, run Code Review once for the original GitHub item and finish.",
+      "goal": "For a /review comment or non-draft PR opening, run Code Review once after fresh authorization of the commenter or opening author respectively. Stop on denial or failure.",
       "name": "Standalone Code Review",
       "gates": [],
       "limits": {
@@ -37,6 +37,30 @@
                 "field": "context.trigger.commentBody",
                 "value": "^\\s*/review(?:\\s+[\\s\\S]*)?$",
                 "operator": "matches"
+              }
+            ],
+            "combinator": "and"
+          },
+          "firstWorkflowId": "cmxqmlo6m02obcuwwgahgjb62"
+        },
+        {
+          "event": "pull_request_opened",
+          "conditions": {
+            "rules": [
+              {
+                "field": "source",
+                "value": "Github",
+                "operator": "equals"
+              },
+              {
+                "field": "context.actor.type",
+                "value": "User",
+                "operator": "equals"
+              },
+              {
+                "field": "context.pullRequest.draft",
+                "value": "false",
+                "operator": "equals"
               }
             ],
             "combinator": "and"

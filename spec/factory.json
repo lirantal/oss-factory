@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "verifiedDate": "2026-12-19",
+  "verifiedDate": "2026-12-20",
   "projectName": "OSS Maintainer Factory",
   "repositories": {
     "tested": [
@@ -140,7 +140,6 @@
       "overrides": {
         "standalone-requirements": "requirements",
         "standalone-review": "review",
-        "standalone-review-opened": "review-opened",
         "standalone-triage": "triage",
         "standalone-pr": "pr",
         "standalone-bug-rca": "bug-rca",
@@ -1187,33 +1186,7 @@
             ]
           },
           "first": "github-issue-intake"
-        }
-      ],
-      "workflows": [
-        "github-issue-intake",
-        "code-review"
-      ],
-      "limits": {
-        "maxSteps": 2,
-        "maxRepeatsPerWorkflow": 1,
-        "maxActiveInstances": 25,
-        "idleTimeoutHours": 24,
-        "maxParallelSteps": 1,
-        "maxIdleHours": 48
-      },
-      "autoApproveThreshold": 0.95,
-      "gates": []
-    },
-    "standalone-review-opened": {
-      "routes": [
-        {
-          "to": "code-review",
-          "when": "authorized-review-opened",
-          "from": "github-issue-intake"
-        }
-      ],
-      "name": "Standalone Review on PR Open",
-      "entries": [
+        },
         {
           "event": "pull_request_opened",
           "filter": {

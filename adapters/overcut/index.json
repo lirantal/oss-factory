@@ -1,5 +1,5 @@
 {
-  "captured": "2026-12-19",
+  "captured": "2026-12-20",
   "project": "OSS Maintainer Factory",
   "projectRepositoryMode": "SELECTED",
   "model": {
@@ -31,7 +31,6 @@
       "overrides": {
         "standalone-requirements": "requirements",
         "standalone-review": "review",
-        "standalone-review-opened": "review-opened",
         "standalone-triage": "triage",
         "standalone-pr": "pr",
         "standalone-bug-rca": "bug-rca",
@@ -170,7 +169,7 @@
       "file": "workflows/github-issue-intake.json",
       "exportedName": "Authorize Intake",
       "sourceId": "cmxqmlo6m02obcuwwgahgjb62",
-      "publishedVersionId": "cmxupbfkh008r4ghayj5b146u",
+      "publishedVersionId": "cmxw37xns00a713z0vfdxnzwr",
       "agents": [],
       "secrets": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN"
@@ -248,13 +247,7 @@
     "standalone-review": {
       "file": "orchestrations/standalone-review.json",
       "sourceId": "cmxuddwcw001q4ghanwm2zljp",
-      "publishedVersionId": "cmxuf393e003kukqm7vequ6vb",
-      "defaultModelKey": null
-    },
-    "standalone-review-opened": {
-      "file": "orchestrations/standalone-review-opened.json",
-      "sourceId": "cmxudf708002d14ky6dxun6ua",
-      "publishedVersionId": "cmxuf3hxo003qukqmgl0sf8i7",
+      "publishedVersionId": "cmxw37zt800akqlcy83hyltia",
       "defaultModelKey": null
     },
     "standalone-triage": {

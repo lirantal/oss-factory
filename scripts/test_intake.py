@@ -9,6 +9,7 @@ export = ROOT / "adapters/overcut/workflows/github-issue-intake.json"
 steps = json.loads(export.read_text())["workflow"]["definition"]["steps"]
 for step in steps:
     env = step["params"]["env"]
+    assert env["REVIEW_EVENT"] == "{{trigger.trigger.eventType}}"
     assert env["URL"] == "{{trigger.trigger.triggerObjectUrl}}"
     assert env["ISSUE_CREATED"] == "{{trigger.issue.createdAt}}"
 
@@ -81,6 +82,8 @@ class Fixture:
             OPEN="enabled",
             EVENT="evt-1",
         )
+        if op == "review":
+            self.e["REVIEW_EVENT"] = "pull_request_opened" if route == "open" else "pull_request_commented"
         self.item = dict(
             id=660,
             number=23,
@@ -346,10 +349,9 @@ def suite():
 
 
 def sample(route, kind, via, role):
-    op = "review" if route == "review-opened" else route
     f = Fixture(
         kind,
-        op,
+        route,
         via,
         role=role,
         repo="lirantal/paperlens" if route.startswith("security-") else "demo/project",
@@ -380,13 +382,13 @@ def matrix():
             if route == "security-verify"
             else [
                 "pr"
-                if route in PR or route in ("review-opened", "security-scan-merged")
+                if route in PR or route == "security-scan-merged"
                 else "issue"
             ]
         )
         via = (
-            ["open"]
-            if route == "review-opened"
+            ["open", "comment"]
+            if route == "review"
             else ["merged"]
             if route == "security-scan-merged"
             else ["comment", "label"]
@@ -425,7 +427,26 @@ def matrix():
                         expect_stop(lambda: dispatch(f.e, f.api, f.api))
                     assert not f.posts
     assert count == 102
+    for via in ("open", "comment"):
+        f = sample("review", "pr", via, "write")
+        first = intake(f.e, f.api)
+        f.e.update(PRIOR_BINDING=first["binding"], PRIOR_DECISION=first["decision"])
+        del f.e["REVIEW_EVENT"]
+        expect_stop(lambda: dispatch(f.e, f.api, f.api))
+        expect_stop(lambda: intake(f.e, f.api))
+    f = sample("review", "pr", "open", "write")
+    f.e["REVIEW_EVENT"] = "pull_request_commented"
+    expect_stop(lambda: intake(f.e, f.api))
+    f = sample("review", "pr", "comment", "write")
+    f.item["user"] = dict(login="outsider", type="User")
+    assert intake(f.e, f.api)["authorized"]
+    f = sample("review", "pr", "open", "write")
+    f.item["user"] = dict(login="outsider", type="User")
+    expect_stop(lambda: intake(f.e, f.api))
     for changes in [
+        dict(REVIEW_EVENT=""),
+        dict(REVIEW_EVENT="pull_request_opened"),
+        dict(REVIEW_EVENT="issue_commented"),
         dict(INTAKE_ROUTE="fix-review"),
         dict(INTAKE_ROUTE="review-opened"),
         dict(COMMENT_ID=""),

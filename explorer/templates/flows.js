@@ -366,14 +366,18 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
         i ? "entry-" + i : "entry", 20, 48 + i * 112, sources[i], "event",
         trigger.event.replaceAll("_", " "), {
           width: 256, trigger, orchestration: item,
-          detail: "This GitHub event starts " + item.name + ". Intake must authorize the original request before the worker can run.",
+          detail: item.id === "standalone-review"
+            ? (trigger.event === "pull_request_opened"
+              ? "A non-draft PR opening requires write access for the PR author."
+              : "The person posting /review needs write access, even when the PR author is an external contributor.")
+            : "This GitHub event starts " + item.name + ". Intake must authorize the original request before the worker can run.",
         }));
       const triggerEdges = triggerNodes.map((n, i) => edge(n.id, "from-0", {
         caption: "Check the original " + n.trigger.event.replaceAll("_", " "),
         points: i ? [[302, n.y + 41], [302, 89]] : [],
       }));
       const gate = item.id === "standalone-security-scan-merged" ? "Verify the merger and merge SHA"
-        : item.id === "standalone-review-opened" ? "Check the PR author’s write access" : "Check the requester’s write access";
+        : item.id === "standalone-review" ? "Check author or commenter access" : "Check the requester’s write access";
       views[key] = {
         title: item.name, description: "One authorized request runs one worker. Select a trigger to inspect its conditions.",
         routeDetail: true, standalone: true, width: 988, height: 282, initial: "entry",
