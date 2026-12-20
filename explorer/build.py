@@ -10,7 +10,7 @@ from pathlib import Path
 DIRECTORY = Path(__file__).resolve().parent
 ROOT = DIRECTORY.parent
 TEMPLATES = DIRECTORY / "templates"
-ASSETS = ("app.js", "flows.js", "pr-layers.js", "swimlanes.js", "full-lanes.js", "index.html", "styles.css")
+ASSETS = ("app.js", "flows.js", "pr-layers.js", "swimlanes.js", "full-lanes.js", "components.js", "index.html", "styles.css")
 
 
 def adapt_filter(rule):
@@ -44,6 +44,9 @@ def orchestration(key, row):
 
 def to_snapshot(spec):
     workflows = spec["workflows"]
+    # Project documented scopes only. Keep credential identifiers and the
+    # native runner configuration outside the public site.
+    grants = {item["key"]: item for item in spec["credentials"]}
     published = [
         {
             "id": key,
@@ -52,6 +55,10 @@ def to_snapshot(spec):
             "steps": [{"name": step["key"], "action": step["kind"]}
                       for step in row["executionOrder"]],
             "agents": [spec["agents"][agent]["name"] for agent in row["agents"]],
+            "declaredAccess": [
+                {field: grants[key][field] for field in ("scope", "read", "readWrite")
+                 if field in grants[key]} for key in row["credentials"]
+            ],
             "orchestrationOnly": not row["triggers"],
         }
         for key, row in workflows.items()
@@ -91,7 +98,7 @@ def to_snapshot(spec):
         "verifiedAt": spec["verifiedDate"],
         "workflows": published,
         "orchestrations": orchestrations,
-        "repositories": spec["repositories"],
+        "repositories": {"securityScanScope": spec["repositories"]["securityScanScope"]},
         "intake": {
             "firstOpening": issue_access["firstOpening"],
             "reopen": issue_access["reopen"],

@@ -11,37 +11,71 @@
   let tracks = ["factory", "ci"];
   let full = false;
   const paths = { journey: "normal", ready: "normal", merge: "normal" };
+  const { kind, labels, contracts, stepHeight, stepExpansion, edgePoints, edgeCaption } = window.factoryComponents;
+  const laneMinScale = .88;
+  function columnCount() {
+    const available = viewport.clientWidth - 28;
+    return [5, 4, 3, 2].find(count => window.laneWidth(count) * laneMinScale <= available) ?? 1;
+  }
+  let columns = 4, byActor = false;
   const inLanes = () => !!flows[view].swim;
-  const issueGraph = () => view === "journey" && !inLanes();
+  const issueGraph = () => view === "journey" && !inLanes() && !byActor;
   function configureLayers(requested) {
+    columns = columnCount();
     tracks = trackNames.filter(name => requested.includes(name));
     if (!tracks.length) tracks = ["factory"];
     for (const key of ["ready", "merge", "journey"]) {
       const graph = window.makePRLayers(data, guidesByView[key], tracks);
-      flows[key] = full ? window.makeFullLanes(key, graph) : window.makeSwimlanes(key, graph, paths[key]);
+      flows[key] = full ? window.makeFullLanes(key, graph) : window.makeSwimlanes(key, graph, paths[key], columns);
+      if (byActor) {
+        // Dense actor views may need wider side gutters than a single path.
+        const phase = flows[key];
+        let count = columns;
+        do {
+          flows[key] = window.byActor(phase, count--);
+        } while (count && flows[key].width * laneMinScale > viewport.clientWidth - 28);
+      }
       if (!full) paths[key] = flows[key].scenario;
     }
   }
   const guides = new Map([[data.orchestration.id, "journey"], [data.prToReady.id, "ready"], [data.prToMerge.id, "merge"]]);
   const orchestrationView = q => guides.get(q.id) ?? "routes-" + q.id;
   const viewport = el("viewport"), graph = el("graph"), world = el("world");
+  // Carry the site font stack into standalone SVG exports as well.
+  const uiFont = getComputedStyle(document.documentElement).fontFamily;
   const ns = "http://www.w3.org/2000/svg";
   const palette = {
-    event: ["#ecfdf5", "#77cbb0", "#08755b", "#123f32", "EVENT / LABEL"],
+    event: ["#ecfdf5", "#77cbb0", "#056047", "#123f32", "EVENT / LABEL"],
     workflow: ["#ffffff", "#94b6f9", "#2457c4", "#142b52", "WORKFLOW"],
     orchestration: ["#20375b", "#20375b", "#b4d4ff", "#ffffff", "ORCHESTRATION"],
     manual: ["#eefaf8", "#72c5b8", "#087265", "#10423e", "MANUAL ENTRY"],
     decision: ["#f4f0ff", "#bcabed", "#6941b6", "#302052", "DECISION"],
     handoff: ["#ecfafb", "#7bcbd1", "#096672", "#11424f", "HANDOFF"],
     hold: ["#fffaec", "#efbd62", "#945505", "#613b0c", "WAIT / STOP"],
-    done: ["#ecfdf5", "#77cbb0", "#08755b", "#123f32", "STATE"],
+    done: ["#ecfdf5", "#77cbb0", "#056047", "#123f32", "STATE"],
   };
-  const colorLines = { next: "#617899", choice: "#8195b3", manual: "#258b84", hold: "#c4852b", loop: "#245fe5" };
+  Object.assign(palette, {
+    script: ["#f6faff","#8db4ed","#1759ad","#123565"],
+    mixed: ["#fbf9ff","#af94e6","#582299","#32205b"],
+    agent: ["#f5efff","#b69ae8","#52218d","#37215c"],
+    trigger: palette.event, label: ["#ecfdf5","#6dbca0","#086e50","#103e31"],
+    ci: ["#effcfc","#71bcbd","#066c72","#11424f"], artifact: palette.handoff,
+    human: ["#fff6e9","#e6a05b","#924409","#643610"],
+    stop: ["#fff1f1","#df9393","#a33138","#771e28"]
+  });
+  const colorLines = { call: "#385d99", evidence: "#087f83", reject: "#b83842", human: "#a05d15", next: "#617899", choice: "#8195b3", manual: "#258b84", hold: "#c4852b", loop: "#245fe5" };
   const sketch = window.makePencil(svg);
   const graphite = Object.fromEntries(Object.keys(colorLines).map(key => [key, sketch.ink]));
   let pencil = false, lineColors = colorLines;
   let sketchDefs;
   const icons = {
+    script: "M3 4h18v16H3zM6 9l3 3-3 3m6 0h5",
+    agent: "M12 2v4M4 7h16v13H4zM8 12v2m8-2v2M1 12h3m16 0h3M9 17h6",
+    label: "M3 3h9l9 9-9 9-9-9zM8 7v2",
+    human: "M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 8 0 0 1 16 0",
+    artifact: "M5 2h10l4 4v16H5zM8 12h8m-8 4h6M14 2v6h5",
+    ci: "M9 5h6M9 19h6M4 9v6m16-6v6M2 3h5v5H2zM17 3h5v5h-5zM2 16h5v5H2zM17 16h5v5h-5z",
+    stop: "M8 2h8l6 6v8l-6 6H8l-6-6V8zM8 8l8 8m0-8-8 8",
     journey: "M9 2h6v6H9zM2 16h6v6H2zM16 16h6v6h-6zM12 8v4M5 16v-4h14v4",
     panel: "M3 4h18v16H3zM15 4v16",
     done: "M5 12l5 5L20 6",
@@ -57,40 +91,13 @@
     export: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
     trace: "M6 3v18l14-9z",
   };
+  Object.assign(icons, { trigger: icons.event, mixed: icons.agent, orchestration: icons.journey, done: icons.ready });
   function icon(key, size = 18) {
     const mark = svg("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none",
       stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": true });
     mark.append(svg("path", { d: icons[key] ?? icons.workflow }));
     return mark;
   }
-  const issueScenes = {
-    none: { name: "Choose a scenario" },
-    "orchestrate-stop": { name: "Scope conflict or uncertainty", nodes: ["opened","intake","pass","orchestrate","scope","scope-stop"] },
-    feature: { name: "Feature needs requirements", nodes: ["opened","intake","pass","orchestrate","scope","triage","decide","requirements","requirements-handoff","design","design-handoff","create","review","done"] },
-    bug: { name: "Bug and review fixes", nodes: ["opened","intake","pass","orchestrate","scope","triage","decide","rca","rca-handoff","design","design-handoff","create","review","fix","review","done"] },
-    large: { name: "Issue needs breakdown", nodes: ["opened","intake","pass","orchestrate","scope","triage","decide","breakdown","breakdown-handoff"] },
-    resume: { name: "Resume with a posted design", nodes: ["command","intake","pass","orchestrate","scope","triage","decide","reuse","reuse-handoff","create","review","done"] },
-    reopened: { name: "Issue reopened", nodes: ["opened","intake","reopen-stop"] },
-    held: { name: "Intake needs review", nodes: ["opened","intake","review-hold"] },
-  };
-  const readyScenes = {
-    none: { name: "Choose a scenario" },
-    "pr-ready-stop": { name: "Scope conflict or uncertainty", nodes: ["pr-label","prAuth","pr-handoff","pr-ready","scope","scope-stop"] },
-    "in-repo": { name: "In-repo branch · push and re-review", nodes: ["pr-command","prAuth","pr-handoff","pr-ready","scope","review","fix","pr-branch","pr-push","review","pr-checks","pr-done"] },
-    "fork-push": { name: "Fork with write access · push and re-review", nodes: ["pr-label","prAuth","pr-handoff","pr-ready","scope","review","fix","pr-branch","pr-push","review","pr-checks","pr-done"] },
-    "unverified-head": { name: "Missing PR evidence · stop delivery", nodes: ["pr-command","prAuth","pr-handoff","pr-ready","scope","review","fix","pr-branch","pr-stale"] },
-    "fork-patch": { name: "Fork without bot write access · post patch", nodes: ["pr-command","prAuth","pr-handoff","pr-ready","scope","review","fix","pr-branch","pr-patch","pr-wait"] },
-    "unauthorized": { name: "Requester lacks write access", nodes: ["pr-label","prAuth","pr-denied"] },
-  };
-  const mergeScenes = {
-    none: { name: "Choose a scenario" },
-    "merge-orchestration-stop": { name: "Scope conflict or uncertainty", nodes: ["merge-command","mergeAuth","merge-handoff","merge-orchestration","scope","scope-stop"] },
-    "merge-now": { name: "Green CI · merge commit into main", nodes: ["merge-command","mergeAuth","merge-handoff","merge-orchestration","scope","review","mergeVerify","merge-ci","merge-done"] },
-    "merge-waiting": { name: "Pending CI · wait and recheck", nodes: ["merge-label","mergeAuth","merge-handoff","merge-orchestration","scope","review","mergeVerify","merge-ci","merge-wait","mergeVerify","merge-ci"] },
-    "merge-head-changed": { name: "Head changed · review again", nodes: ["merge-command","mergeAuth","merge-handoff","merge-orchestration","scope","review","mergeVerify","merge-stale","review"] },
-    "merge-fixes": { name: "Fix pushed · review again before merging", nodes: ["merge-command","mergeAuth","merge-handoff","merge-orchestration","scope","review","fix","review","mergeVerify","merge-ci","merge-done"] },
-    "merge-fork-patch": { name: "Fork patch · wait for contributor", nodes: ["merge-label","mergeAuth","merge-handoff","merge-orchestration","scope","review","fix","merge-patch"] },
-  };
   const narration = {
     opened: "GitHub sends an opening event. Intake checks for a reopen first. " + data.intake.firstOpening,
     entry: "A matching GitHub event starts one standalone request.",
@@ -119,7 +126,7 @@
     verify: data.routing.security,
     wait: "The parent stops after a successful breakdown, or the instance waits when it still needs input.",
     done: "The orchestration records its outcome when the completion criteria are satisfied.",
-    command: "The /issue-to-pr command requests intake authorization. Triage can reuse work already posted on the issue.",
+    command: "A maintainer requests implementation. Intake checks the commenter’s access.",
     "reopen-stop": "Intake leaves labels unchanged and starts no implementation. " + data.intake.reopen.explicitRequest,
     "review-hold": "Intake applies intake-needs-review. The issue waits for maintainer action.",
     "pr-command": "The exact /pr-to-ready comment reaches the authorization workflow.",
@@ -148,6 +155,7 @@
     "merge-patch": "After confirming the checkout SHA, the runner posts the patch. Review the new head once the contributor or maintainer applies it.",
   };
 
+  let expanded = null, highlight = "all";
   let view = "journey", scope = "routing", selected = flows.journey.initial, scene = "none", step = 0;
   let layers = { analysis: true, review: true };
   let scale = 1, pan = { x: 0, y: 0 }, minScale = 0.16;
@@ -195,9 +203,17 @@
     return lines.length;
   }
   function journeyRegion(node) { return node.region; }
+  // Keep horizontal ports fixed when an execution list extends below a card.
+  // Shift subsequent rows, their rails and band boundaries together.
+  function expansion() {
+    const n = expanded && expanded === selected && prView(view) && flowNode(expanded);
+    if (!n?.workflow || (n.layer && !layers[n.layer]) || (issueGraph() && scope !== "all" && n.region !== scope)) return null;
+    return stepExpansion(n);
+  }
   function applyFold(y) {
-    const fold = flows[view].fold;
-    return fold && !layers.analysis && y >= fold.at ? y - fold.amount : y;
+    const open = expansion(), fold = flows[view].fold;
+    return y + (open && y >= open.at ? open.extra : 0)
+      - (fold && !layers.analysis && y >= fold.at ? fold.amount : 0);
   }
   function bounds() {
     const f = flows[view], r = issueGraph() ? f.regions[scope] : { y: 0, height: f.height };
@@ -208,11 +224,8 @@
     return flows[view].nodes
       .filter(n => !issueGraph() || scope === "all" || journeyRegion(n) === scope)
       .filter(n => !n.layer || (n.layer.endsWith("-off") ? !layers[n.layer.slice(0, -4)] : layers[n.layer]))
-      .map(n => ({ ...n, y: applyFold(n.y) }));
-  }
-  function port(n, side) {
-    const { x, y, width: w, height: h } = n;
-    return { top: [x + w / 2, y], bottom: [x + w / 2, y + h], left: [x, y + h / 2], right: [x + w, y + h / 2] }[side];
+      .map(n => ({ ...n, y: applyFold(n.y), baseHeight: n.height,
+        height: n.height + (n.id === expanded ? expansion()?.extra ?? 0 : 0) }));
   }
   function route(points) {
     let d = "M " + points[0].join(" ");
@@ -231,7 +244,10 @@
   function pathKey(e) { return e.path ?? edgeId(e); }
   function edgeTitle(e) { return e.caption ?? (e.label || "Starts workflow"); }
   function examplesForView() {
-    if (inLanes()) return {};
+    if (inLanes()) {
+      const f = flows[view];
+      return Object.fromEntries(Object.entries(f.scenarios).map(([id, name]) => [id, { name, nodes: id === f.scenario ? f.visits : [] }]));
+    }
     if (flows[view].standalone) {
       const entries = flows[view].nodes.filter(n => n.trigger);
       const examples = { none: { name: "Choose a scenario" } };
@@ -242,12 +258,13 @@
       });
       return examples;
     }
-    const examples = { journey: issueScenes, ready: readyScenes, merge: mergeScenes }[view] ?? {};
+    const examples = prView(view) ? { none: { name: "All branches" }, ...window.deliveryExamples(view) } : {};
     const nodes = new Set(flows[view].nodes.map(node => node.id));
     return Object.fromEntries(Object.entries({ ...examples, ...flows[view].scenes }).filter(([, example]) =>
       !example.nodes || example.nodes.every(id => nodes.has(id))));
   }
   function traceNodes() {
+    if (inLanes()) return [];
     const example = examplesForView()[scene];
     if (example?.restart !== undefined) {
       return step < example.restart ? example.nodes.slice(0, example.restart) : example.nodes.slice(example.restart);
@@ -276,17 +293,14 @@
   }
 
   function paintEdge(edge, from, to) {
-    const yAdjusted = ([x, y]) => [x, applyFold(y)];
-    const start = edge.start ? yAdjusted(edge.start) : port(from, edge.out ?? "right");
-    const end = port(to, edge.input ?? "left").map((n, i) => n + (edge.toOffset?.[i] ?? 0));
-    const points = [start, ...(edge.points ?? []).map(yAdjusted), end];
+    const points = edgePoints(edge, from, to, flowNode(edge.from), applyFold);
     const d = route(points), color = lineColors[edge.type], id = edgeId(edge);
     const g = svg("g", { class: "map-edge", tabindex: "0", role: "button", "data-edge": id,
       "aria-label": from.title + " to " + to.title + ". " + edgeTitle(edge),
       "aria-pressed": String(pinnedEdge === id) });
     g.append(svg("path", { d, fill: "none", stroke: color, class: "edge-visible",
       "stroke-width": edge.type === "loop" ? 3 : 2.2,
-      "stroke-dasharray": ["manual","choice","hold"].includes(edge.type) ? "6 5" : "",
+      "stroke-dasharray": ({manual: "8 5", evidence: "2 5", hold: "5 4", human: "9 4 2 4", reject: "5 3", choice: "5 4"})[edge.type] ?? "",
       "stroke-linecap": "round", "marker-end": `url(#arrow-${edge.type})` }));
     if (pencil) {
       const echo = g.firstElementChild.cloneNode();
@@ -298,12 +312,12 @@
       g.append(echo);
     }
     g.append(svg("path", { d, fill: "none", stroke: "transparent", "stroke-width": 21, class: "edge-hit" }));
-    if (edge.label) {
-      const [x, y] = edge.labelAt ? yAdjusted(edge.labelAt) : [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2 - 15];
-      const width = edge.label.length * 6.6 + 12;
-      g.append(svg("rect", { x: x - width / 2, y: y - 10, width, height: 20, rx: 6, fill: pencil ? sketch.paper : "#f8fafe" }));
-      g.append(svg("text", { x, y: y + 3, "text-anchor": "middle", "font-size": 12,
-        "font-weight": 650, fill: color }, edge.label));
+    const box = edgeCaption(edge, points, applyFold);
+    if (box) {
+      const { x, y, width, text } = box;
+      g.append(svg("rect", { x: x - width / 2, y: y - 10, width, height: 20, rx: 6,
+        fill: pencil ? sketch.paper : edge.label ? "#f8fafe" : "#fff" }),
+        svg("text", { x, y: y + 4, "text-anchor": "middle", "font-weight": 600, "font-size": 12, fill: color }, text));
     }
     const show = () => { if (!drag?.moved && !pinch) { hoveredEdge = id; updateHighlight(); } };
     const hide = () => { if (hoveredEdge === id) { hoveredEdge = null; updateHighlight(); } };
@@ -317,13 +331,23 @@
     });
     world.append(g);
   }
+  function visitLabel(n) {
+    if (!prView(view)) return "";
+    if (n.visit !== undefined) return String(n.visit + 1);
+    const path = examplesForView()[scene]?.nodes;
+    if (!path || flows[view].scenes?.[scene]) return "";
+    return path.flatMap((id, i) => id === n.id ? [i+1] : []).join("·");
+  }
   function paintNode(n) {
-    const [fill, stroke, accent, titleColor, label] = palette[n.type];
+    const component = kind(n);
+    const [fill, stroke, accent, titleColor] = palette[component];
+    const note = component === "label" ? "Starts the supervisor" : n.note;
     const kicker = pencil ? "#444444" : accent, ink = pencil ? "#202020" : titleColor;
     const group = svg("g", { transform: `translate(${n.x} ${n.y})`, class: "map-node", "data-node": n.id,
-      tabindex: "0", role: "button", "aria-label": (n.workflow?.name ?? n.title) + ". " + n.note,
+      tabindex: "0", role: "button", "aria-label": n.title + ". " + labels[component] + ". " + n.note,
       "aria-pressed": String(n.id === selected) });
     group.style.cursor = "pointer";
+    if (n.workflow?.agents.length) group.append(svg("title", {}, n.workflow.agents.join(" · ")));
     if (pencil) {
       sketch.box(group, n, n.id === selected);
     } else {
@@ -331,17 +355,60 @@
         rx: 12, fill: "none", stroke: "#d0dfff", "stroke-width": 4 }));
       group.append(svg("rect", { x: 0, y: 0, width: n.width, height: n.height, rx: 9, fill, stroke: n.id === selected ? "#2f64df" : stroke, "stroke-width": n.id === selected ? 2.2 : 1.3 }));
     }
-    const mark = icon(({manual: "event", done: "ready", orchestration: "journey"})[n.type] || n.type, 15);
+    const mark = icon(component, 16);
     mark.setAttribute("x", 13);
     mark.setAttribute("y", n.height >= 78 ? 10 : 7);
     mark.setAttribute("color", kicker);
     group.append(mark);
-    group.append(svg("text", { x: 34, y: n.height >= 78 ? 22 : 19, fill: kicker, "font-size": pencil ? 13 : 11, "font-weight": pencil ? 400 : 700, "letter-spacing": ".065em" }, n.kicker ?? (n.stage && view === "journey" ? n.stage.label.toUpperCase() : label)));
-    const size = pencil ? (n.height >= 78 ? 21 : 18) : n.title.length > 36 ? 16 : 17;
-    const baseline = n.height >= 78 ? 45 : 39;
-    const lines = wrappedText(group, n.title, 14, baseline, { size, color: ink, weight: pencil ? 400 : 620, max: Math.floor((n.width - 24) / (size * (pencil ? .415 : .49))) });
-    const bottom = baseline + (lines - 1) * size * 1.12 + (n.height >= 78 ? 21 : 17);
-    if (bottom <= n.height - 7) group.append(svg("text", { x: 14, y: bottom, fill: !pencil && n.type === "workflow" ? "#4e627f" : kicker, "font-size": pencil ? 15 : 13, "font-weight": 450 }, n.note));
+    const handTitle = pencil && prView(view);
+    group.append(svg("text", { x: 34, y: handTitle ? 20 : n.height >= 78 ? 22 : 19, fill: kicker, "font-size": pencil ? 13 : 12, "font-weight": pencil ? 400 : 500, "letter-spacing": pencil ? ".065em" : ".04em" }, prView(view) ? labels[component].toUpperCase() : n.kicker ?? labels[component].toUpperCase()));
+    const size = handTitle ? 19 : pencil ? (n.height >= 78 ? 20 : 18) : n.title.length > 30 ? 15 : 17;
+    const displayTitle = prView(view) ? ({
+      "Generate Technical Design Proposal": "Technical design", "Verify and Merge PR to Main": "Verify and merge",
+      "Issue to PR Implementation": "Issue to PR", "Patch or suggestions posted": "Patch posted",
+      "Auto Root Cause Analysis": "Root cause analysis"
+    }[n.title] ?? n.title) : n.title;
+    const max = Math.floor((n.width - 24) / (size * (pencil ? .415 : .49)));
+    // Long single-line titles reach under the expand button. Use the spare
+    // line space to clear it, keeping wrapped titles above the step list.
+    const singleLine = prView(view) && n.workflow && displayTitle.length <= max;
+    const baseline = singleLine ? 51 : handTitle ? 46 : n.height >= 78 ? 45 : 39;
+    const lines = wrappedText(group, displayTitle, 14, baseline, { size, color: ink, weight: pencil ? 400 : 500, max });
+    const bottom = baseline + (lines - 1) * size * 1.12 + (handTitle ? 23 : n.height >= 78 ? 21 : 17);
+    if (bottom <= n.baseHeight - 7) group.append(svg("text", { x: 14, y: bottom, fill: !pencil && n.type === "workflow" ? "#344762" : kicker, "font-size": pencil ? 15 : 13, "font-weight": 400 }, note));
+    if (prView(view) && n.workflow) {
+      const open = n.height > n.baseHeight;
+      const toggle = svg("g", { role: "button", tabindex: "0", "aria-expanded": String(open),
+        "aria-label": (open ? "Collapse " : "Expand ") + n.title + " steps", class: "step-toggle" });
+      toggle.append(svg("rect", { x:n.width-32, y:4, width:28, height:25, rx:6, fill:pencil ? sketch.paper : "#edf2fc" }),
+        svg("path", { d:"M" + (n.width-24) + " 16h12" + (open ? "" : "m-6-6v12"), stroke:kicker, "stroke-width":1.9 }));
+      const toggleSteps = e => {
+        e.stopPropagation();
+        if (Date.now() < clickSuppressed) return;
+        expanded = open ? null : n.id;
+        selectNode(n.id);
+        if (e.type === "keydown") world.querySelector('[data-node="' + n.id + '"] .step-toggle')?.focus({preventScroll:true});
+      };
+      toggle.addEventListener("click", toggleSteps);
+      toggle.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleSteps(e); }
+      });
+      group.append(toggle);
+      if (open) n.workflow.steps.forEach((s, i) => {
+        const y = n.baseHeight + i * stepHeight;
+        const type = { "agent-session":"Agent session", agent:"AI agent", script:"Script",
+          "clone-repository":"Repository", "identify-repository":"Repository" }[s.action] ?? s.action;
+        group.append(svg("path", { d:"M11 " + y + "h" + (n.width-22), stroke:pencil ? "#777" : stroke }),
+          svg("text", { x:13, y:y+17, fill:kicker, "font-size":12, "font-weight":600 }, (i+1) + " · " + type),
+          svg("text", { x:13, y:y+38, fill:ink, "font-size":14 }, s.name.replaceAll("-", " ")));
+      });
+    }
+    const number = visitLabel(n);
+    if (number) {
+      const width = Math.max(22, number.length * 7 + 10);
+      group.append(svg("rect",{x:-5,y:-10,width,height:18,rx:6,fill:pencil ? "#343434" : n.id === selected ? "#235ddd" : "#314968"}),
+        svg("text",{x:width/2-5,y:3,"text-anchor":"middle",fill:"white","font-size":11,"font-weight":600},number));
+    }
     const inspect = () => { if (Date.now() >= clickSuppressed) selectNode(n.id); };
     group.addEventListener("click", inspect);
     group.addEventListener("keydown", e => {
@@ -356,6 +423,17 @@
       }
     }
   }
+  function matchesHighlight(n) {
+    return !prView(view) || window.factoryComponents.matches(n, highlight);
+  }
+  el("highlight").addEventListener("change", e => {
+    highlight = e.target.value;
+    renderGraph();
+    if (highlight !== "all") {
+      const match = activeNodes().find(matchesHighlight);
+      if (match) revealSelection(match.id);
+    }
+  });
   function renderOutline(nodes) {
     const list = el("outline");
     list.replaceChildren();
@@ -363,21 +441,21 @@
     const trace = traceNodes();
     let lane;
     for (const n of nodes) {
-      const title = n.lane ?? (inLanes() && flows[view].bands.find(b => b.at[1] === n.y - 17).text);
+      const title = n.lane;
       if (title && lane !== title) {
         lane = title;
         list.append(html("h3", title, "outline-lane"));
       }
       const row = action(undefined, () => selectNode(n.id), "outline-row");
-      const colors = palette[n.type];
+      const colors = palette[kind(n)];
       row.style.setProperty("--tone", colors[2]);
       row.style.setProperty("--tint", colors[0]);
       row.setAttribute("aria-pressed", String(n.id === selected));
-      if (trace.length && !trace.includes(n.id)) row.classList.add("outside");
-      const label = html("span", n.kicker ?? colors[4], "node-label");
+      if (!matchesHighlight(n) || (highlight === "all" && trace.length && !trace.includes(n.id))) row.classList.add("outside");
+      const label = html("span", [visitLabel(n), labels[kind(n)]].filter(Boolean).join(" · "), "node-label");
       const description = html("span", n.title, "node-title");
       row.append(label, description);
-      if (n.note) row.append(html("span", n.note, "node-note"));
+      if (n.note) row.append(html("span", kind(n) === "label" ? "Starts the supervisor" : n.note, "node-note"));
       list.append(row);
     }
     const current = list.querySelector('[aria-pressed="true"]');
@@ -385,7 +463,7 @@
   }
   function renderGraph() {
     world.replaceChildren();
-    world.setAttribute("font-family", pencil ? "FactoryHand, cursive" : 'Inter, "Avenir Next", Arial, sans-serif');
+    world.setAttribute("font-family", pencil ? "FactoryHand, cursive" : uiFont);
     const defs = svg("defs");
     for (const [id, color] of Object.entries({ ...lineColors, trace: lineColors.loop })) {
       const marker = svg("marker", { id: "arrow-" + id, markerWidth: 11, markerHeight: 11, refX: 10, refY: 5.5, orient: "auto", markerUnits: "userSpaceOnUse" });
@@ -397,29 +475,62 @@
     for (const band of flows[view].bands) {
       if (issueGraph() && scope !== "all" && band.region !== scope) continue;
       if (band.tone) {
-        const [tint, ink] = { blue: ["#edf4ff", "#295ba6"], teal: ["#e7f8f5", "#086959"], purple: ["#f3efff", "#6546a1"] }[band.tone];
+        const [tint, ink] = { blue: ["#edf4ff", "#204a8b"], teal: ["#e7f8f5", "#086959"], purple: ["#f3efff", "#51358b"] }[band.tone];
         const top = applyFold(band.at[1] - 22);
         const height = band.height ? applyFold(band.top + band.height) - top : 157;
         world.append(svg("rect", { x: 3, y: top, width: flows[view].width - 6, height, rx: 12,
           fill: pencil ? "none" : tint, "fill-opacity": .76, stroke: pencil ? "#aaa" : "none" }));
         world.append(svg("text", { x: band.at[0], y: applyFold(band.at[1]), fill: pencil ? sketch.ink : ink,
-          "font-size": pencil ? 17 : 14, "font-weight": pencil ? 400 : 730, "letter-spacing": ".075em" }, band.text));
+          "font-size": pencil ? 17 : 13, "font-weight": pencil ? 400 : 500, "letter-spacing": pencil ? ".075em" : ".055em" }, band.text));
         continue;
       }
-      world.append(svg("text", { x: band.at[0], y: applyFold(band.at[1]), fill: pencil ? sketch.ink : "#506481",
-        "font-size": pencil ? 15 : 12, "font-weight": pencil ? 400 : 780, "letter-spacing": ".12em" }, band.text));
+      world.append(svg("text", { x: band.at[0], y: applyFold(band.at[1]), fill: pencil ? sketch.ink : "#293c56",
+        "font-size": pencil ? 15 : 13, "font-weight": pencil ? 400 : 500, "letter-spacing": pencil ? ".12em" : ".055em" }, band.text));
+    }
+    for (const title of world.querySelectorAll(":scope > text")) {
+      const space = flows[view].width - Number(title.getAttribute("x")) - 15;
+      if (title.getComputedTextLength() > space) {
+        title.setAttribute("textLength",space);
+        title.setAttribute("lengthAdjust","spacingAndGlyphs");
+      }
     }
     for (const rail of flows[view].rails ?? []) {
       if (scope !== "all" && rail.region !== scope) continue;
       world.append(svg("path", { d: route(rail.points.map(([x,y]) => [x, applyFold(y)])), fill: "none",
         stroke: pencil ? "#555555" : "#c7d4e7", "stroke-width": 2.5, class: "route-rail" }));
     }
-    visibleEdges = flows[view].edges.filter(e => index[e.from] && index[e.to]);
+    visibleEdges = flows[view].edges.filter(e => index[e.from] && index[e.to])
+      .map(e => prView(view) ? window.factoryComponents.transition(e, index[e.from], index[e.to]) : e);
     if (!visibleEdges.some(e => edgeId(e) === hoveredEdge)) hoveredEdge = null;
     for (const e of visibleEdges) paintEdge(e, index[e.from], index[e.to]);
     for (const n of nodes) paintNode(n);
     renderOutline(nodes);
+    const legend = document.querySelector(".legend");
+    legend.replaceChildren();
+    for (const k of new Set(nodes.map(kind))) {
+      const item = html("span", labels[k]);
+      const symbol = icon(k, 15);
+      symbol.style.color = pencil ? "#333" : k === "orchestration" ? palette[k][0] : palette[k][2];
+      item.prepend(symbol);
+      legend.append(item);
+    }
+    const key = document.querySelector(".edge-key");
+    key.replaceChildren();
+    for (const type of new Set(visibleEdges.filter(e => e.relation).map(e => e.type))) {
+      const item = html("span", window.factoryComponents.relations[type]);
+      const sample = svg("svg",{ width:24, height:8, "aria-hidden":true });
+      const edge = visibleEdges.findIndex(e => e.type === type);
+      const dash = world.querySelectorAll(".edge-visible")[edge].getAttribute("stroke-dasharray");
+      sample.append(svg("path", { d:"M1 4H23", stroke:lineColors[type], "stroke-width":2, "stroke-dasharray":dash }));
+      item.prepend(sample); key.append(item);
+    }
     const url = new URL(location.href);
+    if (prView(view) && byActor) url.searchParams.set("group","actor");
+    else url.searchParams.delete("group");
+    if (prView(view) && highlight !== "all") url.searchParams.set("highlight",highlight);
+    else url.searchParams.delete("highlight");
+    if (expansion()) url.searchParams.set("expand","1");
+    else url.searchParams.delete("expand");
     url.searchParams.set("view", view);
     if (pencil) url.searchParams.set("style", "pencil");
     else url.searchParams.delete("style");
@@ -432,6 +543,13 @@
     else url.searchParams.delete("layers");
     if (issueGraph()) url.searchParams.set("section", scope);
     else url.searchParams.delete("section");
+    if (prView(view) && scene !== "none") {
+      url.searchParams.set("example", scene);
+      url.searchParams.set("step", String(step + 1));
+    } else {
+      url.searchParams.delete("example");
+      url.searchParams.delete("step");
+    }
     if (url.href !== location.href) {
       try { history.replaceState(null, "", url); }
       catch { /* Some browsers restrict local file history updates. */ }
@@ -450,16 +568,20 @@
     if (followedHandoff && activeIds.has(followedHandoff.to)) nodes.add(followedHandoff.to);
     const isolate = nodes.size > 0;
     const traced = new Set(trace);
+    const hits = new Set(activeNodes().filter(n => matchesHighlight(n)).map(n => n.id));
+    const filtering = prView(view) && highlight !== "all";
+    el("match-count").hidden = !filtering;
+    el("match-count").textContent = hits.size + " visible";
     for (const n of world.querySelectorAll(".map-node")) {
       const id = n.dataset.node;
-      n.setAttribute("opacity", isolate ? nodes.has(id) ? 1 : .20 : traced.size && !traced.has(id) ? .36 : 1);
+      n.setAttribute("opacity", isolate ? nodes.has(id) ? 1 : .20 : filtering ? hits.has(id) ? 1 : .23 : traced.size && !traced.has(id) && id !== selected ? .36 : 1);
     }
     world.querySelectorAll(".map-edge").forEach((g, i) => {
       const e = visibleEdges[i], id = edgeId(e);
       const tracedEdge = flows[view].scenes?.[scene] ? traced.has(e.from) && traced.has(e.to)
         : trace.some((value, at) => at && value === e.to && trace[at - 1] === e.from);
-      const vivid = isolate ? ids.has(id) : tracedEdge;
-      const dim = isolate ? !vivid : trace.length && !vivid;
+      const vivid = isolate ? ids.has(id) : !filtering && tracedEdge;
+      const dim = isolate ? !vivid : filtering ? !hits.has(e.to) && !hits.has(e.from) : trace.length && !vivid;
       const line = g.querySelector(".edge-visible");
       g.setAttribute("opacity", dim ? .15 : 1);
       g.setAttribute("aria-pressed", String(id === pinnedEdge));
@@ -511,20 +633,26 @@
     mini.replaceChildren(svg("rect", { x: 0, y: 0, width: 160, height: 94, rx: 5, fill: "#f6f8fc" }));
     for (const n of activeNodes()) {
       mini.append(svg("rect", { x: ox + n.x * ratio, y: oy + n.y * ratio, width: n.width * ratio, height: n.height * ratio,
-        rx: 1.5, fill: n.id === selected ? "#2365ed" : palette[n.type][1] }));
+        rx: 1.5, fill: n.id === selected ? "#2365ed" : palette[kind(n)][1] }));
     }
     const x = Math.max(0, ox - pan.x / scale * ratio), y = Math.max(0, oy - pan.y / scale * ratio);
     const xr = Math.min(160, ox + (viewport.clientWidth - pan.x) / scale * ratio);
     const yr = Math.min(94, oy + (viewport.clientHeight - pan.y) / scale * ratio);
     if (xr > x && yr > y) mini.append(svg("rect", { x, y, width: xr - x, height: yr - y, rx: 3, fill: "none", stroke: "#375abb", "stroke-width": 1.5 }));
   }
-  function revealSelection() {
-    if (!flows[view].branched || !viewport.clientWidth) return;
-    const n = activeNodes().find(n => n.id === selected);
+  function revealSelection(id = selected) {
+    if (!prView(view) || !viewport.clientWidth) return;
+    const n = activeNodes().find(n => n.id === id);
     if (!n) return;
+    const left = n.x * scale + pan.x, right = left + n.width * scale;
+    if (left < 10 || right > viewport.clientWidth - 10) {
+      pan.x += (viewport.clientWidth - left - right) / 2;
+      clampScroll();
+      updateTransform();
+    }
     const top = n.y * scale + pan.y, bottom = top + n.height * scale;
     if (top < 0 || bottom > viewport.clientHeight - 80) {
-      pan.y += (viewport.clientHeight - 80 - top - bottom) / 2;
+      pan.y += Math.max(14 - top, (viewport.clientHeight - 80 - top - bottom) / 2);
       clampScroll();
       updateTransform();
     }
@@ -533,6 +661,8 @@
     const f = bounds(), max = 14 - f.y * scale;
     const min = Math.min(max, viewport.clientHeight - 90 - (f.y + f.height) * scale);
     pan.y = Math.max(min, Math.min(max, pan.y));
+    const gap = viewport.clientWidth - f.width * scale;
+    pan.x = gap >= 28 ? gap / 2 : Math.min(14, Math.max(gap - 14, pan.x));
   }
   function fitWidth() {
     if (!viewport.clientWidth) return;
@@ -542,8 +672,14 @@
     updateTransform();
   }
   function frameGuide() {
-    if (!flows[view].branched || mobile.matches) return fit();
+    if (!prView(view)) return fit();
+    if (!viewport.clientWidth) return;
     fitWidth();
+    // The six-column overview needs a little more room than wrapping paths.
+    const min = full && !byActor ? .84 : laneMinScale;
+    scale = Math.max(min, Math.min(scale, 1.12));
+    clampScroll();
+    updateTransform();
     revealSelection();
   }
   function fit() {
@@ -602,6 +738,62 @@
     rows.forEach(value => l.append(html("li", value)));
     parent.append(l);
   }
+  function accessSummary(parent, w) {
+    const grant = html("details");
+    grant.append(html("summary", "Permissions and access"));
+    if (!w.declaredAccess.length) {
+      grant.append(html("p", "No explicit credential binding in the snapshot. Runner integrations may still grant access."));
+    }
+    for (const access of w.declaredAccess) {
+      grant.append(html("p", "Declared scope · " + access.scope));
+      if (access.readWrite) grant.append(html("p", "Read and write · " + access.readWrite.join(", ")));
+      if (access.read) grant.append(html("p", "Read · " + access.read.join(", ")));
+    }
+    grant.append(html("p", "Verify effective access on the target repository before enabling writes.", "meta-text"));
+    parent.append(grant);
+  }
+  const overview = el("architecture-dialog");
+  el("architecture").addEventListener("click", () => {
+    const nodes = activeNodes(), target = el("inventory");
+    const workers = [...new Map(nodes.filter(n => n.workflow).map(n => [n.workflow.id,n])).values()];
+    const roles = [...new Set(workers.flatMap(n => n.workflow.agents))];
+    el("architecture-title").textContent = flows[view].title + " · Architecture";
+    target.replaceChildren(html("p", "Visible diagram · " + (inLanes() ? "Single path" : "Full graph") +
+      ". Repeated workflows and roles count once. Examples describe the snapshot, not live runs.", "summary"));
+    const stats = html("div", undefined, "totals");
+    for (const [name,value] of [["Triggers",nodes.filter(n => kind(n) === "trigger").length],
+      ["Workflows",workers.length],["AI roles",roles.length],["Decisions",nodes.filter(n => kind(n) === "decision").length]]) {
+      const item = html("div");
+      item.append(html("strong",value),name);
+      stats.append(item);
+    }
+    target.append(stats);
+    if (roles.length) section(target,"AI roles").append(html("p", roles.join(" · ")));
+    const systems = new Set(["GitHub"]);
+    if (nodes.some(n => kind(n) === "ci")) systems.add("GitHub Actions");
+    if (nodes.some(n => n.scan || n.workflow?.id.startsWith("snyk-"))) systems.add("Snyk Evo");
+    section(target,"External systems").append(html("p",[...systems].join(" · ")));
+    const outcomes = nodes.filter(n => ["done","hold","stop","human"].includes(kind(n)) ||
+      (!n.context && !flows[view].edges.some(e => e.from === n.id)));
+    if (outcomes.length) section(target,"Outcomes and waits").append(html("p",outcomes.map(n => n.title).join(" · ")));
+    if (workers.length) {
+      const changes = section(target,"Possible GitHub writes");
+      changes.append(html("p","Select a workflow to inspect its role and permissions. These are possible effects, not proof of access."));
+      for (const n of workers) {
+        const item = html("div",undefined,"effect");
+        item.append(action(n.workflow.name, () => {
+          overview.close();
+          revealNode(n.id);
+          if (el("focus").getAttribute("aria-pressed") === "true") el("focus").click();
+          if (!mobile.matches) setInspector(true);
+          else el("inspector").scrollIntoView();
+        }), html("p", contracts[n.workflow.id]?.[1] ?? "Review the workflow definition."));
+        changes.append(item);
+        accessSummary(changes,n.workflow);
+      }
+    }
+    overview.showModal();
+  });
   function renderInspector() {
     const target = el("detail");
     target.parentElement.scrollTop = 0;
@@ -609,7 +801,7 @@
     const pinned = pinnedTransition();
     if (pinned && inspectTransition) {
       const [from, to] = [pinned.from, pinned.to].map(flowNode);
-      el("node-kind").textContent = "Transition";
+      el("node-kind").textContent = visibleEdges.find(e => edgeId(e) === pinnedEdge)?.relation ?? "Transition";
       target.append(html("h2", edgeTitle(pinned)), html("p", pinned.detail ?? "This line shows how the factory can move between the two states.", "summary"));
       const ends = section(target, "Connected states");
       list(ends, [from.title, to.title]);
@@ -630,15 +822,28 @@
       return;
     }
     const w = current.workflow, q = current.orchestration, stage = current.stage;
-    el("node-kind").textContent = current.type[0].toUpperCase() + current.type.slice(1);
+    const component = kind(current);
+    el("node-kind").textContent = labels[component];
     const badge = html("div", undefined, "kind-icon");
-    badge.append(icon(current.type === "done" ? "ready" : current.type, 23));
-    badge.style.background = palette[current.type][0];
-    badge.style.color = palette[current.type][2];
-    badge.style.borderColor = palette[current.type][1];
+    badge.append(icon(component, 23));
+    badge.style.background = palette[component][0];
+    badge.style.color = palette[component][2];
+    badge.style.borderColor = palette[component][1];
     target.append(badge);
     target.append(html("h2", current.triggerEntry ? current.title : w?.name ?? current.title));
+    if (w && !current.triggerEntry) {
+      target.append(html("p", w.agents.length ? w.agents.join(" · ") : "Deterministic script", "roles"));
+    }
     target.append(html("p", current.detail ?? w?.summary ?? current.note, "summary"));
+    if (w && !current.triggerEntry && contracts[w.id]) {
+      const [input, output] = contracts[w.id];
+      if (prView(view) && !viewport.hidden) target.append(action(expanded === current.id ? "Collapse steps" : "Show " + w.steps.length + " steps on canvas", () => {
+        expanded = expanded === current.id ? null : current.id;
+        selectNode(current.id);
+      }));
+      section(target, "Uses").append(html("p", input));
+      section(target, "Actions and output").append(html("p", output));
+    }
     if (followedHandoff && journeyRegion(current) === "delivery" && followsPin(current.id)) {
       const handoff = section(target, "Pinned handoff");
       handoff.append(html("p", "Continued from " + handoffOrigin() + "."));
@@ -652,15 +857,15 @@
       } else if (incoming.length) {
         list(start, incoming.map(e => flowNode(e.from).title + " → " + edgeTitle(e)));
       } else {
-        start.append(html("p", current.id === "head" ? "GitHub can start CI before the factory receives a request." : current.note));
+        start.append(html("p", current.id === "head" ? "GitHub can start CI before the factory receives a request." :
+          namesForEvents[current.trigger?.event] ?? current.note));
       }
     }
     const nextAnchor = target.lastElementChild;
-    if (inLanes() && current.ref && guidesByView[view].nodes.some(n => n.id === current.ref)) {
+    if (inLanes() && current.ref) {
       target.append(action("See in full graph", () => setMode(true)));
     }
     if (current.context) {
-      el("node-kind").textContent = current.kicker;
       if (current.scan) {
         target.append(action("Inspect scan intake", () => setView("routes-standalone-security-scan-merged")));
       }
@@ -703,7 +908,9 @@
         if (guides.has(q.id)) target.append(action("Back to diagram", () => setView(guides.get(q.id))));
       }
     } else if (w) {
-      const s = section(target, w.orchestrationOnly ? "How it starts" : "Exact standalone triggers");
+      const more = html("details");
+      more.append(html("summary", "Other entry points and uses"));
+      const s = section(more, w.orchestrationOnly ? "How it starts" : "Exact standalone triggers");
       if (w.orchestrationOnly) {
         s.append(html("p", w.requestTriggers.length ? "Standalone requests start with Authorize Intake. The supervisor selects the worker after a pass." : "Only called by an orchestration."));
         for (const q of Object.values(data.orchestrations)) {
@@ -722,22 +929,22 @@
           const node = guidesByView[key].nodes.find(n => n.workflow?.id === w.id);
           related.append(action(q.name, () => setView(key, node?.id)));
         }
-        section(target, "Used by orchestrations").append(related);
+        section(more, "Used by orchestrations").append(related);
       }
-      if (w.agents.length) list(section(target, "Agent roles"), w.agents);
+
       if (data.orchestration.allowedWorkflowIds.includes(w.id)) {
-        const o = section(target, "Inside Issue to PR");
+        const o = section(more, "Inside Issue to PR");
         o.append(html("p", w.name === "Assess Repository Scope" ? "Runs first after intake." : w.name === "Automated Ticket Triage" ? "Runs after scope passes. Its standalone /triage trigger is a separate entry." :
           stage ? "The supervisor can call this workflow directly. On an orchestrated issue, its routing label shows the active step." :
           "The supervisor can call this workflow directly without its standalone trigger firing."));
       }
       if (data.prToReady.allowedWorkflowIds.includes(w.id)) {
-        const o = section(target, "Inside PR to Ready");
+        const o = section(more, "Inside PR to Ready");
         o.append(html("p", w.name === "Assess Repository Scope" ? "Runs first after authorization." : w.name === "Code Review" ? "Runs after scope passes. It checks out the exact GitHub PR head, including forks." :
           "The fix workflow attempts delivery to the verified head branch. If a push is unavailable and the head is current, it posts a patch or suggestions."));
       }
       if (data.prToMerge.allowedWorkflowIds.includes(w.id)) {
-        const o = section(target, "Inside PR to Merge");
+        const o = section(more, "Inside PR to Merge");
         const role = {
           "Assess Repository Scope": "Runs first after authorization.",
           "Code Review": "Reused after scope passes and after any pushed fix. The merge workflow requires a fresh approval on the current head.",
@@ -758,6 +965,8 @@
       steps.append(html("summary", `Execution steps (${w.steps.length})`));
       list(steps, w.steps.map(s => s.name + " · " + s.action), true);
       target.append(steps);
+      accessSummary(target,w);
+      target.append(more);
     } else if (current.trigger) {
       section(target, "Exact trigger").append(triggerView(current.trigger));
     }
@@ -766,7 +975,17 @@
     const nextNodes = [...relatedIds].map(id => flows[view].nodes.find(n => n.id === id)).filter(Boolean);
     if (nextNodes.length) {
       const next = section(target, "What happens next"), row = html("div", undefined, "related");
-      nextNodes.forEach(n => row.append(action(n.title, () => revealNode(n.id))));
+      nextNodes.forEach(n => {
+        const edge = flows[view].edges.find(e => e.from === current.id && e.to === n.id);
+        const reason = edge && prView(view) && window.factoryComponents.transition(edge, current, n).condition;
+        const b = action(n.title, () => revealNode(n.id));
+        if (reason) {
+          const copy = html("span");
+          copy.append(html("small", reason), document.createTextNode(n.title));
+          b.replaceChildren(copy);
+        }
+        row.append(b);
+      });
       next.append(row);
       nextAnchor.after(next);
     }
@@ -805,7 +1024,7 @@
       views.append(button);
     }
     el("orchestration-count").textContent = views.querySelectorAll("button").length;
-    if (!views.children.length) views.append(html("p", "No orchestrations match.", "repo-list"));
+    if (!views.children.length) views.append(html("p", "No orchestrations match.", "nav-empty"));
     const reference = el("reference");
     reference.replaceChildren();
     for (const key of ["manual", "pr"]) {
@@ -828,7 +1047,7 @@
       dest.append(b);
     }
     el("workflow-count").textContent = dest.children.length;
-    if (!dest.children.length) dest.append(html("p", "No workflows match.", "repo-list"));
+    if (!dest.children.length) dest.append(html("p", "No workflows match.", "nav-empty"));
   }
   function selectWorkflow(w) {
     const inCurrent = activeNodes().find(n => n.workflow?.id === w.id && !n.triggerEntry);
@@ -841,10 +1060,18 @@
     }
   }
   function selectNode(id) {
+    if (expanded !== id) expanded = null;
     if (!followsPin(id)) resetRoute();
     hoveredEdge = null; inspectTransition = false;
     selected = id;
+    const sequence = examplesForView()[scene]?.nodes;
+    if (sequence && sequence[step] !== id && sequence.includes(id)) {
+      const next = sequence.indexOf(id, step);
+      step = next < 0 ? sequence.indexOf(id) : next;
+    }
+    renderControls();
     renderGraph();
+    revealSelection();
     renderInspector();
     renderWorkflowList();
   }
@@ -855,6 +1082,8 @@
       from.choices?.includes(id) && followsPin(from.id) && journeyRegion(node) === "delivery";
     if (handoff) followedHandoff = { from: fromId, to: id };
     if (issueGraph() && scope !== "all" && scope !== journeyRegion(node)) {
+      const sequence = examplesForView()[scene]?.nodes;
+      if (sequence?.includes(id) && sequence[step] !== id) step = sequence.indexOf(id);
       scope = journeyRegion(node);
       if (node.layer && !node.layer.endsWith("-off")) layers[node.layer] = true;
       selected = id; hoveredEdge = null; inspectTransition = false;
@@ -872,44 +1101,63 @@
     selectNode(id);
     revealSelection();
   }
+  function renderRevision(steps) {
+    const line = el("revision");
+    line.hidden = true;
+    if (!steps || !prView(view)) return;
+    const refs = steps.map(id => flowNode(id)?.ref ?? id);
+    const review = refs.indexOf("review");
+    const nextReview = refs.indexOf("review", review + 1);
+    const changed = refs.indexOf("merge-stale");
+    const push = refs.indexOf("pr-push");
+    const restart = flows[view].scenes?.[scene]?.restart ?? (changed >= 0 ? changed : push >= 0 ? push : nextReview);
+    if (restart < 0 || review < 0) return;
+    const revised = step >= restart;
+    const version = scene === "limit" && step >= refs.lastIndexOf("pr-push") ? "C" : "B";
+    const verified = ["merge-done","pr-done"].includes(refs[step]);
+    const message = verified ? "review and checks passed" : scene === "limit" && refs[step] === "limit" ?
+      "findings remain" : view === "journey" ? "review again · CI runs separately" : "fresh review and checks needed";
+    const before = version === "C" ? "B" : "A";
+    line.hidden = false;
+    line.replaceChildren(html("strong", "Example revisions"),
+      html("span", "Head " + before + (revised ? " · stale" : " · first review"), revised ? "stale" : "fresh"),
+      "→", html("span", "Head " + version + " · " + message, revised ? "fresh" : ""));
+  }
   function renderControls() {
     el("view-title").textContent = flows[view].title;
     el("view-description").textContent = flows[view].description;
     const delivery = issueGraph(), swim = inLanes();
-    el("delivery-mode").hidden = !prView(view);
+    document.querySelector(".mode-switch").hidden = !prView(view);
+    el("architecture").hidden = !prView(view);
+    el("actor").setAttribute("aria-pressed", String(byActor));
+    el("phase").setAttribute("aria-pressed", String(!byActor));
     viewport.classList.toggle("branched", !!flows[view].branched);
     el("swim").setAttribute("aria-pressed", String(swim));
     el("full").setAttribute("aria-pressed", String(full));
-    el("path-picker").hidden = !swim;
-    if (swim) {
-      const select = el("path-choice");
-      if (select.dataset.view !== view) {
-        select.replaceChildren(...Object.entries(flows[view].scenarios).map(([id, name]) => new Option(name, id)));
-        select.dataset.view = view;
-      }
-      select.value = paths[view];
-    }
-    document.querySelector(".canvas-foot .dashed").parentElement.lastChild.textContent =
-      swim ? "GitHub event / result" : "Manual / conditional";
     const available = flows[view].available ?? trackNames;
-    el("pr-layers").hidden = !prView(view) || available.length === 1 || (delivery && !["all", "delivery"].includes(scope));
+    document.querySelector(".tools-row").hidden = !prView(view);
+    el("layer-menu").hidden = !prView(view) || (delivery && !["all", "delivery"].includes(scope));
+    el("layer-label").textContent = "Layers · " + available.filter(name => tracks.includes(name)).length;
     for (const button of trackButtons) {
-      button.hidden = !available.includes(button.dataset.track) || ((delivery || swim) && button.dataset.track === "factory");
+      button.hidden = (view === "journey" || swim) && button.dataset.track === "factory";
       const enabled = tracks.includes(button.dataset.track);
       button.setAttribute("aria-pressed", String(enabled));
-      button.disabled = !delivery && !swim && enabled && tracks.length === 1;
+      button.disabled = !available.includes(button.dataset.track) || (!delivery && !swim && enabled && tracks.length === 1);
+      button.title = !available.includes(button.dataset.track) ? "Outside this scenario" : "";
     }
+    el("all-tracks").hidden = available.length === 1;
     el("all-tracks").textContent = available.every(name => tracks.includes(name)) ? "Factory only" : "Show all";
     document.querySelector(".gesture").textContent = flows[view].branched
       ? "Scroll through lanes · click a line to pin" : "Hover a line to trace it · click to pin";
-    el("fit-width").hidden = !prView(view) || swim;
+    el("fit-width").hidden = !prView(view);
     const controls = el("layer-controls"); controls.replaceChildren();
     const scopes = el("scope-controls"); scopes.replaceChildren();
     scopes.hidden = !delivery;
     const examples = examplesForView(), scenario = el("scenario");
     el("trace-bar").hidden = !Object.keys(examples).length;
-    el("trace-label").replaceChildren(icon("trace", 14), "Trace");
-    const scenarioKey = swim ? "swim" : flows[view].layered ? view + ":" + tracks.join(",") : view;
+    el("delivery-mode").hidden = !prView(view) && !flows[view].standalone;
+    el("trace-label").replaceChildren(icon("trace", 14), "Scenario");
+    const scenarioKey = view + ":" + full + ":" + tracks.join(",") + ":" + Object.keys(examples).join(",");
     if (scenario.dataset.view !== scenarioKey) {
       scenario.replaceChildren();
       for (const [value, example] of Object.entries(examples)) {
@@ -920,6 +1168,7 @@
       scenario.dataset.view = scenarioKey;
     }
     scenario.value = scene;
+    document.querySelector(".toolbar").hidden = !delivery;
     if (delivery) {
       for (const [key, region] of Object.entries(flows.journey.regions)) {
         const button = action(region.title, () => {
@@ -943,29 +1192,32 @@
       }
     }
     const steps = examples[scene]?.nodes;
+    renderRevision(steps);
     el("trace-controls").hidden = !steps;
     el("trace-summary").hidden = !steps;
     if (steps) {
       const visited = steps[step];
       el("trace-count").textContent = (step + 1) + " of " + steps.length;
       el("trace-prev").disabled = step === 0; el("trace-next").disabled = step === steps.length - 1;
-      const branchExamples = {
-        "in-repo": "The source branch is in the target repository. The runner verifies it can push to that branch.",
-        "fork-push": "The fork author enabled maintainer edits and the runner has a credential that can push to the fork branch.",
-        "unverified-head": data.routing.patch,
-        "fork-patch": "The branch is current, but the runner credential can’t push to the fork. Fixes go back to the PR as a patch or suggestions.",
-      };
-      const stepText = visited === "pr-branch" ? branchExamples[scene]
-        : visited === "outcome" ? "Expected result · " + flowNode(visited).title
-        : narration[visited];
-      if (flows[view].scenes?.[scene]) {
-        const restart = examples[scene].restart;
+      const card = flowNode(visited);
+      const ref = card.ref ?? visited;
+      const stepText = ref === "review" && steps.slice(0, step).includes("review")
+        ? "Review the new head. Earlier approval and check results cannot establish readiness for this commit."
+        : ref === "pr-branch" && scene === "fork" ? "The contributor allows maintainer edits and the runner can push to the fork branch."
+        : ref === "scope-stop" && ["outside","unclear"].includes(scene) ? (scene === "outside" ? "A verified conflict allows closure with an explanation." : "The evidence is uncertain. Pause for a maintainer.")
+        : ref === "outcome" ? "Expected result · " + card.title
+        : narration[ref];
+      if (visited !== selected && flowNode(selected)) {
+        const resume = action("Resume at " + card.title, () => revealNode(visited), "resume-example");
+        el("trace-summary").replaceChildren(html("strong", "Inspecting " + flowNode(selected).title + "  ·  "), resume);
+      } else if (flows[view].scenes?.[scene]) {
+        const restart = flows[view].scenes[scene].restart;
         const revision = restart === undefined ? "" : step < restart ? "Head A · " : "Head B · ";
         const message = step === restart ? "New commit. Previous approval and CI evidence no longer apply."
           : flowNode(visited).detail ?? flowNode(visited).note;
         el("trace-summary").textContent = revision + message;
       } else {
-        el("trace-summary").textContent = "Example route · " + (stepText ?? flowNode(visited)?.detail ?? flowNode(visited)?.note);
+        el("trace-summary").replaceChildren(html("strong", card.title + "  ·  "), stepText ?? card.detail ?? card.note);
       }
     }
   }
@@ -975,25 +1227,54 @@
   }
   function rebuildDelivery(next, id) {
     configureLayers(!full || view === "journey" ? ["factory", ...next] : next);
-    scene = "none"; step = 0;
+    const examples = examplesForView();
+    if (inLanes()) scene = paths[view];
+    if (!Object.hasOwn(examples, scene)) scene = "none";
+    const sequence = examples[scene]?.nodes;
+    if (!sequence?.[step]) step = 0;
+    if (inLanes() && id && sequence?.includes(id) && sequence[step] !== id) step = sequence.indexOf(id);
     const visible = activeNodes();
-    selected = visible.find(n => n.id === id)?.id ?? visible.find(n => n.id === flows[view].initial)?.id ?? visible[0].id;
+    selected = visible.find(n => n.id === id)?.id ?? visible.find(n => n.id === sequence?.[step])?.id
+      ?? visible.find(n => n.id === flows[view].initial)?.id ?? visible[0].id;
     resetRoute();
     render(true);
   }
   function setMode(advanced) {
-    const id = advanced ? flowNode(selected)?.ref ?? selected : selected;
+    if (advanced === full) return;
+    const onStep = examplesForView()[scene]?.nodes?.[step] === selected;
+    const id = flowNode(selected)?.ref ?? selected;
+    // Start Full graph on All branches. Keep the single path in paths[view].
+    if (advanced || (!onStep && !flowNode(selected)?.context && !examplesForView()[scene]?.nodes?.includes(id))) {
+      scene = "none";
+    }
+    if (scene === "none") {
+      step = 0;
+      if (!advanced) {
+        const all = window.deliveryExamples(view);
+        if (!all[paths[view]]?.nodes.includes(id)) {
+          paths[view] = Object.keys(all).find(k => all[k].nodes.includes(id)) ?? paths[view];
+        }
+        step = Math.max(0, all[paths[view]]?.nodes.indexOf(id) ?? 0);
+      }
+    }
     full = advanced;
     scope = "all";
     layers = { analysis: true, review: true };
-    rebuildDelivery(tracks, id);
+    const wasExpanded = expanded === selected;
+    rebuildDelivery(tracks, onStep && scene !== "none" ? undefined : id);
+    if (wasExpanded && flowNode(selected)?.workflow) {
+      expanded = selected;
+      render(true);
+    }
   }
+  for (const id of ["phase","actor"]) el(id).addEventListener("click", () => {
+    byActor = id === "actor";
+    scope = "all";
+    layers = {analysis:true,review:true};
+    rebuildDelivery(tracks,selected);
+  });
   el("full").addEventListener("click", () => setMode(true));
   el("swim").addEventListener("click", () => setMode(false));
-  el("path-choice").addEventListener("change", e => {
-    paths[view] = e.target.value;
-    rebuildDelivery(tracks);
-  });
   function changeLayers(next) { rebuildDelivery(next, selected); }
   for (const button of trackButtons) {
     button.addEventListener("click", () => {
@@ -1011,8 +1292,10 @@
       full = true;
       configureLayers(["factory", ...tracks]);
     }
-    view = key; scene = "none"; step = 0; el("scenario").value = "none";
+    expanded = null;
+    view = key; scene = inLanes() ? paths[key] : "none"; step = 0; el("scenario").value = "none";
     selected = n ?? flows[key].initial;
+    if (inLanes()) step = Math.max(0, flows[key].visits.indexOf(selected));
     if (issueGraph()) {
       const node = flows[key].nodes.find(x => x.id === selected);
       scope = n && node ? journeyRegion(node) : "all";
@@ -1023,6 +1306,11 @@
 
   el("scenario").addEventListener("change", e => {
     scene = e.target.value; step = 0;
+    expanded = null;
+    if (prView(view) && scene !== "none") {
+      paths[view] = scene;
+      if (inLanes()) return rebuildDelivery(tracks);
+    }
     if (scene !== "none") {
       layers = { analysis: true, review: true };
       selected = examplesForView()[scene].nodes[0];
@@ -1037,6 +1325,7 @@
     step = Math.max(0, Math.min(options.length - 1, step + amount));
     revealNode(options[step]); renderControls();
   };
+  el("restart").addEventListener("click", () => moveTrace(-step));
   el("trace-prev").addEventListener("click", () => moveTrace(-1));
   el("trace-next").addEventListener("click", () => moveTrace(1));
   const navGroups = [el("orchestration-group"), el("workflow-group")];
@@ -1055,7 +1344,16 @@
   el("zoom-in").addEventListener("click", () => zoom(1.2));
   el("fit").addEventListener("click", fit);
   el("fit-width").addEventListener("click", fitWidth);
-  el("mini-button").addEventListener("click", fit);
+  el("mini-button").addEventListener("click", event => {
+    if (!event.detail) return fit();
+    const rect = el("minimap").getBoundingClientRect();
+    const f = bounds(), ratio = Math.min(151 / f.width, 85 / f.height);
+    const x = f.width/2 + ((event.clientX-rect.left)/rect.width - .5)*160/ratio;
+    const y = f.y + f.height/2 + ((event.clientY-rect.top)/rect.height - .5)*94/ratio;
+    pan = { x:viewport.clientWidth/2 - x*scale, y:(viewport.clientHeight-62)/2 - y*scale };
+    clampScroll();
+    updateTransform();
+  });
   el("clear-route").addEventListener("click", clearRoute);
   el("back-to-routing").addEventListener("click", returnToRouting);
   el("focus").addEventListener("click", () => {
@@ -1066,13 +1364,14 @@
   });
   viewport.addEventListener("wheel", event => {
     if (event.target.closest("button")) return;
-    if (flows[view].branched && !event.ctrlKey && !event.metaKey) {
+    if (prView(view) && !event.ctrlKey && !event.metaKey) {
       hoverAfter = Date.now() + 160;
       if (hoveredEdge) { hoveredEdge = null; updateHighlight(); }
-      const before = pan.y;
+      const before = pan.y, left = pan.x;
+      pan.x -= event.deltaX;
       pan.y -= event.deltaY * (event.deltaMode === 1 ? 16 : 1);
       clampScroll();
-      if (pan.y !== before) { event.preventDefault(); updateTransform(); }
+      if (pan.y !== before || pan.x !== left) { event.preventDefault(); updateTransform(); }
       return;
     }
     event.preventDefault();
@@ -1178,6 +1477,7 @@
       renderGraph();
     });
   }
+  const compact = matchMedia("(min-width: 761px) and (max-width: 1150px)");
   const mobile = matchMedia("(max-width: 760px)");
   function showList(enabled) {
     if (enabled && el("focus").getAttribute("aria-pressed") === "true") el("focus").click();
@@ -1201,7 +1501,11 @@
   }
   menu.addEventListener("click", () => toggleMenu(menu.getAttribute("aria-expanded") !== "true"));
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape") toggleMenu(false);
+    if (event.key === "Escape") {
+      toggleMenu(false);
+      el("layer-menu").open = false;
+      if (compact.matches && !overview.open) setInspector(false);
+    }
     if (event.target === el("finder") && event.key === "Enter") {
       document.querySelector("#views button, #workflow-list button")?.click();
       return;
@@ -1210,25 +1514,34 @@
         event.target.closest("input,select,textarea") || el("focus").getAttribute("aria-pressed") === "true") return;
     event.preventDefault();
     if (mobile.matches) toggleMenu(true);
+    else setNavigation(true);
 
     el("finder").focus();
   });
   document.addEventListener("click", event => {
+    if (!event.target.closest("#layer-menu")) el("layer-menu").open = false;
     if (event.target.closest("#menu")) return;
-    const target = event.composedPath().find(item => item.matches?.(".workflow-item,.nav-item,.map-node,.map-edge,.outline-row"));
+    const target = event.composedPath().find(item => item instanceof Element && item.matches(".workflow-item,.nav-item,.map-node,.map-edge,.outline-row"));
     if (target || !event.target.closest("#navigation")) toggleMenu(false);
     if (target?.matches(".workflow-item,.outline-row") && panelToggle.getAttribute("aria-expanded") === "false") setInspector(true);
     if (!target || !matchMedia("(max-width: 1150px)").matches ||
         el("focus").getAttribute("aria-pressed") === "true") return;
+    if (compact.matches) {
+      setInspector(!target.matches(".nav-item"));
+      return;
+    }
     const panel = target.matches(".nav-item") ? ".center" : ".inspector";
     document.querySelector(panel).scrollIntoView({ block: "start" });
   });
   el("jump").addEventListener("click", () => document.querySelector(".center").scrollIntoView());
   el("export").prepend(icon("export", 16));
-  for (const chip of document.querySelectorAll(".swatch:not(.dashed)")) {
-    const kind = chip.classList[1];
-    chip.append(icon(kind === "orchestration" ? "journey" : kind, 14));
+  const navToggle = el("toggle-nav");
+  navToggle.append(icon("panel"));
+  function setNavigation(open) {
+    document.querySelector(".workspace").classList.toggle("without-nav", !open);
+    navToggle.setAttribute("aria-expanded", String(open));
   }
+  navToggle.addEventListener("click", () => setNavigation(navToggle.getAttribute("aria-expanded") !== "true"));
   el("verification").textContent = "Spec verified " + data.verifiedAt;
   const panelToggle = el("panel-toggle");
   panelToggle.append(icon("panel", 17));
@@ -1239,8 +1552,12 @@
     panelToggle.setAttribute("aria-label", panelToggle.title);
     requestAnimationFrame(frameGuide);
   }
+  compact.addEventListener("change", () => setInspector(!compact.matches));
+  if (compact.matches) setInspector(false);
+  el("drawer-close").addEventListener("click", () => setInspector(false));
   panelToggle.addEventListener("click", () => setInspector(panelToggle.getAttribute("aria-expanded") !== "true"));
   const params = new URLSearchParams(location.search);
+  byActor = params.get("group") === "actor";
   const linkedView = params.get("view");
   if (linkedView && Object.hasOwn(flows, linkedView)) view = linkedView;
   // Older section, layer and node links address the original full graph.
@@ -1252,27 +1569,39 @@
   selected = flows[view].initial;
   scope = "all";
   el("workflow-count").textContent = data.workflows.length;
-  const repos = el("repos");
-  repos.append(html("p", "Project access · " + data.repositories.projectAccess + "."));
-  data.repositories.workspaceInventory.forEach(repo => repos.append(code(repo)));
-  repos.append(html("p", "Workspace inventory only. See the access guide before enabling another repository."));
   const sectionKey = params.get("section");
   if (issueGraph() && Object.hasOwn(flows.journey.regions, sectionKey)) scope = sectionKey;
   // Keep links from the former compact layer diagrams useful.
   const legacy = view === "merge"
     ? { request: "merge-command", gate: "mergeVerify", passed: "merge-done", blocked: "merge-wait" }
     : { request: "pr-command", gate: "pr-checks", passed: "pr-done", blocked: "pr-checks" };
-  const nodeKey = params.get("node");
+  const oldId = params.get("node");
+  const nodeKey = inLanes() ? ({ implement: "create", fresh: "reopen-stop", push: view === "merge" ? "fix" : "pr-push" }[oldId] ?? oldId) : oldId;
   const linkedNode = flowNode(nodeKey) ?? (flows[view].layered && view !== "journey" &&
     flowNode({ ...legacy, revision: "review", assessment: "scope" }[nodeKey]));
   if (linkedNode?.layer?.endsWith("-off")) layers[linkedNode.layer.slice(0, -4)] = false;
   if (activeNodes().some(n => n.id === linkedNode?.id)) selected = linkedNode.id;
   else if (!activeNodes().some(n => n.id === selected)) selected = activeNodes()[0]?.id;
+  if (prView(view) && !Object.hasOwn(window.deliveryExamples(view),paths[view]) && !Object.hasOwn(flows[view].scenes ?? {},paths[view])) paths[view] = "normal";
+  const initialExamples = examplesForView();
+  scene = inLanes() ? paths[view] : Object.hasOwn(initialExamples, params.get("example")) ? params.get("example") : "none";
+  const sequence = initialExamples[scene]?.nodes;
+  if (sequence) {
+    if (prView(view)) paths[view] = scene;
+    const index = Number(params.get("step")) - 1;
+    step = sequence[index] ? index : Math.max(0, sequence.indexOf(selected));
+    if (!linkedNode && activeNodes().some(n => n.id === sequence[step])) selected = sequence[step];
+  }
+  if ([...el("highlight").options].some(o => o.value === params.get("highlight"))) {
+    highlight = el("highlight").value = params.get("highlight");
+  }
+  if (params.get("expand") === "1" && flowNode(selected)?.workflow) expanded = selected;
   setDrawingStyle(params.get("style") === "pencil");
   showList(mobile.matches);
   let lastWidth = viewport.clientWidth, lastHeight = viewport.clientHeight;
   new ResizeObserver(() => {
     const w = viewport.clientWidth, h = viewport.clientHeight;
+    if (w && prView(view) && (inLanes() || byActor) && columns !== columnCount()) rebuildDelivery(tracks, selected);
     if (Math.abs(w - lastWidth) > 20 || Math.abs(h - lastHeight) > 25) { lastWidth = w; lastHeight = h; frameGuide(); }
   }).observe(viewport);
 })();

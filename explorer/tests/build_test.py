@@ -26,13 +26,32 @@ class ExplorerBuildTest(unittest.TestCase):
             second = {p.name: p.read_bytes() for p in (root / "second").iterdir()}
             self.assertEqual(first, second)
             self.assertEqual(set(first), {
-                "index.html", "styles.css", "app.js", "flows.js", "pr-layers.js", "swimlanes.js", "full-lanes.js", "pencil.js", "snapshot.js", ".nojekyll",
+                "index.html", "styles.css", "app.js", "flows.js", "pr-layers.js", "swimlanes.js", "full-lanes.js", "components.js", "pencil.js", "snapshot.js", ".nojekyll",
             })
             fonts = EXPLORER / "fonts"
             self.assertIn(base64.b64encode((fonts / "PatrickHand-Regular.ttf").read_bytes()), first["pencil.js"])
             self.assertIn(json.dumps((fonts / "OFL.txt").read_text(encoding="utf-8")).encode(), first["pencil.js"])
             for private in (b"overcut.ai/", b"GITHUB_ISSUE_AUTOMATION_TOKEN", b"SNYK_TOKEN"):
                 self.assertNotIn(private, first["snapshot.js"])
+
+    def test_declared_scopes_exclude_credential_identifiers_and_private_fields(self):
+        spec = json.loads(SPEC.read_text(encoding="utf-8"))
+        for grant in spec["credentials"]:
+            grant["private"] = "never-project-this-fixture"
+        snapshot = to_snapshot(spec)
+        workflows = {w["id"]: w for w in snapshot["workflows"]}
+        self.assertEqual(workflows["code-review"]["declaredAccess"], [])
+        scope = workflows["assess-repository-scope"]["declaredAccess"][0]
+        self.assertIn("issues", scope["readWrite"])
+        for grant in spec["credentials"]:
+            self.assertNotIn(grant["key"], json.dumps(snapshot))
+        self.assertNotIn("never-project-this-fixture", json.dumps(snapshot))
+
+    def test_repository_inventory_stays_out_of_the_explorer(self):
+        spec = json.loads(SPEC.read_text(encoding="utf-8"))
+        self.assertEqual(to_snapshot(spec)["repositories"], {
+            "securityScanScope": spec["repositories"]["securityScanScope"]
+        })
 
     def test_spec_changes_reach_the_snapshot(self):
         spec = json.loads(SPEC.read_text(encoding="utf-8"))

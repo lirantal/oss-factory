@@ -264,6 +264,7 @@ for (const key of ["ready", "merge", "journey"]) {
 console.log("All 38 delivery layer selections passed.");
 
 require(resolve(output, "swimlanes.js"));
+require(resolve(output, "full-lanes.js"));
 let selections = 0;
 for (const key of ["journey", "ready", "merge"]) {
   const guide = views[key];
@@ -292,7 +293,7 @@ for (const key of ["journey", "ready", "merge"]) {
       if (ids.has("head")) {
         assert(visible.includes("ci") && has("head", "ci") && has("ci", "results"));
         if (key === "journey") {
-          assert(has("create", "head"));
+          assert.equal(has("create", "head"), ids.has("create"));
           assert(!lanes.edges.some(e => e.from === "results"));
         } else {
           assert(lanes.edges.some(e => e.from === "results" && e.type === "manual"));
@@ -304,11 +305,11 @@ for (const key of ["journey", "ready", "merge"]) {
       if (["stale", "patch", "limit", "pending", "blocked"].includes(name) && !(key === "merge" && name === "stale")) {
         assert(!ids.has("landed") && !ids.has("merge-done") && !ids.has("pr-done"));
       }
-      if (key === "journey" && name === "normal") assert(has("reuse", "create") && has("create", "implement") && has("implement", "review"));
+      if (key === "journey" && name === "normal") assert(has("reuse", "reuse-handoff") && has("reuse-handoff", "create") && has("create", "review"));
       if (name === "security") assert(has("review", "verify") && has("verify", "done"));
       if (name === "existing") assert(!ids.has("create"));
       if (key === "ready") assert(!ids.has("merge-done"));
-      if (key === "merge" && ids.has("merge-done")) assert(has("mergeVerify", "merge-done") || has("retry", "merge-done"));
+      if (key === "merge" && ids.has("merge-done")) assert(lanes.edges.some(e => e.from.startsWith("merge-ci") && e.to === "merge-done"));
       selections++;
     }
   }
@@ -318,16 +319,83 @@ for (const from of ["design-handoff", "reuse-handoff", "rca-handoff"]) {
 }
 console.log("Swimlane scenarios and layer combinations passed:", selections);
 
-require(resolve(output, "full-lanes.js"));
-function port(n, side) {
-  const { x, y, width: w, height: h } = n;
-  return { left: [x, y+h/2], right: [x+w, y+h/2], top: [x+w/2, y], bottom: [x+w/2, y+h] }[side];
+require(resolve(output, "components.js"));
+const { kind, labels, contracts, matches, transition, relations, stepExpansion, edgePoints, edgeCaption } = window.factoryComponents;
+let expansions = 0;
+function checkRoutes(flow, visible, fold) {
+  const sources = new Map(visible.map(n => [n.id, n]));
+  for (const open of [null, ...visible.filter(n => n.workflow)]) {
+    const change = open && stepExpansion(open);
+    if (change) expansions++;
+    const adjust = y => y + (change && y >= change.at ? change.extra : 0)
+      - (fold && y >= fold.at ? fold.amount : 0);
+    const nodes = visible.map(n => ({ ...n, y: adjust(n.y), baseHeight: n.height,
+      height: n.height + (n === open ? change.extra : 0) }));
+    const byId = new Map(nodes.map(n => [n.id, n]));
+    const captions = [], segments = [], tips = [];
+    for (const edge of flow.edges) {
+      const a = byId.get(edge.from), b = byId.get(edge.to);
+      if (!a || !b) continue; // Folded alternatives have no visible connectors.
+      const name = (open?.id ?? "collapsed") + ": " + a.id + " → " + b.id;
+      const points = edgePoints(edge, a, b, sources.get(a.id), adjust);
+      const box = edgeCaption(transition(edge, a, b), points, adjust);
+      if (box) captions.push({ ...box, edge, name });
+      const [x, y] = points.at(-1);
+      for (const tip of tips) {
+        assert(Math.hypot(x - tip.x, y - tip.y) >= 11, name + " shares an arrowhead with " + tip.name);
+      }
+      tips.push({ x, y, name });
+      for (let i = 1; i < points.length; i++) {
+        const [u,v] = points[i-1], [w,z] = points[i];
+        assert(u === w || v === z, name + " diagonal");
+        if (u === w && v === z) continue;
+        const left = Math.min(u,w), right = Math.max(u,w), top = Math.min(v,z), bottom = Math.max(v,z);
+        for (const n of nodes) {
+          assert(right <= n.x || left >= n.x+n.width || bottom <= n.y || top >= n.y+n.height,
+            name + " crosses " + n.id);
+        }
+        // Perpendicular crossings are allowed. Stacked runs hide one route behind another.
+        for (const s of segments) {
+          if (s.edge === edge) continue;
+          if (left === right && s.left === s.right && left === s.left)
+            assert(bottom <= s.top || top >= s.bottom, name + " overlaps " + s.name);
+          if (top === bottom && s.top === s.bottom && top === s.top)
+            assert(right <= s.left || left >= s.right, name + " overlaps " + s.name);
+        }
+        segments.push({ left, right, top, bottom, name, edge });
+      }
+    }
+    if (flow.branched && !flow.byActor && byId.has("pr-stale"))
+      assert(captions.some(c => c.text === "Unverified"));
+    for (const box of captions) {
+      // Include the caption background and Pencil's offset stroke.
+      const clear = (left, right, top, bottom) => right <= box.x - box.width/2 - 4 ||
+        left >= box.x + box.width/2 + 4 || bottom <= box.y - 14 || top >= box.y + 14;
+      for (const s of segments) {
+        if (s.edge !== box.edge) assert(clear(s.left, s.right, s.top, s.bottom), s.name + " crosses " + box.text);
+      }
+      for (const n of nodes) assert(clear(n.x, n.x+n.width, n.y, n.y+n.height), box.name + " label crosses " + n.id);
+      for (const other of captions) {
+        if (other !== box) assert(clear(other.x - other.width/2, other.x + other.width/2, other.y - 10, other.y + 10),
+          box.text + " overlaps " + other.text);
+      }
+    }
+  }
+}
+function checkCardSpacing(nodes) {
+  for (const [i, a] of nodes.entries()) {
+    for (const b of nodes.slice(i + 1)) {
+      assert(a.x + a.width + 40 <= b.x || b.x + b.width + 40 <= a.x ||
+        a.y + a.height + 52 <= b.y || b.y + b.height + 52 <= a.y, a.id + " too close to " + b.id);
+    }
+  }
 }
 for (const key of ["journey", "ready", "merge"]) {
   for (let mask = 1; mask < 16; mask++) {
     if (key === "journey" && !(mask & 1)) continue;
     const base = window.makePRLayers(snapshot, views[key], tracks.filter((_, i) => mask & (1 << i)));
     const graph = window.makeFullLanes(key, base);
+    checkCardSpacing(graph.nodes.filter(n => !n.layer?.endsWith("-off")));
     const byId = new Map(graph.nodes.map(n => [n.id, n]));
     assert.equal(byId.size, graph.nodes.length);
     for (const n of base.nodes) assert(byId.has(n.id), n.id);
@@ -337,22 +405,71 @@ for (const key of ["journey", "ready", "merge"]) {
       assert(lane && lane.tone && n.y >= lane.top && n.y + n.height <= lane.top + lane.height);
       assert(n.x >= 0 && n.x + n.width <= graph.width);
     }
-    for (const e of graph.edges) {
-      const a = byId.get(e.from), b = byId.get(e.to);
-      const start = e.start ?? port(a, e.out ?? "right");
-      const end = port(b, e.input ?? "left").map((v,i) => v + (e.toOffset?.[i] ?? 0));
-      const points = [start, ...(e.points ?? []), end];
-      for (let i = 1; i < points.length; i++) {
-        const [x,y] = points[i-1], [u,v] = points[i];
-        const context = key + " " + e.from + " → " + e.to;
-        assert(x === u || y === v, context + " diagonal");
-        for (const n of graph.nodes) {
-          if (n === a || n === b || n.layer?.endsWith("-off") || a.layer?.endsWith("-off") || b.layer?.endsWith("-off")) continue;
-          assert(Math.max(x,u) <= n.x || Math.min(x,u) >= n.x+n.width ||
-            Math.max(y,v) <= n.y || Math.min(y,v) >= n.y+n.height, context + " crosses " + n.id);
-        }
+    for (const analysis of key === "journey" ? [true, false] : [true]) {
+      for (const review of key === "journey" ? [true, false] : [true]) {
+        const layers = { analysis, review, "analysis-off": !analysis, "review-off": !review };
+        checkRoutes(graph, graph.nodes.filter(n => !n.layer || layers[n.layer]), !analysis && graph.fold);
       }
     }
   }
 }
-console.log("Full swimlane routes and connector clearance passed.");
+console.log("Full swimlane routes, condition labels and connector clearance passed.");
+
+// The two projections must describe the same visits, including repeated
+// workflow invocations. Test narrow, intermediate and wide canvas layouts.
+for (const worker of snapshot.workflows) {
+  assert(contracts[worker.id], "Missing input/output description for " + worker.id);
+  const card = { workflow: worker };
+  assert.equal(matches(card, "agent"), worker.steps.some(s => s.action.startsWith("agent")));
+  assert.equal(matches(card, "script"), worker.steps.some(s => s.action === "script"));
+}
+function checkLayout(flow) {
+  const index = new Map(flow.nodes.map(n => [n.id,n]));
+  assert.equal(index.size, flow.nodes.length);
+  checkCardSpacing(flow.nodes);
+  for (const n of flow.nodes) {
+    assert(labels[kind(n)], n.id);
+    assert(n.lane && n.x >= 0 && n.y >= 0 && n.x+n.width <= flow.width && n.y+n.height <= flow.height);
+  }
+  for (const edge of flow.edges) {
+    const a = index.get(edge.from), b = index.get(edge.to);
+    assert(a && b);
+    const semantic = transition(edge, a, b);
+    assert(relations[semantic.type]);
+  }
+  checkRoutes(flow, flow.nodes);
+}
+let layouts = 0;
+for (const key of ["journey", "ready", "merge"]) {
+  const guide = window.makePRLayers(snapshot, views[key], tracks);
+  const full = window.makeFullLanes(key,guide);
+  assert.equal(kind(full.nodes.find(n => n.id === "scope")), "mixed");
+  assert.equal(kind(full.nodes.find(n => n.id === "review")), "mixed");
+  assert.equal(kind(full.nodes.find(n => n.id === (key === "journey" ? "intake" : key === "ready" ? "prAuth" : "mergeAuth"))), "script");
+  const examples = window.deliveryExamples(key);
+  const all = {...examples, ...guide.scenes};
+  for (const columns of [1,2,3,4,5]) {
+    const actors = window.byActor(full, columns);
+    checkLayout(actors);
+    const visible = full.nodes.filter(n => !n.layer?.endsWith("-off"));
+    assert.deepEqual(new Set(actors.nodes.map(n => n.id)), new Set(visible.map(n => n.id)));
+    for (const [id,example] of Object.entries(all)) {
+      const single = window.makeSwimlanes(key, guide, id, columns);
+      const grouped = window.byActor(single, columns);
+      for (const flow of [single,grouped]) {
+        checkLayout(flow);
+        const ids = flow.visits.map(visit => flow.nodes.find(n => n.id === visit).ref);
+        assert.deepEqual(ids, example.nodes, key + "/" + id);
+        if (examples[id]) {
+          for (let i = 1; i < ids.length; i++) {
+            assert(full.edges.some(e => e.from === ids[i-1] && e.to === ids[i]));
+            assert(flow.edges.some(e => e.from === flow.visits[i-1] && e.to === flow.visits[i]));
+          }
+        }
+        layouts++;
+      }
+    }
+  }
+}
+console.log("Cross-mode routes, component roles and responsive layouts passed:", layouts);
+console.log("Expanded workflow routing checks passed:", expansions);

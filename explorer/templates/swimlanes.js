@@ -1,184 +1,272 @@
-// A single example at a time. Retain the source node for workflow and trigger inspection.
-window.makeSwimlanes = function makeSwimlanes(key, graph, requested) {
+// One ordered list of graph visits per example. A repeated ID is a new visit,
+// not a second workflow definition. Both layouts use the same step index.
+window.deliveryExamples = function deliveryExamples(key) {
   const issue = key === "journey", merge = key === "merge";
-  const scenarios = issue ? {
-    normal: "Reuse a posted design", opened: "New issue · design needed", label: "Intake label",
-    feature: "Requirements and design", bug: "Investigate a bug", large: "Break down the issue",
-    existing: "PR already exists", fix: "Review requests fixes", security: "Marked security fix",
-    blocked: "Implementation blocked", held: "Intake needs review", reopened: "Reopened issue",
-    outside: "Out of scope", unclear: "Unclear scope"
-  } : {
-    normal: merge ? "Green CI · merge into main" : "Clean review", label: "Label request",
-    denied: "Authorization denied", outside: "Out of scope", unclear: "Unclear scope",
-    fix: "Fix pushed · review again", patch: "Fork patch · await contributor",
-    stale: "Head changed", pending: "Checks pending or red",
-    ...(merge ? { blocked: "Merge blocked" } : { limit: "Fix limit reached" })
-  };
-  const scenario = Object.hasOwn(scenarios, requested) ? requested : "normal";
-  const is = (...names) => names.includes(scenario);
-  const source = new Map(graph.nodes.map(n => [n.id, n]));
-  const nodes = [], edges = [], bands = [];
-  const stride = 190, row = 166, width = stride * 6 + 10;
-  function lane(text, tone = "blue") {
-    bands.push({ text, tone, at: [21, bands.length * row + 27] });
-  }
-  function add(id, column, kicker, title, note, options = {}) {
-    const ref = options.ref ?? id, base = source.get(ref);
-    const n = { ...base, id, ref, kicker, title: title || base.title, note, ...options,
-      layer: undefined, choices: undefined, x: 18 + stride * (column - 1),
-      y: 44 + (bands.length - 1) * row, width: stride * (options.span ?? 1) - 26, height: 101 };
-    nodes.push(n);
-    return n;
-  }
-  function link(a, b, caption, external = false) {
-    const edge = { from: a.id, to: b.id, caption, type: external ? "manual" : b.type === "hold" ? "hold" : "next" };
-    if (a.y !== b.y) {
-      const down = a.y < b.y;
-      edge.out = down ? "bottom" : "top";
-      edge.input = down ? "top" : "bottom";
-      const y = down ? a.y + a.height + 12 : a.y - 12;
-      edge.points = [[a.x + a.width / 2, y], [b.x + b.width / 2, y]];
+  const examples = {};
+  const add = (id, name, route) => { examples[id] = { name, nodes: route.split(" ") }; };
+  if (issue) {
+    const entry = "intake pass orchestrate scope";
+    const start = entry + " triage decide";
+    const plan = "design design-handoff create";
+    const reuse = "command " + start + " reuse reuse-handoff create";
+    add("normal", "Reuse a posted design", reuse + " review done");
+    add("opened", "New issue · design needed", "opened " + start + " " + plan + " review done");
+    add("label", "Intake label", "issue-label " + start + " reuse reuse-handoff create review done");
+    add("feature", "Requirements and design", "opened " + start + " requirements requirements-handoff " + plan + " review done");
+    add("bug", "Investigate a bug", "opened " + start + " rca rca-handoff " + plan + " review done");
+    add("large", "Break down the issue", "opened " + start + " breakdown breakdown-handoff");
+    add("existing", "PR already exists", "command " + start + " existing-pr review done");
+    add("fix", "Review requests fixes", reuse + " review fix review done");
+    add("security", "Marked security fix", reuse + " review verify done");
+    add("blocked", "Implementation blocked", reuse + " validation");
+    add("held", "Intake needs review", "opened intake review-hold");
+    add("reopened", "Reopened issue", "opened intake reopen-stop");
+    add("outside", "Out of scope", "command " + entry + " scope-stop");
+    add("unclear", "Unclear scope", "command " + entry + " scope-stop");
+  } else {
+    const p = merge ? "merge" : "pr";
+    const entry = p + "-command " + p + "Auth " + p + "-handoff " + (merge ? "merge-orchestration" : "pr-ready") + " scope";
+    const review = entry + " review";
+    const gate = merge ? " mergeVerify merge-ci" : " pr-checks";
+    const finish = gate + " " + p + "-done";
+    const fix = review + (merge ? " fix" : " fix pr-branch");
+    const again = fix + (merge ? " review" : " pr-push review");
+    add("normal", merge ? "Green CI · merge into main" : "Clean review", review + finish);
+    add("label", "Label request", review.replace("-command", "-label") + finish);
+    add("denied", "Authorization denied", p + "-command " + p + "Auth " + p + "-denied");
+    add("outside", "Out of scope", entry + " scope-stop");
+    add("unclear", "Unclear scope", entry + " scope-stop");
+    add("fix", "Fix pushed · review again", again + finish);
+    add("patch", "Fork patch · await contributor", fix + (merge ? " merge-patch" : " pr-patch pr-wait"));
+    add("stale", "Head changed", merge ? review + " mergeVerify merge-stale review" + finish : fix + " pr-stale");
+    add("pending", "Checks pending or red", review + gate + (merge ? " merge-wait" : " pending"));
+    if (merge) {
+      add("blocked", "Merge blocked", review + gate + " merge-blocked");
+      add("recheck", "Pending CI · wait and recheck", review + gate + " merge-wait" + finish);
+    } else {
+      add("limit", "Fix limit reached", again + " fix pr-branch pr-push review limit");
+      add("fork", "Fork with write access", again.replace("-command", "-label") + finish);
     }
-    edges.push(edge);
   }
-  let last, draft, gate, outcome;
-  function step(...args) {
-    const n = add(...args);
-    if (last) link(last, n, n.reason ?? n.note);
-    last = n;
-    return n;
-  }
-  function stop(id, col, title, reason) {
-    step(id, col, "WAIT / STOP", title, reason, { type: "hold", detail: source.get(id)?.detail ?? reason, span: Math.min(2, 7 - col) });
-  }
-  function scopeStop(col) {
-    if (!is("outside", "unclear")) return false;
-    if (is("outside")) stop("scope-stop", col, "Closed as out of scope", "Confirmed conflict with repository purpose");
-    else stop("scope-stop", col, "Maintainer needed", "Scope is uncertain");
-    return true;
-  }
-  function implementation() {
-    lane("ISSUE   /   INTAKE AND PLANNING", "purple");
-    const entry = is("opened", "held", "reopened") ? "opened" : is("label") ? "issue-label" : "command";
-    if (is("reopened")) {
-      step("reopen-stop", 1, "EVENT", "Issue reopened", "No automatic restart", { span: 2 });
-      stop("fresh", 3, "Wait for a new request", "Use /issue-to-pr or apply intake-passed again");
-      return;
-    }
-    step(entry, 1, "START", null, entry === "command" ? "Issue comment" : "GitHub event");
-    step("intake", 2, "INTAKE", is("held") ? "Authorize Intake" : "Authorize & scope", "Verify writer access", {
-      detail: "Authorize Intake checks the original request. Only the trusted issue-to-pr-authorized label starts the orchestration. Assess Repository Scope runs first."
-    });
-    if (is("held")) return stop("review-hold", 3, "Intake needs review", "No authorized handoff");
-    if (scopeStop(3)) return;
-    const plan = is("opened") ? "design" : is("large") ? "breakdown" : is("bug") ? "rca" :
-      is("feature") ? "requirements" : is("existing") ? "triage" : "reuse";
-    const labels = { design: "Prepare design", breakdown: "Break down ticket", rca: "Find root cause",
-      requirements: "Requirements", triage: "Find existing PR", reuse: "Reuse design" };
-    step(plan, 3, "AFTER TRIAGE", labels[plan], is("existing") ? "Skip creation" : is("large") ? "Split the work" : "Assess the plan", {
-      reason: "Scope passed. Automated Ticket Triage checks existing work and unresolved questions."
-    });
-    if (is("large")) return step("breakdown-handoff", 4, "END", null, "Parent work ends here", { span: 2 });
-    if (is("feature", "bug")) step("design", 4, "WORKFLOW", "Prepare design", "Fill remaining gaps");
-    const offset = is("feature", "bug") ? 1 : 0;
-    lane("PULL REQUEST   /   IMPLEMENTATION AND REVIEW");
-    if (!is("existing")) {
-      draft = step("create", 3 + offset, "SUPERVISOR CALLS", null, "Open linked draft", {
-        reason: "The supervisor passes the actionable design link to Create PR from Design.",
-        detail: "The worker prepares the branch and draft. Opening the draft can start repository CI. The separate review-on-open route excludes drafts."
-      });
-      if (is("blocked")) return stop("validation", 4, "Validation failed", "Report the blocker before finalizing the PR");
-      if (!offset) step("implement", 4, "SAME WORKER", "Implement", "Test & mark ready", {
-        type: "workflow", ref: "create", detail: "Implement and validate the design, finalize the PR description, remove draft status and update the issue."
-      });
-    }
-    step("review", is("existing") ? 4 : 5, "FACTORY", null, "Exact PR head", {
-      reason: is("existing") ? "Use the existing PR instead of opening a second one." :
-        "After the worker validates and finalizes the PR, the supervisor calls Code Review."
-    });
-    if (is("security")) step("verify", 6, "PAPERLENS", null, "Verify the finding");
-    if (is("fix")) step("fix", 6, "FINDINGS", "Fix & re-review", "Review the new SHA", {
-      detail: "Fix Review Comments addresses actionable findings. A pushed fix requires Code Review on the new head."
-    });
-    if (is("fix", "security")) lane("PULL REQUEST   /   OUTCOME");
-    outcome = step("done", 6, "END", null, "PR stays open", {
-      reason: is("security") ? "Verification passed for the marked finding on this head." : "Review blockers are resolved. Record the linked PR and outcome."
-    });
-  }
-  function pullRequest() {
-    const prefix = merge ? "merge" : "pr";
-    lane("PULL REQUEST   /   " + (merge ? "MERGE INTO MAIN" : "PREPARE FOR MAINTAINER"));
-    step(prefix + (is("label") ? "-label" : "-command"), 1, "START", null, is("label") ? "Public label" : "Exact PR comment");
-    step(prefix + "Auth", 2, "INTAKE", "Authorize", "Verify writer access");
-    if (is("denied")) return stop(prefix + "-denied", 3, "Request denied", "No review or fixes");
-    step("scope", 3, "INTERNAL LABEL", "Assess scope", "Check repository fit", {
-      reason: "Only the trusted " + source.get(prefix + "-handoff").title + " label starts this orchestration."
-    });
-    if (scopeStop(4)) return;
-    step("review", 4, "WORKFLOW", null, "Review exact head");
-    if (is("fix", "patch", "limit") || (!merge && is("stale"))) {
-      step("fix", 5, "FINDINGS", "Fix comments", "Scoped fixes only");
-      if (!merge && is("stale")) return stop("pr-stale", 6, "Delivery stopped", "Head no longer verified");
-      if (is("patch")) {
-        step(prefix + "-patch", 6, "WAIT", "Patch posted", "Await a new head", {
-          reason: "Head verified but push unavailable. Post suggestions or a patch on the original PR."
-        });
-        return;
-      }
-      step("push", 6, "DELIVERY", "Push fix", "Verified branch", { type: "handoff", ref: merge ? "fix" : "pr-push",
-        detail: "Verify the current head, source branch and push access. Forks also need the maintainer-edit grant." });
-      lane("NEW PR HEAD   /   FRESH REVIEW AND CHECKS");
-      step("again", 4, "NEW REVISION", "Review again", "Discard old evidence", { ref: "review" });
-      if (is("limit")) return stop("limit", 5, "Maintainer needed", "Blockers remain after two fix passes");
-    }
-    gate = step(merge ? "mergeVerify" : "pr-checks", 5, "DECISION", merge ? "Verify merge" : "Ready?",
-      merge ? "Approval · CI · rules" : "Review + required CI", {
-        reason: "The latest review has no actionable findings. Check evidence for the reviewed SHA."
-      });
-    if (merge && is("stale")) {
-      step("merge-stale", 6, "STALE", "Head changed", "Stop the merge");
-      lane("NEW PR HEAD   /   RECHECK");
-      step("again", 4, "NEW REVISION", "Review again", "New approval needed", { ref: "review" });
-      gate = step("retry", 5, "DECISION", "Verify again", "Check the new SHA", { ref: "mergeVerify" });
-    }
-    if (is("pending")) return stop(merge ? "merge-wait" : "pending", 6, "Wait for checks",
-      merge ? "Recheck within limits" : "Report missing evidence");
-    if (is("blocked")) return stop("merge-blocked", 6, "Merge blocked", "Policy or review block");
-    outcome = step(prefix + "-done", 6, "END", merge ? "Merged" : "Ready", merge ? "Record merge SHA" : "PR stays open");
-  }
-  if (issue) implementation(); else pullRequest();
+  return examples;
+};
+
+// Reflow short paths at the available width. Start each phase on a fresh
+// row, with a return line in the gap between rows. Side tracks are independent.
+window.makeSwimlanes = function makeSwimlanes(key, graph, requested, columns = 4) {
+  const full = window.makeFullLanes(key, graph);
+  const examples = { ...window.deliveryExamples(key), ...full.scenes };
+  const scenario = Object.hasOwn(examples, requested) ? requested : "normal";
+  const path = examples[scenario].nodes;
+  const source = new Map(full.nodes.map(n => [n.id, n]));
+  const edges = [], counts = new Map();
+  const issue = key === "journey", merge = key === "merge";
   const available = ["factory"];
-  if (draft || gate) available.push("ci");
-  if (draft || gate || outcome) available.push("governance");
-  if (outcome) available.push("post");
-  if (source.has("head") && available.includes("ci")) {
-    lane("REPOSITORY CI   /   IN PARALLEL", "teal");
-    const event = add("head", issue ? 3 : 1, "GITHUB EVENT", issue ? "Draft opened" : "PR opened or updated",
-      issue ? "Or push to branch" : "Can precede the request", { span: issue ? 1 : 2 });
-    const jobs = add("ci", issue ? 4 : 3, "PARALLEL JOBS", "CI jobs", "Lint · build · tests", { span: issue ? 1 : 2 });
-    const results = add("results", 5, "EVIDENCE", "Check results", issue ? "On the PR" : "Current head SHA");
-    if (draft) link(draft, event, "Opening the draft can start repository jobs before implementation finishes.", true);
-    link(event, jobs, "Eligible repository workflows start independently of factory review.", true);
-    link(jobs, results, "Report results for the tested revision.", true);
-    if (gate) link(results, gate, "Read check evidence for the reviewed head.", true);
+  const gate = merge ? "mergeVerify" : "pr-checks";
+  if (path.includes("create") || path.includes(gate) || path.includes("existing-pr")) available.push("ci");
+  if (available.includes("ci")) available.push("governance");
+  if (path.at(-1).endsWith("done")) available.push("post");
+  const sections = [];
+  const scenarios = Object.fromEntries(Object.entries(examples).map(([k,v]) => [k,v.name]));
+  // A lifecycle example can contain concurrent jobs. Keep its real edges,
+  // never connect successive visits merely because the walk lists them in order.
+  if (full.scenes?.[scenario]) {
+    const keep = new Set(path);
+    for (const band of full.bands) {
+      const cards = full.nodes.filter(n => keep.has(n.id) && n.lane === band.text)
+        .map(n => ({ ...n, ref:n.id, choices:undefined, layer:undefined, kicker:n.kicker ?? n.type.toUpperCase() }));
+      if (cards.length) sections.push({title:band.text, tone:band.tone, cards});
+    }
+    for (const {from,to,type,caption} of full.edges) {
+      if (keep.has(from) && keep.has(to)) edges.push({from,to,type,caption:caption || "Continue"});
+    }
+    return { ...window.layoutCards(sections,edges,columns), title:graph.title, description:graph.description,
+      initial:path[0], swim:true, layered:true, scenes:full.scenes, scenario, scenarios, visits:path };
   }
-  if (source.has("owners") && available.includes("governance")) {
-    lane("GITHUB GOVERNANCE   /   APPLICABLE RULES", "purple");
-    last = null;
-    for (const [id, col] of [["owners", 1], ["rules", 3], ["policy", 5]]) {
-      step(id, col, "GITHUB", null, source.get(id).note, { span: 2 });
+  function append(ref, title, tone, visit) {
+    const n = source.get(ref);
+    const count = (counts.get(ref) ?? 0) + 1;
+    counts.set(ref, count);
+    const id = count === 1 ? ref : ref === "review" && count === 2 ? "again" :
+      ref === "mergeVerify" && count === 2 ? "retry" : ref + "-" + count;
+    const card = { ...n, id, ref, visit, layer: undefined, choices: undefined,
+      lane: title, kicker: n.kicker ?? n.type.toUpperCase() };
+    if (ref === "scope-stop") {
+      card.title = scenario === "outside" ? "Close as out of scope" : "Ask a maintainer";
+      card.note = scenario === "outside" ? "Confirmed conflict" : "Uncertain fit · pause";
+    }
+    if (ref === "review" && count > 1) card.title = "Review again";
+    if (ref === "mergeVerify" && count > 1) card.title = "Verify again";
+    if (ref === "create") card.note = "Draft · implement · validate";
+    if (ref === "head" && issue && path.includes("create")) card.title = "Draft opened";
+    if (sections.at(-1)?.title !== title) sections.push({ title, tone, cards: [] });
+    sections.at(-1).cards.push(card);
+
+    return card;
+  }
+  const firstReview = path.indexOf("review");
+  const route = path.map((ref, i) => {
+    const phase = issue ? source.get(ref).region : firstReview < 0 || i < firstReview ? "entry" : "delivery";
+    const [title, tone] = phase === "entry" ? ["REQUEST AND AUTHORIZATION", "blue"] :
+      phase === "routing" ? ["ANALYSIS AND ROUTING", "purple"] :
+      [issue ? "IMPLEMENTATION AND REVIEW" : merge ? "REVIEW AND MERGE" : "REVIEW AND FIXES", "blue"];
+    return append(ref, title, tone, i);
+  });
+  function connect(a, b) {
+    const edge = full.edges.find(e => e.from === a.ref && e.to === b.ref);
+    if (!edge) throw new Error("Missing transition " + a.ref + " → " + b.ref);
+    edges.push({ from: a.id, to: b.id, type: edge.type, caption: edge.caption || b.note, detail: edge.detail });
+  }
+  route.slice(1).forEach((n, i) => connect(route[i], n));
+  const side = {};
+  for (const [track, ids, title, tone] of [
+    ["ci", ["head","ci","checks","results"], "REPOSITORY CI  /  PARALLEL CHECKS", "teal"],
+    ["governance", ["owners","rules","policy"], "GITHUB GOVERNANCE", "purple"],
+    ["post", ["landed","main-ci","release","scan-target"], merge ? "AFTER MERGE  /  SEPARATE EVENTS" : "AFTER A LATER MERGE  /  OUTSIDE THIS RUN", "teal"]
+  ]) {
+    if (!available.includes(track) || !source.has(ids[0])) continue;
+    for (const id of ids) side[id] = append(id, title, tone);
+  }
+  for (const e of full.edges) {
+    if (side[e.from] && side[e.to]) connect(side[e.from], side[e.to]);
+  }
+  if (side.head && path.includes("create")) connect(route.find(n => n.ref === "create"), side.head);
+  if (side.results && path.includes(gate)) connect(side.results, route.findLast(n => n.ref === gate));
+  const layout = window.layoutCards(sections, edges, columns);
+  return { ...layout, title: graph.title, description: graph.description, available, initial: route[0].id,
+    scenario, scenarios, scenes:full.scenes,
+    swim: true, layered: graph.layered, visits: route.map(n => n.id) };
+};
+
+// Keep the responsive column count in sync with the card and routing gutters.
+const cardWidth = 196, cardGap = 46, sideGutter = 40;
+window.laneWidth = columns => columns * cardWidth + (columns - 1) * cardGap + 2 * sideGutter;
+
+// Separate the arrowheads where parallel jobs or triggers converge.
+window.laneFork = function laneFork(a, b) {
+  const dy = a.y < b.y ? 18 : -18;
+  const x = (a.x + a.width + b.x) / 2;
+  const start = [a.x + a.width, a.y + a.height / 2 + dy];
+  return { start, toOffset: [0, -dy], points: [[x, start[1]], [x, b.y + b.height / 2 - dy]] };
+};
+
+window.layoutCards = function layoutCards(sections, edges, columns) {
+  const nodes = [], bands = [], byId = new Map(), exits = new Map();
+  const pitch = cardWidth + cardGap, height = 108, rowGap = 56, row = height + rowGap;
+  const count = Math.min(columns, Math.max(...sections.map(s => s.cards.length)));
+  const width = window.laneWidth(count);
+  let top = 0;
+  for (const {title, tone, cards} of sections) {
+    const parallel = count >= 3 && cards.map(n => n.id).join() === "head,ci,checks,results";
+    const size = (parallel ? 2 : Math.ceil(cards.length / count)) * row + 43;
+    bands.push({ text: title, tone, top, height: size, at: [sideGutter, top + 26] });
+    cards.forEach((card, i) => {
+      const [col, line] = parallel ? [[0,.5],[1,0],[1,1],[2,.5]][i] : [i % count, Math.floor(i/count)];
+      const n = Object.assign(card, { x: sideGutter + col * pitch, y: top + 46 + line * row,
+        width: cardWidth, height, lane: title });
+      if (parallel && line === .5) exits.set(n, col === 0 ? 0 : 1);
+      nodes.push(n);
+      byId.set(n.id, n);
+    });
+    top += size + 10;
+  }
+  const cx = n => n.x + n.width / 2;
+  // A connector can span an entire expanded workflow. Reserve its ports
+  // and bends before sizing the gutters, so two paths never share a stem.
+  const ports = new Map(), rows = new Map(), sides = [[], []], routes = [];
+  function reservePort(card, side, toward) {
+    const key = card.id + "/" + side;
+    if (!ports.has(key)) ports.set(key, []);
+    const port = { toward };
+    ports.get(key).push(port);
+    return port;
+  }
+  function freeTrack(tracks, a, b) {
+    const i = tracks.findIndex(spans => spans.every(([l,r]) => Math.min(a,b) > r + 10 || Math.max(a,b) < l - 10));
+    return i < 0 ? tracks.length : i;
+  }
+  function reserve(tracks, a, b) {
+    const i = freeTrack(tracks, a, b);
+    (tracks[i] ??= []).push([Math.min(a,b), Math.max(a,b)]);
+    return i;
+  }
+  for (const e of edges) {
+    const a = byId.get(e.from), b = byId.get(e.to);
+    if (a.y === b.y && b.x === a.x + pitch) continue;
+    if (Math.abs(b.y-a.y) === row/2 && b.x === a.x + pitch) {
+      routes.push({ e, a, b, down: false, fork: true });
+      continue;
+    }
+    const down = b.y - a.y === row;
+    const route = { e, a, b, down };
+    if (!down && a.y !== b.y) {
+      // Prefer the near side, balancing long tracks across both margins.
+      // The staggered CI row can only exit through its own side.
+      const mid = (cx(a) + cx(b)) / 2;
+      const costs = sides.map((tracks, i) => (i ? width - mid : mid) + freeTrack(tracks, a.y, b.y) * 60);
+      route.side = exits.get(a) ?? exits.get(b) ?? Number(costs[1] < costs[0]);
+      route.track = reserve(sides[route.side], a.y, b.y);
+    }
+    const toward = route.side === undefined ? null : route.side * width;
+    route.from = reservePort(a, "bottom", toward ?? cx(b));
+    route.to = reservePort(b, down ? "top" : "bottom", toward ?? cx(a));
+    routes.push(route);
+  }
+  for (const group of ports.values()) {
+    const spacing = Math.min(32, (cardWidth - 42) / Math.max(1, group.length - 1));
+    group.sort((a,b) => a.toward - b.toward).forEach((port, i) => {
+      port.dx = (i - (group.length - 1) / 2) * spacing;
+    });
+  }
+  function rowTrack(y, left, right, down = false) {
+    if (!rows.has(y)) rows.set(y, []);
+    const tracks = rows.get(y);
+    if (down) return tracks.push([[Math.min(left, right), Math.max(left, right)]]) - 1;
+    return reserve(tracks, left, right);
+  }
+  // Turn toward the next row after the side routes have turned away.
+  for (const r of routes.sort((a, b) => Number(a.down) - Number(b.down))) {
+    if (r.fork) continue;
+    const from = cx(r.a) + r.from.dx, to = cx(r.b) + r.to.dx;
+    if (r.side === undefined) r.first = rowTrack(r.a.y, from, to, r.down);
+    else {
+      const x = r.side * width;
+      r.first = rowTrack(r.a.y, from, x);
+      r.last = rowTrack(r.b.y, to, x);
     }
   }
-  if (source.has("landed") && available.includes("post")) {
-    lane(merge ? "AFTER MERGE   /   SEPARATE EVENTS" : "AFTER A LATER MERGE   /   OUTSIDE THIS RUN", "teal");
-    const landed = add("landed", 1, "GITHUB EVENT", null, "Actual merge SHA");
-    for (const [id, column, span] of [["main-ci", 2, 1], ["release", 3, 2], ["scan-target", 5, 2]]) {
-      const n = add(id, column, source.get(id).kicker, null, source.get(id).note, { span });
-      link(landed, n, id === "scan-target" ? "Eligible Paperlens merge event" : "Push to main", true);
-      Object.assign(edges.at(-1), { out: "bottom", input: "bottom",
-        points: [[landed.x + 82, landed.y + 114], [n.x + n.width / 2, landed.y + 114]] });
-    }
+  const margin = sides.map(tracks => Math.max(0, 20 + tracks.length * 9 - sideGutter));
+  const extraWidth = margin[0] + margin[1];
+  const spacing = 10;
+  const extra = tracks => Math.max(0, 36 + (tracks.length - 1) * spacing - rowGap);
+  const gaps = [...rows].filter(([,tracks]) => extra(tracks));
+  const shift = y => gaps.reduce((sum,[at, tracks]) => sum + (at < y ? extra(tracks) : 0), 0);
+  for (const band of bands) {
+    band.at[0] += margin[0];
+    band.at[1] += shift(band.top);
+    band.height += shift(band.top + band.height) - shift(band.top);
+    band.top += shift(band.top);
   }
-  return { title: graph.title, description: graph.description, width, height: row * bands.length + 6,
-    nodes, edges, bands, available, initial: nodes[0].id, scenario, scenarios, swim: true, layered: graph.layered };
+  for (const n of nodes) {
+    n.x += margin[0];
+    n.y += shift(n.y);
+  }
+  for (const { e, a, b, fork, from, to, down, first, last, side, track } of routes) {
+    if (fork) {
+      Object.assign(e, window.laneFork(a, b));
+      continue;
+    }
+    const start = [cx(a) + from.dx, a.y + height], endX = cx(b) + to.dx;
+    const y = start[1] + 18 + first * spacing;
+    const points = [[start[0], y]];
+    if (side === undefined) points.push([endX, y]);
+    else {
+      const inset = 14 + track * 9;
+      const x = side ? width + extraWidth - inset : inset;
+      const z = b.y + height + 18 + last * spacing;
+      points.push([x,y], [x,z], [endX,z]);
+    }
+    Object.assign(e, { out: "bottom", input: down ? "top" : "bottom", start, toOffset: [to.dx,0], points });
+  }
+  return { nodes, edges, bands, width: width + extraWidth, height: top + shift(top) };
 };

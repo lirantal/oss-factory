@@ -12,12 +12,14 @@
   <script defer src="pr-layers.js"></script>
   <script defer src="swimlanes.js"></script>
   <script defer src="full-lanes.js"></script>
+  <script defer src="components.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
   <header class="top">
     <button id="menu" class="button" aria-expanded="false" aria-controls="navigation">Browse</button>
     <div class="brand">
+      <button id="toggle-nav" class="button" aria-label="Toggle navigation" aria-expanded="true" aria-controls="navigation"></button>
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 9 16 2l13 7-13 7z" fill="currentColor"/><path d="m3 16 13 7 13-7M3 23l13 7 13-7"/></svg>
       </span>
@@ -57,11 +59,6 @@
       </details>
       <div class="sidebar-divider"></div>
       <nav id="reference" aria-label="Reference views"></nav>
-      <div class="sidebar-divider"></div>
-      <details class="nav-group">
-        <summary>Repository access</summary>
-        <div id="repos" class="repo-list"></div>
-      </details>
     </aside>
 
     <section class="center" aria-label="Interactive workflow diagram">
@@ -69,40 +66,64 @@
         <div><h2 id="view-title"></h2><p id="view-description"></p></div>
         <div class="view-options">
           <div id="layer-controls" class="layer-controls" aria-label="Flow visibility"></div>
+          <button type="button" id="architecture" class="button" aria-haspopup="dialog">Architecture</button>
           <button type="button" id="layout" class="button" aria-controls="viewport outline">List view</button>
           <button type="button" id="panel-toggle" class="button" aria-controls="inspector" aria-expanded="true" title="Hide inspector" aria-label="Hide inspector"></button>
         </div>
       </div>
-      <div id="delivery-mode" hidden>
+      <div id="delivery-mode">
         <div class="mode-switch" role="group" aria-label="Diagram detail">
           <button class="button scope-button" id="swim" type="button" title="Follow one scenario in swimlanes">Single path</button>
           <button class="button scope-button" id="full" type="button" title="Show every branch in swimlanes">Full graph</button>
         </div>
-        <div class="trace-bar" id="path-picker">
-          <label for="path-choice">Scenario</label>
-          <select id="path-choice"></select>
-        </div>
-      </div>
-      <div id="pr-layers" role="group" aria-label="Pull request layers" hidden>
-        <span>Layers</span>
-        <button type="button" data-track="factory">OSS Factory</button>
-        <button type="button" data-track="ci">Repository CI</button>
-        <button type="button" data-track="governance">GitHub governance</button>
-        <button type="button" data-track="post">After merge</button>
-        <button type="button" id="all-tracks">Show all</button>
-      </div>
-      <div class="toolbar">
-        <div id="scope-controls" class="scope-controls" aria-label="Issue to PR sections"></div>
         <div class="trace-bar" id="trace-bar">
           <label id="trace-label" for="scenario">Trace an issue</label>
-          <select id="scenario"></select>
+          <select id="scenario" aria-label="Scenario"></select>
           <div id="trace-controls" class="trace-controls" hidden>
+            <button type="button" class="button icon-button" id="restart" aria-label="Restart example" title="Restart example">↺</button>
             <button type="button" class="button icon-button" id="trace-prev" aria-label="Previous transition">‹</button>
             <span id="trace-count" aria-live="polite"></span>
             <button type="button" class="button icon-button" id="trace-next" aria-label="Next transition">›</button>
           </div>
         </div>
       </div>
+      <div class="tools-row">
+        <div class="lenses">
+          <div class="mode-switch" role="group" aria-label="Group swimlanes">
+            <button type="button" id="phase" class="scope-button">By phase</button>
+            <button type="button" id="actor" class="scope-button">By actor</button>
+          </div>
+          <label class="filter">Highlight
+            <select id="highlight" aria-label="Highlight">
+              <option value="all">All components</option>
+              <option value="trigger">Triggers</option>
+              <option value="event">GitHub events</option>
+              <option value="agent">AI agents</option>
+              <option value="script">Scripts</option>
+              <option value="decision">Decisions</option>
+              <option value="human">Human actions</option>
+              <option value="writes">Possible writes</option>
+              <option value="external">External systems</option>
+            </select>
+          </label>
+          <span id="match-count" aria-live="polite" hidden></span>
+        </div>
+        <details id="layer-menu">
+          <summary class="button" id="layer-label">Layers</summary>
+          <div id="pr-layers" role="group" aria-label="Pull request layers">
+            <button type="button" data-track="factory">OSS Factory</button>
+            <button type="button" data-track="ci">Repository CI</button>
+            <button type="button" data-track="governance">GitHub governance</button>
+            <button type="button" data-track="post">After merge</button>
+            <button type="button" id="all-tracks">Show all</button>
+          </div>
+        </details>
+      </div>
+      <div class="toolbar">
+        <div id="scope-controls" class="scope-controls" aria-label="Issue to PR sections"></div>
+      </div>
+      <p id="trace-summary" class="trace-summary" aria-live="polite" hidden></p>
+      <div id="revision" hidden aria-live="polite"></div>
       <div id="outline" aria-label="Visible nodes" hidden></div>
       <div id="viewport" tabindex="0" aria-label="Workflow canvas. Drag to pan. Use plus and minus to zoom, 0 to fit.">
         <div class="route-tip" id="route-tip" hidden>
@@ -120,26 +141,23 @@
         <svg id="graph" xmlns="http://www.w3.org/2000/svg" aria-label="Workflow nodes and transitions">
           <g id="world"></g>
         </svg>
-        <button type="button" id="mini-button" aria-label="Fit graph to window" title="Fit graph to window"><svg id="minimap" aria-hidden="true" viewBox="0 0 160 94"></svg></button>
+        <button type="button" id="mini-button" aria-label="Navigate diagram" title="Click a position to pan · Enter to fit"><svg id="minimap" aria-hidden="true" viewBox="0 0 160 94"></svg></button>
       </div>
       <footer class="canvas-foot"><div class="legend">
-        <span><i class="swatch event"></i>Event / label</span>
-        <span><i class="swatch workflow"></i>Workflow</span>
-        <span><i class="swatch orchestration"></i>Orchestration</span>
-        <span><i class="swatch decision"></i>Decision</span>
-        <span><i class="swatch handoff"></i>Handoff</span>
-        <span><i class="swatch hold"></i>Wait / stop</span>
-        <span><i class="swatch dashed"></i>Manual / conditional</span>
-      </div><span class="gesture">Hover a line to trace it · click to pin</span></footer>
-      <p id="trace-summary" class="trace-summary" aria-live="polite" hidden></p>
+      </div><div class="edge-key"></div><span class="gesture">Hover a line to trace it · click to pin</span></footer>
+
     </section>
 
     <aside id="inspector" class="inspector" aria-label="Selected node details">
-      <div class="inspector-heading"><span>Inspector</span><span id="node-kind"></span></div>
+      <div class="inspector-heading"><span>Inspector</span><button id="drawer-close" type="button" class="button">Close</button><span id="node-kind"></span></div>
       <button id="jump" class="button">Back to workflow ↑</button>
       <div id="detail" class="detail"></div>
     </aside>
   </main>
+  <dialog id="architecture-dialog" aria-labelledby="architecture-title">
+    <form method="dialog"><h2 id="architecture-title"></h2><button class="button" autofocus>Close</button></form>
+    <div id="inventory" class="detail"></div>
+  </dialog>
   <div id="toast" class="toast" role="status" hidden></div>
 </body>
 </html>
