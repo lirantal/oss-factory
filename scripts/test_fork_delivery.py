@@ -26,7 +26,7 @@ review = dict(id="review", workflowId="cmwi2gjdg017ri4v4pkkb3lra", runId="review
 instance = dict(id="instance", orchestrationId="cmxre6zbf03946356bd2s9v5a", orchestrationVersionNumber=6,
                 itemKey="Github:pr:lirantal/demo#2", steps=[review, parent_step, consumer])
 delivery = dict(id="output", stepId="deliver-fix", runId="producer", action="script.run", status="Completed")
-run = dict(runId="producer", workflowId=parent_step["workflowId"], status="Completed", version="5", steps=[delivery])
+run = dict(runId="producer", workflowId=parent_step["workflowId"], status="Completed", version="6", steps=[delivery])
 
 def git(*args):
     return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
@@ -77,7 +77,7 @@ with tempfile.TemporaryDirectory() as directory:
             os.environ = saved
         return git("ls-remote", remote, "refs/heads/topic").split()[0]
 
-    for obj, key, bad in [(instance,"itemKey","Github:pr:lirantal/demo#3"), (run,"version","4"),
+    for obj, key, bad in [(instance,"itemKey","Github:pr:lirantal/demo#3"), (run,"version","5"),
                           (consumer,"causedByStepIds",["fix","review"]), (delivery,"runId","another"),
                           (review,"runStatus","Failed"), (instance,"steps",instance["steps"]+[dict(consumer,runId="replay")])]:
         saved = obj[key]
