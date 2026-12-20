@@ -210,7 +210,7 @@
       "file": "workflows/assess-repository-scope.json",
       "exportedName": "Assess Repository Scope",
       "sourceId": "cmxu65g5x000l14ky0vywfa4w",
-      "publishedVersionId": "cmxw3mrhq009rn5v7ofg2uxue",
+      "publishedVersionId": "cmxw3zrcq00a0n5v71pkvhrbm",
       "agents": [
         "repository-scope-assessor"
       ],
