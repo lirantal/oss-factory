@@ -66,7 +66,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       node("pass", 515, 45, gate, "event", "Internal GitHub handoff", { width: 220, requiresTrigger: true, trigger: data.orchestration.entryTriggers[0], detail: "Only the configured automation identity may fire this orchestration entry. On automatic intake, the script also records intake-passed on the issue." }),
       node("orchestrate", 766, 45, data.orchestration.name, "orchestration", "Starts with scope", { width: 196, orchestration: data.orchestration, detail: "The verified label event starts this tracked instance. Scope assessment precedes triage." }),
       workflow("scope", 985, 45, "Assess Repository Scope", "", { width: 160, height: 76, detail: "Compare the submission with the target repository’s purpose and exclusions. Only a verified in-scope result continues." }),
-      node("scope-stop", 766, 165, "Close or pause", "hold", "Conflict or uncertainty", { width: 196, height: 72, detail: "Clear conflicts receive out-of-scope, an explanation and closure. Ambiguous or unverified results pause for a maintainer." }),
+      node("scope-stop", 766, 165, "Stop after scope", "hold", "No downstream work", { width: 196, height: 72, detail: "On scope failure or missing decision, report the blocker and end the instance without retrying. Clear conflicts receive out-of-scope, an explanation and closure. Ambiguous or unverified results pause for a maintainer." }),
       workflow("triage", 985, 163, "Ticket Triage", "", { width: 160, height: 74, detail: "Classifies the issue, checks for duplicates, and reads the issue and comments for reusable requirements, RCA or design. Its result guides the supervisor.", choices: ["decide"] }),
       node("reopen-stop", 252, 191, "Reopened issue", "hold", "Await a fresh request", {
         width: 226, height: 59, detail: data.intake.reopen.explicitRequest,
@@ -212,7 +212,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       node("pr-handoff", 508, 50, q.handoffLabel, "event", "Internal label · automation identity", { width: 237, requiresTrigger: true, trigger: q.entryTriggers[0], detail: "The authorization workflow applies this label. Only the configured GitHub identity can start the orchestration with it." }),
       node("pr-ready", 774, 50, q.name, "orchestration", "Authorized review and fixes", { width: 270, orchestration: q, detail: "Checks scope before review. The authorized request is the approval to proceed. The supervisor can run up to two fix rounds." }),
       workflow("scope", 774, 148, "Assess Repository Scope", "", { width: 270, height: 76, detail: "Compare the submission with the target repository’s purpose and exclusions. Only a verified in-scope result continues." }),
-      node("scope-stop", 508, 148, "Close or pause", "hold", "Conflict or uncertainty", { width: 237, height: 72, detail: "Clear conflicts receive out-of-scope, an explanation and closure. Ambiguous or unverified results pause for a maintainer." }),
+      node("scope-stop", 508, 148, "Stop after scope", "hold", "No downstream work", { width: 237, height: 72, detail: "On scope failure or missing decision, report the blocker and end the instance without retrying. Clear conflicts receive out-of-scope, an explanation and closure. Ambiguous or unverified results pause for a maintainer." }),
       workflow("review", 24, 280, "Code Review", "Check out the exact PR head", { width: 210, detail: "Fetch refs/pull/<number>/head from GitHub and check out its commit. This works for branches in the upstream repo and branches in forks." }),
       workflow("fix", 273, 280, "Fix Review Comments", "Prepare scoped fixes locally", { width: 210, detail: "Starts when review finds a clear actionable issue. The workflow checks out the current PR head and prepares local commits. Delivery then checks the exact destination and reviewed commit." }),
       node("pr-branch", 522, 280, "Branch and push access", "decision", "Verify where the fix can go", { width: 207, detail: "For an in-repo PR, push only to its eligible source branch. For a fork, GitHub maintainer edits must be enabled and the runner credential must be able to push to that specific branch. " + data.routing.patch }),
@@ -287,7 +287,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
         detail: "The authorized request is the approval to proceed. Scope assessment precedes review. The orchestration reuses the same review and fix workflows as PR to Ready.",
       }),
       workflow("scope", 786, 136, "Assess Repository Scope", "", { width: 250, height: 76, detail: "Compare the submission with the target repository’s purpose and exclusions. Only a verified in-scope result continues." }),
-      node("scope-stop", 508, 136, "Close or pause", "hold", "Conflict or uncertainty", { width: 237, height: 72, detail: "Clear conflicts receive out-of-scope, an explanation and closure. Ambiguous or unverified results pause for a maintainer." }),
+      node("scope-stop", 508, 136, "Stop after scope", "hold", "No downstream work", { width: 237, height: 72, detail: "On scope failure or missing decision, report the blocker and end the instance without retrying. Clear conflicts receive out-of-scope, an explanation and closure. Ambiguous or unverified results pause for a maintainer." }),
       workflow("review", 24, 260, "Code Review", "Review the exact current PR head", {
         width: 230, detail: "Shared with PR to Ready. Review the exact current GitHub PR head, including forks. A clear finding can lead to a fix; a fresh approval without actionable findings can proceed to merge verification.",
       }),
@@ -392,7 +392,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
           node("from-0", 335, 48, w[from].name, "workflow", gate, { width: 262, workflow: w[from], detail: gate + ". Stop if evidence is missing, stale or inconsistent." }),
           ...(scoped ? [
             node("to-0", 656, 48, w[item.routes[0].to].name, "workflow", "Check this PR revision", { width: 264, workflow: w[item.routes[0].to], detail: "Review only after an in-scope decision for the authorized PR and head." }),
-            node("scope-stop", 656, 160, "Close or pause", "hold", "No code review", { width: 264, detail: "A clear conflict can close the PR. Uncertainty or stale evidence stops review for a maintainer." }),
+            node("scope-stop", 656, 160, "Stop after scope", "hold", "No code review", { width: 264, detail: "On scope failure or missing decision, report the blocker and end the instance without retrying. A clear conflict can close the PR. Uncertainty or stale evidence stops review for a maintainer." }),
           ] : []),
           node(workerId, workerX, 48, w[to].name, "workflow", "Only after authorization", { width: 312, workflow: w[to], detail: "Intended result · " + outcome }),
           node("denied", 335, 160, "Request stopped", "hold", "No worker runs", { width: 262, detail: "Intake denied the request or could not validate it. No worker should run." }),
@@ -403,7 +403,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
           edge("from-0", "denied", { type: "hold", out: "bottom", input: "top", caption: "Authorization failed" }),
           ...(scoped ? [
             edge("to-0", workerId, { caption: "In scope" }),
-            edge("to-0", "scope-stop", { out: "bottom", input: "top", type: "hold", caption: "Out of scope or uncertain" }),
+            edge("to-0", "scope-stop", { out: "bottom", input: "top", type: "hold", caption: "Scope failed, uncertain or out of scope" }),
           ] : []),
           edge(workerId, "outcome", { out: "bottom", input: "top", caption: "Worker succeeds" })],
       };

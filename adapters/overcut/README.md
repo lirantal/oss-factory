@@ -53,6 +53,10 @@ Install Python 3 and GitHub CLI on the script runner. Bind the workflow PAT by n
 - Secure Coding references [the pinned Snyk Evo skill](https://github.com/lirantal/evo-skills/tree/66bc63d9c68b71fa06bed5dd1562ae549e14ffd8/skills/snyk-evo-code-scan). The exported scan scripts also reference bundled files at that revision. The platform skill-content request returned an error during capture. The dependency is pinned by repository, path, and commit in the index. Verify runner access to that upstream and review the skill contents before enabling the scan.
 - Permanent artifacts exclude live logs, private scanner results, tokens and token storage, tentative drafts, and the diagnostic workflow used for #110. The source project URL and saved version IDs are provenance. No destination account should reuse source object IDs as credentials or authority.
 
+## Scope failure handling
+
+All four orchestration supervisors are instructed to choose `Complete` immediately on scope workflow failure or absent successful final decision, report the blocker and skip downstream work. A successful `uncertain` decision still calls for maintainer attention. This is a supervisor instruction. The authoring schema exposes no per-workflow failure transition. Existing confidence thresholds still apply. Check the instance status before requesting another run. Test on a disposable instance that a failed scope step leads to completion without a retry or downstream workflow.
+
 ## Verification history
 
 A temporary single-orchestration probe on [Paperlens #123](https://github.com/lirantal/paperlens/pull/123) confirmed the nested event type for a [draft opening](https://app.overcut.ai/cmw9m5slf00ed3s4ajf9ip0im/cmw9m5t5h00ep3s4azldg5b48/runs/d486a4fd-0873-458d-ace5-6b35e294736a) and a [marker comment](https://app.overcut.ai/cmw9m5slf00ed3s4ajf9ip0im/cmw9m5t5h00ep3s4azldg5b48/runs/7b8528cb-3b36-4323-8fa2-8cc86de05701). The top-level event type was empty. This tested binding only. Production review and overlapping requests were outside the probe.

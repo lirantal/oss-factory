@@ -137,3 +137,7 @@ Both PR opening and comment events reach the first workflow with a distinct prov
 ## 015 · Check scope before standalone code review
 
 Both review triggers now use the same scope policy as delivery flows. This avoids approving changes that clearly conflict with repository purpose. Scope independently verifies the original human request and access, including before closure. A clear conflict may close the PR. Missing or uncertain evidence stops review. The supervisor compares the final decision with intake before choosing Code Review. This ordering remains supervisor guidance and the review worker cannot independently verify that handoff.
+
+## 016 · End the instance after scope execution failure
+
+A failed scope run left a review instance active and a later request reached that instance instead of starting fresh. For every caller, end the instance with a blocker report when execution fails or no successful final decision exists. A valid uncertain verdict still warrants human judgment. The supervisor selects completion, so runtime enforcement and immediate release remain unverified. Preserve existing confidence and permission checks.

@@ -9,13 +9,17 @@ Each [standalone job](WORKFLOWS.md) starts with **Authorize Intake**. Standalone
 3. Only a successful final result with the expected route, policy, item and operation permits the supervisor to select that worker once. On denial, failure or drift, stop. Standalone Code Review allows three steps. Other standalone jobs allow two. Each workflow can run once. This is supervisor guidance after the fixed first step. It does not give the worker a verifiable single-use grant.
 4. A request during another active instance may go to its supervisor. Check ownership before retrying. Standalone Code Review runs **Assess Repository Scope** after intake for both triggers. Scope rechecks the original event and writer access. Only an `in_scope` result with `proceed=true` for the matching request and PR head permits **Code Review**. A clear conflict can label, explain and close the PR. Uncertainty or failure stops review. Other standalone jobs skip this check. The three signed flows still call their workers directly after their own checks.
 
+## Scope failure in all four orchestrations
+
+If **Assess Repository Scope** fails or produces no successful final decision, report the blocker and end the instance immediately. Do not wait, retry, close the GitHub item as a recovery action, or start downstream work. Completion here means that processing stopped. It never counts as a scope pass. Check the prior instance has ended before submitting a fresh request.
+
 ## Shared first workflow for signed handoffs
 
 All three signed label events start **Assess Repository Scope**. Read the final `decide` result for this repository, item, request and revision before selecting any other worker.
 
 - `in_scope` with `proceed=true` records a reason and permits triage or review.
 - `out_of_scope` with `closed=true` finishes the instance immediately. Closure requires a clear conflict with repository purpose or a documented exclusion.
-- Uncertainty, missing evidence, stale results, failed writes and unconfirmed closure block further work. Wait for a maintainer and reassess before continuing.
+- A successful decision with uncertainty, missing evidence, stale results or unconfirmed closure blocks further work. Wait for a maintainer and reassess before continuing.
 
 ## Issue to PR Implementation
 
