@@ -45,6 +45,7 @@ window.deliveryExamples = function deliveryExamples(key) {
       add("recheck", "Pending CI · wait and recheck", review + gate + " merge-wait" + finish);
     } else {
       add("limit", "Fix limit reached", again + " fix pr-branch pr-push review limit");
+      add("forkFallback", "Fork permission denied · deliver and review", fix + " deliver pr-push review" + finish);
       add("fork", "Fork with write access", again.replace("-command", "-label") + finish);
     }
   }

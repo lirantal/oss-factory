@@ -4,7 +4,7 @@ This directory records the published implementation verified on 2026-12-20. [ind
 
 ## Deployment inventory
 
-On 2026-12-20, all 15 active published workflows and 14 active published orchestrations matched the version IDs in the index. On 2026-12-19, all 13 agent profiles matched the recorded role metadata and skill names. These checks do not establish effective runner permissions or credential coverage. Only Paperlens is verified.
+On 2026-12-20, all 16 active published workflows and 14 active published orchestrations matched the version IDs in the index. On 2026-12-19, all 13 agent profiles matched the recorded role metadata and skill names. These checks do not establish effective runner permissions or credential coverage. Only Paperlens is verified.
 
 The project listing also included the following inactive objects outside the rebuild set.
 
@@ -116,3 +116,11 @@ Restore the same-run checkout head and binding inputs to `deliver-fix`. The runn
 Verification reads up to 100 timeline entries and stops on a full page. The set of open same-repository PR cross-references and explicit repository-owner PR links must identify exactly the proposed PR. Historical owner links can therefore require reconciliation. The runner rechecks the manifest, current GitHub evidence and clean checkout before releasing results.
 
 Run the [offline suites](../../docs/OPERATIONS.md#offline-regression-suites) after remapping. A staging deployment still requires real trigger resolution, credential and capability checks. Exclude the two unpublished synthetic pilot definitions from any release or rebuild. For rollback, compare the preceding index and exports and restore the matching definitions and bindings together. Retest on a disposable branch before enabling triggers.
+
+### Rebuilding isolated fork delivery
+
+Fix Review Comments v5 emits a patch of at most 24 KiB for eligible permission failures. Deliver Fork Fix v1 has an impossible standalone filter and one script. Attach only the two project secrets in its index entry, with global availability disabled. Anyone able to edit and execute this workflow could exercise both credentials. The Owner token is a temporary exception. The script allows only get_orchestration_instance, get_workflow_run and get_run_step on the fixed Overcut MCP endpoint. It removes both secrets from the environment before launching subprocesses and passes the GitHub PAT only for identity and push operations.
+
+Remap the embedded project, PR to Ready, delivery, fixer and review IDs in the script and fixture. Update the pinned orchestration and fixer versions (6 and 5) on rebuild or republication. The runner must supply ORCHESTRATION_INSTANCE_ID and AGENT_RUN_ID. Require the matching GitHub PR item key, a single direct fixer after review and its completed deliver-fix script. A missing or mismatched link stops delivery. The isolated script accepts public personal forks, up to 25 existing regular files with unchanged modes and no .github changes. It validates the patch tree and GitHub branch before a non-forced push. Revoke or detach both credentials to disable delivery.
+
+The [isolated lookup](https://app.overcut.ai/cmw9m5slf00ed3s4ajf9ip0im/cmw9m5t5h00ep3s4azldg5b48/runs/cmxw7g9q5000201ekeust3gs9) verified a synthetic marker. The [earlier authorized push](https://github.com/xgbtxy/paperlens/commit/487b7872d879e1b688b3c64ff4b5873d605326ce) used a manually approved patch. The combined supervisor path has only offline test coverage. Verify live routing, output size and the fresh review on the next eligible PR.

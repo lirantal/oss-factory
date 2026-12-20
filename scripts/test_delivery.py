@@ -188,7 +188,38 @@ def suite(tmp):
     hook.chmod(0o755)
     verify("patch")
     assert tip(fork) == a
+    assert "forkDelivery" not in json.loads(out.read_text())
     hook.unlink()
+    # Intercept only push. The rest of the checkout and verification uses real file remotes.
+    import shutil
+    wrapper = bin / "git"
+    wrapper.write_text(f"""#!/bin/sh
+case " $* " in
+  *" push "*) echo "$FAIL_PUSH" >&2; exit 128 ;;
+esac
+exec "{shutil.which('git')}" "$@"
+""")
+    wrapper.chmod(0o755)
+    for message, eligible in [
+        ("fatal: could not read Username for 'https://github.com': terminal prompts disabled", True),
+        ("remote: Permission to contributor/project.git denied to some-user.", True),
+        ("remote: Write access to repository not granted.", True),
+        ("fatal: The requested URL returned error: 403", False),
+        ("remote: GH006: Protected branch update failed", False),
+        ("fatal: timed out", False),
+        ("non-fast-forward", False),
+    ]:
+        env["FAIL_PUSH"] = message
+        verify("patch")
+        record = json.loads(out.read_text())
+        assert ("forkDelivery" in record) == eligible
+        if eligible:
+            import base64, hashlib
+            ticket = record["forkDelivery"]
+            assert ticket["head"] == a and ticket["tree"] == git("rev-parse", b + "^{tree}")
+            assert base64.b64decode(ticket["patch"]) == patch.read_bytes()
+            assert ticket["digest"] == hashlib.sha256(patch.read_bytes()).hexdigest()
+    wrapper.unlink()
     verify("pushed")
     assert tip(fork) == b and tip(up) == a
     verify("blocked")
@@ -210,7 +241,7 @@ def suite(tmp):
     commit(fixed, "Workflow edit")
     verify("blocked", sha=b)
     print("heads", a, b)
-    print("4 checkout rejections and 16 delivery cases passed")
+    print("4 checkout rejections and 23 delivery cases passed")
 
 
 if __name__ == "__main__":
