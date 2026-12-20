@@ -37,6 +37,10 @@ for key, settings in index["workflows"].items():
 for key, settings in index["orchestrations"].items():
     archive = json.loads((adapter / settings["file"]).read_text())
     definition = archive["orchestration"]["definition"]
+    if "assess-repository-scope" in spec["orchestrations"][key]["workflows"]:
+        instructions = definition["instructions"]
+        assert "immediately choose Complete for this instance" in instructions, key
+        assert "Do not wait for a maintainer, retry" in instructions, key
     for entry in definition["entryTriggers"]:
         entry["firstWorkflowId"] = workflows[old_workflows[entry["firstWorkflowId"]]]
     for ref in definition["allowedWorkflows"]:

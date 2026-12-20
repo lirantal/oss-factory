@@ -107,7 +107,7 @@
     pass: "The verified request is handed off through the issue-to-pr-authorized label.",
     orchestrate: "The runner opens an Issue to PR Implementation instance and starts its first workflow.",
     scope: "Check repository purpose and exclusions. Record the evidence and reason for this revision.",
-    "scope-stop": "Close a clear conflict with a label and explanation. Pause for human review when uncertain.",
+    "scope-stop": "End the instance on failure or missing decision. Close a clear conflict with a label and explanation. Pause for human review when uncertain.",
     triage: "Automated Ticket Triage runs inside the instance and checks the issue for work already posted.",
     decide: "The supervisor reads the result, selects the next job, or waits if more information is needed.",
     requirements: "The outcome or acceptance criteria need clarification. Requirements posts its findings on the issue.",
@@ -257,7 +257,7 @@
         const start = [n.id, "from-0", "to-0"];
         examples["allow" + i] = { name: (scoped ? "In scope" : "Authorized") + suffix,
           nodes: scoped ? [...start, "to-1", "outcome"] : [...start, "outcome"] };
-        if (scoped) examples["stop" + i] = { name: "Close or pause" + suffix, nodes: [...start, "scope-stop"] };
+        if (scoped) examples["stop" + i] = { name: "Stop after scope" + suffix, nodes: [...start, "scope-stop"] };
         examples["deny" + i] = { name: "Denied" + suffix, nodes: [n.id, "from-0", "denied"] };
       });
       return examples;

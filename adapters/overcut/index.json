@@ -223,19 +223,19 @@
     "pr-to-merge": {
       "file": "orchestrations/pr-to-merge.json",
       "sourceId": "cmxrpnxk903s454k1tayisjst",
-      "publishedVersionId": "cmxu9jnrm000v4ghapveg01gg",
+      "publishedVersionId": "cmxw4gm9d00awn5v7syubkr28",
       "defaultModelKey": null
     },
     "issue-to-pr-implementation": {
       "file": "orchestrations/issue-to-pr-implementation.json",
       "sourceId": "cmwi35oyp018gluxpyp1d99gc",
-      "publishedVersionId": "cmxu9jpn5000y4gha3shwugj1",
+      "publishedVersionId": "cmxw4gg3q00bsqlcy9lgfrdnf",
       "defaultModelKey": null
     },
     "pr-to-ready": {
       "file": "orchestrations/pr-to-ready.json",
       "sourceId": "cmxre6zbf03946356bd2s9v5a",
-      "publishedVersionId": "cmxu9jrol0011ukqmkfbwryuo",
+      "publishedVersionId": "cmxw4gj6d00bd13z0fl842zra",
       "defaultModelKey": null
     },
     "standalone-requirements": {
@@ -247,7 +247,7 @@
     "standalone-review": {
       "file": "orchestrations/standalone-review.json",
       "sourceId": "cmxuddwcw001q4ghanwm2zljp",
-      "publishedVersionId": "cmxw3mumf009un5v7kclw3a8j",
+      "publishedVersionId": "cmxw4gmod00bvqlcyg2oim7za",
       "defaultModelKey": null
     },
     "standalone-triage": {
