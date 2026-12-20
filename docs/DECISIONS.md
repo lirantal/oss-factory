@@ -141,3 +141,7 @@ Both review triggers now use the same scope policy as delivery flows. This avoid
 ## 016 · End the instance after scope execution failure
 
 A failed scope run left a review instance active and a later request reached that instance instead of starting fresh. For every caller, end the instance with a blocker report when execution fails or no successful final decision exists. A valid uncertain verdict still warrants human judgment. The supervisor selects completion, so runtime enforcement and immediate release remain unverified. Preserve existing confidence and permission checks.
+
+## 017 · Isolate fork delivery after a permission failure
+
+A maintainer can have edit rights on a contributor fork while the normal runner lacks credentials. Keep the first push in the existing fixer. Only PR to Ready may use a separate script-only workflow after an explicit permission failure on the unchanged editable fork. Keep the patch available if delivery stops. A supervisor can request the workflow, but the script must independently bind the patch to the direct completed fixer and current PR. A patch digest verifies transport integrity. It cannot establish the safety of agent-written code. Review the resulting head and require checks before declaring readiness.

@@ -174,6 +174,14 @@
     {
       "key": "SNYK_TOKEN",
       "scope": "two scan workflows"
+    },
+    {
+      "key": "GITHUB_FORK_PUSH_TOKEN",
+      "scope": "Public repository write access for isolated fork delivery"
+    },
+    {
+      "key": "OVERCUT_FORK_DELIVERY_TOKEN",
+      "scope": "Owner access with three reads allowed by the delivery script"
     }
   ],
   "merge": {
@@ -811,6 +819,21 @@
       "credentials": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN"
       ]
+    },
+    "deliver-fork-fix": {
+      "name": "Deliver Fork Fix",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "deliver",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "credentials": [
+        "GITHUB_FORK_PUSH_TOKEN",
+        "OVERCUT_FORK_DELIVERY_TOKEN"
+      ]
     }
   },
   "orchestrations": {
@@ -1052,10 +1075,11 @@
       "workflows": [
         "code-review",
         "fix-review-comments",
-        "assess-repository-scope"
+        "assess-repository-scope",
+        "deliver-fork-fix"
       ],
       "limits": {
-        "maxSteps": 6,
+        "maxSteps": 8,
         "maxRepeatsPerWorkflow": 3,
         "maxActiveInstances": 5,
         "idleTimeoutHours": 24,
@@ -1079,6 +1103,16 @@
           "from": "fix-review-comments",
           "to": "code-review",
           "when": "fix-pushed-or-contributor-applied-patch"
+        },
+        {
+          "from": "fix-review-comments",
+          "to": "deliver-fork-fix",
+          "when": "fork-permission-denied"
+        },
+        {
+          "from": "deliver-fork-fix",
+          "to": "code-review",
+          "when": "verified-fork-push"
         }
       ]
     },

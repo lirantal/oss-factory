@@ -178,11 +178,14 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
         points: [[cx(a) + 55, b.y - rowGap / 2], [cx(b), b.y - rowGap / 2]] }));
     } else {
       put("fix", 1, 0, 1, "Scoped fixes"); put("pr-branch", 2, 0, 1, "Verify source branch");
-      put("pr-push", 3, 0, 1, "New head"); put("pr-patch", 3, 1, 1, "No push access");
-      put("pr-wait", 4, 1, 2); put("pr-stale", 2, 1, 1, "Head unverified");
+      put("pr-push", 3, 0, 1, "New head"); put("deliver", 3, 1, 1, "Fork permission denied"); put("pr-patch", 4, 1, 1, "No push access");
+      put("pr-wait", 5, 1, 1); put("pr-stale", 2, 1, 1, "Head unverified");
       source.set("pr-checks", { ...source.get("pr-checks"), title: "Required checks?" });
       put("pr-checks", 0, 1, 1, "Latest reviewed SHA"); put("pr-done", 1, 1, 1, "PR stays open");
-      fork("pr-branch", "pr-patch");
+      fork("pr-branch", "deliver");
+      wire("pr-branch", "pr-patch", (a,b) => ({ out: "bottom", input: "top", start: [cx(a)+75,a.y+height], points: [[cx(a)+75,below(a)-15],[cx(b),below(a)-15]] }));
+      wire("deliver", "pr-push", (a) => ({ start: [cx(a)+55,a.y], out: "top", input: "bottom", toOffset: [55,0] }));
+      wire("deliver", "pr-stale", () => ({ out:"left", input:"right" }));
 
       rail("pr-push", "review", "top", 24, "Re-review pushed fix", 59);
       end("pending", 4, 0, "Checks pending", "Wait or report", "A pending, failing or missing required check prevents readiness. Report the head and blocker.");
