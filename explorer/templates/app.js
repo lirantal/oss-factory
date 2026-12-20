@@ -253,7 +253,11 @@
       const examples = { none: { name: "Choose a scenario" } };
       entries.forEach((n, i) => {
         const suffix = entries.length > 1 ? " · " + (namesForEvents[n.trigger.event] ?? n.title) : "";
-        examples["allow" + i] = { name: "Authorized" + suffix, nodes: [n.id, "from-0", "to-0", "outcome"] };
+        const scoped = view === "routes-standalone-review";
+        const start = [n.id, "from-0", "to-0"];
+        examples["allow" + i] = { name: (scoped ? "In scope" : "Authorized") + suffix,
+          nodes: scoped ? [...start, "to-1", "outcome"] : [...start, "outcome"] };
+        if (scoped) examples["stop" + i] = { name: "Close or pause" + suffix, nodes: [...start, "scope-stop"] };
         examples["deny" + i] = { name: "Denied" + suffix, nodes: [n.id, "from-0", "denied"] };
       });
       return examples;
@@ -914,7 +918,7 @@
       if (w.orchestrationOnly) {
         s.append(html("p", w.requestTriggers.length ? "Standalone requests start with Authorize Intake. The supervisor selects the worker after a pass." : "Only called by an orchestration."));
         for (const q of Object.values(data.orchestrations)) {
-          if (!q.id.startsWith("standalone-") || q.routes[0].to !== w.id) continue;
+          if (!q.id.startsWith("standalone-") || q.routes.at(-1).to !== w.id) continue;
           (current.trigger ? [current.trigger] : q.entryTriggers).forEach(t => s.append(triggerView(t)));
           s.append(action("Trace " + q.name, () => setView("routes-" + q.id)));
         }

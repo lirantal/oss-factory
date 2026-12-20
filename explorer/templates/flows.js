@@ -359,7 +359,11 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
   for (const item of Object.values(data.orchestrations)) {
     const key = "routes-" + item.id;
     if (item.id.startsWith("standalone-")) {
-      const { from, to } = item.routes[0];
+      const { from } = item.routes[0];
+      const { to } = item.routes.at(-1);
+      const scoped = item.id === "standalone-review";
+      const workerX = scoped ? 974 : 656;
+      const workerId = scoped ? "to-1" : "to-0";
       const outcome = outcomes[to] ?? "Worker result recorded";
       const sources = item.entryTriggers.map(entryTitle);
       const triggerNodes = item.entryTriggers.map((trigger, i) => node(
@@ -379,20 +383,29 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       const gate = item.id === "standalone-security-scan-merged" ? "Verify the merger and merge SHA"
         : item.id === "standalone-review" ? "Check author or commenter access" : "Check the requester’s write access";
       views[key] = {
-        title: item.name, description: "One authorized request runs one worker. Select a trigger to inspect its conditions.",
-        routeDetail: true, standalone: true, width: 988, height: 282, initial: "entry",
+        title: item.name, description: scoped ? "Check access and repository scope before reviewing the PR." : "One authorized request runs one worker. Select a trigger to inspect its conditions.",
+        routeDetail: true, standalone: true, width: workerX + 332, height: 282, initial: "entry",
         bands: [{ at: [20, 26], text: "TRIGGER" }, { at: [335, 26], text: "AUTHORIZATION" },
-          { at: [656, 26], text: "WORKER & OUTCOME" }],
+          ...(scoped ? [{ at: [656, 26], text: "REPOSITORY SCOPE" }] : []),
+          { at: [workerX, 26], text: "WORKER & OUTCOME" }],
         nodes: [...triggerNodes,
           node("from-0", 335, 48, w[from].name, "workflow", gate, { width: 262, workflow: w[from], detail: gate + ". Stop if evidence is missing, stale or inconsistent." }),
-          node("to-0", 656, 48, w[to].name, "workflow", "Only after authorization", { width: 312, workflow: w[to], detail: "Intended result · " + outcome }),
+          ...(scoped ? [
+            node("to-0", 656, 48, w[item.routes[0].to].name, "workflow", "Check this PR revision", { width: 264, workflow: w[item.routes[0].to], detail: "Review only after an in-scope decision for the authorized PR and head." }),
+            node("scope-stop", 656, 160, "Close or pause", "hold", "No code review", { width: 264, detail: "A clear conflict can close the PR. Uncertainty or stale evidence stops review for a maintainer." }),
+          ] : []),
+          node(workerId, workerX, 48, w[to].name, "workflow", "Only after authorization", { width: 312, workflow: w[to], detail: "Intended result · " + outcome }),
           node("denied", 335, 160, "Request stopped", "hold", "No worker runs", { width: 262, detail: "Intake denied the request or could not validate it. No worker should run." }),
-          node("outcome", 656, 160, outcome, "done", "Expected on success", { width: 312, detail: "Expected result for a successful run. Inspect the actual workflow result and GitHub state to verify delivery." }),
+          node("outcome", workerX, 160, outcome, "done", "Expected on success", { width: 312, detail: "Expected result for a successful run. Inspect the actual workflow result and GitHub state to verify delivery." }),
         ],
         edges: [...triggerEdges,
           edge("from-0", "to-0", { caption: "Authorized · " + item.routes[0].when.replaceAll("-", " ") }),
           edge("from-0", "denied", { type: "hold", out: "bottom", input: "top", caption: "Authorization failed" }),
-          edge("to-0", "outcome", { out: "bottom", input: "top", caption: "Worker succeeds" })],
+          ...(scoped ? [
+            edge("to-0", workerId, { caption: "In scope" }),
+            edge("to-0", "scope-stop", { out: "bottom", input: "top", type: "hold", caption: "Out of scope or uncertain" }),
+          ] : []),
+          edge(workerId, "outcome", { out: "bottom", input: "top", caption: "Worker succeeds" })],
       };
       continue;
     }
