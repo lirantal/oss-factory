@@ -51,6 +51,26 @@ def impact(workflows, edges):
                                                     if r.startswith("orchestrations/")])
 
 
+def scan_entries(spec):
+    scope = spec["repositories"]["securityScanScope"]
+    counts = {}
+    for key, parent in spec["orchestrations"].items():
+        if not key.startswith("standalone-security-"):
+            continue
+        counts[key] = len(parent["entries"])
+        for entry in parent["entries"]:
+            rules = entry["filter"]["and"]
+            required = [dict(field="repository", operator="equals", value=scope["repository"])]
+            if key == "standalone-security-scan-merged":
+                required.append(dict(field="pr.baseBranch", operator="equals", value=scope["baseBranch"]))
+            if not all(rule in rules for rule in required):
+                raise ValueError("Missing repository or base branch restriction")
+    if counts != {"standalone-security-scan": 1, "standalone-security-scan-merged": 1,
+                  "standalone-security-verify": 2}:
+        raise ValueError("Unexpected security entry coverage")
+    return counts
+
+
 def resolve(spec, model):
     if (set(model) != {"formatVersion", "repositoryMode", "repositories", "activation", "credentials"}
             or type(model["formatVersion"]) is not int or model["formatVersion"] != 1
@@ -89,6 +109,7 @@ def resolve(spec, model):
                 or len(workers) != len(set(workers)) or set(workers) - spec["workflows"].keys()):
             raise ValueError("Invalid workflow attachment")
     return dict(selected=sorted(selected), activation=active, affectedByDeactivation=affected,
+                scanEntries=scan_entries(spec), scanScope=inventory["securityScanScope"],
                 effectiveParameters=parameters(spec["parameters"], spec["orchestrations"]),
                 credentials={k: impact(v, edges) for k, v in credentials.items()},
                 directEntries=sorted(k for k, w in spec["workflows"].items() if w["triggers"]))

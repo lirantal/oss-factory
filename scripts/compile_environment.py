@@ -4,10 +4,13 @@ import sys
 
 from compile_standalone import ROOT, encode, local_report
 from environment import build
+from fac_binding_fixture import rehearsal
+from fac_ownership import read
+from fac_plan import digest
 from fac_environment import LABELS, ROUTE
 
 
-def summary(graph, plan):
+def summary(graph, plan, drill):
     lines = ["# Project bindings · offline comparison", "",
              f"Snapshot {plan['captured']} · {len(plan['paths'])} changed paths · shadow only",
              "", "Selected by intent · " + (", ".join(graph["selected"]) or "none"),
@@ -28,6 +31,13 @@ def summary(graph, plan):
     for key, change in plan["credentialChanges"].items():
         for delta in ("added", "removed"):
             lines.extend(f"- {key} · {delta} · {k}" for k in change[delta])
+    if drill:
+        lines += ["", "## Synthetic rehearsal", "",
+                  "Recovered a failed credential switch, verified the replacement and retired the old generation.",
+                  f"Scanner revocation affected {len(drill['blockedAfterScannerRevocation'])} resources.",
+                  f"Final state · {drill['finalState']} · {drill['repeatedEffects']} repeat effects"]
+    else:
+        lines += ["", "Synthetic baseline rehearsal skipped for changed settings."]
     lines += ["", "Unknown · " + ", ".join(plan["unknown"]), "",
               "This comparison uses saved metadata. It cannot activate resources or authorize deployment.", ""]
     return "\n".join(lines)
@@ -35,7 +45,12 @@ def summary(graph, plan):
 
 def report(root, check=False):
     candidate, graph, plan = build(root)
-    files = {"candidate.json": encode(candidate), "graph.json": encode(graph), "summary.md": summary(graph, plan)}
+    policy = {p["key"]: p for p in read(root / "spec/factory.json")["credentials"]}
+    scopes = {alias: policy[name] for alias, name in plan["credentialNames"].items()}
+    drill = None if plan["paths"] else rehearsal(graph, scopes)
+    plan["rehearsalDigest"] = digest(drill)
+    files = {"candidate.json": encode(candidate), "graph.json": encode(graph), "rehearsal.json": encode(drill),
+             "summary.md": summary(graph, plan, drill)}
     return local_report(root, "environment", plan, files, check)
 
 

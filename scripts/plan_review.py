@@ -26,7 +26,7 @@ def source():
              *(ROOT / "scripts" / name for name in (
                  "fac_plan.py", "fac_ownership.py", "fac_standalone.py", "compile_standalone.py",
                  "fac_workflow.py", "fac_review_worker.py", "compile_workflow.py", "fac_role.py",
-                 "compile_role.py", "fac_environment.py", "compile_environment.py",
+                 "compile_role.py", "fac_environment.py", "fac_binding_fixture.py", "compile_environment.py",
                  "review_phase.py", "overcut_projection.py", "compile_review.py", "plan_review.py"))]
     contents = {str(p.relative_to(ROOT)): p.read_text() for p in files}
     script = ADAPTER / "scripts/checkout-pr-head.sh"

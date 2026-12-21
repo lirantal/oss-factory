@@ -4,7 +4,7 @@ import re
 from fac_environment import SECTIONS, dependencies, impact, resolve
 from fac_ownership import read
 from fac_plan import digest
-from overcut_projection import ordered_steps
+from overcut_projection import id_map, ordered_steps, project_orchestration
 from review import PROJECT
 from review_compare import differences
 from role_inventory import inspect
@@ -30,6 +30,10 @@ def snapshot(adapter, spec, index, model):
     if lock["activeVersions"] != {s: {k: r["publishedVersionId"] for k, r in index[s].items()}
                                   for s in ("workflows", "orchestrations")}:
         raise ValueError("Missing or stale activation evidence")
+    ids = id_map(index["workflows"])
+    for key, archive in docs["orchestrations"].items():
+        if differences(project_orchestration(archive, ids)["entries"], spec["orchestrations"][key]["entries"]):
+            raise ValueError("Entry filter drift")
     for name in names.values():
         if not any(name in row["secrets"] for row in index["workflows"].values()):
             raise ValueError("Unbound credential reference")
@@ -94,7 +98,6 @@ def build(root):
     graph["parameterSteps"] = params
     graph["repositories"] = model["repositories"]
     graph["inventoryOnly"] = sorted(set(spec["repositories"]["workspaceInventory"]) - set(lock["verifiedSelections"]))
-    graph["scanScope"] = spec["repositories"]["securityScanScope"]
     activation = {s + "/" + k: v for s in SECTIONS for k, v in graph["activation"][s].items() if saved[s][k] != v}
     risks = []
     if baseline["repositories"] != candidate["repositories"]:
