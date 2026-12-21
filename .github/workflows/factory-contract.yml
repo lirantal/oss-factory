@@ -35,6 +35,7 @@ jobs:
         run: |
           python3 scripts/test_writer.py
           python3 scripts/test_lifecycle.py
+          python3 scripts/test_rehearsal.py
       - name: Build read-only candidate preview
         id: plan
         run: |

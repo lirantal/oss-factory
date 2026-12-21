@@ -99,7 +99,9 @@ def exercise(directory, documents, binding, revision):
     if (propose(restored, 1, revision, timestamp())["content"]["operations"]
             or target.counts() != {key: 2 * value for key, value in counts.items()}):
         raise ValueError("Incomplete rehearsal rollback")
-    return dict(status="verified", fixture="detached-documents", binding=binding, actions=history,
+    readbacks = {key: dict(committed=current["resources"][key]["config"]["document"],
+                           restored=restored["resources"][key]["config"]["document"]) for key in PARENTS}
+    return dict(readbacks=readbacks, status="verified", fixture="detached-documents", binding=binding, actions=history,
                 counts=counts, recovery=recovery, duplicateEffects=duplicate["effects"],
                 repeatOperations=len(repeat["content"]["operations"]), restored=True,
                 content="matched-complete-exports", attribution="simulated-operator-only", triggers=False)
@@ -178,7 +180,13 @@ def report(packet):
                           f"The journal had verified {fault['lastVerified']} actions. "
                           f"Reconciled {fault['recovered']} and completed {fault['remaining']} more."])
         lines.extend(["", "Full exports matched. Duplicate and fresh repeat caused zero writes. "
-                      "Rollback restored the original content. Only the simulated actor was verified."])
+                      "Rollback restored the original content. Only the simulated actor was verified."
+                      if counts else "All three complete exports already match the snapshot. No recovery was needed.",
+                      "", "| Local copy | Committed fingerprint | After rollback |",
+                      "|---|---|---|"])
+        for key in PARENTS:
+            readback = result["readbacks"][key]
+            lines.append(f"| {key} | `{readback['committed'][:12]}` | `{readback['restored'][:12]}` |")
     lines.extend(["", "## Maintainer follow-up", "",
                   "1. Review the exact spans and caller obligations. Resolve dependency pins before a rollout.",
                   "2. Recheck committed versions, drafts, credentials, triggers and active instances independently.",
