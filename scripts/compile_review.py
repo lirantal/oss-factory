@@ -12,11 +12,11 @@ sys.path.insert(0, str(ADAPTER))
 from review import MODES, PATH, parse, render
 
 
-def inputs():
+def inputs(*, model=None):
     spec, phases, index, register = [parse(p.read_bytes()) for p in (
         ROOT / "spec/factory.json", ROOT / "spec/phases.json",
         ADAPTER / "index.json", ADAPTER / "review-ownership.json")]
-    graph = resolve(spec, phases)
+    graph = resolve(spec, phases if model is None else model)
     archives = {k: (ADAPTER / f"orchestrations/{k}.json").read_bytes() for k in graph["parents"]}
     return graph, spec, index, register, archives
 

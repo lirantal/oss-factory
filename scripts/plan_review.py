@@ -27,6 +27,11 @@ def source():
                 python=platform.python_version(), planner=1)
 
 
+def local_dependencies(args):
+    current = dependency_fingerprints(args[0], args[2], args[1], ADAPTER)
+    return dependency_changes(current, parse((ADAPTER / "review-dependencies.json").read_bytes()))
+
+
 def summary(artifact):
     content = artifact["content"]
     lines = ["# FaC Review · read-only candidate", "",
@@ -77,8 +82,7 @@ def main(argv=None):
     options = parser.parse_args(argv)
     now = timestamp()
     args = inputs()
-    current = dependency_fingerprints(args[0], args[2], args[1], ADAPTER)
-    local_changes = dependency_changes(current, parse((ADAPTER / "review-dependencies.json").read_bytes()))
+    local_changes = local_dependencies(args)
     capture = None
     path = options.observation or options.receipt or options.replay_pilot
 
