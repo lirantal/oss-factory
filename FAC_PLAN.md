@@ -8,7 +8,7 @@
 
 ## Where we are
 
-**Phase 4A · No isolated target qualified.** The [read-only assessment](adapters/overcut/CANARY_QUALIFICATION.md) found only the production project in the connected workspace. The [reporting canary](docs/FAC_CANARY.md) remains unbound. Next, verify an empty environment and a supported inert field. Provisioning and publication are separate decisions. All ten Review spans remain in shadow mode.
+**Phase 5A · Standalone Review in shadow.** The [first job](docs/STANDALONE.md) reproduces the full [saved parent](adapters/overcut/STANDALONE.md) with zero changes and exports 30 reusable cases. Next, apply the pattern to an issue-only job. The [Phase 4A isolation search](adapters/overcut/CANARY_QUALIFICATION.md) continues in parallel. Only production was visible. The [canary](docs/FAC_CANARY.md) remains unbound. All ten delivery spans and six standalone fields remain in shadow.
 
 | Phase | Evidence | Next decision |
 |---|---|---|
@@ -17,8 +17,8 @@
 | 3 · Planning | [Read-only plans](adapters/overcut/PLANNING.md), dependencies and Explorer previews work locally. | [Unattended reader qualification](adapters/overcut/READER.md) continues independently. |
 | 4A · Controlled deployment | [Writer](docs/FAC_SIMULATION.md) and [interruption recovery](docs/FAC_OWNERSHIP.md#interrupted-publication-and-handback) exercised offline. Target screening complete for the current workspace. | Qualify an isolated target, then seek approval for one reversible assisted change, readback, repeat and recovery. |
 | 4B · First adoption | Pending. No production ownership transfer. | Select one field only after reviewing isolated results, dependency impact and rollback. |
-| 5 · Expansion | Pending. Single-field handback tested in advance. | Prove a repeatable way to add a standalone job and its workflow, then expand by resource class. |
-| 6 · Portability | Pending. No second platform selected. | Reuse the same allowed and refused review requests on an independent target and document capability gaps. |
+| 5 · Expansion | Wave A underway. Standalone Review compiled and compared offline. | Reuse the job pattern for standalone triage, then evaluate the first workflow definition in Wave B. |
+| 6 · Portability | Portable cases and comparison ready. No second platform selected. | Assess an independent target against the same allowed and refused requests, provenance and stale-head cases. |
 
 ## What success looks like
 
@@ -146,7 +146,9 @@ For each wave repeat inventory → shadow → diff review → staging → approv
 
 ### Returning to workflow development
 
-**Proposed first example** · Use the existing `standalone-review` orchestration as the reference for one complete job. It exercises intake, authorization, scope and a worker without inheriting the delivery loop. Establish parity with the current behavior before introducing a new command. Use the same cases for Phase 6.
+**First example exercised offline** · [Standalone Review](docs/STANDALONE.md) compiles the existing job without inheriting the delivery fixer. The [comparison](adapters/overcut/STANDALONE.md) covers the whole parent, a single limit edit and preserved authority after snapshot sync. The [cases](spec/standalone-review-cases.json) are reusable in Phase 6. The runtime guarantees still need independent verification.
+
+**Next example** · Use existing `standalone-triage` to exercise the simpler issue command → intake → one worker path. Reuse only shared rules. Prove that issue triage gains no PR opening, review scope or fixer and that changing one job leaves the other unchanged. Then take the first worker through Wave B before adding a new command.
 
 | Input | Required result | Existing evidence |
 |---|---|---|

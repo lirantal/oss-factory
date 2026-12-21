@@ -1,6 +1,6 @@
 # Who can change a snapshot field?
 
-[The ownership map](field-ownership.json) governs what [snapshot sync](README.md#sync-a-published-change) may import. Today the published definitions still govern execution. All ten Review spans are in shadow mode. No syncable field has transferred to Git.
+[The ownership map](field-ownership.json) governs what [snapshot sync](README.md#sync-a-published-change) may import. Today the published definitions still govern execution. All ten delivery Review spans and six [standalone Review fields](STANDALONE.md) are in shadow mode. No syncable field has transferred to Git.
 
 | Mode | What sync may do |
 |---|---|

@@ -1,17 +1,17 @@
-# Factory as Code · Phase 4A handoff
+# Factory as Code · Phase 5 handoff
 
-**Current branch** · `work/fac-canary-qualification` starts at `f5945b4e6af1f6a1c905825d9fea0b93f1b0e47f`. The complete local series starts at main `577363176e45a82143c72097a44b7ce0faf72abd`. Run `git log -1 --format=%H` for the current tip. Preserve the unrelated untracked fork-delivery experiment.
+**Current branch** · `work/fac-standalone-review` starts at `54e68cc2a249da85307735a049376c79ab9d0c56`. The complete local series starts at main `577363176e45a82143c72097a44b7ce0faf72abd`. Run `git log -1 --format=%H` for the current tip. Preserve the unrelated untracked fork-delivery experiment.
 
-**Read-only qualification** · [Assessment](adapters/overcut/CANARY_QUALIFICATION.md) and [six-phase status](FAC_PLAN.md#where-we-are). Two project lists and the workspace UI identified only the production project. Historical version and audit metadata support further assisted verification. No isolated target or native reporting field qualified. The updated canary packet keeps both checks unverified. All ten real Review spans remain shadow. No live mutation, deployment, push or PR.
+**Phase 5 wave A** · [Standalone Review](docs/STANDALONE.md) now compiles to a [byte-identical saved parent](adapters/overcut/STANDALONE.md). The six generated fields and ten delivery spans remain shadow. No indexed export, binding, published version, live automation or deployment changed. No push or PR.
 
-**Local verification** · The full offline contract suites, five interrupted-recovery tests and Explorer checks passed. Canary preparation and independent verification passed with the new mapping requirement unverified. No indexed export, production binding or published version changed during qualification.
+**Verification** · Offline contract suites and Explorer checks passed. A disposable limit edit affected one field. Snapshot sync preserved the authored job and required a new baseline review. The Phase 6 bundle contains 30 cases and a comparison for ordered results and capability gaps. Live provenance and exact-head enforcement remain unverified. No second runner selected.
 
 ## Next milestone
 
-Read AGENTS.md, FAC_THESIS.md, FAC_PLAN.md, docs/FAC_ARCHITECTURE.md and the [canary protocol](docs/FAC_CANARY.md). Rebuild the packet with `python3 scripts/prepare_canary.py` and check it with `python3 scripts/prepare_canary.py --verify`. Keep existing production definitions authoritative.
+Read AGENTS.md, FAC_THESIS.md, [the roadmap](FAC_PLAN.md#where-we-are), docs/FAC_ARCHITECTURE.md and the standalone notes above. Run `python3 scripts/compile_standalone.py` then `python3 scripts/compile_standalone.py --verify`. Keep production definitions authoritative.
 
-- With a suitable new environment, repeat the [target checks](adapters/overcut/CANARY_QUALIFICATION.md#recheck-when-a-target-is-available) read-only. Prefer an empty workspace. Resolve how to hold the field without triggers or execution dependencies. Provisioning and publication require separate authorization.
-- While a target is unavailable, use the [standalone review example](FAC_PLAN.md#returning-to-workflow-development) to consolidate the existing intake, scope, compiler and Explorer cases into a reusable contract. Keep existing triggers, authorization, worker order and exact-head checks. This prepares Phase 5 and a common Phase 6 test. Neither phase is complete. Keep unattended reader verification independent.
+- Continue wave A with existing `standalone-triage`. Share the intake and one-worker pattern, keep issue and PR policies distinct, prove each candidate matches its own baseline and test that changes stay local. Review [the path back to workflow development](FAC_PLAN.md#returning-to-workflow-development) before selecting the first Wave B workflow.
+- Keep [Overcut isolation](adapters/overcut/CANARY_QUALIFICATION.md#recheck-when-a-target-is-available) and unattended reader verification independent. Only production was visible in the last assessment. When a new environment is available, repeat read-only target checks and verify a supported inert field. Provisioning and publication require separate authorization.
 
 ## Local milestones for the eventual PR
 
@@ -29,7 +29,8 @@ Each row starts after the previous tip. All earlier commits are ancestors of the
 | 4A | `fac-field-ownership` | `50b1eec` | Sync protection across all generated representations |
 | 4A | `fac-ownership-lifecycle` | `bbfce1f` | Adoption, reconciliation and handback |
 | 4A | `fac-interrupted-reconciliation` | `f5945b4` | Reconcile stale Git without replaying effects |
-| 4A | `fac-canary-qualification` | `HEAD` | `d0c2006` workspace evidence, `f2bcf21` native mapping check, then roadmap and handoff |
+| 4A | `fac-canary-qualification` | `54e68cc` | `d0c2006` workspace evidence, `f2bcf21` native mapping check, then roadmap and handoff |
+| 5A | `fac-standalone-review` | `HEAD` | `44e1ca6` contract and fixtures, `9c1c79d` shadow compilation, `8908038` reusable comparison, then documentation |
 
 <details>
 <summary>Prior commit evidence and recovery results</summary>
