@@ -1,0 +1,128 @@
+"""Build or recheck a read-only Review plan. No network client or apply command."""
+import argparse
+import json
+import platform
+import subprocess
+import sys
+from pathlib import Path
+
+from compile_review import ROOT, ADAPTER, inputs
+from fac_plan import digest, instant, package, timestamp, verify
+from review import MODES, parse
+from review_plan import plan
+from review_impact import dependency_changes, dependency_fingerprints
+from review_reader import PARENTS, replay_pilot
+
+CLEAN, DIFFERENCES, BLOCKED, ERROR = range(4)
+
+
+def source():
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    files = [*ROOT.joinpath("spec").glob("*.json"), *ADAPTER.glob("*.json"),
+             *ADAPTER.glob("review*.py"), *ADAPTER.glob("workflows/*.json"),
+             *ADAPTER.glob("agents/*.json"), *ADAPTER.glob("orchestrations/*.json"),
+             *(ROOT / "scripts" / name for name in (
+                 "fac_plan.py", "review_phase.py", "overcut_projection.py", "compile_review.py", "plan_review.py"))]
+    return dict(revision=revision, inputs=digest({str(p.relative_to(ROOT)): p.read_text() for p in files}),
+                python=platform.python_version(), planner=1)
+
+
+def summary(artifact):
+    content = artifact["content"]
+    lines = ["# FaC Review · read-only candidate", "",
+             f"Source `{content['source']['revision']}` · {content['mode']} · {content['evidence']}",
+             f"Baseline {content['baselineDate']} · Observed {artifact['observedAt'] or 'unknown'}",
+             f"Created {artifact['createdAt']} · Expires {artifact['expiresAt']}", "",
+             "| Parent | State | Proposed changes | Observed changes | Risks |",
+             "|---|---|---|---|---|"]
+    for key, row in content["resources"].items():
+        proposed, actual = row["baselineToDesired"], row["baselineToObserved"]
+        risk = sorted(set(proposed["risks"] + (actual["risks"] if actual else [])))
+        lines.append(f"| {key} | {row['classification']} | {proposed['count']} | "
+                     f"{actual['count'] if actual else 'unknown'} | {', '.join(risk) or '—'} |")
+    lines.extend(["", "## Review required", ""])
+    lines.extend("- " + item for item in content["blockers"] or ["No blockers within this comparison scope."])
+    flags = sorted({flag for group in content["dependencyChanges"].values() for flag in group})
+    if flags:
+        lines.append("- Check dependency changes for " + ", ".join(flags) + ".")
+    lines.extend(["", "## Dependencies", ""])
+    lines.extend(f"- {key} checks {', '.join(f'{k} v{v}' for k, v in pins.items())}."
+                 for key, pins in content["impact"]["pins"].items())
+    lines.extend(["", "External settings remain unknown. No publication or rollback is authorized.",
+                  "", f"Report fingerprint `{artifact['fingerprint']}`", ""])
+    return "\n".join(lines)
+
+
+def save(folder, name, data):
+    folder.mkdir(mode=0o700, exist_ok=True)
+    path = folder / name
+    if folder.is_symlink() or path.is_symlink() or (path.exists() and path.stat().st_nlink != 1):
+        raise ValueError("Unsafe output path")
+    path.write_text(data, encoding="utf-8")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    evidence = parser.add_mutually_exclusive_group()
+    evidence.add_argument("--offline", action="store_true", help="Compare Git inputs only")
+    evidence.add_argument("--observation", type=Path, help="Private reader capture outside Git")
+    evidence.add_argument("--replay-pilot", type=Path, help="Historical zero-diff receipt only")
+    parser.add_argument("--mode", choices=MODES, default="compatibility")
+    parser.add_argument("--select", choices=PARENTS, action="append")
+    parser.add_argument("--verify", type=Path, help="Rebuild against the same inputs without writing files")
+    options = parser.parse_args(argv)
+    now = timestamp()
+    args = inputs()
+    current = dependency_fingerprints(args[0], args[2], args[1], ADAPTER)
+    local_changes = dependency_changes(current, parse((ADAPTER / "review-dependencies.json").read_bytes()))
+    capture = None
+    path = options.observation or options.replay_pilot
+
+    def build_plan(observation):
+        return plan(args, options.mode, options.select or PARENTS, observation,
+                    historical=bool(options.replay_pilot and observation), offline=options.offline,
+                    local_changes=local_changes)
+
+    if path:
+        try:
+            if ROOT in path.resolve().parents:
+                raise ValueError("Private capture required")
+            capture = parse(path.read_bytes())
+            if options.replay_pilot:
+                capture = replay_pilot(capture, args[2], args[-1])
+            elif not isinstance(capture, dict) or not 0 <= (now - instant(capture["observedAt"])).total_seconds() < 3600:
+                raise ValueError("Observation outside freshness budget")
+            content = build_plan(capture)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError):
+            capture = None
+            content = build_plan(None)
+            content["blockers"].append("invalid-or-stale-observation")
+    else:
+        content = build_plan(None)
+    content["source"] = source()
+    content["creator"] = "local-reader" if capture else "offline-planner"
+    observed_at = capture["observedAt"] if capture else None
+    if options.verify:
+        try:
+            verify(parse(options.verify.read_bytes()), content, observed_at, now)
+        except (OSError, KeyError, ValueError, TypeError, AttributeError):
+            print("Blocked. Plan expired, damaged or different from the current build.")
+            return BLOCKED
+        print("Verified the plan against current inputs.")
+    else:
+        artifact = package(content, now, observed_at)
+        folder = ROOT / "fac-out"
+        save(folder, "plan.json", json.dumps(artifact, indent=2, sort_keys=True) + "\n")
+        save(folder, "summary.md", summary(artifact))
+        print(summary(artifact))
+    if content["blockers"]:
+        return BLOCKED
+    return DIFFERENCES if content["operations"] else CLEAN
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (ValueError, KeyError, OSError, TypeError, AttributeError, subprocess.CalledProcessError):
+        print("Planning failed. Check the reviewed bindings, input formats and output paths.", file=sys.stderr)
+        sys.exit(ERROR)
