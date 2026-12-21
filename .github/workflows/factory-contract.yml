@@ -34,6 +34,7 @@ jobs:
           python3 scripts/compile_standalone.py
           python3 scripts/compile_standalone.py --verify
           python3 scripts/test_workflow.py
+          python3 scripts/test_review_worker.py
           python3 scripts/compile_workflow.py
           python3 scripts/compile_workflow.py --verify
           python3 scripts/test_planning.py

@@ -85,6 +85,15 @@ def matches(entries, event):
     return any(e["event"] == event.get("event") and all(test(r) for r in e["filter"]["and"]) for e in entries)
 
 
+def valid_identity(identity, *, review):
+    revision = "head" if review else "revision"
+    return (isinstance(identity, dict) and identity.get("kind") == ("pr" if review else "issue")
+            and type(identity.get("number")) is int and identity["number"] > 0
+            and all(isinstance(identity.get(k), str) and identity[k].strip() for k in
+                    ("repository", "requester", "eventId", "requestId", "instance", "attempt", revision))
+            and bool(re.fullmatch("[0-9a-f]{40}" if review else "[0-9a-f]{64}", identity[revision])))
+
+
 def trace(graph, request, intake, scope=None, worker=None):
     """Evaluate normalized synthetic observations. Matching evidence is required at every handoff."""
     job, visited = graph["job"], []
@@ -94,24 +103,20 @@ def trace(graph, request, intake, scope=None, worker=None):
 
     if not matches(graph["entries"], request):
         return stop("skip")
-    identity = request["identity"]
+    identity = request.get("identity")
 
     def final(stage, result):
         return (isinstance(result, dict) and result.get("success") is True and result.get("final") is True
                 and result.get("producer") == job[stage] and digest(result.get("identity")) == digest(identity))
 
     review = job["operation"] == "review"
-    revision = "head" if review else "revision"
     visited.append(job["intake"])
     if (not final("intake", intake) or intake.get("authorized") is not True
             or intake.get("role") not in graph["roles"] or intake.get("policy") != job["policy"]
             or intake.get("operation") != job["operation"] or intake.get("dispatch") != "standalone"
             or intake.get("route") != job["operation"] or intake.get("unchanged") is not True
-            or request.get("open") is not True or request.get("sender") != identity.get("requester")
-            or not all(isinstance(identity.get(k), str) and identity[k].strip() for k in
-                       ("repository", "requester", "eventId", "requestId", "instance", "attempt", revision))
-            or identity.get("kind") != ("pr" if review else "issue") or type(identity.get("number")) is not int or identity["number"] < 1
-            or not re.fullmatch("[0-9a-f]{40}" if review else "[0-9a-f]{64}", identity[revision])):
+            or request.get("open") is not True or not valid_identity(identity, review=review)
+            or request.get("sender") != identity["requester"]):
         return stop("denied")
     if not review:
         visited.append(job["worker"])

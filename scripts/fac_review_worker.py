@@ -1,6 +1,6 @@
 """Review worker intent. Resolve caller policy separately from the worker's effects."""
 from fac_plan import digest
-from fac_standalone import KEY, resolve as standalone
+from fac_standalone import KEY, resolve as standalone, valid_identity
 from fac_workflow import REVIEW, literal, profile, prompt_slots
 from review_phase import ISSUE, MERGE, READY, resolve as delivery
 
@@ -73,3 +73,19 @@ def resolve(spec, model, bundle, phases, jobs):
                 or not MENTIONS[key] <= set(slots)):
             raise ValueError("Unexpected review prompt or data flow")
     return dict(key=REVIEW, **worker, policies=policies, promptDigest=digest(bundle))
+
+
+def completed_review(graph, caller, identity, worker, submissions):
+    """Reference check for normalized evidence only. This never issues or authorizes a review."""
+    if (caller not in graph["callers"] or not valid_identity(identity, review=True) or not isinstance(worker, dict)
+            or not isinstance(submissions, list) or len(submissions) != 1
+            or not isinstance(submissions[0], dict)):
+        return False
+    receipt = submissions[0]
+    head = identity.get("head")
+    return (worker.get("producer") == REVIEW and worker.get("success") is True and worker.get("final") is True
+            and digest(worker.get("identity")) == digest(identity) == digest(receipt.get("identity"))
+            and worker.get("checkout") == head == worker.get("beforePost")
+            and receipt.get("caller") == caller and receipt.get("success") is True
+            and receipt.get("step") == graph["steps"][-1]["key"]
+            and receipt.get("event") in ("COMMENT", "REQUEST_CHANGES", "APPROVE"))

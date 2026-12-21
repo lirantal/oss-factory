@@ -119,6 +119,19 @@ class SnapshotOwnership(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "rebind"):
             build(self.root)
 
+    def test_review_worker_refresh_preserves_authored_checkout_and_prompts(self):
+        from review_worker import build
+        steps = self.update(REVIEW, "workflows")["workflow"]["definition"]["steps"]
+        next(s for s in steps if s["id"] == "checkout-pr-head")["params"]["script"] += "# fixture only\n"
+        next(s for s in steps if s["id"] == "submit-review")["instruction"] += " Fixture only."
+        before = self.files()
+        self.apply()
+        after = self.files()
+        self.assertEqual({str(p) for p in before if before[p] != after[p]},
+                         {"spec/factory.json", "adapters/overcut/index.json", "adapters/overcut/workflows/code-review.json"})
+        with self.assertRaisesRegex(ValueError, "rebind"):
+            build(self.root)
+
     def test_mixed_ownership_is_visible_in_the_plan(self):
         self.manage_report()
         with patch.object(compile_review, "ADAPTER", self.adapter):
@@ -197,7 +210,10 @@ class SnapshotOwnership(unittest.TestCase):
         self.refused("managed field .*maxParallelSteps")
 
     def test_external_workflow_array_is_atomic(self):
-        self.add(claim("export", "/workflow/definition/steps", section="workflows", key=REVIEW, mode="external"))
+        policy = read(self.policy)
+        rule = claim("export", "/workflow/definition/steps", section="workflows", key=REVIEW, mode="shadow")
+        policy["fields"][policy["fields"].index(rule)]["mode"] = "external"
+        write(self.policy, policy)
         self.update(REVIEW, "workflows")["workflow"]["definition"]["steps"].reverse()
         self.refused("external field export/workflows/code-review/workflow/definition/steps")
 
