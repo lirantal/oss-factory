@@ -24,13 +24,23 @@ class Journal:
         with closing(sqlite3.connect(self.path)) as db:
             db.execute("""CREATE TABLE IF NOT EXISTS events (
                 seq INTEGER PRIMARY KEY, plan TEXT, step INTEGER, token TEXT,
-                resource TEXT, version INTEGER, expected TEXT, desired TEXT, status TEXT, at TEXT)""")
+                resource TEXT, action TEXT, actor TEXT, version INTEGER, expected TEXT,
+                desired TEXT, status TEXT, at TEXT)""")
 
     def record(self, plan, step, token, op, status):
         with closing(sqlite3.connect(self.path)) as db, db:
-            db.execute("INSERT INTO events VALUES (NULL,?,?,?,?,?,?,?,?,?)",
-                       (plan, step, token, op["resource"], op["expectedVersion"], op["before"],
+            db.execute("INSERT INTO events VALUES (NULL,?,?,?,?,?,?,?,?,?,?,?)",
+                       (plan, step, token, op["resource"], op["action"], op["executor"], op["expectedVersion"], op["before"],
                         op["after"], status, timestamp().isoformat()))
+
+    def last_verified(self, plan):
+        """Historical checkpoint only. Never used to authorize a retry."""
+        with closing(sqlite3.connect(self.path)) as db:
+            row = db.execute("""SELECT step, resource, action, desired FROM events
+                                WHERE plan=? AND status='verified' ORDER BY step DESC LIMIT 1""",
+                             (plan,)).fetchone()
+            if row:
+                return dict(step=row[0] + 1, resource=row[1], action=row[2], state=row[3])
 
     def history(self, token):
         with closing(sqlite3.connect(self.path)) as db:
@@ -42,66 +52,115 @@ def identity(plan, step):
     return digest([plan, step])
 
 
+def approved(artifact, approval, baseline, revision, clock):
+    if artifact.get("content", {}).get("kind") != "simulation-v1":
+        raise Blocked("simulation-only")
+    expected, states = build(baseline, artifact["content"]["policy"], revision)
+    if approval != artifact["artifactDigest"]:
+        raise Blocked("approval-mismatch")
+
+    def authorize():
+        try:
+            verify(artifact, expected, artifact["createdAt"], clock())
+        except ValueError:
+            raise Blocked("changed-or-expired-plan") from None
+
+    authorize()
+    return expected["operations"], states, authorize
+
+
+def receipt(op):
+    return op["action"], op["executor"], op["before"], op["after"]
+
+
+def reconcile(plan, ops, states, target, journal):
+    """Use independently recorded effects, including intermediate versions since superseded."""
+    done = 0
+    for i, op in enumerate(ops):
+        token = identity(plan, i)
+        history = journal.history(token)
+        evidence = target.receipt(token)
+        if evidence is not None:
+            intent = "requested" if op["executor"] == "operator" else "attempted"
+            if i != done or intent not in history or evidence != receipt(op):
+                raise Blocked("unattributed-result")
+            done += 1
+        elif "verified" in history:
+            raise Blocked("missing-publication-evidence")
+    if digest(target.observe()) != digest(states[done]):
+        error = Blocked("stale-or-ambiguous-state")
+        error.last_verified = journal.last_verified(plan)
+        raise error
+    return done
+
+
+def handoff(plan, i, op, states, expires):
+    """Describe exactly one manual action. Only closed fixture fields leave the simulation."""
+    key = op["resource"]
+    prior, result = (state["resources"][key] for state in states[i:i + 2])
+    config = result["draft"]["config"] if op["action"] == "draft" else result["config"]
+    return dict(plan=plan, step=i + 1, token=identity(plan, i), environment=states[i]["environment"],
+                expiresAt=expires, resource=key, action=op["action"], before=op["before"], after=op["after"],
+                current=prior.get("activeConfig", prior["config"]), desired=config,
+                published=[prior["version"], result["version"]],
+                active=[prior["activeVersion"], result["activeVersion"]])
+
+
+def simulate_operator(directory, artifact, approval, baseline, revision, request, *, clock=timestamp):
+    """Test double for one independently audited console action. Never invoked by run()."""
+    with exclusive(directory):
+        ops, states, authorize = approved(artifact, approval, baseline, revision, clock)
+        target, journal = LocalTarget(directory), Journal(directory)
+        i = reconcile(approval, ops, states, target, journal)
+        token = identity(approval, i)
+        if (i == len(ops) or ops[i]["executor"] != "operator" or "requested" not in journal.history(token)
+                or digest(request) != digest(handoff(approval, i, ops[i], states, artifact["expiresAt"]))):
+            raise Blocked("invalid-operator-request")
+        target.perform(token, ops[i], states[i], states[i + 1], authorize, actor="operator")
+
+
 def run(directory, artifact, approval, baseline, revision, *, clock=timestamp, interrupt=None):
     """Approval is a separate test input. Never consume a Review plan or an observation file."""
     with exclusive(directory):
-        if artifact.get("content", {}).get("kind") != "simulation-v1":
-            raise Blocked("simulation-only")
-        expected, states = build(baseline, artifact["content"]["policy"], revision)
-        plan = artifact["artifactDigest"]
-        if approval != plan:
-            raise Blocked("approval-mismatch")
-
-        def authorize():
-            try:
-                verify(artifact, expected, artifact["createdAt"], clock())
-            except ValueError:
-                raise Blocked("changed-or-expired-plan") from None
-
-        authorize()
-        ops = expected["operations"]
+        ops, states, authorize = approved(artifact, approval, baseline, revision, clock)
+        plan = approval
         target, journal = LocalTarget(directory), Journal(directory)
-        tokens = [identity(plan, i) for i in range(len(ops))]
 
         def record(i, status):
-            journal.record(plan, i, tokens[i], ops[i], status)
+            journal.record(plan, i, identity(plan, i), ops[i], status)
 
         def checkpoint(stage, i):
             if interrupt:
                 interrupt(stage, i)
 
-        def expected_receipt(i):
-            return ops[i]["before"], ops[i]["after"]
-
-        # Rebuild the longest contiguous prefix from durable target evidence, including
-        # intermediate versions since superseded by later steps on the same resource.
-        done = 0
-        for i, token in enumerate(tokens):
-            history = journal.history(token)
-            receipt = target.receipt(token)
-            if receipt is not None:
-                if i != done or "attempted" not in history or receipt != expected_receipt(i):
-                    raise Blocked("unattributed-result")
-                done += 1
-            elif "verified" in history:
-                raise Blocked("missing-publication-evidence")
-        if digest(target.observe()) != digest(states[done]):
-            raise Blocked("stale-or-ambiguous-state")
+        done = reconcile(plan, ops, states, target, journal)
         for i in range(done):
-            if "verified" not in journal.history(tokens[i]):
+            if "verified" not in journal.history(identity(plan, i)):
                 record(i, "verified")
 
+        def result(end):
+            return dict(simulation=True, plan=plan, revision=revision, verified=end, recovered=done,
+                        effects=end - done, publications=sum(op["action"] == "publish" for op in ops[done:end]),
+                        final=digest(states[end]))
+
         for i in range(done, len(ops)):
+            op = ops[i]
+            token = identity(plan, i)
             try:
                 authorize()
+                if op["executor"] == "operator":
+                    if "requested" not in journal.history(token):
+                        record(i, "requested")
+                    return dict(result(i), status="awaiting-operator",
+                                request=handoff(plan, i, op, states, artifact["expiresAt"]))
                 record(i, "planned")
                 record(i, "attempted")
-                checkpoint("before-publish", i)
-                target.publish(tokens[i], states[i], states[i + 1], authorize)
-                checkpoint("after-publish", i)
+                checkpoint("before-" + op["action"], i)
+                target.perform(token, op, states[i], states[i + 1], authorize)
+                checkpoint("after-" + op["action"], i)
                 observed = target.observe()
                 checkpoint("during-verification", i)
-                if digest(observed) != ops[i]["after"] or target.receipt(tokens[i]) != expected_receipt(i):
+                if digest(observed) != op["after"] or target.receipt(token) != receipt(op):
                     raise Blocked("readback-mismatch")
                 record(i, "verified")
             except (Blocked, TimeoutError, ConnectionError) as exc:
@@ -109,7 +168,6 @@ def run(directory, artifact, approval, baseline, revision, *, clock=timestamp, i
                 for skipped in range(i + 1, len(ops)):
                     record(skipped, "skipped")
                 raise
-        if digest(target.observe()) != expected["desired"]:
+        if digest(target.observe()) != digest(states[-1]):
             raise Blocked("final-state-mismatch")
-        return dict(simulation=True, plan=plan, revision=revision, verified=len(ops),
-                    recovered=done, publications=len(ops) - done, final=expected["desired"])
+        return dict(result(len(ops)), status="verified")

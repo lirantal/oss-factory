@@ -34,7 +34,7 @@ def outside_edit(target, state):
 
 def publications(target):
     with closing(sqlite3.connect(target.path)) as db:
-        return db.execute("SELECT COUNT(*) FROM publications").fetchone()[0]
+        return db.execute("SELECT COUNT(*) FROM effects WHERE action='publish'").fetchone()[0]
 
 
 class Writer(unittest.TestCase):
@@ -223,7 +223,7 @@ class Writer(unittest.TestCase):
         with self.assertRaisesRegex(Blocked, "ambiguous"):
             self.apply()
         with closing(sqlite3.connect(self.target.path)) as db, db:
-            db.execute("DELETE FROM publications WHERE token=?", (identity(self.approval, 0),))
+            db.execute("DELETE FROM effects WHERE token=?", (identity(self.approval, 0),))
         with self.assertRaisesRegex(Blocked, "missing-publication"):
             self.apply()
 
@@ -266,7 +266,8 @@ class Writer(unittest.TestCase):
         self.apply()
         _, states = transition(self.before, 2)
         with self.assertRaisesRegex(Blocked, "conditional-update"):
-            self.target.publish(identity(self.approval, 0), states[0], states[1], lambda: None)
+            self.target.perform(identity(self.approval, 0), self.plan["content"]["operations"][0],
+                                states[0], states[1], lambda: None)
         self.assertEqual(publications(self.target), 5)
 
     def test_rollback_incompatibility_and_pin_change(self):
