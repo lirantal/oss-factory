@@ -1,8 +1,28 @@
-# Factory as Code · fresh session
+# Factory as Code · Review decision pending
 
-Open the `oss-factory` repository on `main` in a new session with the strongest reasoning effort available. The [founding documents](https://github.com/lirantal/oss-factory/pull/31) and the prompt below provide the context you need.
+The [founding documents](https://github.com/lirantal/oss-factory/pull/31) are on main. The pilot is **local only** on `work/fac-review-pilot`, based on `577363176e45a82143c72097a44b7ce0faf72abd`. Preserve the untracked fork-delivery experiment. Use `git log -1 --format=%H` for the handoff commit at the branch tip.
 
-## Paste this prompt
+| Commit | Evidence |
+|---|---|
+| `5fb11e3` | Phase format, resolver, invariants and decision 020 |
+| `3c31f04` | Ownership register, native renderer and local CLI |
+| `84c04eb` | Comparison and seven offline pilot tests |
+| `2ba420d122cded9e46597ee8c886b3e59074f12f` | [Review packet, exact instruction diffs and reproduction](adapters/overcut/FAC_REVIEW_RESULTS.md) |
+
+All three published exports matched the snapshot before considering candidates. One changed instruction span per candidate. Indexed versions stayed stable through final reads. Existing offline suites, Explorer builds, graph checks and browser walkthrough passed. Only read operations in Overcut. No live run, snapshot update, push, PR or deployment.
+
+**Decision requested** · Is the stricter common wording worth carrying into read-only planning? Consider narrowing ownership to the three changed slots. Ready v8 is pinned by two consumers. Code Review has a draft. Effective grants, runner isolation, supervisor interpretation, concurrency controls and recovery remain unproved.
+
+## Continue from the local branch
+
+```text
+Read AGENTS.md, FAC_THESIS.md, FAC_PLAN.md, docs/FAC_ARCHITECTURE.md, docs/REVIEW.md and the pilot packet on work/fac-review-pilot. Verify history and status. Preserve unrelated work. Run python3 scripts/compile_review.py and python3 scripts/test_review.py. Review the three diffs with the maintainer. Stop for their decision if it is still pending.
+
+Only after explicit approval for Phase 3, start with offline table-driven classification of the B/C/L combinations, unknown evidence, draft conflicts and version-only drift using the existing comparison fixtures. Keep plans read-only. No writer, remote changes, live runs, snapshot refresh, push, PR or deployment.
+```
+
+<details>
+<summary>Original pilot assignment · completed through comparison</summary>
 
 ```text
 We are continuing lirantal/oss-factory, the OSS Maintainer Factory. We call this evolution FaC, Factory as Code. If opening the parent workspace, cd into oss-factory. Read AGENTS.md first. Check the current branch, status and history. Preserve unrelated edits and untracked experiments. Fetch origin/main and start a new local work/ branch from its latest commit for the read-only Review pilot. Record the base SHA.
@@ -18,6 +38,4 @@ Generate all three complete native candidates locally, with a source map identif
 Stop after presenting the exact safe diffs, tests, risks and go/no-go recommendation. Do not change anything in Overcut, run automations, overwrite snapshots, push a branch, open a PR or deploy anything in this assignment. Do not build the writer yet. Update the plan and leave a concise handoff with commit IDs, evidence, remaining decisions and the next executable task.
 ```
 
-## After the pilot
-
-Review the differences together before starting Phase 3. For a later session, replace the assignment paragraphs with the next accepted milestone and its authorization boundary. Carry forward outstanding evidence gaps and decisions. Do not treat the roadmap as approval for live writes.
+</details>

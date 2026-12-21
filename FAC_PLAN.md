@@ -1,10 +1,12 @@
 # Factory as Code implementation plan
 
-**Starting point** · OSS Factory after [PR #30](https://github.com/lirantal/oss-factory/pull/30), commit `285715d`. This is a roadmap. The compiler and deployment commands described below do not exist yet.
+**Starting point** · OSS Factory after [PR #30](https://github.com/lirantal/oss-factory/pull/30), commit `285715d`. The read-only pilot now exists. Planning and deployment remain proposals.
 
 **First milestone** · Compile one shared Review pass into three complete candidate parent configurations, compare them with the actual published versions, and review the differences together. Make zero platform changes.
 
 [Founding conversation](FAC_THESIS.md) · [Target architecture](docs/FAC_ARCHITECTURE.md) · [Review contract](docs/REVIEW.md) · [Overcut pilot](adapters/overcut/FAC_PILOT.md) · [Fresh session prompt](FAC_HANDOFF.md)
+
+**21 December 2026 · awaiting maintainer decision.** Phases 1 and 2 reached the first comparison on `work/fac-review-pilot`. See the [evidence and exact diffs](adapters/overcut/FAC_REVIEW_RESULTS.md), [shadow ownership decision](docs/DECISIONS.md#020--compile-one-review-pass-in-shadow-proposed-fac-phases-12) and [handoff](FAC_HANDOFF.md). Checked boxes record implementation and evidence only. No proposed difference or ownership transfer has been accepted. Phase 3 is on hold.
 
 ## What success looks like
 
@@ -31,19 +33,19 @@ The maintainer decides ownership transfers, acceptable differences and productio
 
 ### 1A · Inventory and ownership
 
-- [ ] Recheck the branch, baseline revision, adapter index, deployment mode, inventory and target identity. The starting snapshot has 18 workflows, 14 orchestrations and 13 agent profiles. Keep drafts and inactive diagnostics separate.
-- [ ] Produce a field-level inventory for the three parents. Classify authored intent, projected data, provider metadata, preserved content, external settings and unobservable state. Identify the lifecycle owner and evidence source for each.
-- [ ] Inventory consumers beyond explicit workflow lists, including scripts that verify producer versions, credentials, parameter overrides and dashboards. Model reverse dependencies and document any inferred ones.
-- [ ] Record proposed decisions in the existing decision log. Cover ownership granularity, plan trust, stable identity, fail-closed capabilities and the boundary between guidance and enforcement. Keep runner details under the adapter.
-- [ ] Document the manual edit path while the pilot is in shadow mode. The existing sync process remains authoritative for the published snapshot.
+- [x] Recheck the branch, baseline revision, adapter index, deployment mode, inventory and target identity. The starting snapshot has 18 workflows, 14 orchestrations and 13 agent profiles. Keep drafts and inactive diagnostics separate.
+- [x] Produce a field-level inventory for the three parents. Classify authored intent, projected data, provider metadata, preserved content, external settings and unobservable state. Identify the lifecycle owner and evidence source for each.
+- [x] Inventory consumers beyond explicit workflow lists, including scripts that verify producer versions, credentials, parameter overrides and dashboards. Model reverse dependencies and document any inferred ones.
+- [x] Record proposed decisions in the existing decision log. Cover ownership granularity, plan trust, stable identity, fail-closed capabilities and the boundary between guidance and enforcement. Keep runner details under the adapter.
+- [x] Document the manual edit path while the pilot is in shadow mode. The existing sync process remains authoritative for the published snapshot.
 
 ### 1B · Define the minimum contract
 
-- [ ] Version the phase and ownership formats. Specify required keys, supported values, stable references, source locations, ordering, deprecation and migration rules. Test rejection of unknown versions and ambiguous mappings.
-- [ ] Reuse the existing Review and delivery bindings. Express the common decision once and attach typed caller outcomes. Leave unrelated jobs untouched. Decide which existing duplicated assertions remain independent safety tests.
-- [ ] Define a resolved graph with resource keys, edges, evidence requirements, side effects, budgets, enforcement mechanism and source references. Keep the runtime loop separate from composition dependencies.
-- [ ] Add a reader-only adapter capability table. Capture version discovery, draft visibility, export completeness, secrets by reference, parameter scope, activation, concurrency controls and rollback support. Record unknowns and the evidence needed to resolve them.
-- [ ] Establish offline fixtures and a test adapter that records calls. Fail tests on any mutation attempt in validate, compile, observe or plan.
+- [x] Version the phase and ownership formats. Specify required keys, supported values, stable references, source locations, ordering, deprecation and migration rules. Test rejection of unknown versions and ambiguous mappings.
+- [x] Reuse the existing Review and delivery bindings. Express the common decision once and attach typed caller outcomes. Leave unrelated jobs untouched. Decide which existing duplicated assertions remain independent safety tests.
+- [x] Define a resolved graph with resource keys, edges, evidence requirements, side effects, budgets, enforcement mechanism and source references. Keep the runtime loop separate from composition dependencies.
+- [x] Add a reader-only adapter capability table. Capture version discovery, draft visibility, export completeness, secrets by reference, parameter scope, activation, concurrency controls and rollback support. Record unknowns and the evidence needed to resolve them.
+- [x] Establish offline fixtures and a test adapter that records calls. Reject mutation attempts in the pilot reader. Validate and compile offline. Extend this guard to plans in Phase 3.
 
 **Exit evidence:** a reviewed ownership table with no overlapping writers, one worked example from authored rule to generated field, negative tests for ambiguous identities, and a written list of platform constraints. No remote mutations.
 
@@ -53,18 +55,18 @@ Follow the [pilot protocol](adapters/overcut/FAC_PILOT.md). Split the work into 
 
 ### 2A · Resolve and render offline
 
-- [ ] Implement a small pure Python resolver and a target renderer. Start with existing standard-library patterns. Make the CLI a thin wrapper. Keep network clients out of the compiler.
-- [ ] Resolve the common Review pass plus each caller's entry, completion, push, patch, budget and security handling. Reject impossible control flow and missing evidence. Emit a readable explanation of the resulting graph.
-- [ ] Generate complete native candidate documents for Issue to PR, PR to Ready and PR to Merge in an ignored output directory. Preserve reviewed non-owned fields exactly. Include a source map identifying generated and preserved content.
-- [ ] Demonstrate that changing a common rule in a temporary fixture affects the correct three outputs. A Ready-only change must affect Ready alone. A standalone request must never inherit the fixer. Prove actual generation with mutations and independent expected results.
-- [ ] Render twice in clean directories and compare bytes. Run the current validators and synthetic suites. Check the original Explorer, nested canvas, route map and Review comparison links.
+- [x] Implement a small pure Python resolver and a target renderer. Start with existing standard-library patterns. Make the CLI a thin wrapper. Keep network clients out of the compiler.
+- [x] Resolve the common Review pass plus each caller's entry, completion, push, patch, budget and security handling. Reject impossible control flow and missing evidence. Emit a readable explanation of the resulting graph.
+- [x] Generate complete native candidate documents for Issue to PR, PR to Ready and PR to Merge in an ignored output directory. Preserve reviewed non-owned fields exactly. Include a source map identifying generated and preserved content.
+- [x] Demonstrate that changing a common rule in a temporary fixture affects the correct three outputs. A Ready-only change must affect Ready alone. A standalone request must never inherit the fixer. Prove actual generation with mutations and independent expected results.
+- [x] Render twice in clean directories and compare bytes. Run the current validators and synthetic suites. Check the original Explorer, nested canvas, route map and Review comparison links.
 
 ### 2B · Observe and compare
 
-- [ ] Fetch committed definitions and matching version evidence using read-only operations. If only an offline baseline is available, label the result offline and leave live comparison open.
-- [ ] Report candidate versus baseline, live versus baseline and candidate versus live, including field ownership, policy impact and version-only drift. Keep raw evidence restricted.
-- [ ] Show exact text changes in instructions and prompts. Distinguish editorial differences, possible behavior changes and unknowns. Require maintainer review for every difference. Deterministic generation does not guarantee deterministic supervisor behavior.
-- [ ] Present per-parent findings and a recommendation. Include implementation cost, duplicated logic removed, preserved exceptions, unresolved enforcement risks and a simpler alternative if the compiler adds little value.
+- [x] Fetch committed definitions and matching version evidence using read-only operations. If only an offline baseline is available, label the result offline and leave live comparison open.
+- [x] Report candidate versus baseline, live versus baseline and candidate versus live, including field ownership, policy impact and version-only drift. Keep raw evidence restricted.
+- [x] Show exact text changes in instructions and prompts. Distinguish editorial differences, possible behavior changes and unknowns. Require maintainer review for every difference. Deterministic generation does not guarantee deterministic supervisor behavior.
+- [x] Present per-parent findings and a recommendation. Include implementation cost, duplicated logic removed, preserved exceptions, unresolved enforcement risks and a simpler alternative if the compiler adds little value.
 
 **Stop for a decision here.** The pilot succeeds when the three outputs are reproducible, unrelated changes are absent, the shared logic genuinely comes from one definition, the live comparison is complete and every difference is explained. A nonempty diff can be a valid finding. It cannot be silently accepted. Publish nothing.
 
@@ -73,7 +75,7 @@ Follow the [pilot protocol](adapters/overcut/FAC_PILOT.md). Split the work into 
 ### 3A · Plan contract
 
 - [ ] Define versioned machine-readable and human-readable plans. Include target, ownership, source revision, toolchain, observed versions, draft status, payload identity, dependencies, verification, rollback, scope and expiry.
-- [ ] Implement the [three-way comparison](docs/FAC_ARCHITECTURE.md#planning-and-drift). Distinguish unchanged, intended change, drift, conflict, converged externally, unknown, unsupported and unmanaged. For an incomplete read, return an explicit blocked result.
+- [ ] Extend the pilot comparison with read-only call guards and implement the [three-way comparison](docs/FAC_ARCHITECTURE.md#planning-and-drift). Distinguish unchanged, intended change, drift, conflict, converged externally, unknown, unsupported and unmanaged. For an incomplete read, return an explicit blocked result.
 - [ ] Define CLI outcomes for clean, differences, blocked and execution error. Keep the deterministic operation list separate from timestamps and attempt metadata. Reject expired plans and modified artifacts.
 - [ ] Add dependency closure, impact analysis and risk flags for changed prompts, provider defaults, permission grants, trigger breadth, branch selection, model selection, target repositories and weakening checks. Fail on unsafe partial selection.
 - [ ] Define reconciliation paths for adopt, restore, defer and retire. Require explicit adoption for preexisting objects. A removed key must never trigger automatic deletion.
@@ -132,4 +134,4 @@ For each wave repeat inventory → shadow → diff review → staging → approv
 
 Use one branch and a reviewable commit series per milestone. Each handoff should record the exact base and head, completed checkboxes with evidence, files changed, tests run, target reads or writes, unresolved risks, next decision and next executable task. Link decisions to the relevant phase and update this plan when evidence changes the sequence. Preserve the founding conversation as a historical record.
 
-For the next session, use [the continuation prompt](FAC_HANDOFF.md). Start with ownership and the Review pilot. Do not start by building a deployment service.
+For the next session, use [the continuation prompt](FAC_HANDOFF.md). Review the pilot findings before starting another milestone. No writer is authorized.
