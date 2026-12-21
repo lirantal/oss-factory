@@ -4,7 +4,7 @@ The public site at [lirantal.github.io/oss-factory](https://lirantal.github.io/o
 
 ## Navigate the Explorer
 
-Open **Orchestrations** for the three delivery paths. Open **Workflows** to inspect individual jobs and trace standalone requests. The workflow inspector links back to the orchestrations that can call it. Use the panel button beside **List view** to hide or restore the inspector on desktop.
+Under **Orchestrations**, choose a **Delivery** path or a **Standalone** request. Expand **Workflows** to inspect individual components. Search temporarily opens both groups. The workflow inspector links back to the orchestrations that can call it. Use the panel button beside **List view** to hide or restore the inspector on desktop.
 
 Press `/` to search both groups by name, command, label or event. Press Enter to open the first match. Choose a node and follow **What happens next** through the branches. Choose a **Scenario** and use the previous, next and restart buttons. The walkthrough illustrates the snapshot without running any automation. Switch to **Full graph** to see the same step among the alternatives, or choose **All branches** to clear the highlighting.
 
@@ -50,7 +50,7 @@ Export saves the whole visible section in the selected style, including highligh
 
 ## Trace one standalone job
 
-Search for `needs-requirements` and select **Generate Requirements** under **Workflows**. In the inspector, expand **Other entry points and uses** and select **Trace Standalone Generate Requirements**. The label and `/requirements` command lead to the same intake workflow. Choose the authorized label example under **Scenario** and advance through the worker to the expected issue update. Switch to the denied example and confirm the path stops before the worker. The supervisor still controls the second step.
+Search for `needs-requirements` and select **Generate Requirements** under **Orchestrations → Standalone**. The label and `/requirements` command lead to the same intake workflow. Choose the authorized label example under **Scenario** and advance through the worker to the expected issue update. Switch to the denied example and confirm the path stops before the worker. The supervisor still controls the second step.
 
 ## Rebuild locally
 
@@ -83,3 +83,11 @@ When a PR adds, removes, or changes a route in a guided orchestration, update it
 After the checks pass, download **workflow-explorer-preview** from the PR’s **Factory contract** Actions run. Extract it and run `python3 -m http.server 8080 --directory <extracted-directory>` to inspect the interactive diagram before merging.
 
 A change merged into `main` rebuilds the Explorer and publishes the resulting artifact. The GitHub Actions deployment history links it to the commit. A failed check prevents that run from deploying. Use the repository history and the spec to investigate drift. The Pages artifact contains only Explorer assets, not native workflow exports or the full factory manifest.
+
+## Explore Issue to PR by phase
+
+The default diagram still opens in Single path. Choose [Nested canvas](https://lirantal.github.io/oss-factory/phases.html) to open multiple phases, expand workflows and inspect individual steps. Use **All step types** to filter by script, agent, agent session or repository action. The filter preserves the original step numbers. Select a workflow to follow its outgoing branches in the inspector. Expand a stop condition to read the outcome.
+
+[Route map](https://lirantal.github.io/oss-factory/phases.html#map) highlights example paths. Select a station to open its workflow. The map simplifies routing and omits some stops and retries.
+
+The five phases group related work for reading the diagram. Intake precedes the orchestration. The other four phases share one supervisor. The snapshot supplies step order, execution kinds and declared transitions. Keep the authored layout, conditional outcomes and example routes in `phases.js` and the step explanations in `phase-model.js` aligned with the spec and supervisor instructions.

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Issue to PR · OSS Factory Explorer</title>
+    <link rel="stylesheet" href="phases.css" />
+  </head>
+  <body>
+    <header>
+      <a class="back" href="index.html?view=journey">← Explorer</a
+      ><span class="muted"> / </span><strong>Issue to PR</strong>
+      <nav>
+        <button id="nested" class="on" onclick="view(false)">
+          Nested canvas</button
+        ><button id="train" onclick="view(true)">Route map</button>
+      </nav>
+    </header>
+    <div class="tools">
+      <strong id="title">Issue to PR</strong
+      ><span class="muted only" id="count"></span
+      ><select
+        id="filter"
+        class="push only"
+        aria-label="Filter workflow steps"
+        onchange="filterSteps()"
+      >
+        <option value="">All step types</option></select
+      ><button class="only" onclick="expand(0)">Collapse all</button
+      ><button class="only" onclick="expand(1)">Open phases</button
+      ><button class="only" onclick="expand(2)">Expand all</button
+      ><select class="only" id="zoom" aria-label="Zoom" onchange="scale()">
+        <option>70%</option>
+        <option>85%</option>
+        <option selected>100%</option>
+        <option>115%</option>
+        <option>130%</option></select
+      ><select
+        id="examples"
+        aria-label="Route example"
+        onchange="map()"
+      ></select>
+    </div>
+    <div class="legend only">
+      <span class="trigger">ϟ Trigger</span
+      ><span class="label">◇ GitHub label</span><span>⬡ Workflow</span
+      ><span>→ Condition</span><span>┄ Conditional path</span
+      ><span class="pause">Wait or stop</span
+      ><span class="success">✓ Outcome</span>
+    </div>
+    <main>
+      <div id="scroll">
+        <div id="world">
+          <div id="canvas"></div>
+          <svg id="rails"></svg>
+        </div>
+      </div>
+      <aside>
+        <div class="tabs"></div>
+        <div id="detail"></div>
+      </aside>
+    </main>
+    <div id="map"></div>
+    <script src="snapshot.js"></script>
+    <script src="phase-model.js"></script>
+    <script src="phases.js"></script>
+  </body>
+</html>

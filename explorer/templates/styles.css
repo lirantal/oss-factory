@@ -123,6 +123,8 @@ summary{cursor:pointer}
 }
 .navigation h2, .nav-group summary {color: #a1b6d6; padding: 0 10px 12px}
 .view-list {display: grid; gap: 2px}
+.view-list h2 {margin: 0; padding: 4px 10px; font-size: 11px; color: #90a9cc}
+.view-list button + h2 {margin-top: 12px; border-top: 1px solid #2a3d57; padding-top: 14px}
 .nav-item, .workflow-item {color: #d2def1; gap: 11px; padding: 9px 11px; line-height: 1.4}
 .nav-item svg {flex: none; color: #9bb9e9}
 .nav-item:hover, .workflow-item:hover {background: #213654; color: white}
@@ -614,3 +616,5 @@ summary{cursor:pointer}
   .trace-bar select, .filter select {appearance: auto; padding-right: 8px}
   #layer-label {padding-right: 10px}
 }
+
+#phase-links:not([hidden]) {display:flex; gap:6px}

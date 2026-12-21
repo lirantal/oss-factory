@@ -490,3 +490,18 @@ for (const key of ["journey", "ready", "merge"]) {
 }
 console.log("Cross-mode routes, component roles and responsive layouts passed:", layouts);
 console.log("Expanded workflow routing checks passed:", expansions);
+
+// The phase canvas uses a curated layout. Fail on workflow drift or missing explanations.
+require(resolve(output, "phase-model.js"));
+{
+  const { W, R } = window.issuePhases(snapshot);
+  assert.equal(W[0].id, snapshot.intake.workflow);
+  assert.deepEqual(W.slice(1).map(w => w.id).sort(), [...snapshot.orchestration.allowedWorkflowIds].sort());
+  assert.deepEqual(R.map(([from, to, when]) => ({from: W[from].id, to: W[to].id, when})), snapshot.orchestration.routes);
+  for (const w of W) {
+    assert.deepEqual(w.steps.map(({key, kind}) => ({name: key, action: kind})),
+      snapshot.workflows.find(row => row.id === w.id).steps);
+    for (const step of w.steps) assert(step.note && step.name, w.id + "/" + step.key);
+  }
+  console.log("Issue to PR phase membership, routes and step descriptions passed.");
+}
