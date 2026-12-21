@@ -23,7 +23,7 @@ consumer = dict(id="delivery", workflowId="cmxw6456r00cr13z0jqcaemf6", runId="cu
 parent_step = dict(id="fix", workflowId="cmwi2y5jy018bi4v4f1e275w9", runId="producer",
                    runStatus="Completed", causedByStepIds=["review"])
 review = dict(id="review", workflowId="cmwi2gjdg017ri4v4pkkb3lra", runId="reviewed", runStatus="Completed")
-instance = dict(id="instance", orchestrationId="cmxre6zbf03946356bd2s9v5a", orchestrationVersionNumber=6,
+instance = dict(id="instance", orchestrationId="cmxre6zbf03946356bd2s9v5a", orchestrationVersionNumber=7,
                 itemKey="Github:pr:lirantal/demo#2", steps=[review, parent_step, consumer])
 delivery = dict(id="output", stepId="deliver-fix", runId="producer", action="script.run", status="Completed")
 run = dict(runId="producer", workflowId=parent_step["workflowId"], status="Completed", version="6", steps=[delivery])
@@ -77,7 +77,7 @@ with tempfile.TemporaryDirectory() as directory:
             os.environ = saved
         return git("ls-remote", remote, "refs/heads/topic").split()[0]
 
-    for obj, key, bad in [(instance,"itemKey","Github:pr:lirantal/demo#3"), (run,"version","5"),
+    for obj, key, bad in [(instance,"orchestrationVersionNumber",6), (instance,"itemKey","Github:pr:lirantal/demo#3"), (run,"version","5"),
                           (consumer,"causedByStepIds",["fix","review"]), (delivery,"runId","another"),
                           (review,"runStatus","Failed"), (instance,"steps",instance["steps"]+[dict(consumer,runId="replay")])]:
         saved = obj[key]

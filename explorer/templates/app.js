@@ -1119,11 +1119,12 @@
     const restart = flows[view].scenes?.[scene]?.restart ?? (changed >= 0 ? changed : push >= 0 ? push : nextReview);
     if (restart < 0 || review < 0) return;
     const revised = step >= restart;
-    const version = scene === "limit" && step >= refs.lastIndexOf("pr-push") ? "C" : "B";
+    const round = scene === "limit" ? Math.max(1, refs.slice(0, step + 1).filter(id => id === "pr-push").length) : 1;
+    const version = String.fromCharCode(65 + round);
     const verified = ["merge-done","pr-done"].includes(refs[step]);
     const message = verified ? "review and checks passed" : scene === "limit" && refs[step] === "limit" ?
       "findings remain" : view === "journey" ? "review again · CI runs separately" : "fresh review and checks needed";
-    const before = version === "C" ? "B" : "A";
+    const before = String.fromCharCode(64 + round);
     line.hidden = false;
     line.replaceChildren(html("strong", "Example revisions"),
       html("span", "Head " + before + (revised ? " · stale" : " · first review"), revised ? "stale" : "fresh"),

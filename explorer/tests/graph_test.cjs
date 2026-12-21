@@ -453,6 +453,13 @@ for (const key of ["journey", "ready", "merge"]) {
   assert.equal(kind(full.nodes.find(n => n.id === "review")), "mixed");
   assert.equal(kind(full.nodes.find(n => n.id === (key === "journey" ? "intake" : key === "ready" ? "prAuth" : "mergeAuth"))), "script");
   const examples = window.deliveryExamples(key);
+  if (key === "ready") {
+    const runs = examples.limit.nodes.filter(id => ["scope", "review", "fix", "deliver"].includes(id));
+    assert.equal(runs.length, snapshot.prToReady.limits.steps);
+    assert.equal(runs.filter(id => id === "review").length, snapshot.prToReady.limits.repeats);
+    assert.equal(runs.filter(id => id === "fix").length, 5);
+    assert.equal(runs.at(-1), "review");
+  }
   const all = {...examples, ...guide.scenes};
   for (const columns of [1,2,3,4,5]) {
     const actors = window.byActor(full, columns);

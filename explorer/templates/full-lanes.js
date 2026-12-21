@@ -196,8 +196,8 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
         return { out: "top", input: "bottom", start: [x, a.y],
           points: [[x, y], [cx(b), y]], label: "Missing or failing checks", labelAt: [x + pitch, y] };
       });
-      end("limit", 5, 0, "Fix limit reached", "Maintainer needed", "Escalate remaining actionable findings after two fix passes.");
-      branch("review", "limit", "Two fix passes exhausted", "hold");
+      end("limit", 5, 0, "Fix limit reached", "Maintainer needed", "Escalate remaining actionable findings after five fix passes.");
+      branch("review", "limit", "Five fix passes exhausted", "hold");
       wire("review", "limit", (a,b) => ({ out: "top", input: "top",
         points: [[cx(a), a.y - 52], [cx(b), a.y - 52]] }));
       wire("pr-wait", "review", (a, b) => ({ out: "bottom", input: "left",

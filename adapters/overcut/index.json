@@ -1,5 +1,5 @@
 {
-  "captured": "2026-12-20",
+  "captured": "2026-12-21",
   "project": "OSS Maintainer Factory",
   "projectRepositoryMode": "SELECTED",
   "model": {
@@ -222,7 +222,7 @@
       "file": "workflows/deliver-fork-fix.json",
       "exportedName": "Deliver Fork Fix",
       "sourceId": "cmxw6456r00cr13z0jqcaemf6",
-      "publishedVersionId": "cmxwby78e00hkqlcyqn3krlif",
+      "publishedVersionId": "cmxww0tn500r813z0tyb880x8",
       "agents": [],
       "secrets": [
         "GITHUB_FORK_PUSH_TOKEN",
@@ -247,7 +247,7 @@
     "pr-to-ready": {
       "file": "orchestrations/pr-to-ready.json",
       "sourceId": "cmxre6zbf03946356bd2s9v5a",
-      "publishedVersionId": "cmxw7msnf00egqlcyivcbyya0",
+      "publishedVersionId": "cmxww0rk500r513z0xm8wbp5o",
       "defaultModelKey": null
     },
     "standalone-requirements": {
