@@ -12,7 +12,15 @@ python3 scripts/test_lifecycle.py
 
 Each drill uses a fresh private temporary directory and discards it on completion. Choose `before-publish`, `after-publish` or `during-verification` at step 1 through 5. With separate stages, also try `before-draft`, `after-draft`, `before-activate` and `after-activate`. Step always selects a resource change from the table below. The default loses the response to the parent publication. JSON output includes the Git revision, plan and final state fingerprints, counts and a separate rollback result. A new environment identity and timestamps change the fingerprints each run.
 
-The simulator has no remote target option, credentials, deployment command or dependency on a live reader. It uses three synthetic resources. Its only configurable policy values are 1 and 2. No workflow body executes. Real Review plans remain shadow comparisons and cannot enter this writer.
+The simulator has no remote target option, credentials, deployment command or dependency on a live reader. This drill uses three synthetic resources with policy values 1 and 2. No workflow body executes. Real Review plans remain shadow comparisons and cannot enter this writer.
+
+## Rehearse compiled Review documents
+
+Run `python3 scripts/rehearse_review.py --scenario shared` to exercise the same journal, assisted handoffs and recovery checks with complete compiled exports. See the [adapter runbook](../adapters/overcut/PLANNING.md#end-to-end-rehearsal) for examples and exit codes.
+
+A separate fixture stores inert JSON under content fingerprints in a private temporary directory. Only the baseline and candidate of each parent are admissible. Its synthetic plan binds the offline comparison, toolchain, document pairs, ephemeral environment and exact draft and commit operations. The writer receives fingerprints. Reading a copy rechecks its full content. Saving a draft and committing it never enable triggers or select a running version.
+
+The shared example uses six actions on three detached copies. Lose the reply to action four after committing Ready. The journal shows three verified actions. Independent target evidence establishes the fourth. Only the last draft and commit remain. Repeating the submission and freshly replanning both produce zero additional effects. The earlier five-publication drill below tests a different question about compatible version transitions. Its synthetic pin strategy is never applied to the compiled documents.
 
 ## Why five publications?
 

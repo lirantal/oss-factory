@@ -185,3 +185,9 @@ A provider's credential granularity is an operational concern that can evolve in
 **Accepted as a FaC design principle.** A missing response leaves the outcome unknown. Resume from the longest contiguous sequence of attributable, verified effects that agrees with current target state. Apply only what remains. Require compatibility at every intermediate state and zero additional effects on repeat. This applies individually to draft saves, publications and activations, including those performed by an operator.
 
 The [Ready regression](../scripts/test_writer.py) loses the third publication reply in a five-publication transition. Recover three, publish two, then repeat with zero writes. Five is specific to this example. Every adapter must demonstrate the recovery invariant or identify the steps that require assisted reconciliation.
+
+## 025 · Separate document verification from rollout eligibility
+
+**Accepted for offline rehearsal.** Test compiled content and recovery using disabled, detached copies. Bind the comparison fingerprint and both document identities to the fixture. A rehearsal may verify changed content even when version pins prevent rollout. Keep every pin and blocker in the decision packet. Unreviewed dependencies or an incomplete selection prevent the drill.
+
+A successful readback establishes what the local copy contains. Actor attribution requires independent evidence. Keep provider activation, real dependencies, runtime effects and live approval outside this result. Never accept a shadow plan as a writer input.

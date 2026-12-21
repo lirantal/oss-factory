@@ -6,7 +6,7 @@
 
 [Founding conversation](FAC_THESIS.md) · [Target architecture](docs/FAC_ARCHITECTURE.md) · [Review contract](docs/REVIEW.md) · [Overcut pilot](adapters/overcut/FAC_PILOT.md) · [Fresh session prompt](FAC_HANDOFF.md)
 
-**Phase 4A · Offline simulation complete.** The [recovery drill](docs/FAC_SIMULATION.md) tests atomic, staged and operator-assisted updates locally. No remote target, provider capability or real approval is implied. Reader qualification continues independently.
+**Phase 4A · End-to-end offline rehearsal complete.** The [Review packet](adapters/overcut/PLANNING.md#end-to-end-rehearsal) connects the compiler and planner to detached copies of the native exports. The [recovery drill](docs/FAC_SIMULATION.md) tests atomic, staged and operator-assisted updates locally. No remote target, provider capability or real approval is implied. Reader qualification continues independently.
 
 **21 December 2026 · Phase 3.** [Decision 021](docs/DECISIONS.md#021--separate-migration-from-policy-changes) keeps migration separate from behavior changes. The [read-only planner](adapters/overcut/PLANNING.md) defaults to byte-identical compatibility. The [reader access review](adapters/overcut/READER.md) supports private operator receipts. Unattended checks await proof of effective permissions and protected execution. [Pilot results](adapters/overcut/FAC_REVIEW_RESULTS.md) describe the earlier experiment. No ownership transfer or publication is approved.
 
@@ -101,6 +101,7 @@ Follow the [pilot protocol](adapters/overcut/FAC_PILOT.md). Split the work into 
 - [x] Implement a simulated writer. Test partial failure, dropped responses, timeouts, duplicate submissions, crashes before and after publication, stale plans and interrupted verification.
 - [x] In the simulator, persist intent before publication, verify intermediate compatibility and readback, resume after process loss and prove a zero-write repeat. Restore a compatible policy with a fresh plan and revised pins.
 - [x] Preserve [reconciliation before retry](docs/DECISIONS.md#024--reconcile-completed-work-before-retrying) as a design principle and regression. Model draft save, publication and activation separately. Verify operator handoffs and recover without repeating any effect.
+- [x] Reconstruct candidate documents from their Review spans, retain all planner blockers and exercise assisted recovery against inert copies. Verify no-op, shared and caller-only scenarios. The shared example recovered four of six effects and completed the last two. All original exports were restored in the fixture.
 - [ ] Select an isolated remote target with synthetic items, no production triggers, no inherited write grants and no real delivery credentials. Require separate approval before any remote mutation. Start with one low-risk reversible configuration change.
 - [ ] Bind the approved plan to an immutable protected revision and authenticated environment. Use least privilege and an environment lock. Demonstrate conditional update or equivalent exclusion of console writers. If unavailable, retain manual apply for that operation.
 - [ ] On the isolated target, write a durable intent record before acting. Preserve previous versions and drafts, verify each postcondition, and resume only after reconciling completed work. A second apply of unchanged desired state must make zero writes.

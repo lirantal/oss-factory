@@ -28,6 +28,29 @@ Open `fac-out/explorer/review.html` to compare the three candidates with the bas
 
 Without an evidence flag, the planner records unknown observation and exits 2. The local contract workflow definition accepts 0 and 1, attaches a preview before failing on 2 and stops on execution errors. It does not schedule a reader.
 
+## End-to-end rehearsal
+
+Run the [rehearsal CLI](../../scripts/rehearse_review.py) from the repository root. The commands below are independent. The two example changes currently return exit 2 because both consumers require Ready v8.
+
+```sh
+python3 scripts/rehearse_review.py
+python3 scripts/rehearse_review.py --scenario shared
+python3 scripts/rehearse_review.py --scenario ready-report
+python3 scripts/test_rehearsal.py
+```
+
+| Scenario | Input | Expected result on the reviewed snapshot |
+|---|---|---|
+| `current` | Checked-out phases in compatibility mode | Same fingerprint as the ordinary offline plan. No document changes. |
+| `shared` | Change Review eligibility in memory to require reproduced findings | Three pass spans change. This is only a test of propagation and could reduce fixer autonomy if adopted. |
+| `ready-report` | Ask Ready to include check links in its outcome | One Ready reporting span changes. Issue and Merge stay identical. |
+
+Read `fac-out/review-<scenario>-<mode>.md` and its JSON companion locally. They contain exact authored spans, so keep them out of public CI artifacts. They replace only the same scenario and mode. The existing `--mode composed` and repeated `--select` options also work. An incomplete selection or unreviewed dependency change skips the document drill. Rehearsal success never clears planning blockers. The exit code follows the table above.
+
+The [adapter](review_rehearsal.py) checks ownership, source maps, operation scope and whole-export fingerprints. It reconstructs each candidate from only the changed spans. The planner's impact graph and both complete pin sets remain visible. The [detached document fixture](../../scripts/fac_documents.py) has no executable workflows, consumers, live binding or activation. Pin failures prevent a factory rollout but cannot affect the integrity check of an inert copy. The document order exists to test a failure in the middle. It is not a deployment sequence.
+
+The local console saves and commits each changed copy using the simulated operator handoff. The drill drops the Ready commit response and resumes from independent local evidence. It verifies full JSON content, repeats the submission, builds an empty repeat plan, then restores the original content with a separate plan. Only the temporary target has an audit record. Matching content cannot establish who changed a real object. The entire comparison is rebuilt before emitting the packet. Keep [provider-specific limits](WRITER.md) in view.
+
 ## Plan v1 and evidence
 
 [Portable primitives](../../scripts/fac_plan.py) classify whole objects. A fingerprint covers canonical JSON, including ordered arrays, types, nulls, literal prompts and all unknown fields. Object key order and serialization whitespace are immaterial. The compiler separately pins raw source bytes. [Adapter planning](review_plan.py) reports counts, risk categories and ownership for all three comparisons without emitting observed text. A complete-object conflict can include edits to different fields. Never silently merge them. A version-only change, draft or deactivation is reported independently of content equality.
