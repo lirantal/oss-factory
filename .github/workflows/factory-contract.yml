@@ -37,6 +37,9 @@ jobs:
           python3 scripts/test_review_worker.py
           python3 scripts/compile_workflow.py
           python3 scripts/compile_workflow.py --verify
+          python3 scripts/test_role.py
+          python3 scripts/compile_role.py
+          python3 scripts/compile_role.py --verify
           python3 scripts/test_planning.py
           python3 scripts/test_ownership.py
       - name: Exercise offline writer failure and recovery

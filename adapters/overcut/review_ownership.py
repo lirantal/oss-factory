@@ -11,7 +11,7 @@ SLOTS = {ISSUE: ("pass", "clean"), READY: ("pass", "pushed", "patch", "clean", "
 
 def resources(adapter, spec, index):
     rows = {("export", kind, key): read(adapter / row["file"])
-            for kind in ("workflows", "orchestrations") for key, row in index[kind].items()}
+            for kind in ("workflows", "orchestrations", "agents") for key, row in index[kind].items()}
     for surface, data in (("manifest", spec), ("index", index)):
         for kind in ("workflows", "orchestrations", "agents"):
             rows.update({(surface, kind, key): row for key, row in data[kind].items()})

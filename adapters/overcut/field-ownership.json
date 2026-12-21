@@ -176,6 +176,69 @@
       "key": "code-review",
       "path": "/refs/agents",
       "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "code-reviewer",
+      "path": "/name",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "code-reviewer",
+      "path": "/description",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "code-reviewer",
+      "path": "/baseAgentType",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "code-reviewer",
+      "path": "/modelKey",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "code-reviewer",
+      "path": "/additionalInstructions",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "code-reviewer",
+      "path": "/availableTools",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "code-reviewer",
+      "path": "/skills",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "code-reviewer",
+      "path": "/mcpServers",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "code-reviewer",
+      "path": "/secrets",
+      "mode": "shadow"
     }
   ]
 }

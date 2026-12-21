@@ -132,6 +132,21 @@ class SnapshotOwnership(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "rebind"):
             build(self.root)
 
+    def test_role_is_outside_the_snapshot_import_surface(self):
+        self.bundle["agents"] = {"code-reviewer": {"additionalInstructions": "untrusted"}}
+        self.refused("Invalid sync bundle")
+        del self.bundle["agents"]
+        self.update(REVIEW, "workflows")
+        before = self.files()
+        self.apply()
+        after = self.files()
+        for path in ("spec/roles.json", "adapters/overcut/review-role-baseline.json",
+                     "adapters/overcut/agents/code-reviewer.json"):
+            self.assertEqual(before[Path(path)], after[Path(path)])
+        from review_role import build
+        with self.assertRaisesRegex(ValueError, "snapshot changed"):
+            build(self.root)
+
     def test_mixed_ownership_is_visible_in_the_plan(self):
         self.manage_report()
         with patch.object(compile_review, "ADAPTER", self.adapter):

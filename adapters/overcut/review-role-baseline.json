@@ -1,0 +1,26 @@
+{
+  "formatVersion": 1,
+  "projectId": "cmw9m5t5h00ep3s4azldg5b48",
+  "project": "OSS Maintainer Factory",
+  "agent": {
+    "file": "agents/code-reviewer.json",
+    "sourceId": "cmw9m5t6500er3s4aorh7euk3",
+    "usedBy": [
+      "code-review"
+    ],
+    "requiredForRebuild": true
+  },
+  "profileChecked": "2026-12-19",
+  "sha256": "2a276651f320c9995415782e3281c571b639dd1e9c01da89243754db3e6a50ea",
+  "model": {
+    "key": "default-model",
+    "provider": "AzureOpenAI",
+    "displayName": "Default Model"
+  },
+  "reviewBot": {
+    "kind": "Bot",
+    "login": "overcut-ai[bot]"
+  },
+  "customMcpServers": [],
+  "skillImports": []
+}
