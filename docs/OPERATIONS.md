@@ -8,7 +8,7 @@ Create personal GitHub [saved replies](https://github.com/settings/replies) name
 | --- | --- |
 | `/scope` | Assess an issue or PR independently. The `needs-scope` label requests the same check. Neither starts implementation or review. |
 | `/review` | Check access and scope before reviewing the PR. A clear scope conflict can close it. Uncertainty pauses review. |
-| `/pr-to-ready` | Authorize review and fixes. Ready leaves merge under maintainer control. |
+| `/pr-to-ready` | Authorize CI approval, repairs and review. Ready leaves merge under maintainer control. |
 | `/pr-to-merge` | Authorize review, fixes, CI wait, and an actual merge commit into `main` when eligible. |
 | `/issue-to-pr` | Authorize using issue intake rules, then scope, triage, implementation and verification as needed. |
 
@@ -110,6 +110,7 @@ Run the [Factory contract](../.github/workflows/factory-contract.yml) commands f
 | `python3 scripts/test_rebuild.py` | Remaps role, workflow and orchestration IDs in memory. Checks the projected definitions, defaults and route overrides against the manifest. This does not provision another account. |
 | `python3 scripts/test_analysis.py` | Runs intake and exported verdict checks with synthetic requests and fixed assessor responses. Models the standalone scope pilot and stops before worker inference. |
 | `python3 scripts/test_boundaries.py` | Models the evidence required for patching, targeting and post-merge reconciliation. A successful simulation does not establish a deployed receipt store. |
+| `python3 scripts/test_ci_first.py` | Check CI approval, stale and ambiguous requests, pagination, denied renames, missing scope and post-fix verification with synthetic responses. |
 | `python3 scripts/test_fork_delivery.py` | Run the exported delivery script with simulated provenance and GitHub reads against a local bare remote. Verify refusal and fast-forward cases. |
 | `python3 scripts/test_delivery.py` | Executes exported Bash against disposable local Git remotes and simulated GitHub metadata. Checks exact heads, push rejection, patch application and re-review inputs. |
 | `python3 scripts/test_scanner.py` | Runs exported scanner scripts with local Git, synthetic API responses, a fake CLI and stand-ins for the install, authentication and summary helpers. Exercises target drift, stale results, normalization, identity and summary redaction. |

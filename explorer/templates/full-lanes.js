@@ -159,7 +159,18 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
     put(p + "-handoff", 2, 0, 1, "Trusted label"); put(merge ? "merge-orchestration" : "pr-ready", 3);
     put("scope", 4, 0, 1, "Check repository fit"); put("scope-stop", 5, 0);
     fork(p + "-label", p + "Auth");
-    cross("scope", "review", "In scope");
+    cross("scope", merge ? "review" : "verifyCI", "In scope");
+    if (!merge) {
+      lane("PULL REQUEST   /   CI BEFORE REVIEW", "teal", 1);
+      put("verifyCI", 0, 0, 1, "Approve and check");
+      wire("verifyCI", "review", a => ({ out:"bottom", input:"top", start:[cx(a)-38,a.y+height], toOffset:[-38,0] }));
+      put("repair", 1, 0, 1, "Reproduce failure");
+      put("ci-stop", 4, 0, 2, "Manual approval or missing evidence");
+      wire("verifyCI", "ci-stop", (a,b) => ({ out:"bottom", input:"bottom", start:[cx(a)+60,a.y+height], points:[[cx(a)+60,below(a)],[cx(b),below(a)]],label:"Manual or blocked",labelAt:[cx(b)-140,below(a)] }));
+      wire("repair", "pr-branch", (a,b) => ({ input: "top", points: [[cx(b),cy(a)]] }));
+      wire("pr-push", "verifyCI", (a,b) => ({ out: "top", input: "top", toOffset: [50,0],
+        points: [[cx(a),b.y-14],[cx(b)+50,b.y-14]] }));
+    }
     lane(merge ? "PULL REQUEST   /   REVIEW AND MERGE" : "PULL REQUEST   /   REVIEW AND FIXES", "blue", 2, "delivery", merge ? 0 : 56);
     put("review", 0, 0, 1, "Review exact head");
     if (merge) {
@@ -187,7 +198,7 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
       wire("deliver", "pr-push", (a) => ({ start: [cx(a)+55,a.y], out: "top", input: "bottom", toOffset: [55,0] }));
       wire("deliver", "pr-stale", () => ({ out:"left", input:"right" }));
 
-      rail("pr-push", "review", "top", 24, "Re-review pushed fix", 59);
+
       end("pending", 4, 0, "Checks pending", "Wait or report", "A pending, failing or missing required check prevents readiness. Report the head and blocker.");
       branch("pr-checks", "pending", "Checks have not passed on the current head", "hold");
       wire("pr-checks", "pending", (a, b) => {
@@ -200,8 +211,6 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
       branch("review", "limit", "Five fix passes exhausted", "hold");
       wire("review", "limit", (a,b) => ({ out: "top", input: "top",
         points: [[cx(a), a.y - 52], [cx(b), a.y - 52]] }));
-      wire("pr-wait", "review", (a, b) => ({ out: "bottom", input: "left",
-        toOffset: [0, 20], points: [[cx(a), below(a)], [10, below(a)], [10, cy(b) + 20]], label: "Resume after patch applied", labelAt: [560, below(a)] }));
     }
   }
   if (source.has("head")) {
@@ -211,12 +220,12 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
     put("ci", 2, 0, 2); put("checks", 2, 1, 2); put("results", 4, .5, 2);
     for (const id of ["ci", "checks"]) { fork("head", id); fork(id, "results"); }
     if (issue) wire("create", "head", () => ({ out: "bottom", input: "top", type: "manual" }));
-    else wire("results", merge ? "mergeVerify" : "pr-checks", (a, b) => {
-      const x = merge ? b.x + b.width + gap / 2 : b.x + 30;
+    else wire("results", merge ? "mergeVerify" : "verifyCI", (a, b) => {
+      const x = merge ? b.x + b.width + gap / 2 : 7;
       const y = a.y - row / 2 - 18;
-      return { out: "top", input: merge ? "right" : "bottom", type: "manual",
-        toOffset: merge ? [0, 24] : [-58, 0],
-        points: [[cx(a), y], [x, y], ...(merge ? [[x, cy(b) + 24]] : [])],
+      return { out: "top", input: merge ? "right" : "left", type: "manual",
+        toOffset: merge ? [0, 24] : [0, 25],
+        points: [[cx(a), y], [x, y], ...(merge ? [[x, cy(b) + 24]] : [[x,cy(b)+25]])],
         label: "Current check results", labelAt: [805, y] };
     });
   }

@@ -23,7 +23,7 @@ consumer = dict(id="delivery", workflowId="cmxw6456r00cr13z0jqcaemf6", runId="cu
 parent_step = dict(id="fix", workflowId="cmwi2y5jy018bi4v4f1e275w9", runId="producer",
                    runStatus="Completed", causedByStepIds=["review"])
 review = dict(id="review", workflowId="cmwi2gjdg017ri4v4pkkb3lra", runId="reviewed", runStatus="Completed")
-instance = dict(id="instance", orchestrationId="cmxre6zbf03946356bd2s9v5a", orchestrationVersionNumber=7,
+instance = dict(id="instance", orchestrationId="cmxre6zbf03946356bd2s9v5a", orchestrationVersionNumber=8,
                 itemKey="Github:pr:lirantal/demo#2", steps=[review, parent_step, consumer])
 delivery = dict(id="output", stepId="deliver-fix", runId="producer", action="script.run", status="Completed")
 run = dict(runId="producer", workflowId=parent_step["workflowId"], status="Completed", version="6", steps=[delivery])
@@ -64,6 +64,10 @@ with tempfile.TemporaryDirectory() as directory:
         data = dict(status="patch", reviewedHead=parent, forkDelivery=ticket | changes)
         reads = {("get_orchestration_instance","instance"): instance, ("get_workflow_run","producer"): run,
                  ("get_run_step","output"): dict(delivery, output=dict(exitCode=0, output=data))}
+        reads["get_workflow_run","reviewed"] = dict(workflowId=review["workflowId"],version="1",
+            runId="reviewed",status="Completed",steps=[dict(id="verify-id",stepId="verify")])
+        reads["get_run_step","verify-id"] = dict(id="verify-id",runId="reviewed",stepId="verify",
+            action="script.run",status="Completed",output=dict(exitCode=0,output=dict(head=parent,status=gate_status)))
         ns = dict(fixture_read=lambda *args: reads[args], local_remote=remote, fixture_api=api.__getitem__)
         saved = os.environ
         try:
@@ -77,7 +81,8 @@ with tempfile.TemporaryDirectory() as directory:
             os.environ = saved
         return git("ls-remote", remote, "refs/heads/topic").split()[0]
 
-    for obj, key, bad in [(instance,"orchestrationVersionNumber",6), (instance,"itemKey","Github:pr:lirantal/demo#3"), (run,"version","5"),
+    gate_status = "green"
+    for obj, key, bad in [(instance,"orchestrationVersionNumber",7), (instance,"itemKey","Github:pr:lirantal/demo#3"), (run,"version","5"),
                           (consumer,"causedByStepIds",["fix","review"]), (delivery,"runId","another"),
                           (review,"runStatus","Failed"), (instance,"steps",instance["steps"]+[dict(consumer,runId="replay")])]:
         saved = obj[key]
@@ -91,6 +96,14 @@ with tempfile.TemporaryDirectory() as directory:
     pr["maintainer_can_modify"] = False
     assert attempt("push", "PR and patch provenance") == parent
     pr["maintainer_can_modify"] = True
+    # The CI fixer must follow a verified failed gate on the identical head.
+    parent_step["workflowId"] = run["workflowId"] = "cmxwxja3y00shqlcyewtim03n"
+    run["version"] = "1"
+    assert attempt("push", "delivery authorization") == parent
+    review["workflowId"] = "cmxwxj7ze00sa13z0laruzue1"
+    assert attempt("push", "delivery authorization") == parent
+    gate_status = "failed"
+    assert attempt("dry-run", "verified") == parent
     head = attempt("push", "verified")
     assert head != parent
     assert attempt("push", "bare fetch") == head
