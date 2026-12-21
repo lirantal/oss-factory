@@ -215,6 +215,21 @@ class LocalTarget:
                     fac_documents.read(self.path.parent, row["draft"]["config"])
         return state
 
+    def decide_transfer(self, action, approval, resolution=None):
+        """Change fixture authority under the same conditional lock as simulated edits."""
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            current = self.observe()
+            decision = fac_documents.decision(current, action, resolution)
+            if digest(decision) != approval:
+                raise Blocked("transfer-approval-mismatch")
+            if resolution is not None:
+                for i, op in enumerate(fac_documents.resolution_operations(current)):
+                    if self.receipt(digest([resolution, i])) != (op["action"], "operator", op["before"], op["after"]):
+                        raise Blocked("missing-resolution-receipt")
+            current["phase"] = decision["next"]
+            db.execute("UPDATE current SET state=? WHERE id=1", (json.dumps(current),))
+
     def counts(self):
         with closing(sqlite3.connect(self.path)) as db:
             return dict(db.execute("SELECT action, COUNT(*) FROM effects GROUP BY action"))

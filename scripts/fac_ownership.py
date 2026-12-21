@@ -86,7 +86,7 @@ class Ownership:
                 raise ValueError("Unbound ownership slots")
             pins = slots[binding]
             modes = rule["slots"]
-            if set(modes) != set(pins) or not all(m in ("shadow", "managed") for m in modes.values()):
+            if set(modes) != set(pins) or not all(m in ("observed", "shadow", "managed") for m in modes.values()):
                 raise ValueError("Incomplete or invalid slot ownership")
             self.slot_modes[binding] = modes
             for name, mode in modes.items():
