@@ -180,7 +180,7 @@ def build(before, policy, revision):
     toolchain = digest({name: Path(__file__).with_name(name).read_text() for name in tools})
     content = dict(toolchain=toolchain, kind="simulation-v1", target=before["target"], environment=before["environment"],
                    source=revision, evidence="synthetic", writable=False, policy=policy,
-                   baseline=digest(before), desired=digest(states[-1]), scope=list(fac_documents.COPIES if documents else KEYS),
+                   baseline=digest(before), desired=digest(states[-1]), scope=list(fac_documents.scope(before) if documents else KEYS),
                    operations=operations)
     return content, states
 

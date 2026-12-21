@@ -34,15 +34,15 @@ def comparison(scenario, mode, selection):
     return content, parents, documents
 
 
-def exercise(directory, documents, binding, revision):
+def exercise(directory, documents, binding, revision, *, lose="publish"):
     """Each update uses the existing assisted writer, including restart and rollback."""
     target = LocalTarget(directory, documents=documents, binding=binding)
     before = target.observe()
     forward = propose(before, 2, revision, timestamp())
     args = directory, forward, forward["artifactDigest"], before, revision
     ops = forward["content"]["operations"]
-    lost = next((i for i, op in enumerate(ops) if op["resource"] == READY and op["action"] == "publish"),
-                len(ops) - 1)
+    positions = [i for i, op in enumerate(ops) if op["action"] == lose]
+    lost = next((i for i in positions if ops[i]["resource"] == READY), positions[-1] if positions else -1)
     history = []
     recovery = None
 
@@ -67,7 +67,7 @@ def exercise(directory, documents, binding, revision):
         restarted = run(*args)
         if restarted["recovered"] != lost + 1:
             raise ValueError("Unresolved simulation outcome")
-        recovery = dict(resource=ops[lost]["resource"], lastVerified=checkpoint["step"],
+        recovery = dict(resource=ops[lost]["resource"], lastVerified=checkpoint["step"] if checkpoint else 0,
                         recovered=restarted["recovered"], remaining=len(ops) - restarted["recovered"])
         finish(args, True)
     if ops and recovery is None:
@@ -100,8 +100,10 @@ def exercise(directory, documents, binding, revision):
             or target.counts() != {key: 2 * value for key, value in counts.items()}):
         raise ValueError("Incomplete rehearsal rollback")
     readbacks = {key: dict(committed=current["resources"][key]["config"]["document"],
-                           restored=restored["resources"][key]["config"]["document"]) for key in PARENTS}
-    return dict(readbacks=readbacks, status="verified", fixture="detached-documents", binding=binding, actions=history,
+                           restored=restored["resources"][key]["config"]["document"]) for key in documents}
+    versions = {key: [state["resources"][key]["version"] for state in (before, current, restored)]
+                for key in documents}
+    return dict(readbacks=readbacks, versions=versions, status="verified", fixture="detached-documents", binding=binding, actions=history,
                 counts=counts, recovery=recovery, duplicateEffects=duplicate["effects"],
                 repeatOperations=len(repeat["content"]["operations"]), restored=True,
                 content="matched-complete-exports", attribution="simulated-operator-only", triggers=False)

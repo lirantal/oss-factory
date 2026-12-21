@@ -10,6 +10,20 @@ from review_phase import ISSUE, READY, MERGE
 # Exercise an interruption in the middle. This order carries no rollout authority.
 COPIES = (ISSUE, READY, MERGE)
 
+# Independent acceptance values. The canary may carry only this one field and no bindings.
+CANARY = "review-report-canary"
+REPORTS = ("Report the evidence and outstanding checks in the outcome.",
+           "Report the evidence and outstanding checks with check links in the outcome.")
+
+
+def scope(state):
+    if set(state["documents"]) == {CANARY}:
+        if state["documents"][CANARY] != [digest({"report": text}) for text in REPORTS]:
+            raise ValueError("Unexpected canary content")
+        return (CANARY,)
+    return COPIES
+
+
 KIND = "detached-documents"
 CAPABILITIES = dict(conditionalDraft=False, conditionalPublish=False, operatorAudit=True)
 
@@ -51,7 +65,7 @@ def check(state):
             or state["target"] != KIND or not fingerprint(state["binding"])
             or not re.fullmatch("[0-9a-f]{32}", state["environment"])
             or digest(state["capabilities"]) != digest(CAPABILITIES)
-            or set(state["documents"]) != set(COPIES) or set(state["resources"]) != set(COPIES)):
+            or set(state["documents"]) != set(scope(state)) or set(state["resources"]) != set(scope(state))):
         raise ValueError("Unexpected rehearsal boundary")
     for key, pair in state["documents"].items():
         row = state["resources"][key]
@@ -88,7 +102,7 @@ def transition(before, policy):
     if type(policy) is not int or policy not in (1, 2):
         raise ValueError("Unknown document selection")
     states, operations = [before], []
-    for key in COPIES:
+    for key in scope(before):
         desired = {"document": before["documents"][key][policy - 1]}
         if before["resources"][key]["config"] == desired:
             continue
