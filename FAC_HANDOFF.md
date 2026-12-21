@@ -1,11 +1,11 @@
 # Factory as Code · fresh session
 
-Open the `oss-factory` repository in a new session with the strongest reasoning effort available. The initial documentation branch is `work/factory-as-code`, based on `285715d`. If it has since merged, start from the current main branch containing these files. The documents are the handoff. The old chat is optional.
+Open the `oss-factory` repository on `main` in a new session with the strongest reasoning effort available. The [founding documents](https://github.com/lirantal/oss-factory/pull/31) and the prompt below provide the context you need.
 
 ## Paste this prompt
 
 ```text
-We are continuing lirantal/oss-factory, the OSS Maintainer Factory. We call this evolution FaC, Factory as Code. Work in the oss-factory checkout. Read AGENTS.md first. Check the current branch, status and history. The founding docs were committed locally on work/factory-as-code. Preserve unrelated edits and untracked experiments. If opening the parent workspace, cd into oss-factory. Do not assume the docs are already on remote main.
+We are continuing lirantal/oss-factory, the OSS Maintainer Factory. We call this evolution FaC, Factory as Code. If opening the parent workspace, cd into oss-factory. Read AGENTS.md first. Check the current branch, status and history. Preserve unrelated edits and untracked experiments. Fetch origin/main and start a new local work/ branch from its latest commit for the read-only Review pilot. Record the base SHA.
 
 Read FAC_THESIS.md for the original rationale and FAC_PLAN.md for the roadmap. Read docs/FAC_ARCHITECTURE.md, docs/REVIEW.md, adapters/overcut/FAC_PILOT.md and the repository's architecture, access, security and operations guidance. Treat the transcript as history. Check actual files and current published state before trusting old counts or version claims.
 
