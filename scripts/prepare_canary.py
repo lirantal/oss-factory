@@ -19,8 +19,9 @@ from review_reader import PARENTS
 # These requirements describe evidence for a future isolated exercise. No offline input can grant it.
 GATES = {
     "target": "Bind a new disposable environment and one object by immutable IDs. Exclude production and shared libraries.",
+    "mapping": "Confirm the native object can store and restore the reporting field with no trigger or executable dependency. Review the complete native diff.",
     "authority": "Verify effective and inherited grants. Allow only the isolated object. No repository access, delivery credentials or inherited writes.",
-    "isolation": "Verify no incoming events, enabled triggers, downstream consumers, tools, external actions or running instances.",
+    "isolation": "Verify zero selected repositories, incoming events, triggers, consumers, tools, external actions or running instances.",
     "baseline": "Verify the committed baseline, disabled state and absent draft. Recheck after acquiring exclusive edit access.",
     "approval": "Bind separate approval to the protected revision, exact diff, target, version, operator and expiry. Identify a recovery owner.",
     "attribution": "Establish independent actor and attempt evidence, fresh full readback and exclusion of competing edits.",
@@ -119,6 +120,8 @@ def report(packet):
     lines.extend("- [ ] " + item["requirement"] for item in packet["requiredEvidence"].values())
     lines.extend(["", "Stop on an unexpected draft, editor, grant, event, version, effect or missing receipt. "
                   "Preserve the evidence and reconcile before any retry. Never infer success from matching text alone.",
+                  "", "Review the [target qualification](../adapters/overcut/CANARY_QUALIFICATION.md) before "
+                  "selecting an environment. The offline report field has no verified native binding.",
                   "", "See the [canary runbook](../docs/FAC_CANARY.md) for acceptance, stop and cleanup decisions.", ""])
     return "\n".join(lines)
 

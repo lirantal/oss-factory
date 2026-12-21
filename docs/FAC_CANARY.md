@@ -44,6 +44,8 @@ The synthetic operator is the sole simulated actor. The [fixture](../scripts/fac
 
 ## Proposed isolated exercise · requires separate authorization
 
+Check the [adapter qualification record](../adapters/overcut/CANARY_QUALIFICATION.md) before selecting a target. Evaluate the environment and the native representation separately. Verify that the reporting sentence can be stored, versioned and restored without adding triggers or executable dependencies. If the only viable exercise changes metadata, give it its own scope and acceptance criteria. It cannot demonstrate reporting behavior.
+
 The following is a future test protocol. All remote prerequisites are unverified. The first exercise is configuration-only. Keep traffic at zero and activation disabled throughout.
 
 1. **Bind and qualify the target.** Use a new disposable environment and one inert object, separate from production, shared libraries and real repositories. Record immutable environment and object identities privately. Establish effective grants including inherited permissions, absence of delivery credentials and event sources, no active instances, independent history and reliable readback. If the provider needs a production dependency, choose a different fixture.

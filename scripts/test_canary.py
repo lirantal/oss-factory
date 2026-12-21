@@ -35,7 +35,10 @@ class Canary(unittest.TestCase):
         self.assertIsNone(packet["remoteTarget"])
         self.assertFalse(packet["writable"])
         self.assertEqual(packet["runtimeEvidence"], "unknown")
+        self.assertEqual(set(packet["requiredEvidence"]), {"target", "mapping", "authority", "isolation",
+                                                          "baseline", "approval", "attribution", "recovery"})
         self.assertTrue(all(v["status"] == "unverified" for v in packet["requiredEvidence"].values()))
+        self.assertIn("CANARY_QUALIFICATION.md", canary.report(packet))
         intent = packet["intent"]
         self.assertEqual([intent["baseline"], intent["candidate"]], self.pair)
         self.assertEqual(intent["field"], "/report")
