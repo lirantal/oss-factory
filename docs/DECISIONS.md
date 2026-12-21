@@ -151,3 +151,7 @@ A maintainer can have edit rights on a contributor fork while the normal runner 
 A fork review completed without executing repository checks. Verify the current head after scope and after each push. Share the five-pass budget across CI and review fixes. Keep branch delivery separate from approval. Only this orchestration requests automatic CI approval.
 
 Approval covers all matching pull request workflows, including non-test automation. Any change under `.github/` requires manual approval. Repository owners remain responsible for isolating runners and restricting workflow permissions. A contributor can change code, dependencies and scripts executed by unchanged workflows. A clean path check does not establish code safety.
+
+## 019 · Provision fork labels before repository registration
+
+**Accepted.** A maintainer runs [onboarding](OPERATIONS.md#onboard-a-public-repository) from the trusted factory checkout. Keep GitHub administration access outside the runtime. Require reviewed default-branch files before creating a path-specific event exception. The exception follows the path across revisions, so future changes to either labeler file require careful review.

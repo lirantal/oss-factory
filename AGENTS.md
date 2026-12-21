@@ -11,6 +11,10 @@ Read [Architecture](docs/ARCHITECTURE.md), [Access](docs/ACCESS.md), and [Operat
 - Use synthetic PRs and issue fixtures first. A real merge test needs an explicitly selected PR that can land. Publish through the vendor's supported versioning controls and capture the commit or run evidence.
 - Validate the spec and adapter references with `python3 scripts/validate.py`. A passing dry run does not establish branch-write authority or demonstrate a live merge.
 
+## Adding a repository
+
+Before registering or activating a new target, follow [repository onboarding](docs/OPERATIONS.md#onboard-a-public-repository). Verify exit 0 and report pending template PRs before proceeding.
+
 ## Keep the OSS Factory Explorer current
 
 For every workflow or orchestration change, including a published export sync, check how the change appears in the Explorer built from `spec/factory.json`. Include any necessary Explorer changes in the same PR.

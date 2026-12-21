@@ -1,0 +1,79 @@
+import unittest
+from unittest.mock import patch
+
+import onboard_repository as setup
+
+
+class Onboarding(unittest.TestCase):
+    def setUp(self):
+        self.repo = "owner/example"
+        self.head = "abc"
+        self.entries = [dict(path=p, mode="100644", sha=setup.blob(v))
+                        for p, v in setup.FILES.items()]
+        self.labels = []
+        self.policies = []
+        self.prs = []
+        self.writes = []
+        mock = patch.object(setup, "api", self.api)
+        mock.start()
+        self.addCleanup(mock.stop)
+
+    def api(self, path, body=None):
+        prefix = "repos/" + self.repo
+        self.assertTrue(path.startswith(prefix))
+        route = path[len(prefix):].split("?")[0]
+        if body is not None:
+            self.writes.append(route)
+            if route == "/labels":
+                self.labels.append(body)
+            if route == "/actions/policies":
+                self.policies.append(dict(body, id=1, source=self.repo, source_type="Repository"))
+            if route == "/pulls":
+                self.prs.append(dict(html_url="preview"))
+                return self.prs[0]
+            return dict(sha="new")
+        return {
+            "": dict(full_name=self.repo, visibility="public", archived=False, default_branch="main"),
+            "/git/ref/heads/main": dict(object=dict(sha=self.head)),
+            "/git/trees/abc": dict(tree=self.entries, truncated=False, sha="tree"),
+            "/labels": self.labels, "/pulls": self.prs,
+            "/actions/policies": dict(policies=self.policies),
+            "/actions/policies/1": next(iter(self.policies), None),
+        }[route]
+
+    def test_create_verify_repeat(self):
+        self.assertFalse(setup.onboard(self.repo, False))
+        self.assertEqual(self.writes, [])
+        self.assertTrue(setup.onboard(self.repo, True))
+        self.assertEqual(self.writes, ["/labels"] * 5 + ["/actions/policies"])
+        self.writes.clear()
+        self.assertTrue(setup.onboard(self.repo, True))
+        self.assertEqual(self.writes, [])
+
+    def test_changed_workflow_only_proposes_once(self):
+        self.entries[0]["sha"] = "unknown"
+        for _ in range(2):
+            self.assertFalse(setup.onboard(self.repo, True))
+        self.assertEqual(self.writes, ["/git/trees", "/git/commits", "/git/refs", "/pulls"])
+
+    def test_drift(self):
+        setup.onboard(self.repo, True)
+        self.policies[0]["conditions"] = {}
+        self.writes.clear()
+        with self.assertRaises(ValueError):
+            setup.onboard(self.repo, True)
+        self.assertEqual(self.writes, [])
+
+    def test_changed_head(self):
+        def move(path, body=None):
+            result = self.api(path, body)
+            if body and path.endswith("/labels"):
+                self.head = "changed"
+            return result
+        with patch.object(setup, "api", move), self.assertRaises(ValueError):
+            setup.onboard(self.repo, True)
+        self.assertNotIn("/actions/policies", self.writes)
+
+
+if __name__ == "__main__":
+    unittest.main()

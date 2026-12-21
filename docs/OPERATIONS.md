@@ -1,5 +1,20 @@
 # Maintainer runbook
 
+## Onboard a public repository
+
+Before registering a repository with the automation provider, run from a trusted factory checkout with Python 3 and GitHub CLI authenticated to github.com. Use the maintainer account with repository Administration write for [Actions policies](https://docs.github.com/en/rest/actions/policies), Contents and Workflows write for the branch, Pull requests write for the PR and Issues write for labels. Keep these privileges out of runtime credentials.
+
+```sh
+./scripts/onboard-repository.sh OWNER/REPO
+./scripts/onboard-repository.sh OWNER/REPO --apply
+```
+
+The first command is read-only. Exit 0 means verified, 2 means changes or review pending, and 1 means an error. Register only after exit 0. This is a manual checkpoint.
+
+- If either file differs, apply proposes the [templates](../templates/) in a single PR. Check for custom mappings that would be replaced, especially outside TypeScript projects. Review the pinned action, permissions and absence of checkout or PR code execution. Merge after review, then rerun with `--apply`. An existing open onboarding PR is reused. If the branch remains without a PR, inspect it before cleaning it up.
+- With both files matched, apply creates missing labels and the exact labeler policy. Existing label colors and descriptions are preserved. Inspect conflicting same-name policies manually. Other policies remain untouched and may affect execution. After partial failure, inspect and rerun.
+- The policy trusts the path across future revisions. Protect both files in review. To revoke, disable the named policy under Actions policies and review the workflow before another apply.
+
 ## Command shortcuts
 
 Create personal GitHub [saved replies](https://github.com/settings/replies) named **Factory · PR to Ready**, **Factory · PR to Merge** and, if useful, **Factory · Issue to PR**. Put only the literal command in each reply body.
