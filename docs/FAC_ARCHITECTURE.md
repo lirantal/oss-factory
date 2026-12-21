@@ -64,7 +64,7 @@ Use a machine-readable ownership map per target, resource kind, stable key and f
 | Managed | Reviewed Git intent for named fields | Plan and explicitly apply with preconditions |
 | External | Another owner, such as a vault | Verify required references or report unknown |
 
-Move observed → shadow → managed by reviewed change with an owner, baseline, test evidence and recovery procedure. A failed experiment can leave shadow without a remote write. To relinquish managed ownership, freeze writes, capture current state, reconcile outstanding changes and approve the handback. Mark derived files read-only for humans. Update sync to refuse overwriting managed intent before promoting any field.
+Move observed → shadow → managed by reviewed change with an owner, baseline, test evidence and recovery procedure. A failed experiment can leave shadow without a remote write. To relinquish managed ownership, freeze writes, capture current state, reconcile outstanding changes and approve the handback. Mark derived files read-only for humans. [Decision 027](DECISIONS.md#027--protect-git-intent-during-snapshot-import) applies to every import path. Resolve claims from the reviewed repository before processing updates. Compare the complete proposed batch with the existing protected values, including generated projections and indirect dependencies. Preserve unchanged values and allow unrelated refreshes. Refuse a conflict before replacing any repository file. Keep the observation separate for reconciliation.
 
 ## Portable model
 

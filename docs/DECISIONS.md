@@ -195,3 +195,9 @@ A successful readback establishes what the local copy contains. Actor attributio
 ## 026 · Use one isolated reporting field for the first canary
 
 **Accepted for offline preparation.** Borrow only the caller-specific reporting text from the compiled Review comparison. Construct a new inert fixture with no parent identity, dependencies, event sources or delivery authority. Preserve the parent rollout blockers. Test one reversible change, a zero-write repeat and recovery with independent evidence. Keep configuration integrity, observed runtime behavior and acceptance for a real target as separate decisions. See the [canary protocol](FAC_CANARY.md).
+
+## 027 · Protect Git intent during snapshot import
+
+**Accepted for local snapshot sync.** A verified observation establishes what was published. Only reviewed ownership determines which fields import may update. Compare each protected field with its current repository value, including changes generated indirectly from another resource. An unchanged native document at a new version can still overwrite an authored projection.
+
+Permit unrelated updates when protected values remain intact. Refuse the entire batch on a managed or externally owned difference, deletion or ambiguous binding. A mixed snapshot would misrepresent a published version. Preserve the observation for explicit reconciliation. Keep adoption and handback separate from routine refreshes. The [offline tests](../scripts/test_ownership.py) use disposable copies and transfer no real authority.
