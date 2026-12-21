@@ -262,6 +262,21 @@ class SnapshotOwnership(unittest.TestCase):
                 ids.remove(agent)
         self.refused("managed field manifest/agents/technical-writer/usedBy")
 
+    def test_environment_intent_survives_sync_and_activation_evidence_expires(self):
+        from compile_environment import build
+        path = self.root / "spec/environment.json"
+        settings = read(path)
+        settings["activation"]["orchestrations"]["standalone-review"] = False
+        write(path, settings)
+        pinned = self.adapter / "environment-baseline.json"
+        before = path.read_bytes(), pinned.read_bytes()
+        self.assertEqual(build(self.root)[2]["risks"], ["activation"])
+        self.update(REVIEW, "workflows")
+        self.apply()
+        self.assertEqual(before, (path.read_bytes(), pinned.read_bytes()))
+        with self.assertRaisesRegex(ValueError, "drift"):
+            build(self.root)
+
     def test_authored_credential_drift_requires_review(self):
         spec = read(self.spec)
         spec["workflows"][REVIEW]["credentials"].append("SYNTHETIC_NAME")

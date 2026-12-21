@@ -64,7 +64,11 @@ class BindingFixture:
         previous = self.generations.get(alias)
         self.generations[alias] = generation
         self.events.append("switch")
-        if digest(readback) != digest(self.expected(alias, generation)):
+        try:
+            verified = digest(readback) == digest(self.expected(alias, generation))
+        except (ValueError, TypeError):
+            verified = False
+        if not verified:
             if previous is None:
                 del self.generations[alias]
             else:

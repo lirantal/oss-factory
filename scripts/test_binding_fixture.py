@@ -79,9 +79,10 @@ class Lifecycle(unittest.TestCase):
         self.env.stage(proof)
         with self.assertRaises(ValueError):
             self.env.confirm(alias, 1, proof)
-        with self.assertRaises(ValueError):
-            self.env.confirm(alias, 2, dict(proof, consumers=[]))
-        self.assertEqual(self.env.generations[alias], 1)
+        for incomplete in (dict(proof, consumers=[]), None, dict(proof, generation=float("nan"))):
+            with self.assertRaisesRegex(ValueError, "readback"):
+                self.env.confirm(alias, 2, incomplete)
+            self.assertEqual(self.env.generations[alias], 1)
         self.assertFalse(self.env.revoked)
         self.env.bind(alias, 2)
         self.assertEqual(self.env.events[-3:], ["switch", "verify", "revoke-previous"])

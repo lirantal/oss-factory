@@ -15,6 +15,8 @@ def summary(graph, plan, drill):
              f"Snapshot {plan['captured']} · {len(plan['paths'])} changed paths · shadow only",
              "", "Selected by intent · " + (", ".join(graph["selected"]) or "none"),
              "Workspace only in the saved evidence · " + ", ".join(graph["inventoryOnly"]),
+             f"Scan scope · {graph['scanScope']['repository']} · {graph['scanScope']['baseBranch']} · "
+             f"{sum(graph['scanEntries'].values())} restricted entries",
              "", "## Activation", ""]
     for section, flags in graph["activation"].items():
         lines.append(f"- {section} · {sum(flags.values())} of {len(flags)} enabled")
