@@ -122,6 +122,7 @@ Run the [Factory contract](../.github/workflows/factory-contract.yml) commands f
 
 | Command | What it exercises |
 | --- | --- |
+| `python3 scripts/test_role.py` and `python3 scripts/test_role_inventory.py` | Check profile and agent task parity, dependencies, grant and session changes, synthetic access and model and skill drift. Run `python3 scripts/compile_role.py` and repeat with `--verify` to inspect local reports. |
 | `python3 scripts/test_rebuild.py` | Remaps role, workflow and orchestration IDs in memory. Checks the projected definitions, defaults and route overrides against the manifest. This does not provision another account. |
 | `python3 scripts/test_analysis.py` | Runs intake and exported verdict checks with synthetic requests and fixed assessor responses. Models the standalone scope pilot and stops before worker inference. |
 | `python3 scripts/test_boundaries.py` | Models the evidence required for patching, targeting and post-merge reconciliation. A successful simulation does not establish a deployed receipt store. |

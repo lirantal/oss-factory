@@ -17,9 +17,9 @@ Keep the ignored files under `fac-out/code-reviewer/` local. Inspect `summary.md
 
 ## Profile and authority
 
-The [renderer](review_role.py) generates nine shadow fields covering name, description, base type, model selection, instructions, tools, skills, MCP servers and secret references. It carries activation and display color through from the snapshot. The [baseline](review-role-baseline.json) pins raw profile bytes, source identity, project, recorded model, review bot, custom servers and role skill imports. The agent index has no published version ID. A workflow version cannot attest to role contents.
+The [renderer](review_role.py) generates nine shadow fields covering name, description, base type, model selection, instructions, tools, skills, MCP servers and secret references. It carries activation and display color through from the snapshot. The [baseline](role-baseline.json) pins raw profile bytes, source identity, project, recorded model, review bot, custom servers and role skill imports. The agent index has no published version ID. A workflow version cannot attest to role contents.
 
-The saved base type is `CodeReview`. The project default resolves to the recorded Azure OpenAI model alias. Its underlying model version is unknown. The four explicit access lists are empty. The current profile supports edits to description and instructions. A different model, base role or extra grant needs an explicit adapter mapping and comparison. Snapshot sync continues to accept workflow and orchestration exports only. A workflow refresh can recompute usage in the index and manifest. It cannot replace authored role text or the saved agent file.
+The saved base type is `CodeReview`. The project default resolves to the recorded Azure OpenAI model alias. Its underlying model version is unknown. The four explicit access lists are empty. The [inventory compiler](ROLE_INVENTORY.md) compares edits to descriptions, instructions and mapped tool lists. A different model or base role requires a reviewed binding change. Snapshot sync continues to accept workflow and orchestration exports only. A workflow refresh can recompute usage in the index and manifest. It cannot replace authored role text or the saved agent file.
 
 ## Where the role participates
 

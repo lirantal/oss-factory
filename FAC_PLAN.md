@@ -8,7 +8,7 @@
 
 ## Where we are
 
-**Phase 5C · First role in shadow.** The [Code Reviewer profile](adapters/overcut/REVIEW_ROLE.md), two [standalone jobs](docs/STANDALONE.md) and two [workflows](adapters/overcut/REVIEW_WORKER.md) reproduce five complete saved documents byte for byte. Shadow coverage now includes ten delivery spans, twelve standalone fields, eight workflow fields and nine role fields. No production ownership transfer. The [isolation search](adapters/overcut/CANARY_QUALIFICATION.md) continues in parallel. Only production was visible at the last check. The [canary](docs/FAC_CANARY.md) remains unbound.
+**Phase 5C · Offline inventory complete.** All [13 role profiles and 12 workflows with agent tasks](adapters/overcut/ROLE_INVENTORY.md) match the saved files byte for byte. Two workflows have full definitions and ten generate agent settings only. Two [standalone jobs](docs/STANDALONE.md) and the three delivery Review callers retain their existing shadow coverage. No production ownership transfer. The [isolation search](adapters/overcut/CANARY_QUALIFICATION.md) continues in parallel. Only production was visible at the last check. The [canary](docs/FAC_CANARY.md) remains unbound.
 
 | Phase | Evidence | Next decision |
 |---|---|---|
@@ -17,7 +17,7 @@
 | 3 · Planning | [Read-only plans](adapters/overcut/PLANNING.md), dependencies and Explorer previews work locally. | [Unattended reader qualification](adapters/overcut/READER.md) continues independently. |
 | 4A · Controlled deployment | [Writer](docs/FAC_SIMULATION.md) and [interruption recovery](docs/FAC_OWNERSHIP.md#interrupted-publication-and-handback) exercised offline. Target screening complete for the current workspace. | Qualify an isolated target, then seek approval for one reversible assisted change, readback, repeat and recovery. |
 | 4B · First adoption | Pending. No production ownership transfer. | Select one field only after reviewing isolated results, dependency impact and rollback. |
-| 5 · Expansion | Waves A and B exercised offline. Wave C traces the first role through three assignments and four callers. | Test explicit tools and a pinned skill with the existing Secure Coding role. Effective access remains unverified. |
+| 5 · Expansion | Waves A and B exercised offline. Wave C covers every saved profile, model binding, explicit tool, skill and agent assignment. | Start Wave D with offline repository bindings. Effective runtime access and the underlying model and skill content still need isolated verification. |
 | 6 · Portability | 30 Review and 24 Triage cases use the same comparison. No second platform selected. | Assess an independent target against the same allowed and refused requests, provenance and stale-head cases. |
 
 ## What success looks like
@@ -154,7 +154,9 @@ For each wave repeat inventory → shadow → diff review → staging → approv
 
 **First role exercised offline** · The [Code Reviewer](docs/REVIEW.md#code-reviewer-role) participates in two sessions and one direct task. A disposable instruction edit changes one profile field and flags the Code Review worker and four parent orchestrations. Prompt mentions include prohibitions. An empty list of extra tools cannot establish runtime isolation.
 
-**Next proof** · Continue Wave C with Secure Coding. Its saved profile lists 23 tools and one skill across two workflow consumers. Compare the explicit tool set, skill source and revision and test a disposable permission change. Use local metadata only. Keep inherited access and skill content marked unknown where evidence is unavailable. Then assess the transition to Wave D.
+**Wave C inventory exercised offline** · [Secure Coding](adapters/overcut/ROLE_INVENTORY.md#secure-coding) has 23 explicit tools and one pinned skill. A disposable shell grant removal affects two workflows and four callers. The shared model alias reaches 13 profiles, 12 workflows and 14 callers. Synthetic tests distinguish missing and inherited tools and unknown access. Isolated staging, runtime evidence, adoption and live verification remain open.
+
+**Next proof** · Start Wave D with existing repository bindings. Compare the opted-in repository against a synthetic unregistered one, trace parameter precedence and credential references, and test rotation and revocation offline. Preserve activation and avoid reading credential values.
 
 | Input | Required result | Existing evidence |
 |---|---|---|
@@ -164,6 +166,7 @@ For each wave repeat inventory → shadow → diff review → staging → approv
 | Authorized issue `/triage`, followed by an edited request or an unrelated label | Only the original, unchanged command can reach triage. The worker has no direct label entry. | [Job tests](scripts/test_standalone.py) and [workflow tests](scripts/test_workflow.py) |
 | Review head changes before checkout or posting | Reject stale evidence across all four callers. The existing checkout records the fetched SHA. | [Local Git and submission fixtures](scripts/test_review_worker.py) |
 | Code Reviewer instructions change | Identify all three uses in Code Review and the four affected parents. Keep version checks separate. | [Role comparison](adapters/overcut/REVIEW_ROLE.md#change-impact) |
+| Secure Coding loses a tool or a helper uses a different revision | Show the changed grant and all callers. Detect disagreement with the imported skill revision. | [Inventory cases](scripts/test_role_inventory.py) |
 | Shared triage prompt changes | Show both affected callers and their routing settings even if their own exports remain unchanged. | [Triage comparison](adapters/overcut/STANDALONE.md#shared-worker) |
 | Standalone route gains a fixer | Reject the definition before publication. | [Negative compiler case](scripts/test_review.py) |
 

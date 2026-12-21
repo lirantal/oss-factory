@@ -70,7 +70,7 @@ Move observed → shadow → managed by reviewed change with an owner, baseline,
 
 ## Portable model
 
-- **[Role](../spec/roles.json)** describes reusable instructions, a base role, model selection and explicitly attached capabilities. Workflows choose participants and own task and session settings. Report effective access separately using runtime evidence.
+- **[Role](../spec/roles.json)** describes reusable instructions, a base role, model selection and explicitly attached capabilities. Participants and session settings belong to [workflow definitions](../spec/workflows.json) or [task assignments](../spec/role-tasks.json), with one source per workflow. Trace model aliases and pinned skill sources through their consumers. Compare effective access separately using runtime evidence. A declared tool, a prompt mention and a capability observed in a session each convey different information.
 - **Workflow** identifies a job, ordered steps, roles, side effects, required permissions and evidence. Preserve native scripts and prompts where translation would be lossy.
 - **Phase** names a reusable set of workflows, admissible entries, exits and caller obligations. It carries no implicit trigger, permission, independent retry allowance or execution instance.
 - **Orchestration** owns item identity, authorization, allowed jobs, control flow, budgets and completion. It binds phase exits to its next decisions. Display order never authorizes dispatch.

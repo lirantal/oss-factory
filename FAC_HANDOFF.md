@@ -1,16 +1,16 @@
 # Factory as Code · Phase 5C handoff
 
-**Current branch** · `work/fac-code-reviewer-role` starts at `070a600997514cf37607a7b69c2e204e98f50f92`. The complete local series starts at main `577363176e45a82143c72097a44b7ce0faf72abd`. Run `git log -1 --format=%H` for the current tip. Preserve the unrelated untracked fork-delivery experiment.
+**Current branch** · `work/fac-role-inventory` starts at `6ae2ea903c476a6676e87108b5b2660f1856eb5a`. The complete local series starts at main `577363176e45a82143c72097a44b7ce0faf72abd`. Run `git log -1 --format=%H` for the current tip. Preserve the unrelated untracked fork-delivery experiment.
 
-**Phase 5C** · The [Code Reviewer profile](adapters/overcut/REVIEW_ROLE.md) joins the two [standalone jobs](docs/STANDALONE.md) and [two workflows](adapters/overcut/REVIEW_WORKER.md) in shadow. All five saved documents match byte for byte. The role compiler separates model selection, explicit attachments, prompt mentions, task effects and unknown inherited access. No indexed export change, live read, deployment, push or PR in this milestone.
+**Phase 5C offline inventory complete** · All [13 role profiles](adapters/overcut/ROLE_INVENTORY.md) and 12 workflows with agent steps match their saved files byte for byte. Two full workflow definitions and ten sets of agent parameters cover 17 direct tasks and 13 sessions. Two unused roles have no assignments. The shared default model reaches all 14 callers. No live read, automation change, deployment, push or PR in this milestone.
 
-**Evidence** · One role instruction edit on a disposable copy affected one field. Code Review uses the role for analysis, optimization and submission. Its four callers require review even though their definitions did not change. Verify CI and Deliver Fork Fix are conditional version checks through Ready. Profile metadata has no published version ID. The compiler checks the saved bytes and bindings. The checkout and review submission limitations from Wave B remain open.
+**Evidence** · Removing one Secure Coding tool in a disposable copy changed one field and flagged two workflows and four callers. Tests exercise tool additions, session limits, skill revision mismatches and synthetic access differences. Inherited access, underlying model version and installed skill content remain unverified. The checkout and review submission limitations from Wave B remain open.
 
 ## Next milestone
 
-Read AGENTS.md, FAC_THESIS.md, [the roadmap](FAC_PLAN.md#where-we-are), docs/FAC_ARCHITECTURE.md and the [role comparison](adapters/overcut/REVIEW_ROLE.md). Run `python3 scripts/compile_role.py` then `python3 scripts/compile_role.py --verify`. Keep published definitions authoritative.
+Read AGENTS.md, FAC_THESIS.md, [the roadmap](FAC_PLAN.md#where-we-are), docs/FAC_ARCHITECTURE.md and the [inventory comparison](adapters/overcut/ROLE_INVENTORY.md). Run `python3 scripts/compile_role.py` then `python3 scripts/compile_role.py --verify`. Keep published definitions authoritative.
 
-- Continue Wave C with the existing `secure-coding` role. Reuse the role model for a profile with explicit tools and a pinned skill. Trace both workflow consumers and their parents from saved exports. Compare the full profile and test an isolated grant change and skill pin drift. Keep imported metadata distinct from verified skill content or effective access. No scanner execution, credential access or live change is needed.
+- Start Phase 5D offline. Inventory the existing repository identity, activation, parameter defaults and overrides, and credential references. Compare saved bindings with a synthetic unregistered repository, exercise opt-in, rotation and revocation without touching a vault, and prove a repeat produces no changes. Reuse onboarding tests and preserve the current execution policy.
 - Keep [Overcut isolation](adapters/overcut/CANARY_QUALIFICATION.md#recheck-when-a-target-is-available) and unattended reader verification independent. Only production was visible in the last assessment. Repeat read-only checks when a new environment is available. Provisioning and publication require separate authorization.
 
 ## Local milestones for the eventual PR
@@ -33,7 +33,8 @@ Each row starts after the previous tip. All earlier commits are ancestors of the
 | 5A | `fac-standalone-review` | `6b462c3` | `44e1ca6` contract and fixtures, `9c1c79d` shadow compilation, `8908038` reusable comparison, then documentation |
 | 5A–B | `fac-triage-workflow` | `38dfc92` | `f1df8ca` two standalone jobs, `eb25734` shared triage workflow and prompt, then documentation |
 | 5B | `fac-code-review-workflow` | `070a600` | `9135a1b` shared compiler, `1a05d33` Code Review, `9f24be2` checkout and submission tests, then documentation |
-| 5C | `fac-code-reviewer-role` | `HEAD` | `1d88788` role intent and assignments, `2f13d3f` shadow compiler and impact checks, then documentation |
+| 5C | `fac-code-reviewer-role` | `6ae2ea9` | `1d88788` role intent and assignments, `2f13d3f` shadow compiler and impact checks, then documentation |
+| 5C | `fac-role-inventory` | `HEAD` | `53135e6` portable catalog, `5471a57` complete role compiler, `b0f6e52` impact tests, `f4b363d` synthetic access comparison, then documentation |
 
 <details>
 <summary>Prior commit evidence and recovery results</summary>

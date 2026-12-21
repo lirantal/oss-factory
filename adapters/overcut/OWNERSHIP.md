@@ -1,6 +1,6 @@
 # Who can change a snapshot field?
 
-[The ownership map](field-ownership.json) governs what [snapshot sync](README.md#sync-a-published-change) may import. Today the published definitions still govern execution. Shadow mode covers ten delivery Review spans, twelve standalone fields four fields apiece for [Triage](STANDALONE.md) and [Code Review](REVIEW_WORKER.md), and nine [Code Reviewer profile fields](REVIEW_ROLE.md). No syncable field has transferred to Git.
+[The ownership map](field-ownership.json) governs what [snapshot sync](README.md#sync-a-published-change) may import. Today the published definitions still govern execution. Shadow mode covers ten delivery Review spans, twelve standalone fields, four fields apiece for [Triage](STANDALONE.md) and [Code Review](REVIEW_WORKER.md), ten more workflow step arrays and [nine fields on each of 13 roles](ROLE_INVENTORY.md). No syncable field has transferred to Git.
 
 | Mode | What sync may do |
 |---|---|
