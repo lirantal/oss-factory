@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from fac_ownership import read
+from fac_environment import resolve as resolve_environment
 from fac_standalone import JOBS, resolve as resolve_standalone
 from fac_workflow import resolve as resolve_workflow
 from fac_review_worker import resolve as resolve_review_worker
@@ -33,6 +34,7 @@ def check(root=ROOT):
     spec = read(root / "spec" / "factory.json")
     index = read(adapter / "index.json")
     load_ownership(adapter, spec, index)
+    resolve_environment(spec, read(root / "spec/environment.json"))
     for section in ("workflows", "orchestrations", "agents"):
         require(spec[section].keys() == index[section].keys(), f"{section} inventory drift")
         paths = {row["file"] for row in index[section].values()}

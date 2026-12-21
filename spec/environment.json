@@ -1,0 +1,87 @@
+{
+  "formatVersion": 1,
+  "repositoryMode": "selected",
+  "repositories": {
+    "paperlens": {
+      "repository": "lirantal/paperlens",
+      "baseBranch": "main",
+      "optIn": true
+    }
+  },
+  "activation": {
+    "workflows": {
+      "code-review": true,
+      "automated-ticket-triage": true,
+      "create-pr-from-design": true,
+      "generate-requirements": true,
+      "auto-root-cause-analysis": true,
+      "fix-review-comments": true,
+      "generate-technical-design-proposal": true,
+      "break-down-ticket": true,
+      "snyk-evo-scan-merged-code": true,
+      "snyk-evo-verify-security-fix": true,
+      "github-issue-intake": true,
+      "authorize-pr-to-ready": true,
+      "authorize-pr-to-merge": true,
+      "verify-and-merge-pr-to-main": true,
+      "assess-repository-scope": true,
+      "deliver-fork-fix": true,
+      "verify-ci": true,
+      "fix-ci-failures": true
+    },
+    "orchestrations": {
+      "pr-to-merge": true,
+      "issue-to-pr-implementation": true,
+      "pr-to-ready": true,
+      "standalone-requirements": true,
+      "standalone-review": true,
+      "standalone-triage": true,
+      "standalone-pr": true,
+      "standalone-bug-rca": true,
+      "standalone-fix-review": true,
+      "standalone-design": true,
+      "standalone-breakdown": true,
+      "standalone-security-scan": true,
+      "standalone-security-scan-merged": true,
+      "standalone-security-verify": true
+    },
+    "agents": {
+      "senior-developer": true,
+      "code-reviewer": true,
+      "technical-writer": true,
+      "product-manager": true,
+      "devops-engineer": true,
+      "root-cause-analysis-rca-expert": true,
+      "backend-developer": true,
+      "frontend-developer": true,
+      "system-architect": true,
+      "pr-review-fixer": true,
+      "secure-coding": true,
+      "my-new-agent": true,
+      "repository-scope-assessor": true
+    }
+  },
+  "credentials": {
+    "issue-automation": [
+      "github-issue-intake",
+      "authorize-pr-to-ready",
+      "authorize-pr-to-merge",
+      "verify-and-merge-pr-to-main",
+      "assess-repository-scope"
+    ],
+    "scanner": [
+      "snyk-evo-scan-merged-code",
+      "snyk-evo-verify-security-fix"
+    ],
+    "fork-push": [
+      "deliver-fork-fix"
+    ],
+    "fork-evidence": [
+      "deliver-fork-fix",
+      "verify-ci"
+    ],
+    "ci-approval": [
+      "verify-ci"
+    ]
+  }
+}
