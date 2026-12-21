@@ -1,0 +1,61 @@
+# Review across the three delivery paths
+
+**Design proposal.** Keep one supervisor per delivery request. Share one review pass, including at most one scoped fix. The parent chooses whether and when to start another pass. The existing standalone review and standalone fix commands remain independent requests with their own authorization.
+
+## Where the phase ends
+
+```mermaid
+flowchart TD
+    I[Issue with a linked PR] --> R
+    C[Ready with green CI on this head] --> R
+    M[Merge with verified scope] --> R
+    subgraph Review
+      R[Code Review at H] -->|Actionable and within budget| F[Fix Review Comments at H]
+    end
+    R -->|No actionable findings| P[Parent checks completion criteria]
+    R -->|Unclear or unsafe| B[Block and explain]
+    F -->|Confirmed push| N[Parent checks new head H2]
+    F -->|Patch only| A[Parent handles delivery or waits]
+    F -->|Failure or no progress| B
+    N -->|Ready| V[Verify CI at H2]
+    V -->|Green| R
+    N -->|Issue or Merge| R
+```
+
+A pass ends at the first result that changes what the parent must do. A hidden retry loop inside Review would let Ready skip CI or lose track of its combined fix budget. An existing review approval and a workflow's successful exit status are insufficient to decide that a PR is ready or safe to merge.
+
+| Parent decision | Issue to PR | PR to Ready | PR to Merge |
+| --- | --- | --- | --- |
+| Enter | Use the linked implementation PR or a verified existing PR for the issue | Verify scope and green CI on the exact current head | Verify scope for the authorized PR targeting main |
+| No actionable findings | Check issue coverage, PR link and validation notes. A marked remediation still needs security proof. | Recheck latest head and checks. Leave the PR open. | Require fresh approval and send the head to the dedicated merge verifier. Only a confirmed merge SHA finishes the request. |
+| Confirmed push | Review the changed head | Verify CI first on every confirmed new head, including fork delivery | Review the changed head before any merge attempt |
+| Patch only | Keep the work unresolved until the change lands | Only a qualifying direct fixer result permits one isolated fork delivery. Otherwise end blocked and require fresh authorization after application. | Wait for application. Review the resulting head. |
+| Limits | 16 steps, 3 visits per workflow | 29 steps, 12 visits per workflow, 5 fixes shared by both fixers | 10 steps, 3 visits per workflow, 2 fixes and one additional wait window |
+
+These are current path-specific limits. A repeat limit is not an entitlement to that many fixes. For example, three reviews with two fixes may already exhaust the review allowance.
+
+**Two exceptions matter.** A marked Paperlens issue requires successful security verification and applicable checks on the current revision. Stale proof requires another verification. Persistent findings can send the exact blockers back to the fixer, followed by review and verification. This entry is specific to Issue to PR and stays with its parent. Ready also has a second fixer for CI defects. It shares the budget and fork delivery path but does not enter through Code Review.
+
+## Proposed call contract
+
+No new public trigger, label or credential. A protected caller supplies references to the following evidence, never arbitrary instructions to a privileged consumer.
+
+- Bind the original event ID, actor, authorization purpose, policy version, repository, item and open lifecycle. For Issue to PR preserve both the issue identity and its verified link to the destination PR.
+- Bind source repository and ref, base ref and SHA, head SHA, scope evidence, parent instance and version, invocation attempt, producing step and run IDs, and remaining budgets. Ready must also bind current green CI.
+- Return one of `clean`, `pushed`, `patch` or `blocked`, with the reviewed head and trusted evidence references. A confirmed push also needs the resulting head. A patch needs the delivery result and link. Distinguish an inconclusive review from a clean one. Do not transport tokens, raw patches, private findings or commands through the result.
+- Before acting, authenticate the producer and predecessor, re-read authoritative state, verify unchanged identity and consume the attempt once. A changed head invalidates old evidence. Ready stops on an unexplained head change. Merge re-reviews eligible changes. A duplicate, cancelled, late or mismatched result must never dispatch another write.
+- Keep authorization, fork delivery, CI approval, security verification, counters and merge credentials with the original owners. Agents can propose findings. The caller never treats model text as authority.
+
+## Representation and tests
+
+[Phase definitions](../spec/phases.json) describe membership and caller policies. Order is for display. Actual declared edges remain in [factory.json](../spec/factory.json). The validator compares the three Review boundaries with those edges and the existing adapter inventory. Supervisor-only conditions such as issue reuse and security retries are documented instructions, not guaranteed transitions. The two standalone commands each use only one member of the phase.
+
+Run `python3 scripts/validate.py`, `python3 scripts/test_rebuild.py`, `python3 scripts/test_ci_first.py` and `python3 scripts/test_fork_delivery.py` for structural and synthetic evidence. These tests cannot establish child execution support, branch permissions or atomic delivery.
+
+## Adoption order
+
+1. Keep the current in-instance workflows. Use phase metadata for design and visualization. No runner change is needed.
+2. Prefer a reusable group that expands into the same instance and preserves step identities. Check the [adapter feasibility record](../adapters/overcut/review-composition.md) before considering a separate child.
+3. If supported, use a disposable read-only PR with no credentials for a review-only experiment. Compare the call and return records with the current path. Exercise duplicate completion, timeout, cancellation, changed head, wrong item and stale attempt. Reject any ambiguous transfer.
+4. Before enabling fixes, prove that a new head in Ready goes through CI, a patch cannot cause a second push, and exhausted budgets survive re-entry. Exercise the marked issue exception separately. Test Merge last with writes disabled. A real merge requires a separately selected PR.
+5. Stop on any missing evidence. Drain or cancel the experiment, reconcile writes and resume the existing single supervisor only on a fresh authorized request. Do not run two writers in parallel.

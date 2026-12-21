@@ -31,6 +31,10 @@ def test(case, expected, writes=0):
         current["causedByStepIds"]=["fixed"]
     instance = dict(id="instance", orchestrationId="cmxre6zbf03946356bd2s9v5a", orchestrationVersionNumber=8,
                     itemKey="Github:pr:lirantal/demo#2", steps=steps)
+    if case == "child_instance":
+        instance["orchestrationId"] = "review-child"
+    if case == "child_result":
+        current["causedByStepIds"] = ["child-fixer"]
     if case=="wrong_parent":
         current["causedByStepIds"]=["other"]
     decision = dict(verdict="in_scope", proceed=case!="no_scope", kind="pr", repository=repo,
@@ -96,7 +100,7 @@ def test(case, expected, writes=0):
         if case=="failure":
             assert result["failures"][0]["job"]==1
 
-for case in ("stale","wrong_parent","no_scope","no_label","truncated","race","ambiguous","cancelled","wrong_fork"):
+for case in ("stale","child_instance","child_result","wrong_parent","no_scope","no_label","truncated","race","ambiguous","cancelled","wrong_fork"):
     test(case,"blocked")
 for case in ("deny","rename","page2"):
     test(case,"manual")

@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from review_phase import check_phases
 from overcut_projection import id_map, ordered_steps, project_orchestration, project_workflow
 
 
@@ -60,6 +61,7 @@ def check(root=ROOT):
         for entry in item["entries"]:
             require(entry["first"] in allowed, f"{key}: invalid first workflow")
 
+    check_phases(spec, read(root / "spec/phases.json"))
     routes = {k: v for k, v in spec["orchestrations"].items() if k.startswith("standalone-")}
     parameter = next(p for p in spec["parameters"] if p["key"] == "standalone_intake_route")
     require(parameter["default"] == "issue-to-pr", "Direct issue intake must retain its own route")
