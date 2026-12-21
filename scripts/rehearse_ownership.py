@@ -12,7 +12,7 @@ import fac_documents as documents
 from fac_documents import CONSOLE, REPORTS, TRANSFER
 from fac_plan import classify, digest, timestamp
 from fac_simulation import Blocked, LocalTarget, propose
-from fac_writer import run, simulate_operator
+from fac_writer import Journal, approved, identity, receipt, run, simulate_operator
 from plan_review import save
 from prepare_canary import evidence
 from review_transfer import Mirror
@@ -50,22 +50,48 @@ def decide(target, action, resolution=None):
     require(target.observe()["phase"] == proposal["next"], "Transfer readback mismatch")
 
 
+def publish(args):
+    """Execute through the verified publication boundary, before any repository update."""
+    for action in ("draft", "publish"):
+        result = run(*args)
+        require(result["status"] == "awaiting-operator" and result["request"]["action"] == action,
+                "Unexpected operator request")
+        simulate_operator(*args, result["request"])
+    return run(*args)
+
+
+def verified_resolution(target, plan, approval, before, revision, *, released):
+    """Read-only recovery. Prove the exact prior actions even after ownership has changed."""
+    operations, states, _ = approved(plan, approval, before, revision, timestamp)
+    require([op["action"] for op in operations] == ["draft", "publish"]
+            and plan["content"]["scope"] == [TRANSFER], "Unexpected recovery plan")
+    journal = Journal(target.path.parent)
+    for i, op in enumerate(operations):
+        token = identity(approval, i)
+        require(journal.history(token) == ["requested", "verified"]
+                and target.receipt(token) == receipt(op), "Missing or inconsistent publication evidence")
+    expected = states[-1]
+    if released:
+        for action in ("freeze", "handback"):
+            decision = documents.decision(expected, action, approval)
+            expected = dict(expected, phase=decision["next"])
+            require(target.transfer_receipt(digest(decision)) == (action, decision["before"], digest(expected)),
+                    "Missing or inconsistent transfer evidence")
+    require(digest(target.observe()) == digest(expected), "Target diverged since the interruption")
+    return observe(target, 3, REPORTS[1])
+
+
 def resolve(target, revision):
     before = target.observe()
     directory = target.path.parent
     plan = propose(before, 2, revision, timestamp())
     args = (directory, plan, plan["artifactDigest"], before, revision)
     counts = target.counts()
-    for action in ("draft", "publish"):
-        result = run(*args)
-        require(result["status"] == "awaiting-operator" and result["request"]["action"] == action,
-                "Unexpected operator request")
-        simulate_operator(*args, result["request"])
-    completed = run(*args)
+    completed = publish(args)
     current = target.observe()
     require(completed["status"] == "verified" and completed["verified"] == 2
             and completed["final"] == digest(current), "Unverified resolution")
-    observe(target, 3, REPORTS[1])
+    verified_resolution(target, *args[1:], released=False)
     after = target.counts()
     effects = {k: v - counts.get(k, 0) for k, v in after.items()}
     require(effects == {"draft": 1, "publish": 1}, "Unexpected resolution effects")
@@ -99,6 +125,7 @@ def exercise(directory, intent, binding):
         decide(target, "freeze", resolution)
         observe(target, 3, REPORTS[1])
         decide(target, "handback", resolution)
+        verified_resolution(target, *previous_call[1:], released=True)
         mirror.change_mode("managed", "observed")
         # Even before any new console edit, v3 and its content no longer confer authority.
         counts = target.counts()

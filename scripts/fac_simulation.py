@@ -198,6 +198,8 @@ class LocalTarget:
             db.execute("CREATE TABLE IF NOT EXISTS current (id INTEGER PRIMARY KEY, state TEXT)")
             db.execute("""CREATE TABLE IF NOT EXISTS effects (
                 token TEXT PRIMARY KEY, action TEXT, actor TEXT, prior TEXT, result TEXT)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS transfers (
+                approval TEXT PRIMARY KEY, action TEXT, prior TEXT, result TEXT)""")
             if documents is not None:
                 state = fac_documents.seed(directory, documents, binding)
                 fac_documents.check(state)
@@ -228,7 +230,14 @@ class LocalTarget:
                     if self.receipt(digest([resolution, i])) != (op["action"], "operator", op["before"], op["after"]):
                         raise Blocked("missing-resolution-receipt")
             current["phase"] = decision["next"]
+            db.execute("INSERT INTO transfers VALUES (?, ?, ?, ?)",
+                       (approval, action, decision["before"], digest(current)))
             db.execute("UPDATE current SET state=? WHERE id=1", (json.dumps(current),))
+
+    def transfer_receipt(self, approval):
+        with closing(sqlite3.connect(self.path)) as db:
+            return db.execute("SELECT action, prior, result FROM transfers WHERE approval=?",
+                              (approval,)).fetchone()
 
     def counts(self):
         with closing(sqlite3.connect(self.path)) as db:
