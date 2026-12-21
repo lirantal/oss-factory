@@ -29,6 +29,28 @@ BOUNDARIES = {
 }
 
 
+# Safety assertions are deliberately independent of the authored graph.
+CALLER = {
+    ISSUE: {"entry": "linked-implementation-pr", "security": "verify-marked-current-head"},
+    READY: {"entry": "green-current-head"},
+    MERGE: {"entry": "in-scope-main", "extraWaitWindows": 1},
+}
+EVIDENCE = "event actor authorization repository item scope head instance attempt producer".split()
+LIMITS = {ISSUE: (16, 3), READY: (29, 12), MERGE: (10, 3)}
+ADJACENT = {
+    ISSUE: {("assess-repository-scope", "verified-in-scope", "automated-ticket-triage")},
+    READY: {
+        ("assess-repository-scope", "verified-in-scope", "verify-ci"),
+        ("verify-ci", "failed-ci-jobs", "fix-ci-failures"),
+        ("fix-ci-failures", "fork-permission-denied", "deliver-fork-fix"),
+        ("fix-ci-failures", "confirmed-push", "verify-ci"),
+        ("deliver-fork-fix", "verified-fork-push", "verify-ci"),
+    },
+    MERGE: {("verify-and-merge-pr-to-main", "checks-still-pending-and-additional-window-available",
+             "verify-and-merge-pr-to-main")},
+}
+
+
 def check_phases(spec, model):
     def require(ok, message):
         if not ok:
@@ -38,9 +60,11 @@ def check_phases(spec, model):
             and type(model["formatVersion"]) is int and model["formatVersion"] == 1,
             "Unsupported phase format")
     definitions = model["definitions"]
+    require(set(definitions) == {"scope", "triage", "plan", "implement", "review", "security", "ci", "fork", "merge"},
+            "Unexpected phase keys")
     for phase, definition in definitions.items():
         fields = {"name", "workflows"} | ({"pass"} if phase == "review" else set())
-        require(set(definition) == fields and definition["workflows"]
+        require(set(definition) == fields and isinstance(definition["workflows"], list) and definition["workflows"]
                 and all(w in spec["workflows"] for w in definition["workflows"]),
                 "Invalid phase or workflow reference")
     rule = definitions["review"]["pass"]
@@ -69,10 +93,9 @@ def check_phases(spec, model):
         expected = {ISSUE: "github-issue-intake", READY: "authorize-pr-to-ready", MERGE: "authorize-pr-to-merge"}
         require(auth == expected[key] and auth not in flat and spec["workflows"][auth]["triggers"],
                 f"{key}: invalid upstream authorization")
-        edges = [(r["from"], r["when"], r["to"]) for r in parent["routes"]
-                 if r["from"] in members or r["to"] in members]
-        require(sorted(edges) == sorted(BOUNDARIES[key] | {COMMON}), f"{key}: Review boundary drift")
         routes = [(r["from"], r["when"], r["to"]) for r in parent["routes"]]
+        edges = [edge for edge in routes if edge[0] in members or edge[2] in members]
+        require(sorted(edges) == sorted(BOUNDARIES[key] | {COMMON}), f"{key}: Review boundary drift")
         require(len(set(routes)) == len(routes) and ADJACENT[key] <= set(routes)
                 and all(a in flat and b in flat for a, _, b in routes)
                 and (key == ISSUE or len(routes) == len(edges) + len(ADJACENT[key])),
@@ -100,28 +123,6 @@ def check_phases(spec, model):
                                     else "await-application"), f"{key}: invalid patch policy")
 
 
-# Safety assertions are deliberately independent of the authored graph.
-CALLER = {
-    ISSUE: {"entry": "linked-implementation-pr", "security": "verify-marked-current-head"},
-    READY: {"entry": "green-current-head"},
-    MERGE: {"entry": "in-scope-main", "extraWaitWindows": 1},
-}
-EVIDENCE = "event actor authorization repository item scope head instance attempt producer".split()
-LIMITS = {ISSUE: (16, 3), READY: (29, 12), MERGE: (10, 3)}
-ADJACENT = {
-    ISSUE: {("assess-repository-scope", "verified-in-scope", "automated-ticket-triage")},
-    READY: {
-        ("assess-repository-scope", "verified-in-scope", "verify-ci"),
-        ("verify-ci", "failed-ci-jobs", "fix-ci-failures"),
-        ("fix-ci-failures", "fork-permission-denied", "deliver-fork-fix"),
-        ("fix-ci-failures", "confirmed-push", "verify-ci"),
-        ("deliver-fork-fix", "verified-fork-push", "verify-ci"),
-    },
-    MERGE: {("verify-and-merge-pr-to-main", "checks-still-pending-and-additional-window-available",
-             "verify-and-merge-pr-to-main")},
-}
-
-
 def resolve(spec, model):
     """Expand only delivery consumers. Runtime back edges never expand another phase."""
     check_phases(spec, model)
@@ -130,15 +131,18 @@ def resolve(spec, model):
     consumers = {}
     for key in BOUNDARIES:
         binding = model["delivery"][key]
-        native = spec["orchestrations"][key]
-        for worker in [binding["authorization"], *native["workflows"]]:
+        parent = spec["orchestrations"][key]
+        for worker in [binding["authorization"], *parent["workflows"]]:
             consumers.setdefault(worker, []).append(key)
         parents[key] = {
             "source": f"spec/phases.json#/delivery/{key}",
             "manifest": f"spec/factory.json#/orchestrations/{key}",
-            "authorization": binding["authorization"], "entry": native["entries"],
-            "policy": binding["review"], "limits": native["limits"],
-            "transitions": native["routes"], "routing": "supervisor guidance",
+            "authorization": binding["authorization"], "entry": parent["entries"],
+            "policy": binding["review"], "limits": parent["limits"],
+            "fixers": [FIX, "fix-ci-failures"] if key == READY else [FIX],
+            "fixLimit": {"five-combined-ci-and-review": 5, "two-review-fixes": 2,
+                         "remaining-instance-limits": None}[binding["review"]["fixBudget"]],
+            "transitions": parent["routes"], "routing": "supervisor guidance",
             "constraints": ["first workflow", "allowed workflows", "instance limits"],
             "checks": ["authorization", "scope"] + {
                 ISSUE: ["security verification for marked issues"],
