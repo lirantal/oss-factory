@@ -4,6 +4,8 @@ This repository is the canonical design and rebuild record for the maintainer au
 
 | Start here | What it covers |
 | --- | --- |
+| [Factory as Code thesis](FAC_THESIS.md) | Why the factory is moving toward declarative ownership |
+| [FaC implementation plan](FAC_PLAN.md) | Proposed architecture, read-only pilot, adoption milestones and decision points |
 | [Architecture](docs/ARCHITECTURE.md) | Events, identities, state, ownership, portability |
 | [Security architecture](docs/SECURITY.md) | Threat model, agent isolation, privileged operations and secure handoffs |
 | [Workflow catalog](docs/WORKFLOWS.md) | Entry filters, agents, steps, labels, outputs |

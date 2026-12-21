@@ -1,0 +1,135 @@
+# Factory as Code implementation plan
+
+**Starting point** · OSS Factory after [PR #30](https://github.com/lirantal/oss-factory/pull/30), commit `285715d`. This is a roadmap. The compiler and deployment commands described below do not exist yet.
+
+**First milestone** · Compile one shared Review pass into three complete candidate parent configurations, compare them with the actual published versions, and review the differences together. Make zero platform changes.
+
+[Founding conversation](FAC_THESIS.md) · [Target architecture](docs/FAC_ARCHITECTURE.md) · [Review contract](docs/REVIEW.md) · [Overcut pilot](adapters/overcut/FAC_PILOT.md) · [Fresh session prompt](FAC_HANDOFF.md)
+
+## What success looks like
+
+A maintainer edits one rule in Git. A PR identifies every affected parent, the exact proposed native changes, effective permissions, affected tests and Explorer paths. A protected deployment applies an approved plan to the intended target, verifies the result and leaves an evidence record. Repeating it produces no writes. An unexpected console edit is reported before it can be overwritten. A second target can either demonstrate equivalent behavior or explain exactly where it cannot.
+
+We can stop after any phase with a useful outcome. A working read-only planner is worthwhile even if the provider cannot support safe automated writes.
+
+## Delivery map
+
+| Phase | Deliverable | Decision before proceeding |
+|---|---|---|
+| 1. Architecture and ownership | Schema, ownership register, invariant tests and adapter capability record | Can every pilot field be accounted for? |
+| 2. Review experiment | Three generated configurations, fixture results and a live read-only diff | Does composition preserve behavior and reduce maintenance? |
+| 3. Planning | Reproducible plans, drift reports, CI and Explorer previews | Can maintainers reliably detect a stale or unsafe change? |
+| 4. Controlled deployment | Verified non-production rollout, recovery drill and limited production adoption | Can we prevent lost updates and recover without repeating side effects? |
+| 5. Expansion | More managed resources, safe sync and day-to-day operations | Is each new category cheaper and safer to maintain? |
+| 6. Portability | Independent second adapter trial and clean-room rebuild | Which claims about portability have been demonstrated? |
+
+The maintainer decides ownership transfers, acceptable differences and production rollout. Contributors implement and test each increment. A restricted reader collects observations. A separate writer acts only after approval. One person can perform multiple roles, but the credentials and execution contexts must stay separate.
+
+## Phase 1 — Set the boundaries
+
+**Already available:** the [canonical manifest](spec/factory.json), [phase metadata](spec/phases.json), [Review validator](scripts/review_phase.py), [native snapshots](adapters/overcut/index.json), offline regression suites and two additional Explorer views. These are inputs to the work. No desired-state writer is active.
+
+### 1A · Inventory and ownership
+
+- [ ] Recheck the branch, baseline revision, adapter index, deployment mode, inventory and target identity. The starting snapshot has 18 workflows, 14 orchestrations and 13 agent profiles. Keep drafts and inactive diagnostics separate.
+- [ ] Produce a field-level inventory for the three parents. Classify authored intent, projected data, provider metadata, preserved content, external settings and unobservable state. Identify the lifecycle owner and evidence source for each.
+- [ ] Inventory consumers beyond explicit workflow lists, including scripts that verify producer versions, credentials, parameter overrides and dashboards. Model reverse dependencies and document any inferred ones.
+- [ ] Record proposed decisions in the existing decision log. Cover ownership granularity, plan trust, stable identity, fail-closed capabilities and the boundary between guidance and enforcement. Keep runner details under the adapter.
+- [ ] Document the manual edit path while the pilot is in shadow mode. The existing sync process remains authoritative for the published snapshot.
+
+### 1B · Define the minimum contract
+
+- [ ] Version the phase and ownership formats. Specify required keys, supported values, stable references, source locations, ordering, deprecation and migration rules. Test rejection of unknown versions and ambiguous mappings.
+- [ ] Reuse the existing Review and delivery bindings. Express the common decision once and attach typed caller outcomes. Leave unrelated jobs untouched. Decide which existing duplicated assertions remain independent safety tests.
+- [ ] Define a resolved graph with resource keys, edges, evidence requirements, side effects, budgets, enforcement mechanism and source references. Keep the runtime loop separate from composition dependencies.
+- [ ] Add a reader-only adapter capability table. Capture version discovery, draft visibility, export completeness, secrets by reference, parameter scope, activation, concurrency controls and rollback support. Record unknowns and the evidence needed to resolve them.
+- [ ] Establish offline fixtures and a test adapter that records calls. Fail tests on any mutation attempt in validate, compile, observe or plan.
+
+**Exit evidence:** a reviewed ownership table with no overlapping writers, one worked example from authored rule to generated field, negative tests for ambiguous identities, and a written list of platform constraints. No remote mutations.
+
+## Phase 2 — Prove composition on Review
+
+Follow the [pilot protocol](adapters/overcut/FAC_PILOT.md). Split the work into reviewable changes. Avoid a framework rewrite.
+
+### 2A · Resolve and render offline
+
+- [ ] Implement a small pure Python resolver and a target renderer. Start with existing standard-library patterns. Make the CLI a thin wrapper. Keep network clients out of the compiler.
+- [ ] Resolve the common Review pass plus each caller's entry, completion, push, patch, budget and security handling. Reject impossible control flow and missing evidence. Emit a readable explanation of the resulting graph.
+- [ ] Generate complete native candidate documents for Issue to PR, PR to Ready and PR to Merge in an ignored output directory. Preserve reviewed non-owned fields exactly. Include a source map identifying generated and preserved content.
+- [ ] Demonstrate that changing a common rule in a temporary fixture affects the correct three outputs. A Ready-only change must affect Ready alone. A standalone request must never inherit the fixer. Prove actual generation with mutations and independent expected results.
+- [ ] Render twice in clean directories and compare bytes. Run the current validators and synthetic suites. Check the original Explorer, nested canvas, route map and Review comparison links.
+
+### 2B · Observe and compare
+
+- [ ] Fetch committed definitions and matching version evidence using read-only operations. If only an offline baseline is available, label the result offline and leave live comparison open.
+- [ ] Report candidate versus baseline, live versus baseline and candidate versus live, including field ownership, policy impact and version-only drift. Keep raw evidence restricted.
+- [ ] Show exact text changes in instructions and prompts. Distinguish editorial differences, possible behavior changes and unknowns. Require maintainer review for every difference. Deterministic generation does not guarantee deterministic supervisor behavior.
+- [ ] Present per-parent findings and a recommendation. Include implementation cost, duplicated logic removed, preserved exceptions, unresolved enforcement risks and a simpler alternative if the compiler adds little value.
+
+**Stop for a decision here.** The pilot succeeds when the three outputs are reproducible, unrelated changes are absent, the shared logic genuinely comes from one definition, the live comparison is complete and every difference is explained. A nonempty diff can be a valid finding. It cannot be silently accepted. Publish nothing.
+
+## Phase 3 — Plan changes and detect drift
+
+### 3A · Plan contract
+
+- [ ] Define versioned machine-readable and human-readable plans. Include target, ownership, source revision, toolchain, observed versions, draft status, payload identity, dependencies, verification, rollback, scope and expiry.
+- [ ] Implement the [three-way comparison](docs/FAC_ARCHITECTURE.md#planning-and-drift). Distinguish unchanged, intended change, drift, conflict, converged externally, unknown, unsupported and unmanaged. For an incomplete read, return an explicit blocked result.
+- [ ] Define CLI outcomes for clean, differences, blocked and execution error. Keep the deterministic operation list separate from timestamps and attempt metadata. Reject expired plans and modified artifacts.
+- [ ] Add dependency closure, impact analysis and risk flags for changed prompts, provider defaults, permission grants, trigger breadth, branch selection, model selection, target repositories and weakening checks. Fail on unsafe partial selection.
+- [ ] Define reconciliation paths for adopt, restore, defer and retire. Require explicit adoption for preexisting objects. A removed key must never trigger automatic deletion.
+
+### 3B · Maintainer experience
+
+- [ ] Add offline planning to factory contract CI. Publish a safe summary and an interactive candidate Explorer as PR artifacts. Never send credentials to fork builds or run contributor code in a privileged job.
+- [ ] Add a separate trusted reader for on-demand and scheduled drift checks after access review. Use a protected revision and validated data inputs. Deduplicate repeat reports. Establish an owner and expected response for unresolved drift.
+- [ ] Display desired, last verified and observed states with source revision, timestamp and unknown markers. Never present a candidate as live. Keep existing views and shareable URLs stable.
+- [ ] Document maintenance procedures for manual emergency changes and import. Update contributor guidance so snapshot sync cannot overwrite managed fields.
+
+**Exit evidence:** fixtures for every drift classification, missing pages, draft conflicts, version-only changes, concurrent edits, invalid bindings, secret redaction and unchanged re-plans. Replay a real observation offline. Demonstrate zero remote writes across all planning paths.
+
+## Phase 4 — Deploy under explicit control
+
+### 4A · Prove the writer away from production
+
+- [ ] First implement a simulated writer. Test partial failure, dropped responses, timeouts, duplicate submissions, crashes before and after publication, stale plans and interrupted verification.
+- [ ] Select an isolated target with synthetic items, no production triggers, no inherited write grants and no real delivery credentials. Require separate approval before any remote mutation. Start with one low-risk reversible configuration change.
+- [ ] Bind the approved plan to an immutable protected revision and authenticated environment. Use least privilege and an environment lock. Demonstrate conditional update or equivalent exclusion of console writers. If unavailable, retain manual apply for that operation.
+- [ ] Write a durable intent record before acting. Preserve previous versions and drafts, verify each postcondition, and resume only after reconciling completed work. A second apply of unchanged desired state must make zero writes.
+- [ ] Demonstrate safe rollback, including incompatibility with an old version and a dependency pin change. Verify recovery from a partially completed roll-forward. Document what needs human intervention.
+
+### 4B · First production adoption
+
+- [ ] Choose one bounded resource with a known owner, verified baseline, no unrelated draft, compatible dependencies and a tested recovery path. The first compilation target need not be the first deployment target.
+- [ ] Prepare the reviewed rollout order, active-instance policy, stop conditions, canary, monitoring window and rollback authority. Reconfirm the actual target and expected version immediately before applying.
+- [ ] Publish only the approved scope. Read back published and active versions, configuration, permissions and trigger state. Capture sanitized receipts. Sync the verified export and derived fields together under the repository's existing rules.
+- [ ] Check runtime evidence on a designated synthetic or staging item. An actual merge needs a separately selected PR. Replan and prove no further action. Transfer ownership only for the verified fields.
+
+**Exit evidence:** a verified target receipt tied to a Git revision, successful recovery drill, empty repeat plan, documented incident procedure and explicit maintainer acceptance. Never couple a merge into main to an automatic production write by default.
+
+## Phase 5 — Expand one resource class at a time
+
+| Wave | Scope | New proof required |
+|---|---|---|
+| A | Other delivery phases and standalone jobs | Shared rules expand only into permitted callers. Single-job boundaries and triggers survive. |
+| B | Workflow definitions, scripts and prompts | Stable step ordering, byte preservation, action compatibility, isolated fixture execution and unchanged credential exposure |
+| C | Agent roles, tools, skills, models and execution settings | Effective inherited access, network, environment, memory, tool grants and pinned dependency checks |
+| D | Repository bindings, activation, project parameters and credential references | Explicit opt-in, exact target identity, parameter precedence, rotation, revocation and safe onboarding |
+| E | Lifecycle and maintenance | Rename, replacement, decommission, backup restore and handback drills without orphaning active instances |
+
+For each wave repeat inventory → shadow → diff review → staging → approval → verification. Track coverage by managed fields and resources, unowned exceptions, last successful reconciliation, unresolved drift age, no-op writes and recovery outcomes. Remove legacy duplication only after migration and rollback tests pass. Keep an escape hatch to read-only operation.
+
+## Phase 6 — Test portability
+
+- [ ] Select a second platform after a capability assessment. Define the smallest meaningful slice, starting with a synthetic review-only request and a refusal case. Reuse the same portable fixtures and expected outcomes.
+- [ ] Build a second renderer and reader. Keep native mappings local to that adapter. Measure shared definitions reused, target-only exceptions and guarantees that cannot be reproduced.
+- [ ] Demonstrate target isolation and a clean-room installation from a fork. Require new credentials, signer identity, repository selection, branch rules and a staging target. Never reuse source platform IDs as authority.
+- [ ] Test unsupported gates, missing exact-head enforcement and incomplete provenance. Return actionable incompatibility reports. Narrow the supported subset if needed.
+- [ ] Document compatibility and upgrade policy. Claim support only for the exercised resource classes and environments. Prove planning and recovery independently before offering a second writer.
+
+**Exit evidence:** the same portable intent produces inspectable plans for two independent targets, refusal paths are tested and a new maintainer can reproduce the supported subset without the original account.
+
+## Keeping the plan usable across sessions
+
+Use one branch and a reviewable commit series per milestone. Each handoff should record the exact base and head, completed checkboxes with evidence, files changed, tests run, target reads or writes, unresolved risks, next decision and next executable task. Link decisions to the relevant phase and update this plan when evidence changes the sequence. Preserve the founding conversation as a historical record.
+
+For the next session, use [the continuation prompt](FAC_HANDOFF.md). Start with ownership and the Review pilot. Do not start by building a deployment service.
