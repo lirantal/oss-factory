@@ -39,3 +39,9 @@ Use the [security architecture](docs/SECURITY.md) when designing or modifying au
 - [ ] Define the stop or recovery path for missing, malformed, ambiguous or stale evidence.
 - [ ] Exclude secrets and private findings from prompts, logs, artifacts, comments and exports.
 - [ ] Run relevant [negative tests](docs/OPERATIONS.md#security-acceptance-tests). Distinguish mocked evidence from verified runtime capabilities.
+
+## Read-only FaC planning
+
+Run `python3 scripts/test_review.py`, `python3 scripts/test_planning.py` and `python3 scripts/plan_review.py --offline --preview` for Review, binding or dependency changes. See [planning and reconciliation](adapters/overcut/PLANNING.md). Keep private observations outside Git. Only the projected summary and candidate Explorer belong in PR artifacts.
+
+Published exports still own execution. Sync may refresh observed snapshots through the existing procedure. Never copy a candidate into an indexed export, overwrite authored intent from a read, or refresh ownership pins just to clear drift. No field is managed yet. Before promoting one, make sync explicitly reject writes to it and add a refusal test.

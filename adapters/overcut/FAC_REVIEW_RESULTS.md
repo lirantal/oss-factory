@@ -1,5 +1,7 @@
 # Review pilot · 21 December 2026
 
+> Historical results at the pilot revision. [Phase 3](PLANNING.md) now defaults to compatibility and revises the optional wording. Use the recorded tool revision to reproduce these original diffs.
+
 **Recommend proceeding to read-only planning after maintainer review. Hold publication for all three parents.** One rule now changes three complete exports. The proposed wording can change supervisor decisions. Neither runtime equivalence nor safe publication has been proved. No automation was run or changed.
 
 Base `577363176e45a82143c72097a44b7ce0faf72abd` · Tool and fixtures `84c04eb71e45dd59d29d48ab4429bfd73e58ab46` · [Protocol](FAC_PILOT.md) · [Decision 020](../../docs/DECISIONS.md#020--compile-one-review-pass-in-shadow-proposed-fac-phases-12)

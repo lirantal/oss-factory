@@ -1,12 +1,12 @@
 # Factory as Code implementation plan
 
-**Starting point** · OSS Factory after [PR #30](https://github.com/lirantal/oss-factory/pull/30), commit `285715d`. The read-only pilot now exists. Planning and deployment remain proposals.
+**Starting point** · OSS Factory after [PR #30](https://github.com/lirantal/oss-factory/pull/30), commit `285715d`. Review compilation and read-only planning now exist. Deployment remains a proposal.
 
 **First milestone** · Compile one shared Review pass into three complete candidate parent configurations, compare them with the actual published versions, and review the differences together. Make zero platform changes.
 
 [Founding conversation](FAC_THESIS.md) · [Target architecture](docs/FAC_ARCHITECTURE.md) · [Review contract](docs/REVIEW.md) · [Overcut pilot](adapters/overcut/FAC_PILOT.md) · [Fresh session prompt](FAC_HANDOFF.md)
 
-**21 December 2026 · awaiting maintainer decision.** Phases 1 and 2 reached the first comparison on `work/fac-review-pilot`. See the [evidence and exact diffs](adapters/overcut/FAC_REVIEW_RESULTS.md), [shadow ownership decision](docs/DECISIONS.md#020--compile-one-review-pass-in-shadow-proposed-fac-phases-12) and [handoff](FAC_HANDOFF.md). Checked boxes record implementation and evidence only. No proposed difference or ownership transfer has been accepted. Phase 3 is on hold.
+**21 December 2026 · Phase 3.** [Decision 021](docs/DECISIONS.md#021--separate-migration-from-policy-changes) keeps migration separate from behavior changes. The [read-only planner](adapters/overcut/PLANNING.md) defaults to byte-identical compatibility. A protected reader and schedule await access review. [Pilot results](adapters/overcut/FAC_REVIEW_RESULTS.md) describe the earlier experiment. No ownership transfer or publication is approved.
 
 ## What success looks like
 
@@ -68,24 +68,26 @@ Follow the [pilot protocol](adapters/overcut/FAC_PILOT.md). Split the work into 
 - [x] Show exact text changes in instructions and prompts. Distinguish editorial differences, possible behavior changes and unknowns. Require maintainer review for every difference. Deterministic generation does not guarantee deterministic supervisor behavior.
 - [x] Present per-parent findings and a recommendation. Include implementation cost, duplicated logic removed, preserved exceptions, unresolved enforcement risks and a simpler alternative if the compiler adds little value.
 
-**Stop for a decision here.** The pilot succeeds when the three outputs are reproducible, unrelated changes are absent, the shared logic genuinely comes from one definition, the live comparison is complete and every difference is explained. A nonempty diff can be a valid finding. It cannot be silently accepted. Publish nothing.
+**Pilot decision recorded in [021](docs/DECISIONS.md#021--separate-migration-from-policy-changes).** The pilot succeeds when the three outputs are reproducible, unrelated changes are absent, the shared logic genuinely comes from one definition, the live comparison is complete and every difference is explained. A nonempty diff can be a valid finding. It cannot be silently accepted. Publish nothing.
 
 ## Phase 3 — Plan changes and detect drift
 
 ### 3A · Plan contract
 
-- [ ] Define versioned machine-readable and human-readable plans. Include target, ownership, source revision, toolchain, observed versions, draft status, payload identity, dependencies, verification, rollback, scope and expiry.
-- [ ] Extend the pilot comparison with read-only call guards and implement the [three-way comparison](docs/FAC_ARCHITECTURE.md#planning-and-drift). Distinguish unchanged, intended change, drift, conflict, converged externally, unknown, unsupported and unmanaged. For an incomplete read, return an explicit blocked result.
-- [ ] Define CLI outcomes for clean, differences, blocked and execution error. Keep the deterministic operation list separate from timestamps and attempt metadata. Reject expired plans and modified artifacts.
-- [ ] Add dependency closure, impact analysis and risk flags for changed prompts, provider defaults, permission grants, trigger breadth, branch selection, model selection, target repositories and weakening checks. Fail on unsafe partial selection.
-- [ ] Define reconciliation paths for adopt, restore, defer and retire. Require explicit adoption for preexisting objects. A removed key must never trigger automatic deletion.
+- [x] Define versioned machine-readable and human-readable plans. Include target, ownership, source revision, toolchain, observed versions, draft status, payload identity, dependencies, verification, rollback, scope and expiry.
+- [x] Extend the pilot comparison with read-only call guards and implement the [three-way comparison](docs/FAC_ARCHITECTURE.md#planning-and-drift). Distinguish unchanged, intended change, drift, conflict, converged externally, unknown, unsupported and unmanaged. For an incomplete read, return an explicit blocked result.
+- [x] Define CLI outcomes for clean, differences, blocked and execution error. Keep the deterministic operation list separate from timestamps and attempt metadata. Reject expired plans and modified artifacts.
+- [x] Add dependency closure, impact analysis and risk flags for changed prompts, provider defaults, permission grants, trigger breadth, branch selection, model selection, target repositories and weakening checks. Fail on unsafe partial selection.
+- [x] Define reconciliation paths for adopt, restore, defer and retire. Require explicit adoption for preexisting objects. A removed key must never trigger automatic deletion.
 
 ### 3B · Maintainer experience
 
-- [ ] Add offline planning to factory contract CI. Publish a safe summary and an interactive candidate Explorer as PR artifacts. Never send credentials to fork builds or run contributor code in a privileged job.
+- [x] Add offline planning to factory contract CI. Publish a safe summary and an interactive candidate Explorer as PR artifacts. Never send credentials to fork builds or run contributor code in a privileged job.
 - [ ] Add a separate trusted reader for on-demand and scheduled drift checks after access review. Use a protected revision and validated data inputs. Deduplicate repeat reports. Establish an owner and expected response for unresolved drift.
-- [ ] Display desired, last verified and observed states with source revision, timestamp and unknown markers. Never present a candidate as live. Keep existing views and shareable URLs stable.
-- [ ] Document maintenance procedures for manual emergency changes and import. Update contributor guidance so snapshot sync cannot overwrite managed fields.
+- [x] Display desired, last verified and observed states with source revision, timestamp and unknown markers. Never present a candidate as live. Keep existing views and shareable URLs stable.
+- [x] Document maintenance procedures for manual emergency changes and import. Update contributor guidance so snapshot sync cannot overwrite managed fields.
+
+**Local evidence** · Eight planning tests and seven compiler tests passed alongside the existing contract suites. The historical receipt replay yielded zero content differences and identified a dependency draft. The opt-in composition experiment raised both Ready pin dependencies. The candidate Explorer and offline CI steps were checked locally. No remote CI, protected reader or release ran. The separate reader module has only been exercised with a fixture transport. See the [handoff](FAC_HANDOFF.md).
 
 **Exit evidence:** fixtures for every drift classification, missing pages, draft conflicts, version-only changes, concurrent edits, invalid bindings, secret redaction and unchanged re-plans. Replay a real observation offline. Demonstrate zero remote writes across all planning paths.
 

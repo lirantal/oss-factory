@@ -161,3 +161,9 @@ Approval covers all matching pull request workflows, including non-test automati
 Keep published configuration authoritative. Maintainers author the shared pass and caller outcomes by stable key. Only named instruction spans have a second, shadow representation. Pin the whole reviewed export and keep ownership disjoint down to the character. Preserve one instance. Never infer permission from membership, a diagram or generated guidance. Standalone review has no fixer.
 
 Treat a future plan as untrusted until rebuilt from a protected revision and checked against fresh target identity, versions, drafts and dependencies. Unknown capabilities or stale evidence block adoption. Keep the current manual publication and verified sync process. After a manual edit, review the new baseline and explicitly rebind spans before compiling again. No ownership transfer, automated reconciliation or deployment is approved.
+
+## 021 · Separate migration from policy changes
+
+**Accepted for read-only planning.** Preserve the three existing supervisor texts by default, including their discretion to resolve findings within the existing limits. Generate each original phrasing independently and compare complete output bytes with the pinned baseline. Keep common wording opt-in for impact experiments. Retire the pilot's additional blanket stop. No change to runtime authority, ownership, security exceptions, branch checks or merge enforcement follows from this decision.
+
+The planner handles review work only. Unknown observations, draft conflicts and incompatible dependency pins concern reconciliation. They introduce no new stops in a running factory. A clean offline comparison makes a statement about reviewed Git inputs only.
