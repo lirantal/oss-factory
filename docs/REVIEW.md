@@ -15,6 +15,12 @@ The [authored worker](../spec/workflows.json) runs six steps in order. It clones
 
 A worker result alone cannot authorize a fix or merge. The caller owns those decisions. The [offline checks](../scripts/test_review_worker.py) compare the requested head with checkout and pre-submission evidence and require one matching successful submission. The saved checkout can fetch a newer head than the caller intended. A successful offline comparison preserves this behavior. Runtime enforcement at the point of posting remains unverified.
 
+## Code Reviewer role
+
+The [role](../spec/roles.json) participates in review analysis, runs optimization directly and joins the final submission session. Planning belongs to the Senior Developer. A change to the role can affect all four callers even when the workflow itself is unchanged.
+
+Run `python3 scripts/compile_role.py` followed by `python3 scripts/compile_role.py --verify`. The [role contract](../scripts/fac_role.py) keeps explicit grants, participants, prompt references and task effects separate. For example, analysis mentions submission because the prompt prohibits it at that step. Empty explicit lists leave inherited permissions unknown. Check each execution context independently before claiming that a role can or cannot perform a particular action.
+
 ## Where the phase ends
 
 ```mermaid

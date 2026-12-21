@@ -8,7 +8,7 @@
 
 ## Where we are
 
-**Phase 5B · Two workflows in shadow.** The [standalone jobs](docs/STANDALONE.md), [Automated Ticket Triage](adapters/overcut/STANDALONE.md#shared-worker) and [Code Review](adapters/overcut/REVIEW_WORKER.md) reproduce four complete saved exports byte for byte. All ten delivery spans, twelve standalone fields and eight workflow fields remain in shadow. The [isolation search](adapters/overcut/CANARY_QUALIFICATION.md) continues in parallel. Only production was visible at the last check. The [canary](docs/FAC_CANARY.md) remains unbound.
+**Phase 5C · First role in shadow.** The [Code Reviewer profile](adapters/overcut/REVIEW_ROLE.md), two [standalone jobs](docs/STANDALONE.md) and two [workflows](adapters/overcut/REVIEW_WORKER.md) reproduce five complete saved documents byte for byte. Shadow coverage now includes ten delivery spans, twelve standalone fields, eight workflow fields and nine role fields. No production ownership transfer. The [isolation search](adapters/overcut/CANARY_QUALIFICATION.md) continues in parallel. Only production was visible at the last check. The [canary](docs/FAC_CANARY.md) remains unbound.
 
 | Phase | Evidence | Next decision |
 |---|---|---|
@@ -17,7 +17,7 @@
 | 3 · Planning | [Read-only plans](adapters/overcut/PLANNING.md), dependencies and Explorer previews work locally. | [Unattended reader qualification](adapters/overcut/READER.md) continues independently. |
 | 4A · Controlled deployment | [Writer](docs/FAC_SIMULATION.md) and [interruption recovery](docs/FAC_OWNERSHIP.md#interrupted-publication-and-handback) exercised offline. Target screening complete for the current workspace. | Qualify an isolated target, then seek approval for one reversible assisted change, readback, repeat and recovery. |
 | 4B · First adoption | Pending. No production ownership transfer. | Select one field only after reviewing isolated results, dependency impact and rollback. |
-| 5 · Expansion | Waves A and B exercised offline on two jobs and two workers, including checkout, prompts and agent sessions. | Start Wave C with the Code Reviewer role and distinguish declared grants from inherited access. |
+| 5 · Expansion | Waves A and B exercised offline. Wave C traces the first role through three assignments and four callers. | Test explicit tools and a pinned skill with the existing Secure Coding role. Effective access remains unverified. |
 | 6 · Portability | 30 Review and 24 Triage cases use the same comparison. No second platform selected. | Assess an independent target against the same allowed and refused requests, provenance and stale-head cases. |
 
 ## What success looks like
@@ -152,7 +152,9 @@ For each wave repeat inventory → shadow → diff review → staging → approv
 
 **Second workflow exercised offline** · [Code Review](docs/REVIEW.md#code-review-as-a-shared-workflow) preserves its six steps and four caller policies. One authored head instruction expands to three prompts. A local Git fixture showed that checkout captures the fetched head and accepts a moved ref. Synthetic evidence checks reject a mismatch with the requested head. Runtime enforcement is unverified.
 
-**Next proof** · Begin Wave C with the existing Code Reviewer profile. Map its agent and session uses, tool mentions, model selection and inherited access assumptions. Demonstrate a local role change listing every affected workflow and parent. Keep unsupported or unknown grants explicit. Expand to the other roles after this first comparison.
+**First role exercised offline** · The [Code Reviewer](docs/REVIEW.md#code-reviewer-role) participates in two sessions and one direct task. A disposable instruction edit changes one profile field and flags the Code Review worker and four parent orchestrations. Prompt mentions include prohibitions. An empty list of extra tools cannot establish runtime isolation.
+
+**Next proof** · Continue Wave C with Secure Coding. Its saved profile lists 23 tools and one skill across two workflow consumers. Compare the explicit tool set, skill source and revision and test a disposable permission change. Use local metadata only. Keep inherited access and skill content marked unknown where evidence is unavailable. Then assess the transition to Wave D.
 
 | Input | Required result | Existing evidence |
 |---|---|---|
@@ -161,6 +163,7 @@ For each wave repeat inventory → shadow → diff review → staging → approv
 | Unauthorized request or out-of-scope item | Stop before the worker. Retain requester, item and revision evidence. | [Intake](scripts/test_intake.py) and [scope tests](scripts/test_scope.py) |
 | Authorized issue `/triage`, followed by an edited request or an unrelated label | Only the original, unchanged command can reach triage. The worker has no direct label entry. | [Job tests](scripts/test_standalone.py) and [workflow tests](scripts/test_workflow.py) |
 | Review head changes before checkout or posting | Reject stale evidence across all four callers. The existing checkout records the fetched SHA. | [Local Git and submission fixtures](scripts/test_review_worker.py) |
+| Code Reviewer instructions change | Identify all three uses in Code Review and the four affected parents. Keep version checks separate. | [Role comparison](adapters/overcut/REVIEW_ROLE.md#change-impact) |
 | Shared triage prompt changes | Show both affected callers and their routing settings even if their own exports remain unchanged. | [Triage comparison](adapters/overcut/STANDALONE.md#shared-worker) |
 | Standalone route gains a fixer | Reject the definition before publication. | [Negative compiler case](scripts/test_review.py) |
 

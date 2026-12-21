@@ -1,6 +1,6 @@
 # Who can change a snapshot field?
 
-[The ownership map](field-ownership.json) governs what [snapshot sync](README.md#sync-a-published-change) may import. Today the published definitions still govern execution. Shadow mode covers ten delivery Review spans, twelve standalone fields and four fields apiece for [Triage](STANDALONE.md) and [Code Review](REVIEW_WORKER.md). No syncable field has transferred to Git.
+[The ownership map](field-ownership.json) governs what [snapshot sync](README.md#sync-a-published-change) may import. Today the published definitions still govern execution. Shadow mode covers ten delivery Review spans, twelve standalone fields four fields apiece for [Triage](STANDALONE.md) and [Code Review](REVIEW_WORKER.md), and nine [Code Reviewer profile fields](REVIEW_ROLE.md). No syncable field has transferred to Git.
 
 | Mode | What sync may do |
 |---|---|
@@ -25,7 +25,7 @@ This **synthetic example** would protect one manifest limit while allowing a cha
 
 Each rule names one existing location. The target must match the adapter and the [Review register](review-ownership.json). The index binds stable keys to source IDs and canonical files. The bundle cannot supply a policy.
 
-- `export` starts at a native workflow or orchestration document. Use `/orchestration/definition/limits/maxActiveInstances` for the native counterpart above.
+- `export` starts at a native workflow, orchestration or saved agent document. Agent documents participate in field checks. Snapshot imports still accept only workflows and orchestrations. Use `/orchestration/definition/limits/maxActiveInstances` for the native counterpart above.
 - `manifest` and `index` start at the named workflow, orchestration or agent row. A claim covers that location only. Review all representations during adoption. A projection can omit or normalize a native value.
 - Paths use JSON Pointer escaping for object keys. Claim a whole ordered array, never a numeric position within it. Comparison preserves types, nulls, array order and literal text. Object key order and JSON formatting are immaterial.
 - For Review instructions, use either one whole-field mode or a complete `slots` map of observed, shadow and managed spans. A managed span must occur exactly once at its reviewed Unicode offsets and match its recorded digest. Moving, duplicating or losing it requires review. Text outside the span may change if those checks still pass.

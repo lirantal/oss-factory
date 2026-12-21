@@ -11,7 +11,7 @@ This repository is the canonical design and rebuild record for the maintainer au
 | [Workflow catalog](docs/WORKFLOWS.md) | Entry filters, agents, steps, labels, outputs |
 | [Orchestrations](docs/ORCHESTRATIONS.md) | Single-job requests, Issue to PR, PR to Ready, PR to Merge |
 | [Standalone Review and Triage](docs/STANDALONE.md) | Single-job contracts, shared triage workflow, offline comparison and portable cases |
-| [Reusable Review phase](docs/REVIEW.md) | Shared review pass, six-step worker and caller responsibilities |
+| [Reusable Review phase](docs/REVIEW.md) | Shared review pass, six-step worker, Code Reviewer role and caller responsibilities |
 | [Access and credentials](docs/ACCESS.md) | Trust rules, token scopes, rotation |
 | [Maintainer runbook](docs/OPERATIONS.md) | Commands, saved replies, rebuild and test plan |
 | [Decision log](docs/DECISIONS.md) | Why the factory works this way, evidence, known gaps |
