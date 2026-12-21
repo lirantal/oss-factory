@@ -2,6 +2,8 @@
 
 [The ownership map](field-ownership.json) governs what [snapshot sync](README.md#sync-a-published-change) may import. Today the published definitions still govern execution. Shadow mode covers ten delivery Review spans, twelve standalone fields, four fields apiece for [Triage](STANDALONE.md) and [Code Review](REVIEW_WORKER.md), ten more workflow step arrays and [nine fields on each of 13 roles](ROLE_INVENTORY.md). No syncable field has transferred to Git.
 
+The [project comparison](ENVIRONMENT.md) reads settings outside the native export surface. Sync cannot refresh the environment definition or its activation evidence. A new published version requires a separate activation check. Credential values are external.
+
 | Mode | What sync may do |
 |---|---|
 | `observed` | Refresh the published value. This is the default within the existing import scope. |

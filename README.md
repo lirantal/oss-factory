@@ -13,6 +13,7 @@ This repository is the canonical design and rebuild record for the maintainer au
 | [Standalone Review and Triage](docs/STANDALONE.md) | Single-job contracts, shared triage workflow, offline comparison and portable cases |
 | [Reusable Review phase](docs/REVIEW.md) | Shared review pass, six-step worker, Code Reviewer role and caller responsibilities |
 | [Agent inventory](adapters/overcut/ROLE_INVENTORY.md) | Compare role instructions, tools, skills, models, session settings and affected callers offline |
+| [Project bindings](adapters/overcut/ENVIRONMENT.md) | Repository opt-in, activation, routing defaults, credential impact and recovery |
 | [Access and credentials](docs/ACCESS.md) | Trust rules, token scopes, rotation |
 | [Maintainer runbook](docs/OPERATIONS.md) | Commands, saved replies, rebuild and test plan |
 | [Decision log](docs/DECISIONS.md) | Why the factory works this way, evidence, known gaps |

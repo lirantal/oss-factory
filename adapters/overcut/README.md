@@ -2,7 +2,7 @@
 
 This directory records the published implementation verified on 2026-12-21. [index.json](index.json) maps the portable keys to native export files, original IDs for remapping, published version IDs, and explicit dependencies. The workflow and orchestration files use Overcut's own export format. They include commands, conditions, prompts, scripts, step graphs, and native limits. The agent files capture configuration metadata for rebuilding worker roles.
 
-See the [Review composition assessment and questions for Overcut](review-composition.md).
+See the [project binding comparison](ENVIRONMENT.md) for selection, activation, parameters and workflow credentials. See the [Review composition assessment and questions for Overcut](review-composition.md) for the original pilot.
 
 ## Deployment inventory
 
