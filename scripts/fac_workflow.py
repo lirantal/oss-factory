@@ -1,4 +1,4 @@
-"""Resolve the first portable workflow profile and its callers. No runner calls."""
+"""Resolve portable workflow profiles and its callers. No runner calls."""
 from fac_plan import digest
 
 WORKER = "automated-ticket-triage"
@@ -46,8 +46,15 @@ def resolve(spec, model, prompt):
             or agent["prompt"] != "ticket-triage"
             or agent["effects"] != ["read-issues", "update-labels", "report-outcome"]):
         raise ValueError("Unsupported triage role, prompt or effects")
+    slots = prompt_slots(prompt, agent["prompt"])
+    if slots != SLOTS or prompt["lines"][-1] != [{"slot": "original-comment"}]:
+        raise ValueError("Missing, misplaced or unknown prompt input")
+    return dict(key=WORKER, **workflow, promptDigest=digest(prompt))
+
+
+def prompt_slots(prompt, key):
     if (set(prompt) != {"formatVersion", "key", "lines"} or type(prompt["formatVersion"]) is not int
-            or prompt["formatVersion"] != 1 or prompt["key"] != agent["prompt"]
+            or prompt["formatVersion"] != 1 or prompt["key"] != key
             or not isinstance(prompt["lines"], list)):
         raise ValueError("Unsupported prompt format")
     slots = []
@@ -62,6 +69,4 @@ def resolve(spec, model, prompt):
             if not isinstance(part, dict) or set(part) != {"slot"}:
                 raise ValueError("Invalid prompt fragment")
             slots.append(part["slot"])
-    if slots != SLOTS or prompt["lines"][-1] != [{"slot": "original-comment"}]:
-        raise ValueError("Missing, misplaced or unknown prompt input")
-    return dict(key=WORKER, **workflow, promptDigest=digest(prompt))
+    return slots
