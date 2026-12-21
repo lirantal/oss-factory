@@ -155,3 +155,9 @@ Approval covers all matching pull request workflows, including non-test automati
 ## 019 · Provision fork labels before repository registration
 
 **Accepted.** A maintainer runs [onboarding](OPERATIONS.md#onboard-a-public-repository) from the trusted factory checkout. Keep GitHub administration access outside the runtime. Require reviewed default-branch files before creating a path-specific event exception. The exception follows the path across revisions, so future changes to either labeler file require careful review.
+
+## 020 · Compile one Review pass in shadow (proposed, FaC phases 1–2)
+
+Keep published configuration authoritative. Maintainers author the shared pass and caller outcomes by stable key. Only named instruction spans have a second, shadow representation. Pin the whole reviewed export and keep ownership disjoint down to the character. Preserve one instance. Never infer permission from membership, a diagram or generated guidance. Standalone review has no fixer.
+
+Treat a future plan as untrusted until rebuilt from a protected revision and checked against fresh target identity, versions, drafts and dependencies. Unknown capabilities or stale evidence block adoption. Keep the current manual publication and verified sync process. After a manual edit, review the new baseline and explicitly rebind spans before compiling again. No ownership transfer, automated reconciliation or deployment is approved.

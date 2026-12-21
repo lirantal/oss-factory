@@ -34,14 +34,35 @@ def check_phases(spec, model):
         if not ok:
             raise ValueError(message)
 
+    require(set(model) == {"formatVersion", "definitions", "delivery"}
+            and type(model["formatVersion"]) is int and model["formatVersion"] == 1,
+            "Unsupported phase format")
     definitions = model["definitions"]
+    for phase, definition in definitions.items():
+        fields = {"name", "workflows"} | ({"pass"} if phase == "review" else set())
+        require(set(definition) == fields and definition["workflows"]
+                and all(w in spec["workflows"] for w in definition["workflows"]),
+                "Invalid phase or workflow reference")
+    rule = definitions["review"]["pass"]
+    require(set(rule) == {"when", "maxFixes", "blocked", "eligibility", "evidence"}
+            and rule["when"] == COMMON[1] and rule["blocked"] == "stop-and-explain"
+            and type(rule["maxFixes"]) is int and rule["maxFixes"] == 1
+            and rule["eligibility"] in ("clear-scoped-current", "reproduced-clear-scoped-current")
+            and rule["evidence"] == EVIDENCE, "Invalid Review contract")
+    standalone = spec["orchestrations"]["standalone-review"]
+    require(standalone["workflows"] == ["github-issue-intake", "assess-repository-scope", REVIEW]
+            and all(FIX not in (r["from"], r["to"]) for r in standalone["routes"]),
+            "Standalone review must remain review-only")
     members = definitions["review"]["workflows"]
     require(members == [REVIEW, FIX], "Review must contain only review and its fixer")
     require(set(model["delivery"]) == set(BOUNDARIES), "Unexpected Review consumers")
     for key, binding in model["delivery"].items():
         parent = spec["orchestrations"][key]
+        require(set(binding) == {"authorization", "phases", "review"}
+                and len(set(binding["phases"])) == len(binding["phases"])
+                and all(p in definitions for p in binding["phases"]), f"{key}: invalid phase binding")
         flat = [w for phase in binding["phases"] for w in definitions[phase]["workflows"]]
-        require("review" in binding["phases"] and sorted(flat) == sorted(parent["workflows"]),
+        require(len(flat) == len(set(flat)) and "review" in binding["phases"] and sorted(flat) == sorted(parent["workflows"]),
                 f"{key}: phase membership drift")
         require(parent["limits"]["maxParallelSteps"] == 1, f"{key}: review requires serial execution")
         auth = binding["authorization"]
@@ -51,7 +72,23 @@ def check_phases(spec, model):
         edges = [(r["from"], r["when"], r["to"]) for r in parent["routes"]
                  if r["from"] in members or r["to"] in members]
         require(sorted(edges) == sorted(BOUNDARIES[key] | {COMMON}), f"{key}: Review boundary drift")
+        routes = [(r["from"], r["when"], r["to"]) for r in parent["routes"]]
+        require(len(set(routes)) == len(routes) and ADJACENT[key] <= set(routes)
+                and all(a in flat and b in flat for a, _, b in routes)
+                and (key == ISSUE or len(routes) == len(edges) + len(ADJACENT[key])),
+                f"{key}: invalid adjacent routes")
+        limits = parent["limits"]
+        require((limits["maxSteps"], limits["maxRepeatsPerWorkflow"]) == LIMITS[key]
+                and len(parent["entries"]) == 1 and parent["entries"][0]["first"] == "assess-repository-scope",
+                f"{key}: entry or limits drift")
         policy = binding["review"]
+        fields = {"pushed", "patch", "fixBudget", "clean"} | set(CALLER[key])
+        if key == READY:
+            fields.add("report")
+            require(policy.get("report") in ("evidence-and-outstanding-checks", "include-check-links"),
+                    "Missing Ready evidence")
+        require(set(policy) == fields and all(type(policy[k]) is type(v) and policy[k] == v
+                                              for k, v in CALLER[key].items()), f"{key}: caller drift")
         require(policy["pushed"] == ("verify-ci" if key == READY else REVIEW),
                 f"{key}: incorrect post-push route")
         require(policy["clean"] == {ISSUE: "check-issue-completion", READY: "check-ready-evidence",
@@ -61,3 +98,57 @@ def check_phases(spec, model):
                                         MERGE: "two-review-fixes"}[key], f"{key}: fix budget drift")
         require(policy["patch"] == ("block-unless-eligible-for-fork-delivery" if key == READY
                                     else "await-application"), f"{key}: invalid patch policy")
+
+
+# Safety assertions are deliberately independent of the authored graph.
+CALLER = {
+    ISSUE: {"entry": "linked-implementation-pr", "security": "verify-marked-current-head"},
+    READY: {"entry": "green-current-head"},
+    MERGE: {"entry": "in-scope-main", "extraWaitWindows": 1},
+}
+EVIDENCE = "event actor authorization repository item scope head instance attempt producer".split()
+LIMITS = {ISSUE: (16, 3), READY: (29, 12), MERGE: (10, 3)}
+ADJACENT = {
+    ISSUE: {("assess-repository-scope", "verified-in-scope", "automated-ticket-triage")},
+    READY: {
+        ("assess-repository-scope", "verified-in-scope", "verify-ci"),
+        ("verify-ci", "failed-ci-jobs", "fix-ci-failures"),
+        ("fix-ci-failures", "fork-permission-denied", "deliver-fork-fix"),
+        ("fix-ci-failures", "confirmed-push", "verify-ci"),
+        ("deliver-fork-fix", "verified-fork-push", "verify-ci"),
+    },
+    MERGE: {("verify-and-merge-pr-to-main", "checks-still-pending-and-additional-window-available",
+             "verify-and-merge-pr-to-main")},
+}
+
+
+def resolve(spec, model):
+    """Expand only delivery consumers. Runtime back edges never expand another phase."""
+    check_phases(spec, model)
+    shared = model["definitions"]["review"]
+    parents = {}
+    consumers = {}
+    for key in BOUNDARIES:
+        binding = model["delivery"][key]
+        native = spec["orchestrations"][key]
+        for worker in [binding["authorization"], *native["workflows"]]:
+            consumers.setdefault(worker, []).append(key)
+        parents[key] = {
+            "source": f"spec/phases.json#/delivery/{key}",
+            "manifest": f"spec/factory.json#/orchestrations/{key}",
+            "authorization": binding["authorization"], "entry": native["entries"],
+            "policy": binding["review"], "limits": native["limits"],
+            "transitions": native["routes"], "routing": "supervisor guidance",
+            "constraints": ["first workflow", "allowed workflows", "instance limits"],
+            "checks": ["authorization", "scope"] + {
+                ISSUE: ["security verification for marked issues"],
+                READY: ["CI on exact head", "direct producer for fork delivery"],
+                MERGE: ["approval, checks, branch rules and expected-SHA merge"],
+            }[key],
+        }
+    return {
+        "source": "spec/phases.json#/definitions/review", "review": shared,
+        "effects": {REVIEW: ["post review"], FIX: ["push existing branch or post patch"]},
+        "parents": parents, "consumers": consumers,
+        "credentials": {w: spec["workflows"][w]["credentials"] for w in consumers},
+    }

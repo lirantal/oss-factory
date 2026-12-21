@@ -1,10 +1,21 @@
 {
+  "formatVersion": 1,
   "definitions": {
     "scope": {"name": "Scope", "workflows": ["assess-repository-scope"]},
     "triage": {"name": "Triage", "workflows": ["automated-ticket-triage"]},
     "plan": {"name": "Plan", "workflows": ["generate-requirements", "auto-root-cause-analysis", "break-down-ticket", "generate-technical-design-proposal"]},
     "implement": {"name": "Implement", "workflows": ["create-pr-from-design"]},
-    "review": {"name": "Review", "workflows": ["code-review", "fix-review-comments"]},
+    "review": {
+      "name": "Review",
+      "workflows": ["code-review", "fix-review-comments"],
+      "pass": {
+        "when": "actionable-findings",
+        "eligibility": "clear-scoped-current",
+        "maxFixes": 1,
+        "blocked": "stop-and-explain",
+        "evidence": ["event", "actor", "authorization", "repository", "item", "scope", "head", "instance", "attempt", "producer"]
+      }
+    },
     "security": {"name": "Verify security fix", "workflows": ["snyk-evo-verify-security-fix"]},
     "ci": {"name": "CI", "workflows": ["verify-ci", "fix-ci-failures"]},
     "fork": {"name": "Fork delivery", "workflows": ["deliver-fork-fix"]},
@@ -15,6 +26,8 @@
       "authorization": "github-issue-intake",
       "phases": ["scope", "triage", "plan", "implement", "review", "security"],
       "review": {
+        "entry": "linked-implementation-pr",
+        "security": "verify-marked-current-head",
         "clean": "check-issue-completion",
         "pushed": "code-review",
         "patch": "await-application",
@@ -25,6 +38,8 @@
       "authorization": "authorize-pr-to-ready",
       "phases": ["scope", "ci", "review", "fork"],
       "review": {
+        "entry": "green-current-head",
+        "report": "evidence-and-outstanding-checks",
         "clean": "check-ready-evidence",
         "pushed": "verify-ci",
         "patch": "block-unless-eligible-for-fork-delivery",
@@ -35,6 +50,8 @@
       "authorization": "authorize-pr-to-merge",
       "phases": ["scope", "review", "merge"],
       "review": {
+        "entry": "in-scope-main",
+        "extraWaitWindows": 1,
         "clean": "verify-and-merge-pr-to-main",
         "pushed": "code-review",
         "patch": "await-application",
