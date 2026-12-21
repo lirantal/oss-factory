@@ -8,15 +8,17 @@
 
 ## Where we are
 
-**Phase 4A · Offline exercises complete.** The next milestone is to identify and qualify an isolated target for the [reporting canary](docs/FAC_CANARY.md). Remote changes require separate approval. All ten Review spans remain in shadow mode.
+**Phase 4A · No isolated target qualified.** The [read-only assessment](adapters/overcut/CANARY_QUALIFICATION.md) found only the production project in the connected workspace. The [reporting canary](docs/FAC_CANARY.md) remains unbound. Next, verify an empty environment and a supported inert field. Provisioning and publication are separate decisions. All ten Review spans remain in shadow mode.
 
-| Phase | Current evidence | Remaining decision or work |
+| Phase | Evidence | Next decision |
 |---|---|---|
-| 1–2 · Architecture and Review | Complete for the pilot. [Three parents](adapters/overcut/FAC_REVIEW_RESULTS.md) share one definition. | Preserve compatibility while migrating. |
-| 3 · Planning | [Read-only planning](adapters/overcut/PLANNING.md), dependency checks and Explorer previews work locally. | [Unattended reader qualification](adapters/overcut/READER.md) continues in parallel. |
-| 4A · Controlled deployment | [Simulated writer](docs/FAC_SIMULATION.md), [field ownership](adapters/overcut/OWNERSHIP.md) and [interrupted recovery](docs/FAC_OWNERSHIP.md#interrupted-publication-and-handback) tested offline. | Verify isolation, permissions, exclusion of competing writers, attribution and recovery on a real non-production target. |
-| 4B · First adoption | Pending. No production ownership transfer. | Review isolated results before selecting a production field. |
-| 5–6 · Expansion and portability | Pending. The single-field handback is an early test of a Phase 5 concern. | Expand by resource class and prove portability on a second platform. |
+| 1 · Architecture and ownership | Complete for the pilot. [Field ownership](adapters/overcut/OWNERSHIP.md) and [Review contracts](docs/REVIEW.md) are explicit. | Keep new intent independent of the runner. |
+| 2 · Composition | Complete for the pilot. [Three parents](adapters/overcut/FAC_REVIEW_RESULTS.md) share one pass and preserve their caller rules. | Keep compatibility and behavior changes separately reviewable. |
+| 3 · Planning | [Read-only plans](adapters/overcut/PLANNING.md), dependencies and Explorer previews work locally. | [Unattended reader qualification](adapters/overcut/READER.md) continues independently. |
+| 4A · Controlled deployment | [Writer](docs/FAC_SIMULATION.md) and [interruption recovery](docs/FAC_OWNERSHIP.md#interrupted-publication-and-handback) exercised offline. Target screening complete for the current workspace. | Qualify an isolated target, then seek approval for one reversible assisted change, readback, repeat and recovery. |
+| 4B · First adoption | Pending. No production ownership transfer. | Select one field only after reviewing isolated results, dependency impact and rollback. |
+| 5 · Expansion | Pending. Single-field handback tested in advance. | Prove a repeatable way to add a standalone job and its workflow, then expand by resource class. |
+| 6 · Portability | Pending. No second platform selected. | Reuse the same allowed and refused review requests on an independent target and document capability gaps. |
 
 ## What success looks like
 
@@ -113,6 +115,7 @@ Follow the [pilot protocol](adapters/overcut/FAC_PILOT.md). Split the work into 
 - [x] Prepare a single-field isolated reporting canary offline. Check real parent ownership and reverse pins, verify the exact draft and publication receipts, simulate lost replies and restore the complete baseline. Record acceptance, observation, stop and recovery criteria.
 - [x] Enforce field ownership in snapshot sync. Use synthetic transfers to prove that managed values survive native replacements, projection, indirect updates and version-only refreshes. Keep unrelated updates possible and show actual Review ownership in the planner.
 - [x] Rehearse adoption and handback of a single field on disposable copies. Prove the same edit is refused while managed and accepted after release, the repeat is empty, a restart preserves the freeze and prior approvals expire on transfer. [Interrupt publication and handback](docs/FAC_OWNERSHIP.md#interrupted-publication-and-handback) before Git catches up. Verify one Git repair and zero additional target effects in each case.
+- [x] Screen the connected workspace and check the publication evidence available without writes. [Assessment](adapters/overcut/CANARY_QUALIFICATION.md) excludes the sole project. Native representation and target isolation are separate checks.
 - [ ] Select an isolated remote target with synthetic items, no production triggers, no inherited write grants and no real delivery credentials. Require separate approval before any remote mutation. Start with one low-risk reversible configuration change.
 - [ ] Bind the approved plan to an immutable protected revision and authenticated environment. Use least privilege and an environment lock. Demonstrate conditional update or equivalent exclusion of console writers. If unavailable, retain manual apply for that operation.
 - [ ] On the isolated target, write a durable intent record before acting. Preserve previous versions and drafts, verify each postcondition, and resume only after reconciling completed work. A second apply of unchanged desired state must make zero writes.
@@ -140,6 +143,19 @@ Follow the [pilot protocol](adapters/overcut/FAC_PILOT.md). Split the work into 
 | E | Lifecycle and maintenance | Rename, replacement, decommission, backup restore and handback drills without orphaning active instances |
 
 For each wave repeat inventory → shadow → diff review → staging → approval → verification. Track coverage by managed fields and resources, unowned exceptions, last successful reconciliation, unresolved drift age, no-op writes and recovery outcomes. Remove legacy duplication only after migration and rollback tests pass. Keep an escape hatch to read-only operation.
+
+### Returning to workflow development
+
+**Proposed first example** · Use the existing `standalone-review` orchestration as the reference for one complete job. It exercises intake, authorization, scope and a worker without inheriting the delivery loop. Establish parity with the current behavior before introducing a new command. Use the same cases for Phase 6.
+
+| Input | Required result | Existing evidence |
+|---|---|---|
+| Authorized, in-scope `/review` on the current PR head | Intake → scope assessment → Code Review. Stop after review. | [Route](spec/factory.json) and [Review invariant](scripts/review_phase.py) |
+| Draft PR opened automatically | Skip automatic review. Preserve the distinct explicit command path. | [Intake cases](scripts/test_intake.py) and [entry filters](explorer/tests/graph_test.cjs) |
+| Unauthorized request or out-of-scope item | Stop before the worker. Retain requester, item and revision evidence. | [Intake](scripts/test_intake.py) and [scope tests](scripts/test_scope.py) |
+| Standalone route gains a fixer | Reject the definition before publication. | [Negative compiler case](scripts/test_review.py) |
+
+For the next new capability, specify the event, stable keys, owner, authorized actor, worker inputs, completion and refusal cases first. Review one generated orchestration and its workflows together with the plan, permission changes and Explorer path. A behavior change gets its own review after compatibility is established. Keep rollout subject to the verified ownership and deployment path for that resource class. Continue designing and testing new jobs offline while awaiting target access.
 
 ## Phase 6 — Test portability
 

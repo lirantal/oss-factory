@@ -1,8 +1,38 @@
 # Factory as Code · Phase 4A handoff
 
-Local branch `work/fac-interrupted-reconciliation` starts at `bbfce1f3a9ab619b266baa9ecd1b32dbe5658fec`. Its base `work/fac-ownership-lifecycle` started at `50b1eecfd65c607bea33225cef5c2f36d75942be`. Its base `work/fac-field-ownership` started at `9930f86b2013143632c0ce3bf8a31eec2794ec78`. Its base `work/fac-offline-canary` started at `9d24776c619cc396e36188262969ac5b2607160c`. Its base `work/fac-review-rehearsal` started at `732b4437d58d6f886a7fb889e55dd6bb5e042903`. Its base `work/fac-staged-recovery` started at `c0e9c68f3bad6cb39e5d4639872b3d1c6a66aa66`. The preceding branch `work/fac-writer-simulation` started at `86cb846716c3e8f94146f8b603af87e58f55c953`. Its base `work/fac-reader-boundary` started at `0bab0a71cef1166746e968c7969b078a5df98f48` on `work/fac-planning`. The planning branch started at the pilot handoff `8c6cc71112d725a45afd4c541654c30d42bf9e85`. The pilot began on main at `577363176e45a82143c72097a44b7ce0faf72abd`. Run `git log -1 --format=%H` for the tip. Preserve the unrelated untracked fork-delivery experiment.
+**Current branch** · `work/fac-canary-qualification` starts at `f5945b4e6af1f6a1c905825d9fea0b93f1b0e47f`. The complete local series starts at main `577363176e45a82143c72097a44b7ce0faf72abd`. Run `git log -1 --format=%H` for the current tip. Preserve the unrelated untracked fork-delivery experiment.
 
-The maintainer authorized the offline writer and recovery tests and prefers autonomy. Compatibility preserves current behavior. The earlier extra stop instruction was dropped. Runtime authority remains with the existing published definitions. No live writer, remote automation change or deployment was authorized.
+**Read-only qualification** · [Assessment](adapters/overcut/CANARY_QUALIFICATION.md) and [six-phase status](FAC_PLAN.md#where-we-are). Two project lists and the workspace UI identified only the production project. Historical version and audit metadata support further assisted verification. No isolated target or native reporting field qualified. The updated canary packet keeps both checks unverified. All ten real Review spans remain shadow. No live mutation, deployment, push or PR.
+
+**Local verification** · The full offline contract suites, five interrupted-recovery tests and Explorer checks passed. Canary preparation and independent verification passed with the new mapping requirement unverified. No indexed export, production binding or published version changed during qualification.
+
+## Next milestone
+
+Read AGENTS.md, FAC_THESIS.md, FAC_PLAN.md, docs/FAC_ARCHITECTURE.md and the [canary protocol](docs/FAC_CANARY.md). Rebuild the packet with `python3 scripts/prepare_canary.py` and check it with `python3 scripts/prepare_canary.py --verify`. Keep existing production definitions authoritative.
+
+- With a suitable new environment, repeat the [target checks](adapters/overcut/CANARY_QUALIFICATION.md#recheck-when-a-target-is-available) read-only. Prefer an empty workspace. Resolve how to hold the field without triggers or execution dependencies. Provisioning and publication require separate authorization.
+- While a target is unavailable, use the [standalone review example](FAC_PLAN.md#returning-to-workflow-development) to consolidate the existing intake, scope, compiler and Explorer cases into a reusable contract. Keep existing triggers, authorization, worker order and exact-head checks. This prepares Phase 5 and a common Phase 6 test. Neither phase is complete. Keep unattended reader verification independent.
+
+## Local milestones for the eventual PR
+
+Each row starts after the previous tip. All earlier commits are ancestors of the current branch. Review the cumulative change with `git diff --stat 5773631..HEAD` and inspect individual milestones with `git log --reverse --oneline <previous>..<tip>`. Check the base against upstream before publication. Preserve the commit history. No push or PR has been requested yet.
+
+| Phase | Branch under `work/` | Tip | Review focus |
+|---|---|---|---|
+| 1–2 | `fac-review-pilot` | `8c6cc71` | Portable Review, renderer, ownership pins and historical diff |
+| 3 | `fac-planning` | `0bab0a7` | Compatibility, three-way plan, dependencies and Explorer |
+| 3 | `fac-reader-boundary` | `86cb846` | Constrained reads and private receipts |
+| 4A | `fac-writer-simulation` | `c0e9c68` | Interrupted publications and safe repeat |
+| 4A | `fac-staged-recovery` | `732b443` | Draft, commit and activation recovery |
+| 4A | `fac-review-rehearsal` | `9d24776` | Detached end-to-end rehearsal |
+| 4A | `fac-offline-canary` | `9930f86` | Isolated reporting proposal and recovery |
+| 4A | `fac-field-ownership` | `50b1eec` | Sync protection across all generated representations |
+| 4A | `fac-ownership-lifecycle` | `bbfce1f` | Adoption, reconciliation and handback |
+| 4A | `fac-interrupted-reconciliation` | `f5945b4` | Reconcile stale Git without replaying effects |
+| 4A | `fac-canary-qualification` | `HEAD` | `d0c2006` workspace evidence, `f2bcf21` native mapping check, then roadmap and handoff |
+
+<details>
+<summary>Prior commit evidence and recovery results</summary>
 
 | Local commit | Evidence |
 |---|---|
@@ -47,7 +77,7 @@ The maintainer authorized the offline writer and recovery tests and prefers auto
 
 **Access decision** · [Reader permissions and alternatives](adapters/overcut/READER.md) records the provider and workspace review. The dedicated project role is a hypothesis. Keep collection operator-assisted and unattended access open in 3B. No identity provisioned, denial probe, new live capture or schedule. The historical replay still reports the earlier draft and no parent content differences.
 
-**Next milestone** · Read AGENTS.md, FAC_THESIS.md, [roadmap status](FAC_PLAN.md#where-we-are), docs/FAC_ARCHITECTURE.md, the [canary protocol](docs/FAC_CANARY.md) and [adapter evidence](adapters/overcut/WRITER.md). Run `python3 scripts/test_ownership_recovery.py -v` and rebuild and verify the offline canary. The planned local 4A exercises are complete. Next, qualify a specific isolated non-production target and establish which operations require a maintainer. Use read-only evidence for selection, isolation, competing writers, attribution and recovery. Report any missing capabilities. Keep unattended reader verification in parallel. A remote canary requires a separate decision on an exact target, change and recovery scope. No live changes, grants, schedules, pushes, PRs or deployments without authorization.
+</details>
 
 <details>
 <summary>Historical Phase 1–2 evidence and original assignment</summary>
