@@ -152,6 +152,18 @@ class Writer(unittest.TestCase):
                 run(self.directory, forged, forged["artifactDigest"], self.before, REVISION)
         self.assertEqual(publications(self.target), 0)
 
+    def test_unsupported_or_lost_capability(self):
+        for name in self.before["capabilities"]:
+            for value in (False, None, 1):
+                state = deepcopy(self.before)
+                state["capabilities"][name] = value
+                with self.assertRaisesRegex(Blocked, "manual-only"):
+                    propose(state, 2, REVISION, self.now)
+        outside_edit(self.target, state)
+        with self.assertRaisesRegex(Blocked, "stale"):
+            self.apply()
+        self.assertEqual(publications(self.target), 0)
+
     def test_expiry_mid_rollout(self):
         current = self.now
         def expire(stage, i):

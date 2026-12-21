@@ -12,6 +12,9 @@ TARGET = "local-simulation"
 PARENT = "ready"
 CONSUMERS = ("verify-ci", "deliver-fork-fix")
 KEYS = (*CONSUMERS, PARENT)
+# Properties of this fixture only. A real adapter must establish its own evidence.
+REQUIRED = ("conditionalPublish", "atomicActivation", "attemptReceipts",
+            "predictableVersions", "overlappingPins")
 
 
 class Blocked(ValueError):
@@ -24,11 +27,15 @@ def initial():
                     permissions=[], triggers=False)
     resources = {key: resource({"accepts": [1]}) for key in CONSUMERS}
     resources[PARENT] = resource({"reviewPolicy": 1})
-    return dict(target=TARGET, environment=uuid4().hex, resources=resources, inFlight=0, minimumPolicy=1)
+    return dict(target=TARGET, environment=uuid4().hex, resources=resources, inFlight=0,
+                minimumPolicy=1, capabilities=dict.fromkeys(REQUIRED, True))
 
 
 def check(state):
-    if (set(state) != {"environment", "target", "resources", "minimumPolicy", "inFlight"}
+    capabilities = state.get("capabilities")
+    if not isinstance(capabilities, dict) or any(capabilities.get(key) is not True for key in REQUIRED):
+        raise Blocked("manual-only")
+    if (set(state) != {"environment", "target", "resources", "minimumPolicy", "inFlight", "capabilities"}
             or not state["environment"] or state["target"] != TARGET or set(state["resources"]) != set(KEYS)
             or type(state["inFlight"]) is not int or state["inFlight"] != 0
             or type(state["minimumPolicy"]) is not int or state["minimumPolicy"] not in (1, 2)):
