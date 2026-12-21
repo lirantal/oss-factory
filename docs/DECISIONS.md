@@ -207,3 +207,5 @@ Permit unrelated updates when protected values remain intact. Refuse the entire 
 **Accepted for the offline ownership rehearsal.** A field can change hands while its content and version stay identical. Include ownership in the state checked by a writer. Bind each transfer to an exact field, environment, verified baseline and reviewed decision. Keep conflicting observations separate until reconciliation has been explicitly chosen and verified.
 
 Freeze changes before handback, recheck independent receipts and fresh state, then return control without republishing. An old approval must fail immediately. The [reporting regression](FAC_OWNERSHIP.md) repeats the same console edit on each side of the handback. Only the new owner can import it after release.
+
+The [interruption regression](FAC_OWNERSHIP.md#interrupted-publication-and-handback) also exercises decision 024. When the target has advanced and Git is stale, reconcile only the missing repository update. Require independent evidence of the ownership change even if the document version stayed the same.

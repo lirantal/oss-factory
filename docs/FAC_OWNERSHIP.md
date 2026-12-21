@@ -35,4 +35,17 @@ The conflict has no automatic winner. The simulated maintainer explicitly choose
 | Freeze, then hand back at v3 | Exclude edits. Recheck both receipts and the version under lock. The original approval fails even though the document version and value are unchanged. No publication occurs during handback. | Keep the freeze. Recover the saved phase and verify the current state before a new decision. |
 | Observe at v4 | The same console wording now imports successfully. The nine other spans remain in shadow. Git intent and reviewed pins stay intact. The changed baseline needs separate review before compilation. | Investigate unexpected scope, authority or pin changes. |
 
-The fixture tests restart at the frozen checkpoint and rejects a competing version or missing receipt. Its local database serializes the simulated ownership decisions and edits. The repository copy and simulated target are separate stores. The exercise does not prove atomic recovery across them, durable remote exclusion or authenticated attribution.
+The fixture tests restart at the frozen checkpoint and rejects a competing version or missing receipt. Its local database serializes simulated ownership decisions and edits.
+
+## Interrupted publication and handback
+
+Run `python3 scripts/test_ownership_recovery.py -v`. The [five regression tests](../scripts/test_ownership_recovery.py) use a temporary Git repository with no remote and a separate simulated target. The writer process exits abruptly after each target change, before updating Git. The test harness retains the reviewed checkpoint identity and reopens the target. The target records each ownership decision in the same transaction that changes authority.
+
+| Interruption | What survived | What recovery committed to Git |
+|---|---|---|
+| After verified publication | Git still holds the earlier managed baseline. The target has v3. | The verified reporting change and its matching baseline evidence. |
+| After handback | Git still says managed. The target has released ownership at the same v3. | Only the reporting slot's transition to observed. The old writer approval fails even while Git is stale. |
+
+Recovery checks the original intent, verified journal entries, independently recorded draft and publication receipts, and the complete current state. Release also requires both freeze and handback receipts. A changed checkout, missing evidence or intervening version stops recovery. In both cases the target stays unchanged. Repeating recovery recognizes the recorded Git commit and makes no additional commit. The same console edit then imports under observed ownership.
+
+This tests two specific process interruptions. It assumes an isolated checkout and a trusted local checkpoint. The test holds a local database lock while repairing Git. A live provider would need its own exclusion and attribution evidence. A crash during the Git repair itself is outside this test. A dirty checkout or unrecognized commit requires review.

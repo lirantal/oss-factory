@@ -6,13 +6,17 @@
 
 [Founding conversation](FAC_THESIS.md) · [Target architecture](docs/FAC_ARCHITECTURE.md) · [Review contract](docs/REVIEW.md) · [Overcut pilot](adapters/overcut/FAC_PILOT.md) · [Fresh session prompt](FAC_HANDOFF.md)
 
-**Phase 4A · Ownership lifecycle rehearsed offline.** The [reporting exercise](docs/FAC_OWNERSHIP.md) runs from shadow through adoption, a three-way conflict, a verified repair and a zero-change repeat to handback. An old approval fails immediately on release.
+## Where we are
 
-**Snapshot ownership enforced offline.** The [field map and procedure](adapters/overcut/OWNERSHIP.md) now govern imports. All ten Review spans remain in shadow mode. No ownership has transferred.
+**Phase 4A · Offline exercises complete.** The next milestone is to identify and qualify an isolated target for the [reporting canary](docs/FAC_CANARY.md). Remote changes require separate approval. All ten Review spans remain in shadow mode.
 
-**First canary prepared offline.** The [reporting canary](docs/FAC_CANARY.md) is unbound. The [Review packet](adapters/overcut/PLANNING.md#end-to-end-rehearsal) connects the compiler and planner to detached copies of the native exports. The [recovery drill](docs/FAC_SIMULATION.md) tests atomic, staged and operator-assisted updates locally. No remote target, provider capability or real approval is implied. Reader qualification continues independently.
-
-**21 December 2026 · Phase 3.** [Decision 021](docs/DECISIONS.md#021--separate-migration-from-policy-changes) keeps migration separate from behavior changes. The [read-only planner](adapters/overcut/PLANNING.md) defaults to byte-identical compatibility. The [reader access review](adapters/overcut/READER.md) supports private operator receipts. Unattended checks await proof of effective permissions and protected execution. [Pilot results](adapters/overcut/FAC_REVIEW_RESULTS.md) describe the earlier experiment. No ownership transfer or publication is approved.
+| Phase | Current evidence | Remaining decision or work |
+|---|---|---|
+| 1–2 · Architecture and Review | Complete for the pilot. [Three parents](adapters/overcut/FAC_REVIEW_RESULTS.md) share one definition. | Preserve compatibility while migrating. |
+| 3 · Planning | [Read-only planning](adapters/overcut/PLANNING.md), dependency checks and Explorer previews work locally. | [Unattended reader qualification](adapters/overcut/READER.md) continues in parallel. |
+| 4A · Controlled deployment | [Simulated writer](docs/FAC_SIMULATION.md), [field ownership](adapters/overcut/OWNERSHIP.md) and [interrupted recovery](docs/FAC_OWNERSHIP.md#interrupted-publication-and-handback) tested offline. | Verify isolation, permissions, exclusion of competing writers, attribution and recovery on a real non-production target. |
+| 4B · First adoption | Pending. No production ownership transfer. | Review isolated results before selecting a production field. |
+| 5–6 · Expansion and portability | Pending. The single-field handback is an early test of a Phase 5 concern. | Expand by resource class and prove portability on a second platform. |
 
 ## What success looks like
 
@@ -108,7 +112,7 @@ Follow the [pilot protocol](adapters/overcut/FAC_PILOT.md). Split the work into 
 - [x] Reconstruct candidate documents from their Review spans, retain all planner blockers and exercise assisted recovery against inert copies. Verify no-op, shared and caller-only scenarios. The shared example recovered four of six effects and completed the last two. All original exports were restored in the fixture.
 - [x] Prepare a single-field isolated reporting canary offline. Check real parent ownership and reverse pins, verify the exact draft and publication receipts, simulate lost replies and restore the complete baseline. Record acceptance, observation, stop and recovery criteria.
 - [x] Enforce field ownership in snapshot sync. Use synthetic transfers to prove that managed values survive native replacements, projection, indirect updates and version-only refreshes. Keep unrelated updates possible and show actual Review ownership in the planner.
-- [x] Rehearse adoption and handback of a single field on disposable copies. Prove the same edit is refused while managed and accepted after release, the repeat is empty, a restart preserves the freeze and prior approvals expire on transfer.
+- [x] Rehearse adoption and handback of a single field on disposable copies. Prove the same edit is refused while managed and accepted after release, the repeat is empty, a restart preserves the freeze and prior approvals expire on transfer. [Interrupt publication and handback](docs/FAC_OWNERSHIP.md#interrupted-publication-and-handback) before Git catches up. Verify one Git repair and zero additional target effects in each case.
 - [ ] Select an isolated remote target with synthetic items, no production triggers, no inherited write grants and no real delivery credentials. Require separate approval before any remote mutation. Start with one low-risk reversible configuration change.
 - [ ] Bind the approved plan to an immutable protected revision and authenticated environment. Use least privilege and an environment lock. Demonstrate conditional update or equivalent exclusion of console writers. If unavailable, retain manual apply for that operation.
 - [ ] On the isolated target, write a durable intent record before acting. Preserve previous versions and drafts, verify each postcondition, and resume only after reconciling completed work. A second apply of unchanged desired state must make zero writes.
