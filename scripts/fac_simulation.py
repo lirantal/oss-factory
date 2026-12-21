@@ -6,6 +6,7 @@ from pathlib import Path
 import sqlite3
 from uuid import uuid4
 
+import fac_documents
 from fac_plan import digest, package
 
 TARGET = "local-simulation"
@@ -92,6 +93,8 @@ def check(state):
 
 def effect(before, action, key, config):
     """Validate both the provisioned and running graph at each boundary."""
+    if before["target"] == fac_documents.KIND:
+        return fac_documents.effect(before, action, key, config)
     after = deepcopy(before)
     row = after["resources"][key]
     if action != "publish" and not staged(before):
@@ -170,12 +173,14 @@ def transition(before, policy):
 
 
 def build(before, policy, revision):
-    operations, states = transition(before, policy)
-    tools = ("fac_plan.py", "fac_simulation.py", "fac_writer.py")
+    documents = before["target"] == fac_documents.KIND
+    expand = fac_documents.transition if documents else transition
+    operations, states = expand(before, policy)
+    tools = ("fac_plan.py", "fac_simulation.py", "fac_writer.py", "fac_documents.py")
     toolchain = digest({name: Path(__file__).with_name(name).read_text() for name in tools})
-    content = dict(toolchain=toolchain, kind="simulation-v1", target=TARGET, environment=before["environment"],
+    content = dict(toolchain=toolchain, kind="simulation-v1", target=before["target"], environment=before["environment"],
                    source=revision, evidence="synthetic", writable=False, policy=policy,
-                   baseline=digest(before), desired=digest(states[-1]), scope=list(KEYS),
+                   baseline=digest(before), desired=digest(states[-1]), scope=list(fac_documents.COPIES if documents else KEYS),
                    operations=operations)
     return content, states
 
@@ -187,17 +192,28 @@ def propose(before, policy, revision, now):
 
 class LocalTarget:
     """Independent synthetic console. Each draft, publish or activation commits separately."""
-    def __init__(self, directory, profile="atomic"):
+    def __init__(self, directory, profile="atomic", *, documents=None, binding=None):
         self.path = directory / "synthetic.sqlite"
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("CREATE TABLE IF NOT EXISTS current (id INTEGER PRIMARY KEY, state TEXT)")
             db.execute("""CREATE TABLE IF NOT EXISTS effects (
                 token TEXT PRIMARY KEY, action TEXT, actor TEXT, prior TEXT, result TEXT)""")
-            db.execute("INSERT OR IGNORE INTO current VALUES (1, ?)", (json.dumps(initial(profile)),))
+            if documents is not None:
+                state = fac_documents.seed(directory, documents, binding)
+                fac_documents.check(state)
+                db.execute("INSERT INTO current VALUES (1, ?)", (json.dumps(state),))
+            else:
+                db.execute("INSERT OR IGNORE INTO current VALUES (1, ?)", (json.dumps(initial(profile)),))
 
     def observe(self):
         with closing(sqlite3.connect(self.path)) as db:
-            return json.loads(db.execute("SELECT state FROM current WHERE id=1").fetchone()[0])
+            state = json.loads(db.execute("SELECT state FROM current WHERE id=1").fetchone()[0])
+        if state["target"] == fac_documents.KIND:
+            for row in state["resources"].values():
+                fac_documents.read(self.path.parent, row["config"])
+                if row["draft"]:
+                    fac_documents.read(self.path.parent, row["draft"]["config"])
+        return state
 
     def counts(self):
         with closing(sqlite3.connect(self.path)) as db:
@@ -217,6 +233,8 @@ class LocalTarget:
             raise Blocked("wrong-executor")
         row = after["resources"][key]
         config = row["draft"]["config"] if action == "draft" else row["config"]
+        if before["target"] == fac_documents.KIND:
+            fac_documents.read(self.path.parent, config)
         if digest(effect(before, action, key, config)) != digest(after):
             raise Blocked("unexpected-effect")
         with closing(sqlite3.connect(self.path)) as db, db:
