@@ -41,6 +41,8 @@ def summary(artifact):
         lines.append(f"| {key} | {row['classification']} | {proposed['count']} | "
                      f"{actual['count'] if actual else 'unknown'} | {', '.join(risk) or '—'} |")
     lines.extend(["", "## Review required", ""])
+    if content["evidence"] in ("capture", "operator-receipt"):
+        lines.extend(["The supplied file cannot prove who collected it or their permissions.", ""])
     lines.extend("- " + item for item in content["blockers"] or ["No blockers within this comparison scope."])
     flags = sorted({flag for group in content["dependencyChanges"].values() for flag in group})
     if flags:
@@ -66,6 +68,7 @@ def main(argv=None):
     evidence = parser.add_mutually_exclusive_group()
     evidence.add_argument("--offline", action="store_true", help="Compare Git inputs only")
     evidence.add_argument("--observation", type=Path, help="Private reader capture outside Git")
+    evidence.add_argument("--receipt", type=Path, help="Private metadata-only operator receipt outside Git")
     evidence.add_argument("--replay-pilot", type=Path, help="Historical zero-diff receipt only")
     parser.add_argument("--mode", choices=MODES, default="compatibility")
     parser.add_argument("--select", choices=PARENTS, action="append")
@@ -77,7 +80,7 @@ def main(argv=None):
     current = dependency_fingerprints(args[0], args[2], args[1], ADAPTER)
     local_changes = dependency_changes(current, parse((ADAPTER / "review-dependencies.json").read_bytes()))
     capture = None
-    path = options.observation or options.replay_pilot
+    path = options.observation or options.receipt or options.replay_pilot
 
     def build_plan(observation):
         return plan(args, options.mode, options.select or PARENTS, observation,
@@ -88,13 +91,16 @@ def main(argv=None):
         try:
             if ROOT in path.resolve().parents:
                 raise ValueError("Private capture required")
+            if options.receipt and (not path.is_file() or path.stat().st_size > 64 * 1024):
+                raise ValueError("Invalid receipt size")
             capture = parse(path.read_bytes())
             if options.replay_pilot:
                 capture = replay_pilot(capture, args[2], args[-1])
-            elif not isinstance(capture, dict) or not 0 <= (now - instant(capture["observedAt"])).total_seconds() < 3600:
+            elif (not isinstance(capture, dict) or capture["formatVersion"] != (2 if options.receipt else 1)
+                  or not 0 <= (now - instant(capture["observedAt"])).total_seconds() < 3600):
                 raise ValueError("Observation outside freshness budget")
             content = build_plan(capture)
-        except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError):
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError):
             capture = None
             content = build_plan(None)
             content["blockers"].append("invalid-or-stale-observation")
@@ -102,6 +108,8 @@ def main(argv=None):
         content = build_plan(None)
     content["source"] = source()
     content["creator"] = "local-reader" if capture else "offline-planner"
+    if capture and options.receipt:
+        content["creator"] = "operator-assisted"
     observed_at = capture["observedAt"] if capture else None
     if options.verify:
         try:

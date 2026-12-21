@@ -3,7 +3,7 @@ from fac_plan import classify, digest, instant
 from review import PATH, PROJECT, parse, render
 from review_compare import differences
 from review_impact import impacts, risks
-from review_reader import PARENTS, validate_capture
+from review_reader import PARENTS, validate_capture, validate_receipt
 
 
 def changes(before, after):
@@ -33,8 +33,9 @@ def plan(args, mode, selection, observation, *, offline=False, historical=False,
     if offline and observation is not None:
         raise ValueError("Mixed evidence")
     excluded = None
+    reduced = observation is not None and observation.get("formatVersion") == 2
     if observation is not None:
-        excluded = validate_capture(observation, index)
+        excluded = validate_receipt(observation, index) if reduced else validate_capture(observation, index)
         if not historical:
             instant(observation["observedAt"])
     blockers, operations, changed = set(), [], set()
@@ -44,6 +45,8 @@ def plan(args, mode, selection, observation, *, offline=False, historical=False,
         changed.update(local_changes)
         if any(k.startswith(("policy/", "binding/")) for k in local_changes):
             changed.update(PARENTS)
+    if reduced:
+        blockers.add("operator-receipt-unverified")
     if historical:
         blockers.add("historical-only")
     if observation is None and not offline:
@@ -62,9 +65,18 @@ def plan(args, mode, selection, observation, *, offline=False, historical=False,
         expected = register["parents"][key]["publishedVersionId"]
         actual = observation["parents"][key] if observation else None
         observed = metadata(actual, expected) if actual else None
-        payload = actual["payload"] if actual else None
-        supported = not actual or payload.get("_formatVersion") == baseline["_formatVersion"]
-        b, d, o = digest(baseline), digest(candidate), digest(payload) if actual else None
+        b, d = digest(baseline), digest(candidate)
+        if reduced:
+            o = actual["payloadDigest"]
+            supported = actual["exportFormat"] == baseline["_formatVersion"]
+            # Only compute field-level diffs when a local document matches the entire observed hash.
+            payload = baseline if o == b else candidate if o == d else None
+            if payload is not None and not supported:
+                raise ValueError("Inconsistent receipt")
+        else:
+            payload = actual["payload"] if actual else None
+            supported = not actual or payload.get("_formatVersion") == baseline["_formatVersion"]
+            o = digest(payload) if actual else None
         status = classify(b, d, o, supported=supported)
         if offline:
             status = "baseline-match" if b == d else "baseline-difference"
@@ -82,8 +94,8 @@ def plan(args, mode, selection, observation, *, offline=False, historical=False,
         parents[key] = dict(
             baselineVersion=expected, baseline=b, desired=d, observedPayload=o, observed=observed,
             classification=status, baselineToDesired=changes(baseline, candidate),
-            baselineToObserved=changes(baseline, payload) if actual else None,
-            observedToDesired=changes(payload, candidate) if actual else None,
+            baselineToObserved=changes(baseline, payload) if payload else None,
+            observedToDesired=changes(payload, candidate) if payload else None,
             ownership="shadow", sourceMap=digest(sources[key]),
             slots=[s["slot"] for s in register["parents"][key]["slots"]])
     impact = impacts(graph, index, spec, changed)
@@ -91,9 +103,12 @@ def plan(args, mode, selection, observation, *, offline=False, historical=False,
         blockers.add("partial-selection")
     for consumer in impact["pinnedConsumers"]:
         blockers.add("review-version-pin/" + consumer)
+    evidence = "offline" if offline else "capture" if observation else "unknown"
+    if historical or reduced:
+        evidence = "historical" if historical else "operator-receipt"
     return dict(
         target=PROJECT, sourceFormat=1, scope=sorted(set(selection)), mode=mode,
-        evidence="historical" if historical else "offline" if offline else "capture" if observation else "unknown",
+        evidence=evidence,
         baselineDate=index["captured"], resources=parents, workflows=workers, impact=impact,
         dependencyChanges=local_changes, unmanagedCounts=excluded, blockers=sorted(blockers), operations=operations, writable=False,
         externalSettings="unknown", candidateFormat="native-export",

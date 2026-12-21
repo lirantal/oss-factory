@@ -26,7 +26,7 @@ def page(artifact):
         desired = "Matches baseline" if not count else "Instructions changed"
         observed = "Unknown"
         if row["observed"]:
-            observed = "Matches baseline" if not row["baselineToObserved"]["count"] else "Content differs"
+            observed = "Matches baseline" if row["baseline"] == row["observedPayload"] else "Content differs"
             if row["observed"]["issues"]:
                 observed += " · check version, draft or activation"
         dependencies = len(plan["impact"]["dependencies"][key])
@@ -42,6 +42,7 @@ def page(artifact):
     pin_note = ("This plan affects both version checks." if len(pins) == 2 else
                 "Check the affected consumer." if pins else "No direct pin change proposed.")
     evidence = {"offline": "Offline comparison", "capture": "Captured observation",
+                "operator-receipt": "Operator receipt · unverified",
                 "historical": "Historical replay", "unknown": "Incomplete observation"}[plan["evidence"]]
     # Only fixed labels and typed scalar values enter the public preview.
     mode = {"compatibility": "Compatibility", "composed": "Composed"}[plan["mode"]]

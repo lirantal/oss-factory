@@ -1,17 +1,18 @@
 """Separate read-only collection boundary. No credentials, scheduler or network client."""
-from fac_plan import timestamp
-from review import PROJECT, parse
-from review_phase import ISSUE, READY, MERGE
+import re
 
-PARENTS = (ISSUE, READY, MERGE)
+from fac_plan import digest, instant, timestamp
+from review import PROJECT, parse
+from review_access import PARENTS, STATE, bindings, restricted_reader
 
 
 def state(row):
-    return {name: row[name] for name in ("id", "currentVersionId", "active", "hasUnpublishedChanges")}
+    return {name: row[name] for name in STATE}
 
 
 def collect(call, index):
     """Inject a protected MCP transport returning unwrapped results. Treat output as private."""
+    call = restricted_reader(call, index)
     started = timestamp().isoformat()
 
     def inventory(kind):
@@ -19,13 +20,11 @@ def collect(call, index):
         for _ in range(100):
             page = call("list_" + kind, PROJECT, skip=len(seen), take=10, orderBy=[{"id": "Asc"}])
             rows = page["orchestrations" if kind == "orchestrations" else "result"]
-            if not isinstance(rows, list):
-                raise ValueError("Incomplete inventory")
             if not rows:
                 return seen
             for row in rows:
-                if row["projectId"] != PROJECT or row["id"] in seen:
-                    raise ValueError("Wrong target or repeated page")
+                if row["id"] in seen:
+                    raise ValueError("Repeated page")
                 seen[row["id"]] = row
         raise ValueError("Inventory did not terminate")
 
@@ -55,7 +54,7 @@ def collect(call, index):
         identity = index["orchestrations"][key]["sourceId"]
         before = detail(identity)
         result = call("export_orchestration", PROJECT, orchestrationId=identity, committed=True)
-        if result.get("committed", True) is not True or not before["currentVersionId"]:
+        if not before["currentVersionId"]:
             raise ValueError("Committed export required")
         payload = parse(result["json"])
         if before != parents[identity] or before != detail(identity):
@@ -132,3 +131,53 @@ def replay_pilot(ledger, index, archives):
     return dict(formatVersion=1, projectId=PROJECT, observedAt=ledger["collectedOn"],
                 parents=parents, workflows=workers,
                 inventory={"orchestrations": sorted(inventory), "workflows": sorted(first)})
+
+
+def receipt(data, index):
+    """Reduce a complete private capture inside the trusted process, without saving raw bodies."""
+    excluded = validate_capture(data, index)
+    parents = {}
+    for key, row in data["parents"].items():
+        payload = row["payload"]
+        parents[key] = dict(**state(row), payloadDigest=digest(payload), exportFormat=payload["_formatVersion"])
+    result = dict(formatVersion=2, projectId=PROJECT, observedAt=instant(data["observedAt"]).isoformat(),
+                  parents=parents, workflows={k: state(v) for k, v in data["workflows"].items()},
+                  unmanagedCounts=excluded)
+    validate_receipt(result, index)
+    return result
+
+
+def validate_receipt(data, index):
+    """Closed, metadata-only schema. Shape and freshness cannot authenticate a submitter."""
+    scope = bindings(index)
+    if (set(data) != {"formatVersion", "projectId", "observedAt", "parents", "workflows", "unmanagedCounts"}
+            or type(data["formatVersion"]) is not int or data["formatVersion"] != 2
+            or data["projectId"] != PROJECT or instant(data["observedAt"]).isoformat() != data["observedAt"]):
+        raise ValueError("Invalid receipt")
+    counts = data["unmanagedCounts"]
+    if (set(counts) != {"workflows", "orchestrations"}
+            or any(type(n) is not int or not 0 <= n < 1000 for n in counts.values())):
+        raise ValueError("Invalid unmanaged counts")
+    for kind in ("parents", "workflows"):
+        if set(data[kind]) != set(scope[kind]):
+            raise ValueError("Incomplete receipt")
+        fields = set(STATE)
+        if kind == "parents":
+            fields.update(("payloadDigest", "exportFormat"))
+        for key, row in data[kind].items():
+            if (set(row) != fields or row["id"] != scope[kind][key]
+                    or not re.fullmatch(r"c[a-z0-9]{24}", row["currentVersionId"])
+                    or any(type(row[k]) is not bool for k in ("active", "hasUnpublishedChanges"))):
+                raise ValueError("Invalid receipt metadata")
+            if kind == "parents" and (not re.fullmatch(r"[0-9a-f]{64}", row["payloadDigest"])
+                                     or not re.fullmatch(r"[0-9]{1,4}(\.[0-9]{1,4}){2}", row["exportFormat"])):
+                raise ValueError("Invalid export fingerprint or format")
+    return counts
+
+
+def collect_receipt(call, index):
+    """The only output intended to cross from a collector to a separate planner."""
+    try:
+        return receipt(collect(call, index), index)
+    except Exception:
+        raise ValueError("Incomplete Review observation") from None

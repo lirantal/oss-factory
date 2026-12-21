@@ -56,6 +56,15 @@ class ExplorerBuildTest(unittest.TestCase):
             for key in CALLERS:
                 self.assertIn(f"phases.html?flow={key}&amp;review=1", page)
 
+            content["evidence"] = "operator-receipt"
+            content["resources"]["pr-to-ready"].update(
+                observed={"issues": []}, baseline="a", observedPayload="b", baselineToObserved=None)
+            preview(artifact, folder)
+            page = (folder / "review.html").read_text()
+            self.assertIn("Operator receipt · unverified", page)
+            self.assertIn("Content differs", page)
+            self.assertNotIn("private-canary", page)
+
     def test_declared_scopes_exclude_credential_identifiers_and_private_fields(self):
         spec = json.loads(SPEC.read_text(encoding="utf-8"))
         for grant in spec["credentials"]:

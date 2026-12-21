@@ -14,7 +14,9 @@ from fac_plan import classify, digest, package, timestamp, verify
 from review import PROJECT, render
 from review_impact import dependency_changes, impacts, risks
 from review_plan import plan
-from review_reader import collect, PARENTS
+from review_access import PARENTS, restricted_reader
+from review_reader import collect, collect_receipt, receipt
+from reduce_review import reduce_capture
 from review_phase import ISSUE, MERGE, READY
 
 
@@ -54,6 +56,111 @@ class Planning(unittest.TestCase):
 
     def run_plan(self, mode="compatibility", keys=PARENTS):
         return plan(self.args, mode, keys, self.data)
+
+    def test_access_denied_before_transport(self):
+        read = restricted_reader(self.transport, self.index)
+        self.transport.calls.clear()
+        parent = self.index["orchestrations"][READY]["sourceId"]
+        workflow = self.index["workflows"]["code-review"]["sourceId"]
+        page = dict(skip=0, take=10, orderBy=[{"id": "Asc"}])
+        for method, project, args in [
+                ("publish_workflow", PROJECT, dict(workflowId=workflow)),
+                ("trigger_workflow", PROJECT, dict(workflowId=workflow)),
+                ("get_workflow", "another", dict(workflowId=workflow)),
+                ("get_workflow", PROJECT, dict(workflowId=parent)),
+                ("get_orchestration", PROJECT, dict(orchestrationId=workflow)),
+                ("list_workflows", PROJECT, dict(page, skip=False)),
+                ("list_orchestrations", PROJECT, dict(page, take=100)),
+                ("list_workflows", PROJECT, dict(page, scope="library")),
+                ("get_orchestration", PROJECT, dict(orchestrationId=parent, includeRuns=True)),
+                ("export_orchestration", PROJECT, dict(orchestrationId=parent)),
+                ("export_orchestration", PROJECT, dict(orchestrationId=parent, committed=1)),
+                ("export_orchestration", PROJECT, dict(orchestrationId=parent, committed=False)),
+                ("export_orchestration", PROJECT, dict(orchestrationId=workflow, committed=True))]:
+            with self.subTest(method=method), self.assertRaises(ValueError):
+                read(method, project, **args)
+        self.index["workflows"]["code-review"]["sourceId"] = "redirect"
+        with self.assertRaises(ValueError):
+            collect(self.transport, self.index)
+        self.assertEqual(self.transport.calls, [])
+
+    def test_response_projection_and_errors(self):
+        def private(method, project, **args):
+            result = self.transport(method, project, **args)
+            for row in result.get("result", result.get("orchestrations", [result])):
+                row["draftText"] = "private-canary"
+            return result
+        read = restricted_reader(private, self.index)
+        for kind in ("workflows", "orchestrations"):
+            page = read("list_" + kind, PROJECT, skip=0, take=10, orderBy=[{"id": "Asc"}])
+            self.assertNotIn("private-canary", json.dumps(page))
+        safe = collect_receipt(private, self.index)
+        self.assertNotIn("private-canary", json.dumps(safe))
+        def denied(*args, **kwargs):
+            raise RuntimeError("private-canary")
+        with self.assertRaisesRegex(ValueError, "^Incomplete Review observation$"):
+            collect_receipt(denied, self.index)
+
+    def test_receipt_drift_and_expiry(self):
+        self.data["parents"][READY]["payload"]["orchestration"]["definition"]["instructions"] = "private-canary"
+        self.data["workflows"]["code-review"]["hasUnpublishedChanges"] = True
+        self.data["inventory"]["workflows"].append("private-unmanaged-id")
+        self.data["observedAt"] = (timestamp() - timedelta(minutes=50)).isoformat()
+        self.data = receipt(self.data, self.index)
+        self.assertNotIn("private", json.dumps(self.data))
+        self.assertEqual(self.data["unmanagedCounts"]["workflows"], 1)
+        result = self.run_plan()
+        self.assertIn("drift/" + READY, result["blockers"])
+        self.assertIn("dependency-draft/code-review", result["blockers"])
+        self.assertIn("operator-receipt-unverified", result["blockers"])
+        self.assertIsNone(result["resources"][READY]["baselineToObserved"])
+        self.assertIn("conflict/" + READY, self.run_plan("composed")["blockers"])
+        now = timestamp()
+        artifact = package(result, now, self.data["observedAt"])
+        with self.assertRaises(ValueError):
+            verify(artifact, result, self.data["observedAt"], now + timedelta(minutes=11))
+
+    def test_receipt_known_and_unsupported_exports(self):
+        self.data["parents"][ISSUE]["payload"] = render(*self.args, "composed")[0][ISSUE]
+        self.data["parents"][READY]["payload"]["_formatVersion"] = "2.0.0"
+        self.data = receipt(self.data, self.index)
+        result = self.run_plan("composed")
+        self.assertIn("converged-externally/" + ISSUE, result["blockers"])
+        self.assertEqual(result["resources"][ISSUE]["observedToDesired"]["count"], 0)
+        self.assertIn("unsupported/" + READY, result["blockers"])
+        self.data["parents"][MERGE]["exportFormat"] = "2.0.0"
+        with self.assertRaises(ValueError):
+            self.run_plan()
+
+    def test_receipt_cli(self):
+        with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as private, \
+                patch("plan_review.ROOT", Path(folder)), patch("plan_review.source", return_value={"revision": "a"*40}), \
+                redirect_stdout(StringIO()) as out:
+            raw, reduced = (Path(private) / name for name in ("raw.json", "receipt.json"))
+            raw.write_text(json.dumps(self.data))
+            reduce_capture(raw, reduced)
+            self.assertEqual(reduced.stat().st_mode & 0o777, 0o600)
+            with self.assertRaises(FileExistsError):
+                reduce_capture(raw, reduced)
+            run = plan_review.main
+            file = Path(folder) / "fac-out/plan.json"
+            self.assertEqual(run(["--receipt", str(reduced)]), 2)
+            content = json.loads(file.read_text())["content"]
+            self.assertEqual(content["blockers"], ["operator-receipt-unverified"])
+            self.assertEqual(content["resources"][READY]["classification"], "unchanged")
+            self.assertEqual(content["evidence"], "operator-receipt")
+            safe = json.loads(reduced.read_text())
+            for invalid in [self.data, dict(safe, protected=True), dict(safe, workflows={}),
+                            dict(safe, observedAt="2020-01-01T00:00:00+00:00"), dict(safe, projectId="other")]:
+                reduced.write_text(json.dumps(invalid))
+                self.assertEqual(run(["--receipt", str(reduced)]), 2)
+                self.assertEqual(json.loads(file.read_text())["content"]["evidence"], "unknown")
+            for field in ("payloadDigest", "currentVersionId", "payload", "exportFormat", "id"):
+                row = dict(safe["parents"][READY], **{field: "private-canary"})
+                invalid = dict(safe, parents={**safe["parents"], READY: row})
+                reduced.write_text(json.dumps(invalid))
+                self.assertEqual(run(["--receipt", str(reduced)]), 2)
+                self.assertNotIn("private-canary", file.read_text() + out.getvalue())
 
     def test_classification(self):
         for values, label in [

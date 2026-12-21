@@ -46,7 +46,7 @@ def instant(value):
 def package(content, now, observed_at=None):
     # Local freshness budget. No runnable commands or approval is embedded here.
     expiry = now + timedelta(hours=1)
-    if observed_at and content["evidence"] == "capture":
+    if observed_at and content["evidence"] in ("capture", "operator-receipt"):
         expiry = min(expiry, instant(observed_at) + timedelta(hours=1))
     envelope = dict(formatVersion=1, createdAt=now.isoformat(), expiresAt=expiry.isoformat(),
                     observedAt=observed_at, content=content, fingerprint=digest(content))
