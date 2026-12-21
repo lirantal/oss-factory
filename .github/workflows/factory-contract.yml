@@ -39,6 +39,7 @@ jobs:
           python3 scripts/test_rehearsal.py
           python3 scripts/test_canary.py
           python3 scripts/test_ownership_lifecycle.py
+          python3 scripts/test_ownership_recovery.py
       - name: Build read-only candidate preview
         id: plan
         run: |
