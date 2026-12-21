@@ -10,7 +10,7 @@ This repository is the canonical design and rebuild record for the maintainer au
 | [Security architecture](docs/SECURITY.md) | Threat model, agent isolation, privileged operations and secure handoffs |
 | [Workflow catalog](docs/WORKFLOWS.md) | Entry filters, agents, steps, labels, outputs |
 | [Orchestrations](docs/ORCHESTRATIONS.md) | Single-job requests, Issue to PR, PR to Ready, PR to Merge |
-| [Standalone Review](docs/STANDALONE.md) | Single-job contract, offline comparison and portable cases |
+| [Standalone Review and Triage](docs/STANDALONE.md) | Single-job contracts, shared triage workflow, offline comparison and portable cases |
 | [Reusable Review phase](docs/REVIEW.md) | Shared review pass, caller responsibilities and extraction plan |
 | [Access and credentials](docs/ACCESS.md) | Trust rules, token scopes, rotation |
 | [Maintainer runbook](docs/OPERATIONS.md) | Commands, saved replies, rebuild and test plan |

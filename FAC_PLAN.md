@@ -8,7 +8,7 @@
 
 ## Where we are
 
-**Phase 5A · Standalone Review in shadow.** The [first job](docs/STANDALONE.md) reproduces the full [saved parent](adapters/overcut/STANDALONE.md) with zero changes and exports 30 reusable cases. Next, apply the pattern to an issue-only job. The [Phase 4A isolation search](adapters/overcut/CANARY_QUALIFICATION.md) continues in parallel. Only production was visible. The [canary](docs/FAC_CANARY.md) remains unbound. All ten delivery spans and six standalone fields remain in shadow.
+**Phase 5B · First workflow in shadow.** The existing [Review and Triage jobs](docs/STANDALONE.md) and the shared Automated Ticket Triage worker reproduce their [saved exports](adapters/overcut/STANDALONE.md) byte for byte. Both jobs export portable tests. All ten delivery spans, twelve standalone fields and four workflow fields remain in shadow. The [isolation search](adapters/overcut/CANARY_QUALIFICATION.md) continues in parallel. Only production was visible at the last check. The [canary](docs/FAC_CANARY.md) remains unbound.
 
 | Phase | Evidence | Next decision |
 |---|---|---|
@@ -17,8 +17,8 @@
 | 3 · Planning | [Read-only plans](adapters/overcut/PLANNING.md), dependencies and Explorer previews work locally. | [Unattended reader qualification](adapters/overcut/READER.md) continues independently. |
 | 4A · Controlled deployment | [Writer](docs/FAC_SIMULATION.md) and [interruption recovery](docs/FAC_OWNERSHIP.md#interrupted-publication-and-handback) exercised offline. Target screening complete for the current workspace. | Qualify an isolated target, then seek approval for one reversible assisted change, readback, repeat and recovery. |
 | 4B · First adoption | Pending. No production ownership transfer. | Select one field only after reviewing isolated results, dependency impact and rollback. |
-| 5 · Expansion | Wave A underway. Standalone Review compiled and compared offline. | Reuse the job pattern for standalone triage, then evaluate the first workflow definition in Wave B. |
-| 6 · Portability | Portable cases and comparison ready. No second platform selected. | Assess an independent target against the same allowed and refused requests, provenance and stale-head cases. |
+| 5 · Expansion | Wave A exercised on two jobs. Wave B started with a shared workflow and prompt. | Extend Wave B to the existing Code Review worker and its scripts, then assess role and tool inheritance in Wave C. |
+| 6 · Portability | 30 Review and 24 Triage cases use the same comparison. No second platform selected. | Assess an independent target against the same allowed and refused requests, provenance and stale-head cases. |
 
 ## What success looks like
 
@@ -148,13 +148,17 @@ For each wave repeat inventory → shadow → diff review → staging → approv
 
 **First example exercised offline** · [Standalone Review](docs/STANDALONE.md) compiles the existing job without inheriting the delivery fixer. The [comparison](adapters/overcut/STANDALONE.md) covers the whole parent, a single limit edit and preserved authority after snapshot sync. The [cases](spec/standalone-review-cases.json) are reusable in Phase 6. The runtime guarantees still need independent verification.
 
-**Next example** · Use existing `standalone-triage` to exercise the simpler issue command → intake → one worker path. Reuse only shared rules. Prove that issue triage gains no PR opening, review scope or fixer and that changing one job leaves the other unchanged. Then take the first worker through Wave B before adding a new command.
+**Second job and first workflow exercised offline** · Existing `standalone-triage` shares intake and completion rules while keeping issue-specific entry and revision checks. The [worker definition](spec/workflows.json) and [prompt](spec/triage-prompt.json) preserve the different routing responsibilities of standalone Triage and Issue to PR. A prompt edit affects both callers. A standalone limit edit stays local.
+
+**Next proof** · Reuse the workflow compiler for Code Review. Preserve script bytes and the exact checked-out head across the standalone and three delivery callers. Exercise synthetic fixtures without live checkout or submission. Use this second worker to decide what to share before expanding the role model in Wave C.
 
 | Input | Required result | Existing evidence |
 |---|---|---|
 | Authorized, in-scope `/review` on the current PR head | Intake → scope assessment → Code Review. Stop after review. | [Route](spec/factory.json) and [Review invariant](scripts/review_phase.py) |
 | Draft PR opened automatically | Skip automatic review. Preserve the distinct explicit command path. | [Intake cases](scripts/test_intake.py) and [entry filters](explorer/tests/graph_test.cjs) |
 | Unauthorized request or out-of-scope item | Stop before the worker. Retain requester, item and revision evidence. | [Intake](scripts/test_intake.py) and [scope tests](scripts/test_scope.py) |
+| Authorized issue `/triage`, followed by an edited request or an unrelated label | Only the original, unchanged command can reach triage. The worker has no direct label entry. | [Job tests](scripts/test_standalone.py) and [workflow tests](scripts/test_workflow.py) |
+| Shared worker prompt changes | Show both affected callers and their routing settings even if their own exports remain unchanged. | [Triage comparison](adapters/overcut/STANDALONE.md#shared-worker) |
 | Standalone route gains a fixer | Reject the definition before publication. | [Negative compiler case](scripts/test_review.py) |
 
 For the next new capability, specify the event, stable keys, owner, authorized actor, worker inputs, completion and refusal cases first. Review one generated orchestration and its workflows together with the plan, permission changes and Explorer path. A behavior change gets its own review after compatibility is established. Keep rollout subject to the verified ownership and deployment path for that resource class. Continue designing and testing new jobs offline while awaiting target access.

@@ -1,8 +1,8 @@
-# Standalone jobs · Review
+# Standalone jobs · Review and Triage
 
 A maintainer can request a review without starting a delivery loop. This first [job](../spec/standalone.json) shares the Code Review worker with [delivery](REVIEW.md). It grants no permission to fix findings, push a branch, merge or start another job.
 
-## What a request can do
+## Review a pull request
 
 | Request or evidence | Expected path |
 |---|---|
@@ -16,12 +16,29 @@ A maintainer can request a review without starting a delivery loop. This first [
 
 The desired contract binds repository, item kind and number, requester, event, request, instance, attempt and head to each successful final result from its expected producer. The [reference evaluator](../scripts/fac_standalone.py) checks normalized synthetic observations. In a real adapter the trusted event and execution record must establish those facts. A model's description of its own authority cannot establish them.
 
+## Triage an issue
+
+The existing `/triage` command accepts a human comment on an open issue. Intake verifies the original commenter, repository, issue number, request, event and current issue revision. Write, maintain or admin access is required. Having the repository triage role alone is insufficient. Text following the command is untrusted. A label, a PR comment or opening an issue cannot start this job.
+
+The parent invokes Automated Ticket Triage once after authorization. It has no PR scope, review or fix step. A changed issue, substituted requester, wrong route or failed authorization ends the request before the worker. Check final results against the same issue revision, producer, instance and attempt. The worker can apply labels. Separate automations can respond to label events even though this instance ends.
+
+### First authored workflow
+
+[Automated Ticket Triage](../spec/workflows.json) is shared with Issue to PR. Its ordered steps identify repositories, clone the selected repository and ask the Product Manager to classify the ticket. [The prompt](../spec/triage-prompt.json) uses named inputs for tools, the routing setting and the original comment. The renderer supplies their native spellings without evaluating any comment or repository text.
+
+| Caller | Responsibility for routing labels |
+|---|---|
+| Standalone Triage | The worker can apply action labels when the ticket warrants investigation. |
+| Issue to PR | The parent controls normal routing. The worker recommends the next step, handles stale labels and retains the existing security-remediation exception. |
+
+A change to the shared prompt or repository selection can affect both callers even when their own definitions are unchanged. Run `python3 scripts/compile_workflow.py` and `python3 scripts/compile_workflow.py --verify` to see the candidate, resolved graph, affected callers and comparison under `fac-out/automated-ticket-triage/`. The worker has no explicitly attached credential. Label changes still require access through its tools. Local fixtures exercise bindings and order only. They cannot establish what tools a running agent inherits or which labels it will apply.
+
 ## Reuse the cases
 
-[The fixtures](../spec/standalone-review-cases.json) define a synthetic request, identity and stage results. Each named case overrides individual fields. An identity override on a stage simulates evidence for the wrong request. The expected outcome selects an independently authored ordered path. A blocked worker has started but cannot report a successful review.
+The [Review](../spec/standalone-review-cases.json) and [Triage](../spec/standalone-triage-cases.json) fixtures define a synthetic request, identity and stage results. Each named case overrides individual fields. An identity override on a stage simulates evidence for the wrong request. The expected outcome selects an independently authored ordered path. A blocked worker has started but cannot report a successful review.
 
 1. Run `python3 scripts/compile_standalone.py` and `python3 scripts/compile_standalone.py --verify` from the repository root.
-2. Use only `fac-out/standalone-review/contract.json` for the portable test. Format 1 contains the resolved job, required guarantees and expanded cases. No native IDs, credentials, template syntax or live requests are needed.
+2. Use `fac-out/standalone-review/contract.json` or `fac-out/standalone-triage/contract.json` for the portable test. Format 1 contains the resolved job, required guarantees and expanded cases. No native IDs, credentials, template syntax or live requests are needed.
 3. Give each adapter the case inputs. Record each actual outcome and the ordered stable keys visited, including any extra work. Compare the results by case name against `expected`. For example, the `read-only` case expects `{"outcome":"denied","visited":["github-issue-intake"]}`.
 4. Use `compare(vectors, results, evidence)` or implement the same comparison. Report missing, unexpected and mismatched cases separately from capability gaps. Each required capability needs independent evidence before marking it `verified`. A missing check, synthetic-only result or instruction remains a gap. This comparison grants no authority to run or publish.
 
