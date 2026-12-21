@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from fac_ownership import read
+from fac_standalone import resolve as resolve_standalone
 from review_phase import check_phases
 from overcut_projection import id_map, ordered_steps, project_orchestration, project_workflow
 
@@ -62,6 +63,7 @@ def check(root=ROOT):
             require(entry["first"] in allowed, f"{key}: invalid first workflow")
 
     check_phases(spec, read(root / "spec/phases.json"))
+    resolve_standalone(spec, read(root / "spec/standalone.json"))
     routes = {k: v for k, v in spec["orchestrations"].items() if k.startswith("standalone-")}
     parameter = next(p for p in spec["parameters"] if p["key"] == "standalone_intake_route")
     require(parameter["default"] == "issue-to-pr", "Direct issue intake must retain its own route")

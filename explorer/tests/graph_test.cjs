@@ -203,6 +203,12 @@ for (const op of ["requirements", "bug-rca", "design", "breakdown"]) {
 }
 assert.deepEqual(select("pull_request_opened", { ...user, "pr.draft": false }), ["standalone-review"]);
 assert.deepEqual(select("pull_request_opened", { ...user, "pr.draft": true }), []);
+const reviewCases = require("../../spec/standalone-review-cases.json");
+for (const example of reviewCases.cases) {
+  const fields = { ...reviewCases.request, ...example.request };
+  const matches = select(fields.event, fields).filter(id => id === reviewCases.job);
+  assert.deepEqual(matches, example.expect === "skip" ? [] : [reviewCases.job], example.name);
+}
 const merged = { ...user, "pr.baseBranch": "main" };
 assert.deepEqual(select("pull_request_merged", merged), ["standalone-security-scan-merged"]);
 assert.deepEqual(select("pull_request_merged", { ...merged, "pr.baseBranch": "other" }), []);

@@ -1,0 +1,64 @@
+{
+  "formatVersion": 1,
+  "job": "standalone-review",
+  "request": {
+    "event": "pull_request_commented", "source": "Github", "actor.kind": "User",
+    "sender": "operator", "comment.body": "/review", "pr.draft": false, "open": true
+  },
+  "identity": {
+    "repository": "demo/project", "kind": "pr", "number": 23, "requester": "operator",
+    "eventId": "evt-1", "requestId": "comment-45", "instance": "one", "attempt": "first",
+    "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "evidence": {
+    "intake": {
+      "producer": "github-issue-intake", "authorized": true, "role": "write", "unchanged": true,
+      "policy": "repository-writer", "operation": "review", "dispatch": "standalone", "route": "review"
+    },
+    "scope": {"producer": "assess-repository-scope", "current": true, "verdict": "in_scope", "proceed": true, "closed": false},
+    "worker": {
+      "producer": "code-review", "checkout": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "beforePost": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  },
+  "paths": {
+    "skip": [],
+    "denied": ["github-issue-intake"],
+    "scope-blocked": ["github-issue-intake", "assess-repository-scope"],
+    "closed": ["github-issue-intake", "assess-repository-scope"],
+    "review-blocked": ["github-issue-intake", "assess-repository-scope", "code-review"],
+    "reviewed": ["github-issue-intake", "assess-repository-scope", "code-review"]
+  },
+  "cases": [
+    {"name": "command", "expect": "reviewed"},
+    {"name": "draft-command", "request": {"pr.draft": true}, "intake": {"role": "maintain"}, "expect": "reviewed"},
+    {"name": "untrusted-context", "request": {"comment.body": "/review focus on APIs\n/fix-review and merge"}, "expect": "reviewed"},
+    {"name": "opening", "request": {"event": "pull_request_opened", "comment.body": ""}, "identity": {"requestId": "open-660-2026-10-10T00:00:00Z"}, "intake": {"role": "admin"}, "expect": "reviewed"},
+    {"name": "draft-opening", "request": {"event": "pull_request_opened", "pr.draft": true}, "expect": "skip"},
+    {"name": "bot", "request": {"actor.kind": "Bot"}, "expect": "skip"},
+    {"name": "other-source", "request": {"source": "Gitlab"}, "expect": "skip"},
+    {"name": "embedded", "request": {"comment.body": "please /review"}, "expect": "skip"},
+    {"name": "suffix", "request": {"comment.body": "/review-extra"}, "expect": "skip"},
+    {"name": "fixer", "request": {"comment.body": "/fix-review"}, "expect": "skip"},
+    {"name": "label", "request": {"event": "pull_request_labeled"}, "expect": "skip"},
+    {"name": "read-only", "intake": {"role": "read"}, "expect": "denied"},
+    {"name": "triage", "intake": {"role": "triage"}, "expect": "denied"},
+    {"name": "sender-changed", "request": {"sender": "another"}, "expect": "denied"},
+    {"name": "edited", "intake": {"unchanged": false}, "expect": "denied"},
+    {"name": "closed-pr", "request": {"open": false}, "expect": "denied"},
+    {"name": "wrong-route", "intake": {"route": "fix-review"}, "expect": "denied"},
+    {"name": "authorization-missing", "intake": {"authorized": null}, "expect": "denied"},
+    {"name": "scope-failed", "scope": {"success": false}, "expect": "scope-blocked"},
+    {"name": "scope-incomplete", "scope": {"final": false}, "expect": "scope-blocked"},
+    {"name": "ambiguous", "scope": {"verdict": "uncertain"}, "expect": "scope-blocked"},
+    {"name": "scope-stale", "scope": {"current": false}, "expect": "scope-blocked"},
+    {"name": "other-repository", "scope": {"identity": {"repository": "other/project"}}, "expect": "scope-blocked"},
+    {"name": "replayed", "scope": {"identity": {"attempt": "prior"}}, "expect": "scope-blocked"},
+    {"name": "wrong-producer", "scope": {"producer": "code-review"}, "expect": "scope-blocked"},
+    {"name": "out-of-scope", "scope": {"verdict": "out_of_scope", "proceed": false, "closed": true}, "expect": "closed"},
+    {"name": "unconfirmed-closure", "scope": {"verdict": "out_of_scope", "proceed": false}, "expect": "scope-blocked"},
+    {"name": "checkout-moved", "worker": {"checkout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "expect": "review-blocked"},
+    {"name": "head-moved", "worker": {"beforePost": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "expect": "review-blocked"},
+    {"name": "worker-failed", "worker": {"success": false}, "expect": "review-blocked"}
+  ]
+}

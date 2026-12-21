@@ -1,0 +1,26 @@
+{
+  "formatVersion": 1,
+  "jobs": {
+    "standalone-review": {
+      "operation": "review",
+      "entry": {
+        "command": "/review",
+        "onOpen": "non-draft",
+        "context": "untrusted"
+      },
+      "policy": "repository-writer",
+      "intake": "github-issue-intake",
+      "scope": "assess-repository-scope",
+      "worker": "code-review",
+      "completion": "stop-after-worker",
+      "limits": {
+        "maxSteps": 3,
+        "maxIdleHours": 48,
+        "idleTimeoutHours": 24,
+        "maxParallelSteps": 1,
+        "maxActiveInstances": 25,
+        "maxRepeatsPerWorkflow": 1
+      }
+    }
+  }
+}
