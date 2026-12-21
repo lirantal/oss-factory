@@ -1,0 +1,60 @@
+{
+  "formatVersion": 1,
+  "projectId": "cmw9m5t5h00ep3s4azldg5b48",
+  "captured": "2026-12-21",
+  "verifiedSelections": [
+    "lirantal/paperlens"
+  ],
+  "activeVersions": {
+    "workflows": {
+      "code-review": "cmxuf351k003q14kyel56u0wv",
+      "automated-ticket-triage": "cmxuf2sxy003a4gha4gg4lbzm",
+      "create-pr-from-design": "cmxuf2vs3003h14kymj0s04nz",
+      "generate-requirements": "cmxueq8z400354ghajmafl8pf",
+      "auto-root-cause-analysis": "cmxuf2zqq003bukqmaav9wlee",
+      "fix-review-comments": "cmxwbxzu600ggn5v7d7wo017a",
+      "generate-technical-design-proposal": "cmxuf32m7003d4ghallloy06d",
+      "break-down-ticket": "cmxuf370o003t14kyeao0g972",
+      "snyk-evo-scan-merged-code": "cmxupd8q9008i14kyc4qxueen",
+      "snyk-evo-verify-security-fix": "cmxupdpcy008lukqmcat1lbt0",
+      "github-issue-intake": "cmxw37xns00a713z0vfdxnzwr",
+      "authorize-pr-to-ready": "cmxrlcyrc03ju54k1ukz3jn6c",
+      "authorize-pr-to-merge": "cmxrsesmi03w754k1zlm26903",
+      "verify-and-merge-pr-to-main": "cmxrseon403ytcuwwv15yg5kj",
+      "assess-repository-scope": "cmxw3zrcq00a0n5v71pkvhrbm",
+      "deliver-fork-fix": "cmxwxo7vs00sk13z02fp16ho9",
+      "verify-ci": "cmxwxnccl00sh13z0vgbkn6sv",
+      "fix-ci-failures": "cmxwxn9p900se13z0abey79le"
+    },
+    "orchestrations": {
+      "pr-to-merge": "cmxw4gm9d00awn5v7syubkr28",
+      "issue-to-pr-implementation": "cmxw4gg3q00bsqlcy9lgfrdnf",
+      "pr-to-ready": "cmxwxoktt00skqlcykvhgx8nh",
+      "standalone-requirements": "cmxueqhcj003b14ky92fmhuqp",
+      "standalone-review": "cmxw4gmod00bvqlcyg2oim7za",
+      "standalone-triage": "cmxuf2y0h003k14kypsqzvui7",
+      "standalone-pr": "cmxuf305k003n14kyidi8var5",
+      "standalone-bug-rca": "cmxuf34hd003eukqmofzb5h3x",
+      "standalone-fix-review": "cmxuf3dk0003nukqmk7mwpw5r",
+      "standalone-design": "cmxuf37e0003g4ghaw8oi4ax7",
+      "standalone-breakdown": "cmxuf390l003w14ky1lqc179f",
+      "standalone-security-scan": "cmxuf3n9q003z14kyriali3lk",
+      "standalone-security-scan-merged": "cmxuf3upj003p4gha2g10jout",
+      "standalone-security-verify": "cmxuf3p58004214kyovg9gko7"
+    }
+  },
+  "credentialNames": {
+    "issue-automation": "GITHUB_ISSUE_AUTOMATION_TOKEN",
+    "scanner": "SNYK_TOKEN",
+    "fork-push": "GITHUB_FORK_PUSH_TOKEN",
+    "fork-evidence": "OVERCUT_FORK_DELIVERY_TOKEN",
+    "ci-approval": "GITHUB_CI_AUTOMATION_TOKEN"
+  },
+  "policy": {
+    "repositories": "bff75cb5d5441ed3bef1460ec5e7e9db05e8ba29b158317c87190585e1d4ae17",
+    "credentials": "5ca0bdb64eba982a24cfab350776de5d35e2a57450d0cbf648f059f4c096464a",
+    "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
+  },
+  "indexDigest": "21ef37d14c5a3cda7ffb733a541af37710b2661b25c86f21fb2cfa32dd04afe2",
+  "roleBaselineDigest": "3d005ad2676256785c298b345e910fd6ee9722cf0672e68fd87b9523f0337cc5"
+}

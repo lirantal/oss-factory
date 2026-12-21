@@ -20,13 +20,14 @@ def source():
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     files = [*ROOT.joinpath("spec").glob("*.json"), *ADAPTER.glob("*.json"),
              *ADAPTER.glob("review*.py"), ADAPTER / "triage_workflow.py", ADAPTER / "workflow_shadow.py",
-             ADAPTER / "role_inventory.py",
+             ADAPTER / "role_inventory.py", ADAPTER / "environment.py",
              *ADAPTER.glob("workflows/*.json"),
              *ADAPTER.glob("agents/*.json"), *ADAPTER.glob("orchestrations/*.json"),
              *(ROOT / "scripts" / name for name in (
                  "fac_plan.py", "fac_ownership.py", "fac_standalone.py", "compile_standalone.py",
                  "fac_workflow.py", "fac_review_worker.py", "compile_workflow.py", "fac_role.py",
-                 "compile_role.py", "review_phase.py", "overcut_projection.py", "compile_review.py", "plan_review.py"))]
+                 "compile_role.py", "fac_environment.py", "compile_environment.py",
+                 "review_phase.py", "overcut_projection.py", "compile_review.py", "plan_review.py"))]
     contents = {str(p.relative_to(ROOT)): p.read_text() for p in files}
     script = ADAPTER / "scripts/checkout-pr-head.sh"
     contents[str(script.relative_to(ROOT))] = script.read_bytes().decode("utf-8")
