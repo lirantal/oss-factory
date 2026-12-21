@@ -116,6 +116,8 @@ A plan binds the source revision, schema and tool versions, environment identity
 
 ## Safe deployment and recovery
 
+**Recovery invariant** · After any interruption, establish which approved effects occurred from independent evidence and fresh state. Verify every dependency at each intermediate step. Perform only the remaining work. A repeated submission and a new plan for the same desired state must both cause zero additional effects. If the evidence is ambiguous, preserve the last verified state and reconcile before continuing.
+
 The [offline writer drill](FAC_SIMULATION.md) exercises this protocol with a synthetic target. It keeps the planning envelope portable while the fixture owns its versioning, pin compatibility and conditional update semantics. Real runner capabilities still need independent evidence.
 
 - Serialize writers per environment. Locking our own process cannot exclude a simultaneous console edit. Require version-conditional updates or a verified alternative giving equivalent exclusion. If neither exists, keep that operation manual. A read followed by an unconditional write is vulnerable to races.

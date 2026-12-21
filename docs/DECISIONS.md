@@ -179,3 +179,9 @@ For unattended checks, verify the identity's effective permissions independently
 **Accepted for offline simulation.** Reuse the plan envelope with a distinct simulation type. Bind an ordered transition to one environment and revision. Require durable intent, conditional updates, independent readback and evidence of which attempt produced each result. Reconcile before retrying. Treat rollback as a fresh compatible transition. See the [recovery drill](FAC_SIMULATION.md).
 
 A provider's credential granularity is an operational concern that can evolve independently of this work. Prefer a narrowly scoped observer. If only broader credentials are available, evaluate isolation, exposure, revocation and a time-limited exception with the maintainer before enabling unattended use. Keep the observer's request contract narrow. No new credential use, ownership transfer, production publication or automatic deployment is authorized here.
+
+## 024 · Reconcile completed work before retrying
+
+**Accepted as a FaC design principle.** A missing response leaves the outcome unknown. Resume from the longest contiguous sequence of attributable, verified effects that agrees with current target state. Apply only what remains. Require compatibility at every intermediate state and zero additional effects on repeat. This applies individually to draft saves, publications and activations, including those performed by an operator.
+
+The [Ready regression](../scripts/test_writer.py) loses the third publication reply in a five-publication transition. Recover three, publish two, then repeat with zero writes. Five is specific to this example. Every adapter must demonstrate the recovery invariant or identify the steps that require assisted reconciliation.

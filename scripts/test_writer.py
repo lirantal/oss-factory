@@ -54,9 +54,10 @@ class Writer(unittest.TestCase):
     def events(self, i):
         return Journal(self.directory).history(identity(self.approval, i))
 
-    def test_drill_and_idempotence(self):
+    def test_ready_lost_third_reply_recovers_three_publishes_two_then_zero(self):
         with patch("socket.socket", side_effect=AssertionError("no network")):
             result = drill(self.directory, REVISION, "after-publish", 3)
+        self.assertEqual(result["operations"], [*CONSUMERS, PARENT, *CONSUMERS])
         self.assertEqual(result["recovery"]["recovered"], 3)
         self.assertEqual(result["recovery"]["publications"], 2)
         self.assertEqual(result["duplicatePublications"], 0)
