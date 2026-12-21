@@ -75,22 +75,27 @@ def receipt(op):
 
 def reconcile(plan, ops, states, target, journal):
     """Use independently recorded effects, including intermediate versions since superseded."""
+    def stop(reason):
+        error = Blocked(reason)
+        error.last_verified = journal.last_verified(plan)
+        raise error
+
     done = 0
     for i, op in enumerate(ops):
         token = identity(plan, i)
         history = journal.history(token)
         evidence = target.receipt(token)
         if evidence is not None:
+            if op["executor"] == "operator" and states[i]["capabilities"].get("operatorAudit") is not True:
+                stop("operator-evidence-unavailable")
             intent = "requested" if op["executor"] == "operator" else "attempted"
             if i != done or intent not in history or evidence != receipt(op):
-                raise Blocked("unattributed-result")
+                stop("unattributed-result")
             done += 1
         elif "verified" in history:
-            raise Blocked("missing-publication-evidence")
+            stop("missing-publication-evidence")
     if digest(target.observe()) != digest(states[done]):
-        error = Blocked("stale-or-ambiguous-state")
-        error.last_verified = journal.last_verified(plan)
-        raise error
+        stop("stale-or-ambiguous-state")
     return done
 
 
@@ -102,6 +107,7 @@ def handoff(plan, i, op, states, expires):
     return dict(plan=plan, step=i + 1, token=identity(plan, i), environment=states[i]["environment"],
                 expiresAt=expires, resource=key, action=op["action"], before=op["before"], after=op["after"],
                 current=prior.get("activeConfig", prior["config"]), desired=config,
+                draftRevision=(prior["draft"] or result["draft"] or {}).get("revision"),
                 published=[prior["version"], result["version"]],
                 active=[prior["activeVersion"], result["activeVersion"]])
 
@@ -164,6 +170,7 @@ def run(directory, artifact, approval, baseline, revision, *, clock=timestamp, i
                     raise Blocked("readback-mismatch")
                 record(i, "verified")
             except (Blocked, TimeoutError, ConnectionError) as exc:
+                exc.last_verified = journal.last_verified(plan)
                 record(i, "failed" if isinstance(exc, Blocked) else "unknown")
                 for skipped in range(i + 1, len(ops)):
                     record(skipped, "skipped")

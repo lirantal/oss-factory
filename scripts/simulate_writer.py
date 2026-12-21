@@ -28,10 +28,14 @@ def drill(directory, revision, fault, step, profile="atomic"):
     def complete(artifact, before, inject=False):
         # Only this drill plays the human. The writer returns after each requested action.
         args = (directory, artifact, artifact["artifactDigest"], before, revision)
+        start = target.counts()
         for _ in range(len(artifact["content"]["operations"]) + 1):
             result = run(*args, interrupt=interrupt if inject else None)
             if result["status"] == "verified":
-                return result
+                end = target.counts()
+                effects = sum(end.values()) - sum(start.values())
+                return dict(result, recovered=result["verified"] - effects, effects=effects,
+                            publications=end.get("publish", 0) - start.get("publish", 0))
             request = result["request"]
             i = request["step"] - 1
             if inject:

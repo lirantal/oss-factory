@@ -29,7 +29,7 @@ def initial(profile="atomic"):
     if profile in ("staged", "assisted"):
         capabilities.update(atomicActivation=False, separateActivation=True,
                             conditionalDraft=profile == "staged", conditionalPublish=profile == "staged",
-                            conditionalActivation=True)
+                            conditionalActivation=True, operatorAudit=True)
     elif profile != "atomic":
         raise Blocked("unknown-profile")
 
@@ -94,9 +94,12 @@ def effect(before, action, key, config):
     """Validate both the provisioned and running graph at each boundary."""
     after = deepcopy(before)
     row = after["resources"][key]
+    if action != "publish" and not staged(before):
+        raise Blocked("unknown-action")
     if action == "draft":
         check(before)
-        row["draft"] = dict(baseVersion=row["version"], config=config)
+        row["draft"] = dict(baseVersion=row["version"], config=config,
+                            revision=digest([before["environment"], key, row["version"], config]))
         # Prove the proposed configuration would still satisfy the dependency graph.
         candidate = deepcopy(before)
         candidate["resources"][key].update(config=config, version=row["version"] + 1,
@@ -104,7 +107,8 @@ def effect(before, action, key, config):
         check(candidate)
     elif action == "publish":
         if staged(before):
-            if row["draft"] != dict(baseVersion=row["version"], config=config):
+            revision = digest([before["environment"], key, row["version"], config])
+            if row["draft"] != dict(baseVersion=row["version"], config=config, revision=revision):
                 raise Blocked("draft-mismatch")
             row["activeConfig"] = row["config"]
         else:
@@ -207,6 +211,8 @@ class LocalTarget:
 
     def perform(self, token, op, before, after, authorize, *, actor="writer"):
         action, key = op["action"], op["resource"]
+        if actor == "operator" and before["capabilities"].get("operatorAudit") is not True:
+            raise Blocked("operator-evidence-unavailable")
         if actor != executor(before, action) or op["executor"] != actor:
             raise Blocked("wrong-executor")
         row = after["resources"][key]

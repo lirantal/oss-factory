@@ -32,7 +32,9 @@ jobs:
           python3 scripts/test_review.py
           python3 scripts/test_planning.py
       - name: Exercise offline writer failure and recovery
-        run: python3 scripts/test_writer.py
+        run: |
+          python3 scripts/test_writer.py
+          python3 scripts/test_lifecycle.py
       - name: Build read-only candidate preview
         id: plan
         run: |
