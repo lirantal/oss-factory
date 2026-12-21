@@ -1,4 +1,5 @@
 """Build the three local Review candidates from reviewed files only."""
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -8,7 +9,7 @@ from review_phase import resolve
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTER = ROOT / "adapters/overcut"
 sys.path.insert(0, str(ADAPTER))
-from review import PATH, parse, render
+from review import MODES, PATH, parse, render
 
 
 def inputs():
@@ -20,11 +21,15 @@ def inputs():
     return graph, spec, index, register, archives
 
 
-def build(root):
+def build(root, mode="compatibility"):
     directory = root / "fac-out"
+    if mode != "compatibility":
+        if directory.is_symlink():
+            raise ValueError("Unsafe output directory")
+        directory = directory / mode
     graph, spec, index, register, archives = inputs()
-    candidates, sources = render(graph, spec, index, register, archives)
-    directory.mkdir(exist_ok=True)
+    candidates, sources = render(graph, spec, index, register, archives, mode)
+    directory.mkdir(parents=True, exist_ok=True)
     if directory.is_symlink():
         raise ValueError("Unsafe output directory")
     for key, value in {**candidates, "sources": sources, "graph": graph}.items():
@@ -35,7 +40,7 @@ def build(root):
     for key, candidate in candidates.items():
         baseline = parse(archives[key])
         before, after = [doc["orchestration"]["definition"]["instructions"] for doc in (baseline, candidate)]
-        print(key)
+        print(key, mode, "unchanged" if before == after else "changed")
         for span in sources[key][PATH]:
             old, new = before[slice(*span["baseline"])], after[slice(*span["candidate"])]
             if old != new:
@@ -43,4 +48,6 @@ def build(root):
 
 
 if __name__ == "__main__":
-    build(ROOT)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mode", choices=MODES, default="compatibility")
+    build(ROOT, parser.parse_args().mode)

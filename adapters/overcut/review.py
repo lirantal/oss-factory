@@ -21,18 +21,24 @@ def parse(data):
     return json.loads(data, object_pairs_hook=unique)
 
 
-def fragments(shared, policy):
+MODES = ("compatibility", "composed")
+
+
+def fragments(shared, policy, mode):
     """Return slots in source order. Only closed vocabulary reaches instructions."""
     rule = shared["pass"]
     qualifier = {"clear-scoped-current": "", "reproduced-clear-scoped-current": "reproduced, "}[rule["eligibility"]]
     maximum = {1: "once"}[rule["maxFixes"]]
-    blocked = {"stop-and-explain": "If review is inconclusive or the fix is unsafe, stop and explain the blocker."}
+    if mode not in MODES:
+        raise ValueError("Unknown rendering mode")
+    # Compatibility generates the historical phrasing, without reading old instructions.
+    # Both modes must propagate edits to shared eligibility and Ready reporting.
     common = (
-        f"For review findings, run Fix Review Comments at most {maximum} per review and only immediately "
-        "after a successful Code Review on the exact current head. "
-        f"Require {qualifier}actionable, unresolved findings with a clear, scoped fix within the remaining limits. "
-        + blocked[rule["blocked"]]
+        f"For review findings, run Fix Review Comments {maximum} directly after a successful Code Review "
+        f"on the exact current head when {qualifier}actionable, unresolved findings have a clear, scoped fix "
+        "within the remaining limits."
     )
+    compatibility = mode == "compatibility"
     clean = {
         "check-issue-completion": (
             "A PR has been opened that directly addresses the original issue, includes an implementation "
@@ -49,10 +55,11 @@ def fragments(shared, policy):
         ),
     }[policy["clean"]]
     if policy["entry"] == "linked-implementation-pr":
+        decision = (f"If it identifies {qualifier}actionable fixes, run Fix Review Comments "
+                    "and then review again within the limits.") if compatibility else (
+                        common + " Review the changed head again within the limits.")
         return {
-            "pass": "After a PR exists, run Code Review. " + common +
-                    " Review a confirmed changed head again within the limits. "
-                    "A patch alone remains unresolved until applied.",
+            "pass": "After a PR exists, run Code Review. " + decision,
             "clean": clean,
         }
     if policy["pushed"] == "verify-ci":
@@ -61,17 +68,20 @@ def fragments(shared, policy):
             "include-check-links": "Report the evidence and outstanding checks with check links in the outcome.",
         }[policy["report"]]
         return {
-            "pass": common,
+            "pass": ("Run Fix Review Comments only directly after a successful Code Review that reports "
+                     f"{qualifier}actionable findings with a clear and scoped fix.") if compatibility else common,
             "pushed": "After a confirmed push run Verify CI on the new head before any further review.",
             "patch": "If fixes were posted as a patch or suggestions, report the comment URL and end blocked "
                      "for fresh authorization on a changed head.",
             "clean": clean,
             "report": report,
         }
+    decision = ("Dispatch Fix Review Comments only immediately after a successful review with a clear "
+                f"{qualifier}actionable finding.") if compatibility else common
     return {
         "pass": "After scope passes, run Code Review and inspect the output for the exact reviewed head SHA "
                 "and actionable findings. After each successful fix push or change in the current head, "
-                "run Code Review again. " + common + " Use at most two fix passes.",
+                "run Code Review again. " + decision + " Use at most two fix passes.",
         "patch": "If the fixer posts a patch or suggestions and cannot push, wait for a contributor or maintainer "
                  "to apply them before reviewing the resulting head. Never merge while a proposed fix is unapplied.",
         "clean": clean,
@@ -109,7 +119,7 @@ def splice(original, slots, replacements, source):
     return result, spans
 
 
-def render(graph, spec, index, register, archives):
+def render(graph, spec, index, register, archives, mode="compatibility"):
     parents = graph["parents"]
     if (set(register) != {"formatVersion", "projectId", "parents"}
             or type(register["formatVersion"]) is not int or register["formatVersion"] != 1
@@ -137,12 +147,12 @@ def render(graph, spec, index, register, archives):
                 or any(spec["orchestrations"][key][k] != v for k, v in expected.items())):
             raise ValueError(f"{key}: workflow reference or projection drift")
         candidate = deepcopy(archive)
-        replacement = fragments(graph["review"], parent["policy"])
+        replacement = fragments(graph["review"], parent["policy"], mode)
         value, spans = splice(native["instructions"], pin["slots"], replacement, parent["source"])
         candidate["orchestration"]["definition"]["instructions"] = value
         candidates[key] = candidate
         sources[key] = {
-            "baseline": "adapters/overcut/" + row["file"], "version": row["publishedVersionId"],
+            "mode": mode, "baseline": "adapters/overcut/" + row["file"], "version": row["publishedVersionId"],
             "preserved": ["/_formatVersion", "/refs", "/orchestration/name"] + [
                 "/orchestration/definition/" + k for k in native if k != "instructions"],
             PATH: spans,

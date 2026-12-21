@@ -45,8 +45,8 @@ class Pilot(unittest.TestCase):
         self.reader = Reader(self.index, self.archives)
         self.ready = self.index["orchestrations"][READY]["sourceId"]
 
-    def compile(self):
-        return render(resolve(self.spec, self.model), self.spec, self.index, self.reg, self.archives)
+    def compile(self, mode="compatibility"):
+        return render(resolve(self.spec, self.model), self.spec, self.index, self.reg, self.archives, mode)
 
     def compare(self, reader=None):
         return compare(reader or self.reader, self.index, self.archives, self.compile()[0])
@@ -58,11 +58,16 @@ class Pilot(unittest.TestCase):
                 folder.mkdir()
                 build(folder)
                 return {f.name: f.read_bytes() for f in (folder / "fac-out").iterdir()}
-            self.assertEqual(run(Path(root)/"a"), run(Path(root)/"b"))
+            files = run(Path(root)/"a")
+            self.assertEqual(files, run(Path(root)/"b"))
+            for key, data in self.archives.items():
+                self.assertEqual(files[key + ".json"], data)
         self.assertFalse(self.reader.calls)
 
     def test_complete_exports(self):
-        docs, sources = self.compile()
+        for key, doc in self.compile()[0].items():
+            self.assertEqual(differences(parse(self.archives[key]), doc), [])
+        docs, sources = self.compile("composed")
         self.assertEqual(set(docs), {ISSUE, READY, MERGE})
         for k, doc in docs.items():
             baseline = parse(self.archives[k])
@@ -78,10 +83,10 @@ class Pilot(unittest.TestCase):
                 a, b = x, y
             self.assertEqual((a, b), (len(old), len(new)))
             self.assertEqual(changed, ["pass"])
-            self.assertEqual(new.count("at most once per review"), 1)
+            self.assertEqual(new.count("once directly after"), 1)
             self.assertIn("exact current head", new)
         for key, evidence in {
-            ISSUE: ["findings_persist", "rerun verification at the new head", "A patch alone remains unresolved"],
+            ISSUE: ["findings_persist", "rerun verification at the new head", "Review the changed head again"],
             READY: ["Never start a sixth", "direct successor", "fresh authorization", "Never merge"],
             MERGE: ["at most two fix passes", "one additional wait window", "exact-SHA merge", "GitHub merge commit SHA"],
         }.items():
@@ -89,15 +94,21 @@ class Pilot(unittest.TestCase):
                 self.assertIn(clause, instructions(docs[key]))
 
     def test_mutations(self):
-        originals, _ = self.compile()
+        for mode in ("compatibility", "composed"):
+            with self.subTest(mode=mode):
+                self.setUp()
+                self.check_mutations(mode)
+
+    def check_mutations(self, mode):
+        originals, _ = self.compile(mode)
         self.model["definitions"]["review"]["pass"]["eligibility"] = "reproduced-clear-scoped-current"
-        shared, _ = self.compile()
+        shared, _ = self.compile(mode)
         self.model["delivery"][READY]["review"]["report"] = "include-check-links"
-        ready, _ = self.compile()
+        ready, _ = self.compile(mode)
         for key in originals:
             before = instructions(originals[key])
             self.assertEqual(differences(originals[key], shared[key]), [PATH])
-            self.assertEqual(instructions(shared[key]), before.replace("Require actionable,", "Require reproduced, actionable,"))
+            self.assertEqual(instructions(shared[key]).replace("reproduced, actionable", "actionable"), before)
             self.assertEqual(differences(shared[key], ready[key]), [PATH] if key == READY else [])
         self.assertIn("outstanding checks with check links", instructions(ready[READY]))
         self.spec["orchestrations"]["standalone-review"]["workflows"].append("fix-review-comments")
@@ -170,7 +181,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(len(self.reader.calls), 12)
         for row in result.values():
             self.assertEqual(row["baselineToLive"], [])
-            self.assertEqual(row["liveToCandidate"], [PATH])
+            self.assertEqual(row["liveToCandidate"], [])
         self.reader.rows[self.ready].update(active=False, hasUnpublishedChanges=True, currentVersionId="next")
         row = self.compare()[READY]
         self.assertTrue(row["versionChanged"] and row["draft"] and not row["active"])
