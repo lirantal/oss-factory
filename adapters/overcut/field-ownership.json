@@ -239,6 +239,832 @@
       "key": "code-reviewer",
       "path": "/secrets",
       "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "senior-developer",
+      "path": "/name",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "senior-developer",
+      "path": "/description",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "senior-developer",
+      "path": "/baseAgentType",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "senior-developer",
+      "path": "/modelKey",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "senior-developer",
+      "path": "/additionalInstructions",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "senior-developer",
+      "path": "/availableTools",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "senior-developer",
+      "path": "/skills",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "senior-developer",
+      "path": "/mcpServers",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "senior-developer",
+      "path": "/secrets",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "technical-writer",
+      "path": "/name",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "technical-writer",
+      "path": "/description",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "technical-writer",
+      "path": "/baseAgentType",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "technical-writer",
+      "path": "/modelKey",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "technical-writer",
+      "path": "/additionalInstructions",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "technical-writer",
+      "path": "/availableTools",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "technical-writer",
+      "path": "/skills",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "technical-writer",
+      "path": "/mcpServers",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "technical-writer",
+      "path": "/secrets",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "product-manager",
+      "path": "/name",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "product-manager",
+      "path": "/description",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "product-manager",
+      "path": "/baseAgentType",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "product-manager",
+      "path": "/modelKey",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "product-manager",
+      "path": "/additionalInstructions",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "product-manager",
+      "path": "/availableTools",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "product-manager",
+      "path": "/skills",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "product-manager",
+      "path": "/mcpServers",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "product-manager",
+      "path": "/secrets",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "devops-engineer",
+      "path": "/name",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "devops-engineer",
+      "path": "/description",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "devops-engineer",
+      "path": "/baseAgentType",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "devops-engineer",
+      "path": "/modelKey",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "devops-engineer",
+      "path": "/additionalInstructions",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "devops-engineer",
+      "path": "/availableTools",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "devops-engineer",
+      "path": "/skills",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "devops-engineer",
+      "path": "/mcpServers",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "devops-engineer",
+      "path": "/secrets",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "root-cause-analysis-rca-expert",
+      "path": "/name",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "root-cause-analysis-rca-expert",
+      "path": "/description",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "root-cause-analysis-rca-expert",
+      "path": "/baseAgentType",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "root-cause-analysis-rca-expert",
+      "path": "/modelKey",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "root-cause-analysis-rca-expert",
+      "path": "/additionalInstructions",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "root-cause-analysis-rca-expert",
+      "path": "/availableTools",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "root-cause-analysis-rca-expert",
+      "path": "/skills",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "root-cause-analysis-rca-expert",
+      "path": "/mcpServers",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "root-cause-analysis-rca-expert",
+      "path": "/secrets",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "backend-developer",
+      "path": "/name",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "backend-developer",
+      "path": "/description",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "backend-developer",
+      "path": "/baseAgentType",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "backend-developer",
+      "path": "/modelKey",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "backend-developer",
+      "path": "/additionalInstructions",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "backend-developer",
+      "path": "/availableTools",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "backend-developer",
+      "path": "/skills",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "backend-developer",
+      "path": "/mcpServers",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "backend-developer",
+      "path": "/secrets",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "frontend-developer",
+      "path": "/name",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "frontend-developer",
+      "path": "/description",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "frontend-developer",
+      "path": "/baseAgentType",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "frontend-developer",
+      "path": "/modelKey",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "frontend-developer",
+      "path": "/additionalInstructions",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "frontend-developer",
+      "path": "/availableTools",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "frontend-developer",
+      "path": "/skills",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "frontend-developer",
+      "path": "/mcpServers",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "frontend-developer",
+      "path": "/secrets",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "system-architect",
+      "path": "/name",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "system-architect",
+      "path": "/description",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "system-architect",
+      "path": "/baseAgentType",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "system-architect",
+      "path": "/modelKey",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "system-architect",
+      "path": "/additionalInstructions",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "system-architect",
+      "path": "/availableTools",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "system-architect",
+      "path": "/skills",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "system-architect",
+      "path": "/mcpServers",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "system-architect",
+      "path": "/secrets",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "pr-review-fixer",
+      "path": "/name",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "pr-review-fixer",
+      "path": "/description",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "pr-review-fixer",
+      "path": "/baseAgentType",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "pr-review-fixer",
+      "path": "/modelKey",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "pr-review-fixer",
+      "path": "/additionalInstructions",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "pr-review-fixer",
+      "path": "/availableTools",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "pr-review-fixer",
+      "path": "/skills",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "pr-review-fixer",
+      "path": "/mcpServers",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "pr-review-fixer",
+      "path": "/secrets",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "secure-coding",
+      "path": "/name",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "secure-coding",
+      "path": "/description",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "secure-coding",
+      "path": "/baseAgentType",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "secure-coding",
+      "path": "/modelKey",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "secure-coding",
+      "path": "/additionalInstructions",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "secure-coding",
+      "path": "/availableTools",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "secure-coding",
+      "path": "/skills",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "secure-coding",
+      "path": "/mcpServers",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "secure-coding",
+      "path": "/secrets",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "my-new-agent",
+      "path": "/name",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "my-new-agent",
+      "path": "/description",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "my-new-agent",
+      "path": "/baseAgentType",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "my-new-agent",
+      "path": "/modelKey",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "my-new-agent",
+      "path": "/additionalInstructions",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "my-new-agent",
+      "path": "/availableTools",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "my-new-agent",
+      "path": "/skills",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "my-new-agent",
+      "path": "/mcpServers",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "my-new-agent",
+      "path": "/secrets",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "repository-scope-assessor",
+      "path": "/name",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "repository-scope-assessor",
+      "path": "/description",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "repository-scope-assessor",
+      "path": "/baseAgentType",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "repository-scope-assessor",
+      "path": "/modelKey",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "repository-scope-assessor",
+      "path": "/additionalInstructions",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "repository-scope-assessor",
+      "path": "/availableTools",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "repository-scope-assessor",
+      "path": "/skills",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "repository-scope-assessor",
+      "path": "/mcpServers",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "repository-scope-assessor",
+      "path": "/secrets",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "create-pr-from-design",
+      "path": "/workflow/definition/steps",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "generate-requirements",
+      "path": "/workflow/definition/steps",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "auto-root-cause-analysis",
+      "path": "/workflow/definition/steps",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "fix-review-comments",
+      "path": "/workflow/definition/steps",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "generate-technical-design-proposal",
+      "path": "/workflow/definition/steps",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "break-down-ticket",
+      "path": "/workflow/definition/steps",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "snyk-evo-scan-merged-code",
+      "path": "/workflow/definition/steps",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "snyk-evo-verify-security-fix",
+      "path": "/workflow/definition/steps",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "assess-repository-scope",
+      "path": "/workflow/definition/steps",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "fix-ci-failures",
+      "path": "/workflow/definition/steps",
+      "mode": "shadow"
     }
   ]
 }

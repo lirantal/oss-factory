@@ -140,7 +140,7 @@ class SnapshotOwnership(unittest.TestCase):
         before = self.files()
         self.apply()
         after = self.files()
-        for path in ("spec/roles.json", "adapters/overcut/review-role-baseline.json",
+        for path in ("spec/roles.json", "adapters/overcut/role-baseline.json",
                      "adapters/overcut/agents/code-reviewer.json"):
             self.assertEqual(before[Path(path)], after[Path(path)])
         from review_role import build
