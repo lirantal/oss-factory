@@ -1017,8 +1017,12 @@
   function renderNav() {
     const views = el("views");
     views.replaceChildren();
-    for (const id of guides.keys()) {
-      const q = data.orchestrations[id];
+    const standalone = Object.values(data.orchestrations)
+      .filter(q => !guides.has(q.id))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const delivery = Array.from(guides.keys(), id => data.orchestrations[id]);
+    let lastGroup;
+    for (const q of [...delivery, ...standalone]) {
       const key = orchestrationView(q), f = guidesByView[key];
       const triggers = [...q.entryTriggers, ...f.nodes.flatMap(n => n.trigger ? [n.trigger] : [])];
       if (!matchesSearch(q.name, f.title, triggerTerms(triggers))) continue;
@@ -1028,7 +1032,13 @@
       const button = action(undefined, () => setView(key, match?.id), "nav-item");
       button.setAttribute("aria-current", String(key === view || "routes-" + q.id === view));
       button.title = q.name;
-      button.append(icon("journey", 16), html("span", f.title));
+      const group = f.standalone ? "Standalone" : "Delivery";
+      if (group !== lastGroup) {
+        views.append(html("h2", group));
+        lastGroup = group;
+      }
+      const title = f.standalone ? f.title.replace(/^Standalone /, "") : f.title;
+      button.append(icon("journey", 16), html("span", title));
       views.append(button);
     }
     el("orchestration-count").textContent = views.querySelectorAll("button").length;
@@ -1164,6 +1174,7 @@
     scopes.hidden = !delivery;
     const examples = examplesForView(), scenario = el("scenario");
     el("trace-bar").hidden = !Object.keys(examples).length;
+    el("phase-links").hidden = view !== "journey";
     el("delivery-mode").hidden = !prView(view) && !flows[view].standalone;
     el("trace-label").replaceChildren(icon("trace", 14), "Scenario");
     const scenarioKey = view + ":" + full + ":" + tracks.join(",") + ":" + Object.keys(examples).join(",");

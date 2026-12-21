@@ -4,7 +4,7 @@ This directory records the published implementation verified on 2026-12-21. [ind
 
 ## Deployment inventory
 
-On 2026-12-21, all 18 active published workflows and 14 active published orchestrations matched the version IDs in the index. On 2026-12-19, all 13 agent profiles matched the recorded role metadata and skill names. These checks do not establish effective runner permissions or credential coverage. Only Paperlens is verified.
+On 2026-12-21, all 18 active published workflows and 14 active published orchestrations matched the version IDs in the index. Code Review also had unpublished changes. The snapshot retains its published version. On 2026-12-19, all 13 agent profiles matched the recorded role metadata and skill names. These checks do not establish effective runner permissions or credential coverage. Only Paperlens is verified.
 
 The project listing also included the following inactive objects outside the rebuild set.
 
