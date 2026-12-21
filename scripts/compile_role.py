@@ -32,7 +32,9 @@ def summary(plan, graph):
               "Conditional version checks · " + (", ".join(plan["impact"]["versionChecks"]) or "none"),
               f"Separate workflow comparison · {len(plan['workerPaths'])} changed paths",
               "", "## Access evidence", "",
-              "Project default model · " + " · ".join(f"{len(v)} {k}" for k, v in graph["role"]["explicit"].items()),
+              "Project default model. Explicit role attachments", "",
+              *[f"- {k.title()} · {len(v)}" for k, v in graph["role"]["explicit"].items()], "",
+              "Workflow credential references are separate. Their availability to agents is unknown.",
               "Prompts can mention prohibited tools. Effective session grants remain unverified.",
               "Unknown at runtime · " + ", ".join(graph["effectiveAccess"])]
     if plan["skill"]:
@@ -77,8 +79,21 @@ def inventory(root, check=False):
     lines += ["", "The default model alias, declared grants and skill revision are recorded.",
               "Actual model version, inherited access and skill content remain unverified.",
               "All comparisons are local. No activation or publication is authorized.", ""]
+    models = {}
+    for alias in sorted({p["model"] for p in profiles.values()}):
+        roles = sorted(k for k, p in profiles.items() if p["model"] == alias)
+        workflows = sorted({w for k in roles for w in profiles[k]["impact"]["workflows"]})
+        callers = sorted({c for w in workflows for c in settings[w]["callers"]})
+        models[alias] = dict(binding=results[roles[0]][1]["model"], versionVerified=False, roles=roles,
+                             workflows=workflows, callers=callers)
+        lines.append(f"Model `{alias}` · {len(roles)} profiles · {len(workflows)} workflows · {len(callers)} callers")
     plan = dict(formatVersion=1, mode="shadow", evidence="offline", deployable=False,
-                counts=counts, roles=profiles, workflows=settings)
+                counts=counts, roles=profiles, workflows=settings,
+                models=models,
+                skills={p["skill"]["key"]: p["skill"] for _, p, _ in results.values() if p["skill"]},
+                callers=sorted({parent for w in settings.values() for parent in w["callers"]}),
+                changedRoles=sorted(key for key, p in profiles.items() if p["paths"]),
+                changedWorkflows=sorted(changed))
     files = {f"workflow-{key}.json": encode(doc) for key, doc in workers.items()}
     files["summary.md"] = "\n".join(lines)
     return local_report(root, "roles", plan, files, check)

@@ -147,6 +147,20 @@ class SnapshotOwnership(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "snapshot changed"):
             build(self.root)
 
+    def test_task_refresh_leaves_role_intent_and_skill_pins_untouched(self):
+        from review_role import build_all
+        steps = self.update("generate-requirements", "workflows")["workflow"]["definition"]["steps"]
+        session = next(s for s in steps if s["id"] == "requirements-session")
+        session["params"]["exitCriteria"]["timeLimit"]["maxDurationMinutes"] += 1
+        before = self.files()
+        self.apply()
+        after = self.files()
+        changed = {str(p) for p in before if before[p] != after[p]}
+        self.assertEqual(changed, {"spec/factory.json", "adapters/overcut/index.json",
+                                   "adapters/overcut/workflows/generate-requirements.json"})
+        with self.assertRaisesRegex(ValueError, "snapshot changed"):
+            build_all(self.root)
+
     def test_mixed_ownership_is_visible_in_the_plan(self):
         self.manage_report()
         with patch.object(compile_review, "ADAPTER", self.adapter):

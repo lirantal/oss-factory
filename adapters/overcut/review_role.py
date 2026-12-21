@@ -65,6 +65,7 @@ def build_all(root):
             raise ValueError("Workflow role projection drift")
         paths = differences(docs["workflows"][key], candidate)
         worker_plans[key] = dict(binding=row, paths=paths, credentials=row["secrets"],
+            risks=full[key][1]["risks"] if key in full else (["execution-settings"] if paths else []),
             source=("spec/workflows.json" if key in full else "spec/role-tasks.json") + "#/workflows/" + key,
             candidateSha256=sha256(encode(candidate).encode()).hexdigest(),
             callers=sorted(k for k, p in spec["orchestrations"].items() if key in p["workflows"]))
