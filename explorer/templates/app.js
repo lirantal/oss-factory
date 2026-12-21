@@ -1174,7 +1174,15 @@
     scopes.hidden = !delivery;
     const examples = examplesForView(), scenario = el("scenario");
     el("trace-bar").hidden = !Object.keys(examples).length;
-    el("phase-links").hidden = view !== "journey";
+    const routeId = view.startsWith("routes-") ? view.slice("routes-".length) : null;
+    const selectedFlow = Object.values(data.orchestrations).find(q => q.id === routeId || guides.get(q.id) === view);
+    el("phase-links").hidden = !selectedFlow;
+    if (selectedFlow) {
+      const path = "phases.html?flow=" + encodeURIComponent(selectedFlow.id);
+      const [canvas, map] = el("phase-links").querySelectorAll("a");
+      canvas.href = path;
+      map.href = path + "#map";
+    }
     el("delivery-mode").hidden = !prView(view) && !flows[view].standalone;
     el("trace-label").replaceChildren(icon("trace", 14), "Scenario");
     const scenarioKey = view + ":" + full + ":" + tracks.join(",") + ":" + Object.keys(examples).join(",");

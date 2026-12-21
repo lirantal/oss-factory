@@ -1,18 +1,50 @@
 // Presentation metadata only. Workflow membership, step order, actions and routes come from the public snapshot.
-window.issuePhases = function (snapshot) {
-  const ids = [
-    "github-issue-intake",
-    "assess-repository-scope",
-    "automated-ticket-triage",
-    "generate-requirements",
-    "auto-root-cause-analysis",
-    "break-down-ticket",
-    "generate-technical-design-proposal",
-    "create-pr-from-design",
-    "code-review",
-    "fix-review-comments",
-    "snyk-evo-verify-security-fix",
-  ];
+window.phasePlan = function (snapshot, flowId = snapshot.orchestration.id) {
+  const flow = snapshot.orchestrations[flowId];
+  const { definitions, delivery } = snapshot.phaseModel;
+  const binding = delivery[flowId];
+  const issue = flowId === snapshot.orchestration.id;
+  const lookup = (id) => snapshot.workflows.find((w) => w.id === id);
+  // Single-job routes call only their allowed workers, never the shared fix loop.
+  const parts = binding
+    ? [
+        { name: "Intake", workflows: [binding.authorization] },
+        ...binding.phases.map((key) => definitions[key]),
+      ]
+    : flow.allowedWorkflowIds.map((id, i) => ({
+        name:
+          i === 0
+            ? "Intake"
+            : id === "assess-repository-scope"
+              ? "Scope"
+              : "Worker",
+        workflows: [id],
+      }));
+  // The original Issue canvas folds adjacent components into two larger visual groups.
+  const blocks = issue
+    ? [
+        parts[0],
+        {
+          name: "Scope & triage",
+          workflows: [
+            ...definitions.scope.workflows,
+            ...definitions.triage.workflows,
+          ],
+        },
+        definitions.plan,
+        definitions.implement,
+        {
+          name: definitions.review.name,
+          workflows: [
+            ...definitions.review.workflows,
+            ...definitions.security.workflows,
+          ],
+        },
+      ]
+    : parts;
+  const ids = blocks.flatMap((b) => b.workflows);
+  const groups = blocks.map((b) => b.workflows.map((id) => ids.indexOf(id)));
+  const names = blocks.map((b) => b.name);
   const descriptions = {
     "github-issue-intake": {
       authorize: [
@@ -217,18 +249,67 @@ window.issuePhases = function (snapshot) {
       ],
     },
   };
+  const stepTitles = {
+    "snyk-evo-scan-merged-code": {
+      "clone-repo": "Clone paperlens",
+      "prepare-target": "Validate exact scan target",
+      "run-evo": "Run Evo and fingerprint findings",
+      "report-findings": "Publish security issues",
+    },
+    "authorize-pr-to-ready": {
+      "authorize-and-label": "Verify GitHub approval and hand off the PR",
+    },
+    "authorize-pr-to-merge": {
+      "authorize-and-label":
+        "Verify GitHub write access and authorize merge workflow",
+    },
+    "verify-and-merge-pr-to-main": {
+      "verify-and-merge": "Wait for checks and merge the verified head",
+    },
+    "deliver-fork-fix": {
+      deliver:
+        "Verify the direct fixer run and deliver to the unchanged fork head",
+    },
+    "verify-ci": {
+      verify: "Verify scope, approve eligible PR runs and wait for CI",
+    },
+    "fix-ci-failures": {
+      "git-clone": "Clone Repo",
+      "checkout-pr-head": "Check out the exact GitHub pull request head",
+      "ci-evidence": "Confirm failed jobs on the checked-out public PR head",
+      "plan-fixes": "Diagnose failed CI jobs",
+      "apply-fixes": "Apply Fixes",
+      "deliver-fix": "Push verified PR fixes or prepare the patch",
+      "report-fix": "Report the push or post the patch on GitHub",
+    },
+  };
   const W = ids.map((id) => {
-    const w = snapshot.workflows.find((row) => row.id === id);
+    const w = lookup(id);
     const steps = w.steps.map(({ name: key, action: kind }) => {
-      const [name, note] = descriptions[id][key] ?? [key, ""];
+      const [name, note] = descriptions[id]?.[key] ?? [
+        stepTitles[id]?.[key] ?? key.replaceAll("-", " "),
+        kind.replaceAll("-", " ") + " · " + w.name,
+      ];
       return { name, note, kind, key };
     });
     return { ...w, steps };
   });
-  const R = snapshot.orchestration.routes.map((r) => [
+  const R = flow.routes.map((r) => [
     ids.indexOf(r.from),
     ids.indexOf(r.to),
     r.when,
   ]);
-  return { W, R };
+  const links = binding
+    ? [
+        [
+          0,
+          ids.indexOf(flow.entryTriggers[0].firstWorkflowId),
+          flow.entryTriggers[0].conditions.rules.find(
+            (r) => r.field === "label.added",
+          ).value,
+        ],
+        ...R,
+      ]
+    : R;
+  return { W, R, groups, names, binding, flow, issue, links };
 };
