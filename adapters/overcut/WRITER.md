@@ -32,3 +32,7 @@ Reader credential scope is a parallel operational decision. Prefer the [restrict
 [Offline preparation](../../docs/FAC_CANARY.md) uses the existing Ready reporting option. The [source assessment](review_canary.py) checks the exact one-span comparison, ownership, entry points and reverse pins. The disposable document contains the report text alone. It is an internal fixture, never an Overcut authoring payload. The two Ready v8 consumers still prohibit an independent Ready update.
 
 Before a separately approved exercise, establish whether a disposable disabled object can hold the text without production bindings, delivery workflows or active triggers. Map the field to one reviewed instruction span in the native document and verify the complete surrounding definition. If the provider requires executable dependencies, isolate them independently or reject that mapping. Verify how publication affects trigger eligibility. A commit and a restore both require the draft protections above. No project, credential, service account or remote canary has been selected or created.
+
+## Read-only target qualification
+
+The [workspace assessment](CANARY_QUALIFICATION.md) excluded the sole visible project by production ID. It found historical workflow version IDs in audit events and confirmed version history metadata for both resource kinds. The target, native field mapping, exclusive edit access and attempt attribution remain open. Keep the canary unbound.
