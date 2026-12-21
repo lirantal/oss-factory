@@ -10,9 +10,18 @@
 
 None of the six schemas exposes an expected current version, draft revision or idempotency key. The restore version selects the source to copy. A commit message can help investigation but cannot enforce exactly one publication. A local lock and matching preflight read cannot exclude another editor between draft update and commit.
 
-## Next offline exercise
+## Mapping the offline exercise
 
-Model draft save, publish and activation as separate operations. Inject an unrelated draft before save, a different editor between save and commit, and lost replies after either step. Preserve the existing draft and report the last verifiable state. Model the case where a version appears with matching content but cannot be attributed to our attempt. Keep the mutation manual unless another supported mechanism proves exclusion and attribution. Continue generating the plan, human diff, dependency checks and post-change verification independently.
+The [staged and assisted profiles](../../docs/FAC_SIMULATION.md#separate-draft-published-and-active-versions) exercise interrupted draft saves, publications and activations, including intervening edits and ambiguous results. These profiles deliberately model independent active-version selection and verified console receipts. The six inspected schemas do not establish either capability.
+
+| Fixture assumption | Evidence needed for an Overcut adapter |
+|---|---|
+| Draft revision can be compared at commit | Prove exclusion of other editors or leave save and commit to the maintainer. A preflight read alone cannot close this gap. |
+| Publish and activation can be independently staged | Map traffic behavior for a newly committed version of an already active object. Enabling triggers and choosing which version receives traffic are different operations. Do not insert a fictional activation step. |
+| A receipt identifies a specific attempt and actor | Demonstrate an independently attributable version or audit record. A matching commit message or content hash alone leaves the result unresolved. |
+| Two pins can overlap | Verify every dependency and the treatment of active instances. Never weaken current version guards based on the synthetic sequence. |
+
+A useful assisted adapter can still compute exact diffs, prepare a scoped maintainer request and check observed postconditions. An unsupported action stays with the maintainer. A missing audit trail leaves attribution unresolved even if the observed content matches.
 
 Before any separately approved remote exercise, identify a disposable isolated target without production events or delivery credentials. Establish effective access, exclusion of other writers, attribution, version history, active-instance handling, recovery and cleanup. Select a reversible change with no external effects. Do not transplant the [simulation's pin sequence](../../docs/FAC_SIMULATION.md) to the [actual dependency set](FAC_REVIEW_RESULTS.md#dependencies-outside-parent-membership). The two consumers themselves have additional version checks.
 

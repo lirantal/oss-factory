@@ -1,6 +1,6 @@
 # Factory as Code · Phase 4A handoff
 
-Local branch `work/fac-writer-simulation` starts at `86cb846716c3e8f94146f8b603af87e58f55c953`. Its base `work/fac-reader-boundary` started at `0bab0a71cef1166746e968c7969b078a5df98f48` on `work/fac-planning`. The planning branch started at the pilot handoff `8c6cc71112d725a45afd4c541654c30d42bf9e85`. The pilot began on main at `577363176e45a82143c72097a44b7ce0faf72abd`. Run `git log -1 --format=%H` for the tip. Preserve the unrelated untracked fork-delivery experiment.
+Local branch `work/fac-staged-recovery` starts at `c0e9c68f3bad6cb39e5d4639872b3d1c6a66aa66`. The preceding branch `work/fac-writer-simulation` started at `86cb846716c3e8f94146f8b603af87e58f55c953`. Its base `work/fac-reader-boundary` started at `0bab0a71cef1166746e968c7969b078a5df98f48` on `work/fac-planning`. The planning branch started at the pilot handoff `8c6cc71112d725a45afd4c541654c30d42bf9e85`. The pilot began on main at `577363176e45a82143c72097a44b7ce0faf72abd`. Run `git log -1 --format=%H` for the tip. Preserve the unrelated untracked fork-delivery experiment.
 
 The maintainer authorized the offline writer and recovery tests and prefers autonomy. Compatibility preserves current behavior. The earlier extra stop instruction was dropped. Runtime authority remains with the existing published definitions. No live writer, remote automation change or deployment was authorized.
 
@@ -13,12 +13,15 @@ The maintainer authorized the offline writer and recovery tests and prefers auto
 | `e3eadf0` | Synthetic target, plan, conditional writer, journal and local recovery drill. |
 | `0225232` | Process crash matrix, negative tests, partial rollbacks and offline contract test definition. |
 | `0cb104f` | Reject unsupported simulation capabilities. 14 writer tests passed. |
+| `02d7cf4` | Design decision 024 and named Ready regression. Recover three publications, complete two, repeat with zero writes. |
+| `236970b` | Staged lifecycle, action receipts, operator handoffs and CLI profiles. |
+| `1ed52b3` | Draft revision checks, verified operator attribution, end-to-end counters and 11 lifecycle tests. |
 
-**Simulation evidence** · [Reproduce the drill](docs/FAC_SIMULATION.md). All 15 process interruption positions recovered without duplicate publication. Repeating the approved submission and applying a new empty plan produced zero additional publications. A fresh rollback restored the original policy at version 3 after a completed switch. The synthetic model assumes atomic updates and compatible intermediate pins. Read the [provider comparison](adapters/overcut/WRITER.md) before generalizing.
+**Simulation evidence** · [Reproduce the drill](docs/FAC_SIMULATION.md). All 15 atomic and 15 staged process interruption positions recovered. A lost parent publication response left eight of 15 staged actions complete and seven remaining, including two publications. In the assisted profile the fixture operator handled saves and publications while the writer verified results and activated versions. Duplicate submissions and fresh repeat plans produced zero extra effects. Rollback restored the policy at version 3 with compatible pins. The offline regression suite and Explorer checks passed. Read the [provider comparison](adapters/overcut/WRITER.md) before generalizing.
 
 **Access decision** · [Reader permissions and alternatives](adapters/overcut/READER.md) records the provider and workspace review. The dedicated project role is a hypothesis. Keep collection operator-assisted and unattended access open in 3B. No identity provisioned, denial probe, new live capture or schedule. The historical replay still reports the earlier draft and no parent content differences.
 
-**Next task** · Read AGENTS.md, FAC_THESIS.md, FAC_PLAN.md, docs/FAC_ARCHITECTURE.md and the [recovery drill](docs/FAC_SIMULATION.md). Run `python3 scripts/test_writer.py` and `python3 scripts/simulate_writer.py`. The recommended next offline increment is to model separate draft, publication and activation steps, including an intervening console edit and ambiguous receipts. Demonstrate the manual path when exclusion cannot be established. Keep reader qualification separate. No remote writes, new grants, schedules, pushes, PRs or deployments without separate authorization.
+**Next task** · Read AGENTS.md, FAC_THESIS.md, FAC_PLAN.md, docs/FAC_ARCHITECTURE.md and the [recovery drill](docs/FAC_SIMULATION.md). Run `python3 scripts/test_writer.py`, `python3 scripts/test_lifecycle.py` and `python3 scripts/simulate_writer.py --profile assisted --json`. The recommended next increment is an offline adapter rehearsal using the actual read-only Review diff and dependency data. Produce a maintainer change packet, preserve all existing blockers, and distinguish verified content from actor attribution. Model real draft and trigger semantics separately from the synthetic fixture. Keep reader qualification independent. No live edits, grants, schedules, pushes, PRs or deployments without separate authorization.
 
 <details>
 <summary>Historical Phase 1–2 evidence and original assignment</summary>
