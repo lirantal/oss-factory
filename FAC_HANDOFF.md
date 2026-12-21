@@ -1,6 +1,6 @@
 # Factory as Code · Phase 3 handoff
 
-Local branch `work/fac-planning` starts at the pilot handoff `8c6cc71112d725a45afd4c541654c30d42bf9e85`. The pilot began on main at `577363176e45a82143c72097a44b7ce0faf72abd`. Run `git log -1 --format=%H` for the tip. Preserve the unrelated untracked fork-delivery experiment.
+Local branch `work/fac-reader-boundary` starts at `0bab0a71cef1166746e968c7969b078a5df98f48` on `work/fac-planning`. The planning branch started at the pilot handoff `8c6cc71112d725a45afd4c541654c30d42bf9e85`. The pilot began on main at `577363176e45a82143c72097a44b7ce0faf72abd`. Run `git log -1 --format=%H` for the tip. Preserve the unrelated untracked fork-delivery experiment.
 
 The maintainer authorized read-only planning and prefers autonomy. Compatibility preserves current behavior. The earlier extra stop instruction was dropped. Runtime authority remains with the existing published definitions. No writer, remote automation change or deployment was authorized.
 
@@ -9,8 +9,11 @@ The maintainer authorized read-only planning and prefers autonomy. Compatibility
 | `55526da` | Both render modes propagate common and caller-only edits. Default files match all three baselines byte for byte. |
 | `e2cf04a` | Plan, evidence reader, closure, risk checks and tests. Historical replay found zero parent differences, the Code Review draft and no fresh evidence. Composed mode identifies both Ready v8 consumers. |
 | `54f6ccb` | Candidate Explorer, PR artifact definitions and preview test. Browser checks reached Ready Review, original guide and route map. No remote CI run. |
+| `9531b91` | Guarded five reads and pinned scope. Private receipt comparison and preview. 13 planner tests, 7 Review tests, contract regressions, validation and Explorer checks passed locally. |
 
-**Next task** · Read AGENTS.md, FAC_THESIS.md, FAC_PLAN.md, docs/FAC_ARCHITECTURE.md and [planning instructions](adapters/overcut/PLANNING.md). Reproduce the offline preview and verification. Review the separate reader's access boundary before considering a protected on-demand capture or schedule. Establish whether the provider can supply an appropriately restricted identity. Document gaps and keep collection manual if it cannot. No live automation changes, new grants, schedule, publishing, pushes, PRs or Phase 4 work without separate authorization.
+**Access decision** · [Reader permissions and alternatives](adapters/overcut/READER.md) records the provider and workspace review. The dedicated project role is a hypothesis. Keep collection operator-assisted and unattended access open in 3B. No identity provisioned, denial probe, new live capture or schedule. The historical replay still reports the earlier draft and no parent content differences.
+
+**Next task** · Read AGENTS.md, FAC_THESIS.md, FAC_PLAN.md, docs/FAC_ARCHITECTURE.md and [planning instructions](adapters/overcut/PLANNING.md). Reproduce the offline preview and verification. The recommended next increment, once authorized, is the Phase 4A local simulator with synthetic state, failure and recovery tests, and zero network access. Keep reader qualification independent. Do not use operator evidence as approval. No live changes, new grants, schedules, remote writes, pushes, PRs or deployment without separate authorization.
 
 <details>
 <summary>Historical Phase 1–2 evidence and original assignment</summary>

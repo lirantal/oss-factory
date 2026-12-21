@@ -167,3 +167,9 @@ Treat a future plan as untrusted until rebuilt from a protected revision and che
 **Accepted for read-only planning.** Preserve the three existing supervisor texts by default, including their discretion to resolve findings within the existing limits. Generate each original phrasing independently and compare complete output bytes with the pinned baseline. Keep common wording opt-in for impact experiments. Retire the pilot's additional blanket stop. No change to runtime authority, ownership, security exceptions, branch checks or merge enforcement follows from this decision.
 
 The planner handles review work only. Unknown observations, draft conflicts and incompatible dependency pins concern reconciliation. They introduce no new stops in a running factory. A clean offline comparison makes a statement about reviewed Git inputs only.
+
+## 022 · Separate observation authority from planning
+
+**Accepted for local comparison.** Keep contributor checks offline. Only a reviewed collector may handle private service responses. Pin its scope independently of proposed changes. Send a separate planner only the identifiers, versions, draft and activation flags, counts, formats and fingerprints needed for comparison. Keep detailed investigation inside the trusted environment. A supplied file can show a difference. It cannot prove who made the observation or authorize a change.
+
+For unattended checks, verify the identity's effective permissions independently of the collector's request restrictions. Account for inherited grants, execution isolation, data exposure and revocation. Until those checks pass, use operator-assisted evidence. This decision leaves running workflows unchanged and allows offline planning and simulation to continue.

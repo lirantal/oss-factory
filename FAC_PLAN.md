@@ -6,7 +6,7 @@
 
 [Founding conversation](FAC_THESIS.md) · [Target architecture](docs/FAC_ARCHITECTURE.md) · [Review contract](docs/REVIEW.md) · [Overcut pilot](adapters/overcut/FAC_PILOT.md) · [Fresh session prompt](FAC_HANDOFF.md)
 
-**21 December 2026 · Phase 3.** [Decision 021](docs/DECISIONS.md#021--separate-migration-from-policy-changes) keeps migration separate from behavior changes. The [read-only planner](adapters/overcut/PLANNING.md) defaults to byte-identical compatibility. A protected reader and schedule await access review. [Pilot results](adapters/overcut/FAC_REVIEW_RESULTS.md) describe the earlier experiment. No ownership transfer or publication is approved.
+**21 December 2026 · Phase 3.** [Decision 021](docs/DECISIONS.md#021--separate-migration-from-policy-changes) keeps migration separate from behavior changes. The [read-only planner](adapters/overcut/PLANNING.md) defaults to byte-identical compatibility. The [reader access review](adapters/overcut/READER.md) supports private operator receipts. Unattended checks await proof of effective permissions and protected execution. [Pilot results](adapters/overcut/FAC_REVIEW_RESULTS.md) describe the earlier experiment. No ownership transfer or publication is approved.
 
 ## What success looks like
 
@@ -83,11 +83,12 @@ Follow the [pilot protocol](adapters/overcut/FAC_PILOT.md). Split the work into 
 ### 3B · Maintainer experience
 
 - [x] Add offline planning to factory contract CI. Publish a safe summary and an interactive candidate Explorer as PR artifacts. Never send credentials to fork builds or run contributor code in a privileged job.
-- [ ] Add a separate trusted reader for on-demand and scheduled drift checks after access review. Use a protected revision and validated data inputs. Deduplicate repeat reports. Establish an owner and expected response for unresolved drift.
+- [x] Constrain the local collector to reviewed reads and target bindings. Test private operator receipts, redaction and incomplete evidence. Record provider limitations and alternatives in the [reader decision](adapters/overcut/READER.md).
+- [ ] Verify provider enforcement and isolate a trusted reader for unattended drift checks. Use a protected revision and validated data inputs. Deduplicate repeat reports. Establish an owner and expected response for unresolved drift.
 - [x] Display desired, last verified and observed states with source revision, timestamp and unknown markers. Never present a candidate as live. Keep existing views and shareable URLs stable.
 - [x] Document maintenance procedures for manual emergency changes and import. Update contributor guidance so snapshot sync cannot overwrite managed fields.
 
-**Local evidence** · Eight planning tests and seven compiler tests passed alongside the existing contract suites. The historical receipt replay yielded zero content differences and identified a dependency draft. The opt-in composition experiment raised both Ready pin dependencies. The candidate Explorer and offline CI steps were checked locally. No remote CI, protected reader or release ran. The separate reader module has only been exercised with a fixture transport. See the [handoff](FAC_HANDOFF.md).
+**Local evidence** · Thirteen planning tests and seven compiler tests passed alongside the existing contract suites. The historical receipt replay yielded zero content differences and identified a dependency draft. The opt-in composition experiment raised both Ready pin dependencies. The candidate Explorer and offline CI steps were checked locally. No remote CI, protected reader or release ran. The guarded reader used a fixture transport. The access review examined workspace settings without configuring an identity. The open unattended check does not prevent local simulation in 4A. See the [handoff](FAC_HANDOFF.md).
 
 **Exit evidence:** fixtures for every drift classification, missing pages, draft conflicts, version-only changes, concurrent edits, invalid bindings, secret redaction and unchanged re-plans. Replay a real observation offline. Demonstrate zero remote writes across all planning paths.
 

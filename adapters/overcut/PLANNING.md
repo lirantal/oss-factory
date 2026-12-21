@@ -38,11 +38,13 @@ The deterministic content binds source commit, working input digest, Python and 
 
 ## Observation boundary
 
+Start with the [reader access decision and operator receipt procedure](READER.md). The guarded collector can pass metadata and fingerprints to a separate planner with `--receipt`. Keep full captures inside the trusted environment for detailed diagnostics.
+
 The separate [reader](review_reader.py) accepts a protected transport returning unwrapped MCP results. It uses two paginated inventories, indexed workflow details and committed parent exports with before, after and final state checks. It has no writer or ambient transport. For an authorized capture, verify the workspace, project and selected repository mode using the [pilot protocol](FAC_PILOT.md#live-read-only-protocol). Run only reviewed protected code. Save the private result of `collect(call, index)` outside the checkout with owner-only access. Run `python3 scripts/plan_review.py --observation /absolute/private/capture.json`. A supplied file is evidence for comparison, never proof of its own authenticity. Excluded inventory is counted as unmanaged. Effective permissions, role isolation, external settings and unrelated objects are outside this comparison. No live claims about them follow.
 
 For the original date-only receipt use `--replay-pilot /absolute/private/evidence.json`. It checks target, base, versions, zero-difference receipts and final sweep before representing the historical observations with the matching indexed exports. Raw exports were not retained. This replay always reports historical-only and remains blocked. It cannot establish current parity.
 
-**Access review still required.** No protected reader identity, scheduled job, remote reporting or live deployment is configured by this work. Before enabling a reader, validate read-only scope, protected revision and transport, isolated output retention and redaction, rate limits and authentication outside contributor jobs. The factory maintainer owns unresolved drift. Group repeats by fingerprint, investigate changed credentials, triggers or merge checks immediately, and triage other drift before the next proposed change. A separate decision is required before sending alerts.
+**Provider enforcement remains unverified.** No protected reader identity, scheduled job, remote reporting or live deployment is configured by this work. Before enabling a reader, validate read-only scope, protected revision and transport, isolated output retention and redaction, rate limits and authentication outside contributor jobs. The factory maintainer owns unresolved drift. Group repeats by fingerprint, investigate changed credentials, triggers or merge checks immediately, and triage other drift before the next proposed change. A separate decision is required before sending alerts.
 
 ## Reconcile deliberately
 
@@ -55,9 +57,3 @@ For the original date-only receipt use `--replay-pilot /absolute/private/evidenc
 | Removed key | **Retire** by separate decision after reviewing consumers and in-flight work. Absence never requests deletion. |
 
 During an emergency, preserve the before-state and actor, use the existing authorized manual process and [sync procedure](README.md#sync-a-published-change), then re-observe and review the baseline and ownership changes. Keep authored intent independent. Recovery requires a fresh plan against current state. Reverting configuration cannot undo prior comments, pushes or merges.
-
-### Initial reader access review · 21 December 2026
-
-The MCP catalog exposed 143 operations. Discovery provided no operation to attest the session principal's effective read-only grants. The [existing runtime credential](README.md#rebuilding-ci-first-pr-to-ready) has Owner authority and its consumers use different operations. Do not reuse it. Leave the existing daily device check untouched.
-
-A future protected transport needs only `list_workflows`, `list_orchestrations`, `get_workflow`, `get_orchestration` and `export_orchestration` with committed reads enforced for the selected project. Detail and listing responses can contain drafts. Discard their bodies after projecting metadata. The local recording transport tests this access pattern. Before connecting a scheduler, obtain independent evidence of the principal's grants and denial of writes, including drafts, without probing production mutations. If the provider cannot isolate the identity, retain operator-assisted reads.
