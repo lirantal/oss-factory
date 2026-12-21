@@ -26,3 +26,9 @@ A useful assisted adapter can still compute exact diffs, prepare a scoped mainta
 Before any separately approved remote exercise, identify a disposable isolated target without production events or delivery credentials. Establish effective access, exclusion of other writers, attribution, version history, active-instance handling, recovery and cleanup. Select a reversible change with no external effects. Do not transplant the [simulation's pin sequence](../../docs/FAC_SIMULATION.md) to the [actual dependency set](FAC_REVIEW_RESULTS.md#dependencies-outside-parent-membership). The two consumers themselves have additional version checks.
 
 Reader credential scope is a parallel operational decision. Prefer the [restricted identity](READER.md). A temporary broader credential would require an explicit risk decision, isolation of the collector, limited duration and a retirement path. None was configured here.
+
+## Canary 01 · Source selection and provider gaps
+
+[Offline preparation](../../docs/FAC_CANARY.md) uses the existing Ready reporting option. The [source assessment](review_canary.py) checks the exact one-span comparison, ownership, entry points and reverse pins. The disposable document contains the report text alone. It is an internal fixture, never an Overcut authoring payload. The two Ready v8 consumers still prohibit an independent Ready update.
+
+Before a separately approved exercise, establish whether a disposable disabled object can hold the text without production bindings, delivery workflows or active triggers. Map the field to one reviewed instruction span in the native document and verify the complete surrounding definition. If the provider requires executable dependencies, isolate them independently or reject that mapping. Verify how publication affects trigger eligibility. A commit and a restore both require the draft protections above. No project, credential, service account or remote canary has been selected or created.

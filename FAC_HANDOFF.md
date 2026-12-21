@@ -1,6 +1,6 @@
 # Factory as Code · Phase 4A handoff
 
-Local branch `work/fac-review-rehearsal` starts at `732b4437d58d6f886a7fb889e55dd6bb5e042903`. Its base `work/fac-staged-recovery` started at `c0e9c68f3bad6cb39e5d4639872b3d1c6a66aa66`. The preceding branch `work/fac-writer-simulation` started at `86cb846716c3e8f94146f8b603af87e58f55c953`. Its base `work/fac-reader-boundary` started at `0bab0a71cef1166746e968c7969b078a5df98f48` on `work/fac-planning`. The planning branch started at the pilot handoff `8c6cc71112d725a45afd4c541654c30d42bf9e85`. The pilot began on main at `577363176e45a82143c72097a44b7ce0faf72abd`. Run `git log -1 --format=%H` for the tip. Preserve the unrelated untracked fork-delivery experiment.
+Local branch `work/fac-offline-canary` starts at `9d24776c619cc396e36188262969ac5b2607160c`. Its base `work/fac-review-rehearsal` started at `732b4437d58d6f886a7fb889e55dd6bb5e042903`. Its base `work/fac-staged-recovery` started at `c0e9c68f3bad6cb39e5d4639872b3d1c6a66aa66`. The preceding branch `work/fac-writer-simulation` started at `86cb846716c3e8f94146f8b603af87e58f55c953`. Its base `work/fac-reader-boundary` started at `0bab0a71cef1166746e968c7969b078a5df98f48` on `work/fac-planning`. The planning branch started at the pilot handoff `8c6cc71112d725a45afd4c541654c30d42bf9e85`. The pilot began on main at `577363176e45a82143c72097a44b7ce0faf72abd`. Run `git log -1 --format=%H` for the tip. Preserve the unrelated untracked fork-delivery experiment.
 
 The maintainer authorized the offline writer and recovery tests and prefers autonomy. Compatibility preserves current behavior. The earlier extra stop instruction was dropped. Runtime authority remains with the existing published definitions. No live writer, remote automation change or deployment was authorized.
 
@@ -19,6 +19,11 @@ The maintainer authorized the offline writer and recovery tests and prefers auto
 | `4a9771e` | Detached document target with draft and commit only. |
 | `7d29d56` | Review compiler, planner, source spans and assisted recovery in a single offline rehearsal. |
 | `fe794c7` | Whole-export readback receipts and nine offline contract tests. |
+| `759997a` | Constrain the simulated target to the two one-field canary documents and expose draft recovery. |
+| `ded1081` | Derive and verify the packet from the reporting comparison and two recovery drills. |
+| `d73b1b0` | Eight offline canary tests plus the contract suite definition. |
+
+**Canary 01** · [Runbook and acceptance criteria](docs/FAC_CANARY.md). Only the reporting sentence from the Ready example enters a new unbound, inert document. Both Ready v8 pins remain intact. Independent lost-draft and lost-publication drills recovered with no duplicates. Fresh rollback restored the baseline at synthetic v3. All offline contract suites and Explorer checks passed. No remote identity, target, grant or deployment. Runtime behavior and provider support remain unverified.
 
 **Review rehearsal** · [Rebuild the maintainer packet](adapters/overcut/PLANNING.md#end-to-end-rehearsal). Compatibility produces no changes. The in-memory shared eligibility example changes three spans, and Ready reporting changes one. Both retain the two Ready version blockers and exit 2. The shared example lost the fourth action's reply, verified four effects and completed the last two. Repeats produced zero writes and the detached copies were restored. No provider access, changed snapshots, pin edits, trigger changes or live actor claims. Full offline regression and Explorer checks passed.
 
@@ -26,7 +31,7 @@ The maintainer authorized the offline writer and recovery tests and prefers auto
 
 **Access decision** · [Reader permissions and alternatives](adapters/overcut/READER.md) records the provider and workspace review. The dedicated project role is a hypothesis. Keep collection operator-assisted and unattended access open in 3B. No identity provisioned, denial probe, new live capture or schedule. The historical replay still reports the earlier draft and no parent content differences.
 
-**Next task** · Read AGENTS.md, FAC_THESIS.md, FAC_PLAN.md, docs/FAC_ARCHITECTURE.md, [the rehearsal](docs/FAC_SIMULATION.md) and [provider constraints](adapters/overcut/WRITER.md). Reproduce the three packet scenarios and run `python3 scripts/test_rehearsal.py`. The recommended next increment is to assess the first isolated canary using the real reverse dependencies, field ownership and trigger behavior. Prepare its exact acceptance and recovery checks offline. A target exercise needs separate authorization. Keep the reader question independent. No live changes, grants, schedules, pushes, PRs or deployments.
+**Next task** · Read AGENTS.md, FAC_THESIS.md, FAC_PLAN.md, docs/FAC_ARCHITECTURE.md, [canary protocol](docs/FAC_CANARY.md) and [adapter limits](adapters/overcut/WRITER.md). Run `python3 scripts/prepare_canary.py`, `python3 scripts/prepare_canary.py --verify` and `python3 scripts/test_canary.py`. The first remote exercise is a separate maintainer decision. If continuing offline, prove sync refuses to overwrite managed fields using synthetic ownership fixtures before considering any actual transfer. Keep all existing fields in shadow or observed mode. No live changes, grants, schedules, pushes, PRs or deployments without separate authorization.
 
 <details>
 <summary>Historical Phase 1–2 evidence and original assignment</summary>

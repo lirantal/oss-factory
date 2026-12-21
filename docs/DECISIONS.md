@@ -191,3 +191,7 @@ The [Ready regression](../scripts/test_writer.py) loses the third publication re
 **Accepted for offline rehearsal.** Test compiled content and recovery using disabled, detached copies. Bind the comparison fingerprint and both document identities to the fixture. A rehearsal may verify changed content even when version pins prevent rollout. Keep every pin and blocker in the decision packet. Unreviewed dependencies or an incomplete selection prevent the drill.
 
 A successful readback establishes what the local copy contains. Actor attribution requires independent evidence. Keep provider activation, real dependencies, runtime effects and live approval outside this result. Never accept a shadow plan as a writer input.
+
+## 026 · Use one isolated reporting field for the first canary
+
+**Accepted for offline preparation.** Borrow only the caller-specific reporting text from the compiled Review comparison. Construct a new inert fixture with no parent identity, dependencies, event sources or delivery authority. Preserve the parent rollout blockers. Test one reversible change, a zero-write repeat and recovery with independent evidence. Keep configuration integrity, observed runtime behavior and acceptance for a real target as separate decisions. See the [canary protocol](FAC_CANARY.md).
