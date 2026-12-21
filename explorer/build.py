@@ -132,7 +132,7 @@ def to_snapshot(spec):
     }
 
 
-def build(spec_path, destination):
+def build(spec_path, destination, *, review=None):
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     if spec.get("formatVersion") != 1:
         raise ValueError("Unsupported factory spec version")
@@ -140,7 +140,9 @@ def build(spec_path, destination):
         raise ValueError("Choose a separate build output directory")
     destination.mkdir(parents=True, exist_ok=True)
     expected = {*ASSETS, "pencil.js", "snapshot.js", ".nojekyll"}
-    if any(item.name not in expected or item.is_symlink() or not item.is_file()
+    if review is not None:
+        expected.add("review.html")
+    if any(item.name not in expected or item.is_symlink() or not item.is_file() or item.stat().st_nlink != 1
            for item in destination.iterdir()):
         raise ValueError("Build output directory contains files outside the Explorer artifact")
     for name in ASSETS:
@@ -152,7 +154,21 @@ def build(spec_path, destination):
     pencil = pencil.replace('/* FONT_DATA */ ""', json.dumps(font))
     pencil = pencil.replace('/* FONT_LICENSE */ ""', json.dumps(license_text))
     (destination / "pencil.js").write_text(pencil, encoding="utf-8")
-    data = json.dumps(to_snapshot(spec), ensure_ascii=True, separators=(",", ":"))
+    snapshot = to_snapshot(spec)
+    if review is not None:
+        snapshot["candidate"] = True
+        (destination / "review.html").write_text(review, encoding="utf-8")
+        for name in ("index.html", "phases.html"):
+            path = destination / name
+            markup = path.read_text()
+            link = '<a href="review.html">Candidate plan</a>'
+            if name == "index.html":
+                markup = markup.replace("<h1>OSS Factory Explorer</h1>", f"<h1>{link}</h1>")
+                markup = markup.replace("Published configuration", "Candidate")
+            else:
+                markup = markup.replace("← Explorer", "← Candidate").replace("<nav>", "<nav>" + link)
+            path.write_text(markup)
+    data = json.dumps(snapshot, ensure_ascii=True, separators=(",", ":"))
     (destination / "snapshot.js").write_text(f"window.FACTORY_SNAPSHOT = {data};\n", encoding="utf-8")
     # Deploy this directory as static files, without Jekyll processing.
     (destination / ".nojekyll").write_bytes(b"")

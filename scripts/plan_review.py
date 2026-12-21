@@ -69,6 +69,7 @@ def main(argv=None):
     evidence.add_argument("--replay-pilot", type=Path, help="Historical zero-diff receipt only")
     parser.add_argument("--mode", choices=MODES, default="compatibility")
     parser.add_argument("--select", choices=PARENTS, action="append")
+    parser.add_argument("--preview", action="store_true", help="Build a candidate Explorer in fac-out/explorer")
     parser.add_argument("--verify", type=Path, help="Rebuild against the same inputs without writing files")
     options = parser.parse_args(argv)
     now = timestamp()
@@ -114,6 +115,10 @@ def main(argv=None):
         folder = ROOT / "fac-out"
         save(folder, "plan.json", json.dumps(artifact, indent=2, sort_keys=True) + "\n")
         save(folder, "summary.md", summary(artifact))
+        if options.preview:
+            sys.path.insert(0, str(ROOT / "explorer"))
+            from preview import preview
+            preview(artifact, folder / "explorer")
         print(summary(artifact))
     if content["blockers"]:
         return BLOCKED

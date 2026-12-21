@@ -11,6 +11,7 @@ import sys
 EXPLORER = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(EXPLORER))
 from build import build, to_snapshot  # noqa: E402
+from preview import preview, CALLERS
 
 
 SPEC = EXPLORER.parent / "spec" / "factory.json"
@@ -33,6 +34,27 @@ class ExplorerBuildTest(unittest.TestCase):
             self.assertIn(json.dumps((fonts / "OFL.txt").read_text(encoding="utf-8")).encode(), first["pencil.js"])
             for private in (b"overcut.ai/", b"GITHUB_ISSUE_AUTOMATION_TOKEN", b"SNYK_TOKEN"):
                 self.assertNotIn(private, first["snapshot.js"])
+
+    def test_preview_projects_only_safe_state(self):
+        content = dict(resources={}, source={"revision": "a" * 40}, mode="compatibility",
+                       evidence="offline", baselineDate="2026-12-21", blockers=["private-canary"],
+                       impact=dict(pinnedConsumers=[], dependencies={k: [] for k in CALLERS}))
+        for key in CALLERS:
+            content["resources"][key] = dict(baselineToDesired={"count": 0}, observed=None,
+                                             instructions="private-canary")
+        artifact = dict(content=content, observedAt=None, createdAt="2026-12-21T00:00:00Z")
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            preview(artifact, folder)
+            page = (folder / "review.html").read_text()
+            self.assertNotIn("private-canary", page)
+            self.assertEqual(page.count("Matches baseline"), 3)
+            self.assertIn("Unknown", page)
+            self.assertIn("Candidate plan", (folder / "index.html").read_text())
+            self.assertIn("Candidate plan", (folder / "phases.html").read_text())
+            self.assertIn('"candidate":true', (folder / "snapshot.js").read_text())
+            for key in CALLERS:
+                self.assertIn(f"phases.html?flow={key}&amp;review=1", page)
 
     def test_declared_scopes_exclude_credential_identifiers_and_private_fields(self):
         spec = json.loads(SPEC.read_text(encoding="utf-8"))

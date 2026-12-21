@@ -651,7 +651,8 @@ function side() {
   }
   $("#detail").innerHTML =
     h +
-    '<div class="panel muted">Published snapshot · ' +
+    '<div class="panel muted">' +
+    (snapshot.candidate ? "Candidate · Baseline " : "Published snapshot · ") +
     escapeText(snapshot.verifiedAt) +
     "<br>" +
     flow.limits.steps +
