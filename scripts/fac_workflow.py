@@ -1,7 +1,8 @@
-"""Resolve portable workflow profiles and its callers. No runner calls."""
+"""Resolve portable workflow profiles and their callers. No runner calls."""
 from fac_plan import digest
 
 WORKER = "automated-ticket-triage"
+REVIEW = "code-review"
 ROLE = "product-manager"
 CALLERS = {"standalone-triage": {"routingLabels": "worker"},
            "issue-to-pr-implementation": {"routingLabels": "parent"}}
@@ -14,23 +15,29 @@ def literal(value):
     return isinstance(value, str) and "{{" not in value and "}}" not in value
 
 
-def resolve(spec, model, prompt):
+def profile(spec, model, worker, bindings, roles, order):
     if (set(model) != {"formatVersion", "workflows"} or type(model["formatVersion"]) is not int
-            or model["formatVersion"] != 1 or set(model["workflows"]) != {WORKER}):
+            or model["formatVersion"] != 1 or set(model["workflows"]) != {WORKER, REVIEW}):
         raise ValueError("Unsupported workflow model")
-    workflow = model["workflows"][WORKER]
-    recorded = spec["workflows"][WORKER]
-    callers = {k for k, parent in spec["orchestrations"].items() if WORKER in parent["workflows"]}
+    workflow = model["workflows"][worker]
+    recorded = spec["workflows"][worker]
+    callers = {k for k, parent in spec["orchestrations"].items() if worker in parent["workflows"]}
     if (set(workflow) != {"invocation", "credentials", "callers", "steps"}
             or workflow["invocation"] != "orchestration-only" or workflow["credentials"] != []
-            or workflow["callers"] != CALLERS or callers != set(CALLERS)
-            or recorded["triggers"] != [] or recorded["credentials"] != [] or recorded["agents"] != [ROLE]):
-        raise ValueError("Triage invocation, caller or access drift")
+            or workflow["callers"] != bindings or callers != set(bindings)
+            or recorded["triggers"] != [] or recorded["credentials"] != [] or recorded["agents"] != roles):
+        raise ValueError(f"{worker} invocation, caller or access drift")
     steps = workflow["steps"]
-    if (not isinstance(steps, list) or [(s["key"], s["kind"]) for s in steps] != ORDER
-            or recorded["executionOrder"] != [dict(key=k, kind=v) for k, v in ORDER]
+    if (not isinstance(steps, list) or [(s["key"], s["kind"]) for s in steps] != order
+            or recorded["executionOrder"] != [dict(key=k, kind=v) for k, v in order]
             or not all(literal(s["name"]) and s["name"].strip() for s in steps)):
-        raise ValueError("Unexpected triage step order, action or name")
+        raise ValueError(f"Unexpected {worker} step order, action or name")
+    return workflow
+
+
+def resolve(spec, model, prompt):
+    workflow = profile(spec, model, WORKER, CALLERS, [ROLE], ORDER)
+    steps = workflow["steps"]
     find, clone, agent = steps
     base = {"key", "kind", "name"}
     if (set(find) != base | {"maxResults", "minConfidence", "hints"}

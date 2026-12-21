@@ -5,8 +5,12 @@
       "invocation": "orchestration-only",
       "credentials": [],
       "callers": {
-        "standalone-triage": {"routingLabels": "worker"},
-        "issue-to-pr-implementation": {"routingLabels": "parent"}
+        "standalone-triage": {
+          "routingLabels": "worker"
+        },
+        "issue-to-pr-implementation": {
+          "routingLabels": "parent"
+        }
       },
       "steps": [
         {
@@ -32,7 +36,115 @@
           "kind": "agent",
           "role": "product-manager",
           "prompt": "ticket-triage",
-          "effects": ["read-issues", "update-labels", "report-outcome"]
+          "effects": [
+            "read-issues",
+            "update-labels",
+            "report-outcome"
+          ]
+        }
+      ]
+    },
+    "code-review": {
+      "invocation": "orchestration-only",
+      "credentials": [],
+      "callers": {
+        "standalone-review": "standalone",
+        "issue-to-pr-implementation": "delivery",
+        "pr-to-ready": "delivery",
+        "pr-to-merge": "delivery"
+      },
+      "steps": [
+        {
+          "key": "git-clone",
+          "name": "Clone Repo",
+          "kind": "clone-repository",
+          "repositoryFrom": "event.repository",
+          "depth": 1,
+          "singleBranch": true,
+          "filter": "blob:none"
+        },
+        {
+          "key": "checkout-pr-head",
+          "name": "Check out the exact GitHub pull request head",
+          "kind": "script",
+          "script": "checkout-pr-head",
+          "workingDirectory": "repository",
+          "inputs": [
+            "event.repository",
+            "event.pr.number"
+          ],
+          "outputs": [
+            "head"
+          ],
+          "timeoutSeconds": 100
+        },
+        {
+          "key": "prepare-review-plan",
+          "name": "Prepare Review Plan",
+          "kind": "agent",
+          "role": "senior-developer",
+          "prompt": "prepare-review-plan",
+          "inputs": [
+            "reviewed-head",
+            "original-comment"
+          ]
+        },
+        {
+          "key": "code-review",
+          "name": "Code Review",
+          "kind": "agent-session",
+          "goal": "Code Review",
+          "roles": [
+            "code-reviewer"
+          ],
+          "maxMinutes": 10,
+          "stopSignals": [
+            "/done",
+            "thanks"
+          ],
+          "listenToComments": false,
+          "keepOpen": false,
+          "prompt": "code-review",
+          "inputs": [
+            "reviewed-head"
+          ]
+        },
+        {
+          "key": "optimize-review-item",
+          "name": "Optimize Review Items",
+          "kind": "agent",
+          "role": "code-reviewer",
+          "prompt": "optimize-review-item",
+          "inputs": [
+            "review-findings"
+          ]
+        },
+        {
+          "key": "submit-review",
+          "name": "Submit Review Results",
+          "kind": "agent-session",
+          "goal": "Write and Submit Review Comments",
+          "roles": [
+            "code-reviewer",
+            "senior-developer",
+            "technical-writer"
+          ],
+          "maxMinutes": 30,
+          "stopSignals": [
+            "/done",
+            "thanks"
+          ],
+          "listenToComments": true,
+          "keepOpen": false,
+          "prompt": "submit-review",
+          "inputs": [
+            "reviewed-head",
+            "optimized-findings"
+          ],
+          "effects": [
+            "post-review-threads",
+            "submit-review"
+          ]
         }
       ]
     }

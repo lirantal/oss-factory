@@ -28,6 +28,9 @@ class Mirror(TemporaryDirectory):
             (self.root / folder).mkdir(parents=True)
             for file in (ROOT / folder).glob("*.json"):
                 shutil.copyfile(file, self.root / folder / file.name)
+        (self.adapter / "scripts").mkdir()
+        shutil.copyfile(ROOT / "adapters/overcut/scripts/checkout-pr-head.sh",
+                        self.adapter / "scripts/checkout-pr-head.sh")
         self.policy = self.adapter / "field-ownership.json"
         self.pins = self.adapter / "review-ownership.json"
         self.archive = self.adapter / f"orchestrations/{READY}.json"

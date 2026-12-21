@@ -60,7 +60,9 @@ def callers(graph, index, adapter):
 
 
 def risk(path):
-    if path.endswith("/instruction"):
+    if path.endswith("/script"):
+        return "checkout-script"
+    if path.endswith(("/instruction", "/goal")):
         return "prompt"
     if path.endswith(("/maxResults", "/minConfidence", "/identificationHints")):
         return "repository-selection"

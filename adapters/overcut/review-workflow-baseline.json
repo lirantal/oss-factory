@@ -1,0 +1,71 @@
+{
+  "formatVersion": 1,
+  "projectId": "cmw9m5t5h00ep3s4azldg5b48",
+  "project": "OSS Maintainer Factory",
+  "workflow": {
+    "file": "workflows/code-review.json",
+    "exportedName": "Code Review",
+    "sourceId": "cmwi2gjdg017ri4v4pkkb3lra",
+    "publishedVersionId": "cmxuf351k003q14kyel56u0wv",
+    "agents": [
+      "senior-developer",
+      "code-reviewer",
+      "technical-writer"
+    ],
+    "secrets": [],
+    "standaloneFilterIntentionallyImpossible": true
+  },
+  "sha256": "1e267ef9e74e5e1532abc2eeecf6555c965c7e9fa3d97e5dbd3ff082eb1cb174",
+  "callers": {
+    "standalone-review": {
+      "binding": {
+        "file": "orchestrations/standalone-review.json",
+        "sourceId": "cmxuddwcw001q4ghanwm2zljp",
+        "publishedVersionId": "cmxw4gmod00bvqlcyg2oim7za",
+        "defaultModelKey": null
+      },
+      "sha256": "062b3e5c7487bdec29942d73e52987fc143a2b55172122e9bc00eadd9bf4e1d1"
+    },
+    "issue-to-pr-implementation": {
+      "binding": {
+        "file": "orchestrations/issue-to-pr-implementation.json",
+        "sourceId": "cmwi35oyp018gluxpyp1d99gc",
+        "publishedVersionId": "cmxw4gg3q00bsqlcy9lgfrdnf",
+        "defaultModelKey": null
+      },
+      "sha256": "67b217b99689c0d34e1749dde65dfa53e1295611fe56bf338ec04b6f268882cd"
+    },
+    "pr-to-ready": {
+      "binding": {
+        "file": "orchestrations/pr-to-ready.json",
+        "sourceId": "cmxre6zbf03946356bd2s9v5a",
+        "publishedVersionId": "cmxwxoktt00skqlcykvhgx8nh",
+        "defaultModelKey": null
+      },
+      "sha256": "4f7b7ffc62b308f687433ccca0c647859345519b770061af016854fa4b91b8ed"
+    },
+    "pr-to-merge": {
+      "binding": {
+        "file": "orchestrations/pr-to-merge.json",
+        "sourceId": "cmxrpnxk903s454k1tayisjst",
+        "publishedVersionId": "cmxw4gm9d00awn5v7syubkr28",
+        "defaultModelKey": null
+      },
+      "sha256": "159de0b8ff7cccbf310ed65e4e9ee547676d067274ba1691c8ceb14841acb081"
+    }
+  },
+  "fingerprints": {
+    "agent/code-reviewer": "970ab4a22761bcd3238dd6f7fe51953b76df50e31b4eb90ca860de790ff8d906",
+    "agent/senior-developer": "f39c44512091c8af216be73a387883e47429b116d62cc7a8ee514f2f5e4f351b",
+    "agent/technical-writer": "d3d72500d54d7fe2b037d1427a305bb920726713aca6d1ed0bb9f7fa42a53ed5",
+    "binding/model": "e937a3a8e1e965700c00aa748a380cc8b21b71cb48296898f2ff2b53f47ce945",
+    "binding/parameters": "deb56189ebc2dc5dbaf5bd492609e43a748008808b44320b1d17532b6da402b7",
+    "binding/projectRepositoryMode": "69769ba635897ed47000a8e5a7b9ad91e0b6fae12e2f77d64d7d4951496b6d5d",
+    "code-review": "ac9d04b69844c05225c0b2067695cc4168cd368560680364b529d06ae1ebd11b",
+    "policy/access": "52cddd18f21e1e8e18eb731d55d69791064000b51c7ec0416a9af9749f2c6b57",
+    "policy/credentials": "5ca0bdb64eba982a24cfab350776de5d35e2a57450d0cbf648f059f4c096464a",
+    "policy/merge": "3e00900712e23170cbf103f105bc42cb0a3a1c339836c94bc1e19cb58edb7861",
+    "policy/parameters": "deb56189ebc2dc5dbaf5bd492609e43a748008808b44320b1d17532b6da402b7",
+    "policy/repositories": "bff75cb5d5441ed3bef1460ec5e7e9db05e8ba29b158317c87190585e1d4ae17"
+  }
+}

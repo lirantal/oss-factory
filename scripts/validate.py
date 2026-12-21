@@ -8,7 +8,7 @@ from pathlib import Path
 from fac_ownership import read
 from fac_standalone import JOBS, resolve as resolve_standalone
 from fac_workflow import resolve as resolve_workflow
-from review_phase import check_phases
+from fac_review_worker import resolve as resolve_review_worker
 from overcut_projection import id_map, ordered_steps, project_orchestration, project_workflow
 
 
@@ -63,9 +63,11 @@ def check(root=ROOT):
         for entry in item["entries"]:
             require(entry["first"] in allowed, f"{key}: invalid first workflow")
 
-    check_phases(spec, read(root / "spec/phases.json"))
-    resolve_workflow(spec, read(root / "spec/workflows.json"), read(root / "spec/triage-prompt.json"))
+    phases = read(root / "spec/phases.json")
+    workflows = read(root / "spec/workflows.json")
     standalone = read(root / "spec/standalone.json")
+    resolve_workflow(spec, workflows, read(root / "spec/triage-prompt.json"))
+    resolve_review_worker(spec, workflows, read(root / "spec/review-prompts.json"), phases, standalone)
     for key in JOBS:
         resolve_standalone(spec, standalone, key)
     routes = {k: v for k, v in spec["orchestrations"].items() if k.startswith("standalone-")}

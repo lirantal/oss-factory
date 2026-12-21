@@ -148,6 +148,34 @@
       "key": "automated-ticket-triage",
       "path": "/refs/agents",
       "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "code-review",
+      "path": "/workflow/definition/steps",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "code-review",
+      "path": "/workflow/definition/flow",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "code-review",
+      "path": "/workflow/definition/triggers",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "code-review",
+      "path": "/refs/agents",
+      "mode": "shadow"
     }
   ]
 }
