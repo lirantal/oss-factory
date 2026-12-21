@@ -94,8 +94,6 @@ def build_all(root):
         impact = impacts(phase_graph, index, spec, ["agent/" + key])
         downstream = sorted(set(impact["affected"]) - {"agent/" + key, *direct, *parents})
         sources = {"/" + f: f"spec/roles.json#/roles/{key}/{s}" for f, s in FIELDS.items()}
-        graph["toolCapabilities"] = {t: model["tools"][t] for t in graph["role"]["explicit"]["tools"]}
-        graph["skills"] = {s: model["skills"][s] for s in graph["role"]["explicit"]["skills"]}
         plan = dict(formatVersion=2, mode="shadow", evidence="offline", deployable=False, role=key,
                     binding=row, baselineSha256=lock["agents"][key]["sha256"],
                     candidateSha256=sha256(encode(candidate).encode()).hexdigest(),

@@ -4,7 +4,7 @@ import unittest
 
 from compile_role import ROOT, inventory
 from fac_ownership import read
-from fac_role import SCAN, SECURE, SKILL, VERIFY
+from fac_role import SCAN, SECURE, SKILL, VERIFY, compare_fixture
 from review_compare import differences
 from review_role import build_all, encode
 from review_transfer import Mirror
@@ -163,6 +163,36 @@ class Inventory(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         build_all(mirror.root)
                     target.write_bytes(original)
+
+    def test_effective_access_fixture_is_separate_from_configuration(self):
+        results, _, _ = build_all(ROOT)
+        graph = results[SECURE][2]
+        fixture = dict(role=SECURE, workflow=SCAN, step="prepare-target", model="project-default",
+                       tools=graph["role"]["explicit"]["tools"].copy(), access={"network": False},
+                       skills={SKILL: graph["skills"][SKILL]["revision"]})
+        clean = compare_fixture(graph, fixture)
+        self.assertEqual(clean["evidence"], "synthetic")
+        self.assertFalse(clean["deployable"])
+        self.assertTrue(clean["modelMatches"])
+        self.assertEqual(clean["missingTools"] + clean["extraTools"] + clean["skillDifferences"], [])
+        self.assertEqual(clean["access"]["network"], "unavailable")
+        self.assertEqual(clean["access"]["environment"], "unknown")
+        fixture["tools"].remove("run-command")
+        fixture["tools"].append("inherited-memory")
+        fixture.update(model="fixture-override", skills={SKILL: "b" * 40},
+                       access={"memory": True, "environment": True, "shell": False})
+        changed = compare_fixture(graph, fixture)
+        self.assertEqual(changed["missingTools"], ["run-command"])
+        self.assertEqual(changed["extraTools"], ["inherited-memory"])
+        self.assertFalse(changed["modelMatches"])
+        self.assertEqual(changed["skillDifferences"], [SKILL])
+        self.assertEqual(changed["access"]["memory"], "available")
+        self.assertEqual(changed["access"]["environment"], "available")
+        self.assertEqual(set(graph["effectiveAccess"].values()), {"unknown"})
+        for update in (dict(step="run-evo"), dict(role="code-reviewer"), dict(access={"environment": "value"}),
+                       dict(access={"dump": True}), dict(skills={SKILL: "main"})):
+            with self.assertRaises(ValueError):
+                compare_fixture(graph, dict(fixture, **update))
 
     def test_complete_report_and_readback(self):
         with Mirror() as mirror:
