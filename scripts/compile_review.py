@@ -13,14 +13,16 @@ from review import MODES, PATH, parse, render
 from review_ownership import load as load_ownership
 
 
-def inputs(*, model=None):
+def inputs(*, model=None, root=None):
+    adapter = ADAPTER if root is None else root / "adapters/overcut"
+    root = ROOT if root is None else root
     spec, phases, index, register = [parse(p.read_bytes()) for p in (
-        ROOT / "spec/factory.json", ROOT / "spec/phases.json",
-        ADAPTER / "index.json", ADAPTER / "review-ownership.json")]
+        root / "spec/factory.json", root / "spec/phases.json",
+        adapter / "index.json", adapter / "review-ownership.json")]
     graph = resolve(spec, phases if model is None else model)
-    ownership = load_ownership(ADAPTER, spec, index)
+    ownership = load_ownership(adapter, spec, index)
     graph["reviewOwnership"] = {resource[2]: modes for (resource, _), modes in ownership.slot_modes.items()}
-    archives = {k: (ADAPTER / f"orchestrations/{k}.json").read_bytes() for k in graph["parents"]}
+    archives = {k: (adapter / f"orchestrations/{k}.json").read_bytes() for k in graph["parents"]}
     return graph, spec, index, register, archives
 
 
