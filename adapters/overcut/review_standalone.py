@@ -4,7 +4,7 @@ from hashlib import sha256
 import json
 
 from fac_ownership import read
-from fac_standalone import KEY, contract, gaps, resolve, trace
+from fac_standalone import KEY, compare, contract, resolve, trace
 from overcut_projection import FIELDS, id_map, project_orchestration
 from review import PROJECT
 from review_compare import differences
@@ -125,20 +125,20 @@ def build(root):
     if differences(projected, expected) or candidate["refs"]["workflows"] != candidate["orchestration"]["definition"]["allowedWorkflows"]:
         raise ValueError("Standalone round trip changed the job")
     vectors = contract(graph, suite)
-    results = {}
-    for name, case in vectors["cases"].items():
-        inputs, expected_trace = case["inputs"], case["expected"]
-        result = trace(graph | {"entries": projected["entries"]}, **inputs)
-        if result != expected_trace:
-            raise ValueError(f"Unexpected standalone trace for {name}")
-        results[name] = result
-    if not results:
-        raise ValueError("No standalone traces")
+    replay = graph | {"entries": projected["entries"]}
+    results = {name: trace(replay, **case["inputs"]) for name, case in vectors["cases"].items()}
+    comparison = compare(vectors, results, EVIDENCE)
+    if comparison["mismatches"]:
+        raise ValueError("Unexpected standalone traces: " + ", ".join(comparison["mismatches"]))
+    limits = {k: dict(before=v, after=projected["limits"][k]) for k, v in observed["limits"].items()
+              if v != projected["limits"][k]}
+    credentials = {k: spec["workflows"][k]["credentials"] for k in graph["workflows"]}
+    names = {name for keys in credentials.values() for name in keys}
     plan = dict(formatVersion=1, job=KEY, mode="shadow", evidence="offline", deployable=False,
                 baselineDate=index["captured"], parent=row, baselineSha256=locked["sha256"],
                 candidateSha256=sha256(encode(candidate).encode()).hexdigest(),
                 paths=paths, risks=risks(paths), sources=SOURCES, dependencies=dependencies,
                 roles=graph["roles"], routes=parent["routes"], workflows=graph["workflows"],
-                credentials={k: spec["workflows"][k]["credentials"] for k in graph["workflows"]},
-                cases=results, capabilityGaps=gaps(EVIDENCE))
+                credentials=credentials, declaredAccess=[c for c in spec["credentials"] if c["key"] in names],
+                limitChanges=limits, cases=results, **comparison)
     return candidate, plan, vectors

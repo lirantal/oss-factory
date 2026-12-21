@@ -18,7 +18,10 @@ def summary(plan):
              "Only intake and scope have the named intake credential. Inherited access remains unverified.",
              "All generated fields are shadow. No deployment is authorized.", "",
              "## Proposed changes", ""]
-    lines.extend(f"- `{path}`" for path in plan["paths"])
+    for path in plan["paths"]:
+        limit = plan["limitChanges"].get(path.split("/")[-1])
+        detail = f" · {limit['before']} → {limit['after']}" if limit else ""
+        lines.append(f"- `{path}`{detail}")
     if not plan["paths"]:
         lines.append("No JSON changes to the saved parent.")
     lines += ["", "## Runtime guarantees still to prove", ""]

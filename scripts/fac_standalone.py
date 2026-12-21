@@ -77,7 +77,7 @@ def trace(graph, request, intake, scope, worker):
     identity = request["identity"]
 
     def final(stage, result):
-        return (result.get("success") is True and result.get("final") is True
+        return (isinstance(result, dict) and result.get("success") is True and result.get("final") is True
                 and result.get("producer") == job[stage] and digest(result.get("identity")) == digest(identity))
 
     visited.append(job["intake"])
@@ -139,3 +139,20 @@ def contract(graph, suite):
     """Expand defaults so other adapters need only JSON, without this implementation."""
     return dict(formatVersion=1, job=KEY, graph=graph, required=list(REQUIRED),
                 cases={name: dict(inputs=inputs, expected=expected) for name, inputs, expected in cases(suite)})
+
+
+def compare(vectors, results, evidence):
+    """Compare normalized adapter traces, including refusals, separately from runtime evidence."""
+    if (type(vectors["formatVersion"]) is not int or vectors["formatVersion"] != 1
+            or vectors["job"] != KEY or vectors["required"] != list(REQUIRED) or not vectors["cases"]):
+        raise ValueError("Unsupported or empty standalone suite")
+    expected = vectors["cases"]
+    mismatches = {}
+    for name in sorted(expected.keys() | results.keys()):
+        if name not in expected:
+            mismatches[name] = "unexpected case"
+        elif name not in results:
+            mismatches[name] = "missing case"
+        elif results[name] != expected[name]["expected"]:
+            mismatches[name] = "outcome or workflow order differs"
+    return dict(mismatches=mismatches, capabilityGaps=gaps(evidence))

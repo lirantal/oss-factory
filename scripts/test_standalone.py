@@ -4,7 +4,7 @@ import unittest
 
 from compile_standalone import ROOT, report
 from fac_ownership import read
-from fac_standalone import KEY, REQUIRED, STAGES, cases, gaps, resolve, trace
+from fac_standalone import KEY, REQUIRED, STAGES, cases, compare, contract, gaps, resolve, trace
 import test_intake
 
 from review_compare import differences
@@ -98,6 +98,19 @@ class Contract(unittest.TestCase):
                         self.assertEqual(result[key], value)
                 self.assertFalse(f.posts)
 
+    def test_independent_adapter_traces(self):
+        vectors = contract(self.graph, SUITE)
+        results = {name: deepcopy(case["expected"]) for name, case in vectors["cases"].items()}
+        self.assertEqual(compare(vectors, results, {})["mismatches"], {})
+        del results["read-only"]
+        results["command"]["visited"].append("fix-review-comments")
+        results["out-of-scope"]["outcome"] = "reviewed"
+        results["unknown"] = {}
+        self.assertEqual(compare(vectors, results, {})["mismatches"], {
+            "read-only": "missing case", "unknown": "unexpected case",
+            "command": "outcome or workflow order differs",
+            "out-of-scope": "outcome or workflow order differs"})
+
     def test_capability_gaps(self):
         self.assertEqual(set(gaps({})), set(REQUIRED))
         evidence = dict.fromkeys(REQUIRED, "verified")
@@ -138,6 +151,7 @@ class Compilation(unittest.TestCase):
             self.assertEqual(differences(original, candidate), plan["paths"])
             self.assertEqual(candidate["orchestration"]["definition"]["limits"]["maxActiveInstances"], 10)
             self.assertEqual(plan["risks"], ["checks"])
+            self.assertEqual(plan["limitChanges"], {"maxActiveInstances": {"before": 25, "after": 10}})
             mirror.verify("shadow")
 
     def test_binding_and_dependency_drift(self):
