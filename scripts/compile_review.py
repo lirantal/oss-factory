@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ADAPTER = ROOT / "adapters/overcut"
 sys.path.insert(0, str(ADAPTER))
 from review import MODES, PATH, parse, render
+from review_ownership import load as load_ownership
 
 
 def inputs(*, model=None):
@@ -17,6 +18,8 @@ def inputs(*, model=None):
         ROOT / "spec/factory.json", ROOT / "spec/phases.json",
         ADAPTER / "index.json", ADAPTER / "review-ownership.json")]
     graph = resolve(spec, phases if model is None else model)
+    ownership = load_ownership(ADAPTER, spec, index)
+    graph["reviewOwnership"] = {resource[2]: modes for (resource, _), modes in ownership.slot_modes.items()}
     archives = {k: (ADAPTER / f"orchestrations/{k}.json").read_bytes() for k in graph["parents"]}
     return graph, spec, index, register, archives
 

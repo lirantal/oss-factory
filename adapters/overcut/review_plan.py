@@ -91,12 +91,17 @@ def plan(args, mode, selection, observation, *, offline=False, historical=False,
             changed.add(key)
             if status in ("intended", "baseline-difference"):
                 operations.append(dict(action="review-instructions", resource=key, candidate=d))
+        slot_modes = graph["reviewOwnership"][key]
+        modes = set(slot_modes.values())
+        ownership = next(iter(modes)) if len(modes) == 1 else "mixed"
+        if ownership != "shadow":
+            blockers.add(f"ownership-review/{key}")
         parents[key] = dict(
             baselineVersion=expected, baseline=b, desired=d, observedPayload=o, observed=observed,
             classification=status, baselineToDesired=changes(baseline, candidate),
             baselineToObserved=changes(baseline, payload) if payload else None,
             observedToDesired=changes(payload, candidate) if payload else None,
-            ownership="shadow", sourceMap=digest(sources[key]),
+            ownership=ownership, slotOwnership=slot_modes, sourceMap=digest(sources[key]),
             slots=[s["slot"] for s in register["parents"][key]["slots"]])
     impact = impacts(graph, index, spec, changed)
     if (set(impact["affected"]) & set(PARENTS)) - set(selection):

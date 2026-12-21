@@ -1,24 +1,23 @@
 """Validate the portable factory manifest against the published adapter snapshot."""
 
-import json
 import re
 import subprocess
 import sys
 from pathlib import Path
 
+from fac_ownership import read
 from review_phase import check_phases
 from overcut_projection import id_map, ordered_steps, project_orchestration, project_workflow
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "adapters/overcut"))
+from review_ownership import load as load_ownership
+
 SECRET_PATTERN = re.compile(
     r"github_pat_[A-Za-z0-9_]{25,}|gh[pousr]_[A-Za-z0-9]{25,}"
     r"|-----BEGIN [A-Z ]*PRIVATE KEY-----|https://[^/\s]+:[^/\s]+@"
 )
-
-
-def read(path):
-    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def require(condition, message):
@@ -30,6 +29,7 @@ def check(root=ROOT):
     adapter = root / "adapters" / "overcut"
     spec = read(root / "spec" / "factory.json")
     index = read(adapter / "index.json")
+    load_ownership(adapter, spec, index)
     for section in ("workflows", "orchestrations", "agents"):
         require(spec[section].keys() == index[section].keys(), f"{section} inventory drift")
         paths = {row["file"] for row in index[section].values()}
@@ -114,5 +114,5 @@ def check(root=ROOT):
 if __name__ == "__main__":
     try:
         check()
-    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
         sys.exit(str(exc))

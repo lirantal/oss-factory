@@ -1,0 +1,41 @@
+{
+  "formatVersion": 1,
+  "projectId": "cmw9m5t5h00ep3s4azldg5b48",
+  "default": "observed",
+  "fields": [
+    {
+      "surface": "export",
+      "section": "orchestrations",
+      "key": "issue-to-pr-implementation",
+      "path": "/orchestration/definition/instructions",
+      "slots": {
+        "pass": "shadow",
+        "clean": "shadow"
+      }
+    },
+    {
+      "surface": "export",
+      "section": "orchestrations",
+      "key": "pr-to-ready",
+      "path": "/orchestration/definition/instructions",
+      "slots": {
+        "pass": "shadow",
+        "pushed": "shadow",
+        "patch": "shadow",
+        "clean": "shadow",
+        "report": "shadow"
+      }
+    },
+    {
+      "surface": "export",
+      "section": "orchestrations",
+      "key": "pr-to-merge",
+      "path": "/orchestration/definition/instructions",
+      "slots": {
+        "pass": "shadow",
+        "patch": "shadow",
+        "clean": "shadow"
+      }
+    }
+  ]
+}

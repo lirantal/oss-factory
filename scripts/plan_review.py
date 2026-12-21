@@ -22,7 +22,8 @@ def source():
              *ADAPTER.glob("review*.py"), *ADAPTER.glob("workflows/*.json"),
              *ADAPTER.glob("agents/*.json"), *ADAPTER.glob("orchestrations/*.json"),
              *(ROOT / "scripts" / name for name in (
-                 "fac_plan.py", "review_phase.py", "overcut_projection.py", "compile_review.py", "plan_review.py"))]
+                 "fac_plan.py", "fac_ownership.py",
+                 "review_phase.py", "overcut_projection.py", "compile_review.py", "plan_review.py"))]
     return dict(revision=revision, inputs=digest({str(p.relative_to(ROOT)): p.read_text() for p in files}),
                 python=platform.python_version(), planner=1)
 
@@ -38,12 +39,12 @@ def summary(artifact):
              f"Source `{content['source']['revision']}` · {content['mode']} · {content['evidence']}",
              f"Baseline {content['baselineDate']} · Observed {artifact['observedAt'] or 'unknown'}",
              f"Created {artifact['createdAt']} · Expires {artifact['expiresAt']}", "",
-             "| Parent | State | Proposed changes | Observed changes | Risks |",
-             "|---|---|---|---|---|"]
+             "| Parent | Review ownership | State | Proposed changes | Observed changes | Risks |",
+             "|---|---|---|---|---|---|"]
     for key, row in content["resources"].items():
         proposed, actual = row["baselineToDesired"], row["baselineToObserved"]
         risk = sorted(set(proposed["risks"] + (actual["risks"] if actual else [])))
-        lines.append(f"| {key} | {row['classification']} | {proposed['count']} | "
+        lines.append(f"| {key} | {row['ownership']} | {row['classification']} | {proposed['count']} | "
                      f"{actual['count'] if actual else 'unknown'} | {', '.join(risk) or '—'} |")
     lines.extend(["", "## Review required", ""])
     if content["evidence"] in ("capture", "operator-receipt"):
