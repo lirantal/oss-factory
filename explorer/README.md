@@ -84,10 +84,12 @@ After the checks pass, download **workflow-explorer-preview** from the PR’s **
 
 A change merged into `main` rebuilds the Explorer and publishes the resulting artifact. The GitHub Actions deployment history links it to the commit. A failed check prevents that run from deploying. Use the repository history and the spec to investigate drift. The Pages artifact contains only Explorer assets, not native workflow exports or the full factory manifest.
 
-## Explore Issue to PR by phase
+## Explore an orchestration by phase
 
 The default diagram still opens in Single path. Choose [Nested canvas](https://lirantal.github.io/oss-factory/phases.html) to open multiple phases, expand workflows and inspect individual steps. Use **All step types** to filter by script, agent, agent session or repository action. The filter preserves the original step numbers. Select a workflow to follow its outgoing branches in the inspector. Expand a stop condition to read the outcome.
 
 [Route map](https://lirantal.github.io/oss-factory/phases.html#map) highlights example paths. Select a station to open its workflow. The map simplifies routing and omits some stops and retries.
 
-The five phases group related work for reading the diagram. Intake precedes the orchestration. The other four phases share one supervisor. The snapshot supplies step order, execution kinds and declared transitions. Keep the authored layout, conditional outcomes and example routes in `phases.js` and the step explanations in `phase-model.js` aligned with the spec and supervisor instructions.
+[Phase definitions](../spec/phases.json) group the three delivery paths and identify the workflow that authorizes each one. These are logical groups inside the existing supervisor. Select **Review** and follow the comparison links to see how each parent handles a clean review or a push. Standalone paths show their own intake, optional scope check and single worker. Standalone review never inherits a fixer.
+
+The snapshot supplies membership, step order, execution kinds and declared transitions. The Issue to PR layout combines Scope with Triage and shows the separate security check inside the Review panel. Its map uses curated example paths. Other maps show declared transitions, selectable one at a time. Use the inspector for stop conditions. Keep the authored layout, conditional outcomes and examples in `phases.js` and the step explanations in `phase-model.js` aligned with the spec and supervisor instructions.

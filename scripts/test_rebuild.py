@@ -1,8 +1,10 @@
 """Stage an in-memory rebuild with different platform IDs. No vendor calls."""
 
 import json
+from copy import deepcopy
 from pathlib import Path
 
+from review_phase import check_phases
 from overcut_projection import id_map, project_orchestration, project_workflow
 
 root = Path(__file__).resolve().parents[1]
@@ -69,3 +71,32 @@ for parameter in spec["parameters"]:
 print(
     f"Rebuilt references for {len(agents)} agent profiles, {len(workflows)} workflows and {len(routes)} orchestrations in memory."
 )
+
+# Reusing workers must never grant a standalone request the delivery loop.
+
+phases = json.loads((root / "spec/phases.json").read_text())
+check_phases(spec, phases)
+for path, field, invalid in [
+    ("pr-to-ready", "pushed", "code-review"),
+    ("pr-to-ready", "clean", "verify-and-merge-pr-to-main"),
+    ("pr-to-merge", "fixBudget", "five-combined-ci-and-review"),
+    ("issue-to-pr-implementation", "patch", "complete"),
+]:
+    changed = deepcopy(phases)
+    changed["delivery"][path]["review"][field] = invalid
+    try:
+        check_phases(spec, changed)
+    except ValueError:
+        continue
+    raise AssertionError((path, field, invalid))
+
+for key in phases["delivery"]:
+    changed = deepcopy(spec)
+    changed["orchestrations"][key]["routes"].append(
+        {"from": "code-review", "when": "always", "to": "fix-review-comments"})
+    try:
+        check_phases(changed, phases)
+    except ValueError:
+        continue
+    raise AssertionError(key + ": unexpected review route accepted")
+print("Review consumer policy and route drift rejected.")

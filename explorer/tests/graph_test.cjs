@@ -494,7 +494,14 @@ console.log("Expanded workflow routing checks passed:", expansions);
 // The phase canvas uses a curated layout. Fail on workflow drift or missing explanations.
 require(resolve(output, "phase-model.js"));
 {
-  const { W, R } = window.issuePhases(snapshot);
+  const { W, R } = window.phasePlan(snapshot);
+  // The hand-drawn Issue route map uses these station positions.
+  assert.deepEqual(W.map(w => w.id), [
+    "github-issue-intake", "assess-repository-scope", "automated-ticket-triage",
+    "generate-requirements", "auto-root-cause-analysis", "break-down-ticket",
+    "generate-technical-design-proposal", "create-pr-from-design", "code-review",
+    "fix-review-comments", "snyk-evo-verify-security-fix"
+  ]);
   assert.equal(W[0].id, snapshot.intake.workflow);
   assert.deepEqual(W.slice(1).map(w => w.id).sort(), [...snapshot.orchestration.allowedWorkflowIds].sort());
   assert.deepEqual(R.map(([from, to, when]) => ({from: W[from].id, to: W[to].id, when})), snapshot.orchestration.routes);
@@ -504,4 +511,19 @@ require(resolve(output, "phase-model.js"));
     for (const step of w.steps) assert(step.note && step.name, w.id + "/" + step.key);
   }
   console.log("Issue to PR phase membership, routes and step descriptions passed.");
+}
+
+{
+  const seen = new Set();
+  for (const q of Object.values(snapshot.orchestrations)) {
+    const { W, groups, links, binding } = window.phasePlan(snapshot, q.id);
+    const ids = W.map(w => w.id);
+    ids.forEach(id => seen.add(id));
+    assert.deepEqual(groups.flat(), ids.map((_,i)=>i));
+    assert.deepEqual(ids.slice(binding ? 1 : 0).sort(), [...q.allowedWorkflowIds].sort(), q.id);
+    assert.equal(links.length, q.routes.length + Number(Boolean(binding)));
+    for (const [a,b] of links) assert(W[a] && W[b], q.id);
+    if (q.id === "standalone-review") assert(!ids.includes("fix-review-comments"));
+  }
+  assert.deepEqual(seen, new Set(snapshot.workflows.map(w => w.id)));
 }

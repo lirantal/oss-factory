@@ -93,6 +93,7 @@ def to_snapshot(spec):
                                    "waiting": stage["waiting"], "result": "Output recorded on the issue"})
     policy = spec["merge"]
     return {
+        "phaseModel": json.loads((ROOT / "spec/phases.json").read_text(encoding="utf-8")),
         "lifecycle": json.loads((ROOT / "spec/pr-lifecycle.json").read_text(encoding="utf-8")),
         "projectName": spec["projectName"],
         "verifiedAt": spec["verifiedDate"],

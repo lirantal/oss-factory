@@ -82,7 +82,10 @@ with tempfile.TemporaryDirectory() as directory:
         return git("ls-remote", remote, "refs/heads/topic").split()[0]
 
     gate_status = "green"
-    for obj, key, bad in [(instance,"orchestrationVersionNumber",7), (instance,"itemKey","Github:pr:lirantal/demo#3"), (run,"version","5"),
+    for obj, key, bad in [(instance, "orchestrationId", "review-child"),
+                          (instance, "steps", [review, consumer]),
+                          (parent_step, "causedByStepIds", ["child-review"]),
+                          (instance,"orchestrationVersionNumber",7), (instance,"itemKey","Github:pr:lirantal/demo#3"), (run,"version","5"),
                           (consumer,"causedByStepIds",["fix","review"]), (delivery,"runId","another"),
                           (review,"runStatus","Failed"), (instance,"steps",instance["steps"]+[dict(consumer,runId="replay")])]:
         saved = obj[key]

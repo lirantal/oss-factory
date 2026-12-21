@@ -2,6 +2,8 @@
 
 This directory records the published implementation verified on 2026-12-21. [index.json](index.json) maps the portable keys to native export files, original IDs for remapping, published version IDs, and explicit dependencies. The workflow and orchestration files use Overcut's own export format. They include commands, conditions, prompts, scripts, step graphs, and native limits. The agent files capture configuration metadata for rebuilding worker roles.
 
+See the [Review composition assessment and questions for Overcut](review-composition.md).
+
 ## Deployment inventory
 
 On 2026-12-21, all 18 active published workflows and 14 active published orchestrations matched the version IDs in the index. Code Review also had unpublished changes. The snapshot retains its published version. On 2026-12-19, all 13 agent profiles matched the recorded role metadata and skill names. These checks do not establish effective runner permissions or credential coverage. Only Paperlens is verified.

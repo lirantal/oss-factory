@@ -8,17 +8,31 @@ const escapeText = (s) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
-const { W, R } = window.issuePhases(
+const query = new URLSearchParams(location.search).get("flow");
+const flowId = Object.hasOwn(snapshot.orchestrations, query)
+  ? query
+  : snapshot.orchestration.id;
+const { W, R, names, groups, flow, issue, binding, links } = window.phasePlan(
   JSON.parse(
     JSON.stringify(snapshot, (_, value) =>
       typeof value === "string" ? escapeText(value) : value,
     ),
   ),
+  flowId,
 );
 const $ = (s) => document.querySelector(s);
-const names = ["Intake", "Scope & triage", "Plan", "Implement", "Review"],
-  groups = [[0], [1, 2], [3, 4, 5, 6], [7], [8, 9, 10]],
-  colors = ["#197a73", "#2361be", "#8651bc", "#b65a18", "#3159cd"],
+const title = issue ? "Issue to PR" : flow.name;
+const viewKey =
+  {
+    "issue-to-pr-implementation": "journey",
+    "pr-to-ready": "ready",
+    "pr-to-merge": "merge",
+  }[flow.id] ?? "routes-" + flow.id;
+$("header .back").href = "index.html?view=" + encodeURIComponent(viewKey);
+$("header strong").innerHTML = title;
+$("#title").innerHTML = title;
+document.title = $("header strong").textContent + " · OSS Factory Explorer";
+const colors = ["#197a73", "#2361be", "#8651bc", "#b65a18", "#3159cd"],
   pale = ["#e1f4ef", "#e7f0ff", "#f2eafa", "#fff0df", "#e8eeff"];
 const owner = (i) => groups.findIndex((a) => a.includes(i)),
   num = (i) => String(i + 1).padStart(2, "0"),
@@ -156,14 +170,17 @@ const extra = [
     ],
   ],
 ];
-const edges = (i) => [
-  ...R.filter((r) => r[0] === i).map((r) => [
-    r[2].replaceAll("-", " "),
-    r[1],
-    true,
-  ]),
-  ...extra[i],
-];
+const edges = (i) =>
+  !issue
+    ? nextSteps(i)
+    : [
+        ...R.filter((r) => r[0] === i).map((r) => [
+          r[2].replaceAll("-", " "),
+          r[1],
+          true,
+        ]),
+        ...extra[i],
+      ];
 function join(t = "") {
   return (
     '<div class="join ' + (t ? "long" : "") + '"><span>' + t + "</span></div>"
@@ -206,7 +223,8 @@ function wf(i) {
     '<small class="push">' +
     (count === w.steps.length ? "" : count + " / ") +
     w.steps.length +
-    ' steps</small><span class="plus">' +
+    (w.steps.length === 1 ? " step" : " steps") +
+    '</small><span class="plus">' +
     (o ? "−" : "+") +
     "</span></button>" +
     (o
@@ -252,6 +270,7 @@ function hold(i, t) {
 const out = (t, c = "") => '<div class="result ' + c + '">' + t + "</div>",
   sw = (...a) => '<div class="switch">' + a.join("") + "</div>";
 function inside(i) {
+  if (!issue) return phaseContent(i);
   if (!i)
     return (
       '<div class="mini">' +
@@ -339,7 +358,14 @@ function inside(i) {
 function render(anchor) {
   let old = anchor && $(anchor)?.getBoundingClientRect().top;
   $("#count").textContent =
-    focus < 0 ? "·  5 phases  /  10 workflows + intake" : " / " + names[focus];
+    focus < 0
+      ? "· " +
+        groups.length +
+        " phases / " +
+        flow.allowedWorkflowIds.length +
+        " workflows" +
+        (binding ? " + intake" : "")
+      : " / " + names[focus];
   $("#canvas").innerHTML =
     (focus < 0
       ? ""
@@ -350,17 +376,19 @@ function render(anchor) {
         let o = phases.has(i);
         return (
           (i && focus < 0
-            ? i === 1
-              ? '<div class="join handoff"><span>' + handoff + "</span></div>"
-              : join(
-                  [
-                    "",
-                    "",
-                    "Analysis needed",
-                    "Actionable design",
-                    "Implementation PR",
-                  ][i],
-                )
+            ? !issue
+              ? phaseJoin(i)
+              : i === 1
+                ? '<div class="join handoff"><span>' + handoff + "</span></div>"
+                : join(
+                    [
+                      "",
+                      "",
+                      "Analysis needed",
+                      "Actionable design",
+                      "Implementation PR",
+                    ][i],
+                  )
             : "") +
           '<div class="phase ' +
           (o ? "open " : "") +
@@ -378,7 +406,12 @@ function render(anchor) {
           "</span><strong>" +
           n +
           '</strong><span class="push">' +
-          phasesText[i] +
+          (issue
+            ? phasesText[i]
+            : groups[i].length === 1
+              ? W[groups[i][0]].steps.length +
+                (W[groups[i][0]].steps.length === 1 ? " step" : " steps")
+              : groups[i].length + " workflows") +
           '</span><span class="plus">' +
           (o ? "−" : "+") +
           "</span></button>" +
@@ -387,7 +420,7 @@ function render(anchor) {
         );
       })
       .join("") +
-    (focus < 0
+    (issue && focus < 0
       ? join() + '<div class="end">✓ &nbsp; Record outcome · no merge</div>'
       : "");
   side();
@@ -453,11 +486,11 @@ function rails() {
       label +
       "</text></g>";
   }
-  if (focus < 0) {
+  if (issue && focus < 0) {
     wire("#p1", "#p3", false, "Existing plan", "#647997", 38, true);
     wire("#p1", "#p4", true, "Existing PR", "#647997", 40, true);
   }
-  if ($("#w8")) {
+  if (issue && $("#w8")) {
     wire("#w9", "#w8", true, "New head", "#305dce", 28);
     wire("#w8", "#w10", false, "Marked PR", "#596eaa", 22, true);
     wire("#w8", "#p4 .good", false, "Ordinary PR passes", "#22826e", 43, true);
@@ -580,7 +613,16 @@ function side() {
           )
           .join("") +
         "</div>";
-    h += "<p>" + (w ? text[work] : summary[phase]) + "</p>";
+    h +=
+      "<p>" +
+      (issue ? (w ? text[work] : summary[phase]) : description()) +
+      "</p>";
+    if (
+      binding &&
+      groups[phase].some((i) => W[i].id === "code-review") &&
+      (!w || ["code-review", "fix-review-comments"].includes(w.id))
+    )
+      h += reviewPolicy();
     if (w) {
       if (w.agents.length)
         h +=
@@ -593,15 +635,17 @@ function side() {
         panel("Workflows · steps") +
         groups[phase].map(item).join("") +
         "</div>" +
-        panel("Possible outcomes") +
-        [
-          "Authorized handoff, denied request or fresh request after reopening.",
-          "Triage, out-of-scope closure, wait for input or end with a blocker.",
-          "Clarify, investigate, split the issue or produce an actionable design.",
-          "A linked PR with a summary and validation notes, or a reported blocker.",
-          "Complete with a reviewed PR, return to fixes, verify a security fix or report a blocker.",
-        ][phase] +
-        "</div>";
+        (!issue
+          ? ""
+          : panel("Possible outcomes") +
+            [
+              "Authorized handoff, denied request or fresh request after reopening.",
+              "Triage, out-of-scope closure, wait for input or end with a blocker.",
+              "Clarify, investigate, split the issue or produce an actionable design.",
+              "A linked PR with a summary and validation notes, or a reported blocker.",
+              "Complete with a reviewed PR, return to fixes, verify a security fix or report a blocker.",
+            ][phase] +
+            "</div>");
     h +=
       '<div class="hint">Select a workflow to expand its steps and follow its exits.</div>';
   }
@@ -610,11 +654,11 @@ function side() {
     '<div class="panel muted">Published snapshot · ' +
     escapeText(snapshot.verifiedAt) +
     "<br>" +
-    snapshot.orchestration.limits.steps +
+    flow.limits.steps +
     " steps per instance · " +
-    snapshot.orchestration.limits.repeats +
+    flow.limits.repeats +
     " visits per workflow<br>Parallel limit · " +
-    snapshot.orchestration.limits.parallel +
+    flow.limits.parallel +
     " · No live execution</div>";
   $("aside").scrollTop = 0;
 }
@@ -674,7 +718,7 @@ function isolate() {
   prior = null;
   focus = phase;
   phases.add(phase);
-  if (phase === 3) workers.add(7);
+  if (issue && phase === 3) workers.add(7);
   render();
   $("#scroll").scrollTop = 0;
 }
@@ -710,7 +754,7 @@ function view(m) {
   document.body.classList.toggle("map", m);
   $("#train").classList.toggle("on", m);
   $("#nested").classList.toggle("on", !m);
-  $("#title").textContent = m ? "Issue to PR · Route map" : "Issue to PR";
+  $("#title").innerHTML = title + (m ? " · Route map" : "");
   if (m) map();
   else rails();
 }
@@ -730,10 +774,21 @@ const examples = [
   "Security fix needs work",
   "Stop at scope",
 ];
-$("#examples").innerHTML = examples
+$("#examples").innerHTML = (
+  issue
+    ? examples
+    : [
+        "All transitions",
+        ...links.map(
+          ([a, b, when]) =>
+            W[a].name + " → " + W[b].name + " · " + when.replaceAll("-", " "),
+        ),
+      ]
+)
   .map((n) => "<option>" + n + "</option>")
   .join("");
 function map() {
+  if (!issue) return routeMap();
   let e = $("#examples").selectedIndex,
     t = (x, y, s, c = "#c9d9eb", size = 16, a = "middle") =>
       '<text x="' +
@@ -855,5 +910,245 @@ function map() {
 for (const kind of new Set(W.flatMap((w) => w.steps.map((r) => r.kind)))) {
   $("#filter").add(new Option(kind, kind));
 }
+// The compact views follow allowed workflows and declared routes. Workflow
+// order in a phase is visual only. Only an edge indicates a possible dispatch.
+function nextSteps(i) {
+  const paths = links
+    .filter(([a]) => a === i)
+    .map(([a, b, when]) => [
+      a === 0 && binding ? label(when) : when.replaceAll("-", " "),
+      b,
+    ]);
+  const id = W[i].id;
+  if (id === "assess-repository-scope")
+    paths.push(
+      ["Verified conflict", "End after confirmed closure."],
+      [
+        "Failed or missing decision",
+        "End this instance without downstream work.",
+      ],
+      ["Uncertain or stale decision", "Wait for a maintainer."],
+    );
+  if (i === 0)
+    paths.push(["Authorization denied", "Stop before downstream work."]);
+  if (!binding && i === W.length - 1)
+    paths.push([
+      "Report result",
+      "End the standalone request. No delivery loop starts.",
+    ]);
+  if (binding && id === "code-review" && flow.id === "pr-to-ready")
+    paths.push([
+      "No actionable findings",
+      "Confirm green checks and review on the same current head. Leave the PR open.",
+    ]);
+  if (binding && id === "fix-review-comments")
+    paths.push([
+      "Patch only",
+      binding.review.patch === "await-application"
+        ? "Wait for application before a fresh review."
+        : "Only a qualifying direct fork denial allows isolated delivery. Otherwise stop blocked.",
+    ]);
+  if (id === "verify-and-merge-pr-to-main")
+    paths.push([
+      "GitHub confirms a merge SHA",
+      "Record the merge commit and PR URL. Otherwise report unresolved blockers.",
+    ]);
+  if (id === "verify-ci")
+    paths.push([
+      "Pending or inconclusive",
+      "One pending recheck per head. Stop blocked without current green evidence or actionable failed jobs.",
+    ]);
+  return paths;
+}
+function reviewPolicy() {
+  const policy = binding.review;
+  const clean = {
+    "check-ready-evidence": "Recheck CI and leave the PR open.",
+    "check-issue-completion":
+      "Check issue coverage and any required security proof.",
+    "verify-and-merge-pr-to-main":
+      "Require fresh approval and run the dedicated merge verifier.",
+  };
+  const budget = {
+    "five-combined-ci-and-review": "Five fixes shared across CI and review.",
+    "two-review-fixes": "At most two review fixes.",
+    "remaining-instance-limits":
+      "Stay within the instance and workflow limits.",
+  };
+  return (
+    '<div class="hint"><strong>After a clean review</strong><p>' +
+    clean[policy.clean] +
+    "</p><strong>After a push</strong><p>" +
+    W.find((w) => w.id === policy.pushed).name +
+    " on the new head.</p>" +
+    budget[policy.fixBudget] +
+    "</div>" +
+    Object.keys(snapshot.phaseModel.delivery)
+      .filter((id) => id !== flowId)
+      .map(
+        (id) =>
+          '<a class="jump back" href="phases.html?flow=' +
+          encodeURIComponent(id) +
+          '&amp;review=1">Compare · ' +
+          escapeText(snapshot.orchestrations[id].name) +
+          " ↗</a>",
+      )
+      .join("")
+  );
+}
+function description() {
+  const ids = groups[phase].map((i) => W[i].id);
+  if (binding && ids.includes("code-review"))
+    return "Review the current head and address only scoped, actionable findings.";
+  if (!binding)
+    return (
+      "One authorized request. Only the selected job may run after intake" +
+      (groups.length > 2 ? " and scope" : "") +
+      "."
+    );
+  if (!phase)
+    return "Authorization precedes the orchestration. The trusted label starts scope assessment.";
+  return "Follow the labeled transitions. A workflow result alone does not authorize the next action.";
+}
+function phaseJoin(i) {
+  const incoming = links.filter(
+    ([a, b]) => owner(a) === i - 1 && owner(b) === i,
+  );
+  if (!incoming.length) return '<div style="height:32px"></div>';
+  if (binding && i === 1)
+    return (
+      '<div class="join handoff"><span>' +
+      label(incoming[0][2]) +
+      "</span></div>"
+    );
+  return join(
+    incoming.length === 1 && incoming[0][2].length < 36
+      ? incoming[0][2].replaceAll("-", " ")
+      : "Conditional",
+  );
+}
+function phaseContent(i) {
+  const events = binding ? W[0].triggers : flow.entryTriggers;
+  const triggers = events.map((t) => {
+    const value = (k) => t.conditions?.rules?.find((r) => r.field === k)?.value;
+    const command = value("comment.body")?.match(/\/[a-z0-9-]+/i)?.[0];
+    return (
+      '<span class="trigger">ϟ ' +
+      t.event.replaceAll("_", " ") +
+      (command ? " · " + command : "") +
+      (value("label.added") ? " " + label(value("label.added")) : "") +
+      "</span>"
+    );
+  });
+  return (
+    (i === 0
+      ? '<div class="switch">' +
+        triggers.join("") +
+        "</div>" +
+        join("Verify request")
+      : "") +
+    groups[i]
+      .map((j, k) => {
+        const prev = groups[i][k - 1];
+        const edge = links.find(([a, b]) => a === prev && b === j);
+        return (
+          (edge ? join(edge[2].replaceAll("-", " ")) : "") +
+          wf(j) +
+          sw(
+            ...nextSteps(j).map(([condition, d]) =>
+              typeof d === "number"
+                ? go(d, condition + " → " + W[d].name)
+                : hold(j, condition),
+            ),
+          )
+        );
+      })
+      .join("")
+  );
+}
+function routeMap() {
+  const palette = ["#55d7bd", "#6eb3ff", "#caa0ff", "#ffba78", "#8ba4ff"];
+  const y = (i) => 110 + 92 * i,
+    x = 420;
+  const selected = $("#examples").selectedIndex - 1;
+  const station = (i) =>
+    '<g role="button" tabindex="0" onclick="jump(' +
+    i +
+    ')" onkeydown="if(event.key===\'Enter\')this.onclick()"><rect x="402" y="' +
+    (y(i) - 30) +
+    '" width="655" height="68" fill="transparent"/><circle cx="420" cy="' +
+    y(i) +
+    '" r="13" stroke="' +
+    palette[owner(i)] +
+    '" stroke-width="5" fill="#101d2c"/><text x="463" y="' +
+    (y(i) - 7) +
+    '" fill="' +
+    palette[owner(i)] +
+    '" font-size="14">' +
+    names[owner(i)] +
+    '</text><text x="463" y="' +
+    (y(i) + 21) +
+    '" fill="white" font-size="22">' +
+    W[i].name +
+    "</text></g>";
+  const tracks = links.map(([a, b, when], i) => {
+    const active = selected < 0 || selected === i;
+    const color = active ? palette[owner(a)] : "#354961";
+    const lane = 380 - 28 * i;
+    const direct = b === a + 1;
+    const d = direct
+      ? "M420 " + y(a) + "V" + y(b)
+      : "M420 " +
+        y(a) +
+        " L" +
+        (x - 25) +
+        " " +
+        (y(a) - 25) +
+        " H" +
+        lane +
+        " V" +
+        (y(b) + 25) +
+        " H395 L420 " +
+        y(b);
+    const arrow = direct
+      ? "M413 " + (y(b) - 28) + "l7 12 7 -12Z"
+      : "M374 " + (y(b) + 18) + "l12 7 -12 7Z";
+    return (
+      "<g><title>" +
+      W[a].name +
+      " → " +
+      W[b].name +
+      " · " +
+      when +
+      '</title><path d="' +
+      d +
+      '" fill="none" stroke="' +
+      color +
+      '" stroke-width="' +
+      (active ? 5 : 2) +
+      '" stroke-linejoin="round"/><path d="' +
+      arrow +
+      '" fill="' +
+      color +
+      '"/></g>'
+    );
+  });
+  const detail = links[selected];
+  if (detail) tracks.push(tracks.splice(selected, 1)[0]);
+  $("#map").innerHTML =
+    '<svg viewBox="0 0 1180 ' +
+    (y(W.length - 1) + 100) +
+    '"><text x="60" y="44" fill="#b4c6dc" font-size="17">' +
+    (detail
+      ? detail[2].replaceAll("-", " ")
+      : "Choose a transition above or select a station for details") +
+    "</text>" +
+    tracks.join("") +
+    W.map((_, i) => station(i)).join("") +
+    "</svg>";
+}
+
 render();
 if (location.hash === "#map") view(true);
+else if (binding && new URLSearchParams(location.search).has("review"))
+  locate(owner(W.findIndex((w) => w.id === "code-review")));

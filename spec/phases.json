@@ -1,0 +1,45 @@
+{
+  "definitions": {
+    "scope": {"name": "Scope", "workflows": ["assess-repository-scope"]},
+    "triage": {"name": "Triage", "workflows": ["automated-ticket-triage"]},
+    "plan": {"name": "Plan", "workflows": ["generate-requirements", "auto-root-cause-analysis", "break-down-ticket", "generate-technical-design-proposal"]},
+    "implement": {"name": "Implement", "workflows": ["create-pr-from-design"]},
+    "review": {"name": "Review", "workflows": ["code-review", "fix-review-comments"]},
+    "security": {"name": "Verify security fix", "workflows": ["snyk-evo-verify-security-fix"]},
+    "ci": {"name": "CI", "workflows": ["verify-ci", "fix-ci-failures"]},
+    "fork": {"name": "Fork delivery", "workflows": ["deliver-fork-fix"]},
+    "merge": {"name": "Merge", "workflows": ["verify-and-merge-pr-to-main"]}
+  },
+  "delivery": {
+    "issue-to-pr-implementation": {
+      "authorization": "github-issue-intake",
+      "phases": ["scope", "triage", "plan", "implement", "review", "security"],
+      "review": {
+        "clean": "check-issue-completion",
+        "pushed": "code-review",
+        "patch": "await-application",
+        "fixBudget": "remaining-instance-limits"
+      }
+    },
+    "pr-to-ready": {
+      "authorization": "authorize-pr-to-ready",
+      "phases": ["scope", "ci", "review", "fork"],
+      "review": {
+        "clean": "check-ready-evidence",
+        "pushed": "verify-ci",
+        "patch": "block-unless-eligible-for-fork-delivery",
+        "fixBudget": "five-combined-ci-and-review"
+      }
+    },
+    "pr-to-merge": {
+      "authorization": "authorize-pr-to-merge",
+      "phases": ["scope", "review", "merge"],
+      "review": {
+        "clean": "verify-and-merge-pr-to-main",
+        "pushed": "code-review",
+        "patch": "await-application",
+        "fixBudget": "two-review-fixes"
+      }
+    }
+  }
+}
