@@ -123,3 +123,19 @@ def cases(suite):
                              | {"identity": identity | overrides.get("identity", {})})
         outcome = case["expect"]
         yield name, inputs, dict(outcome=outcome, visited=suite["paths"][outcome])
+
+
+# A matching archive or a simulated trace cannot establish a runtime guarantee.
+REQUIRED = ("entry-selection", "requester-authorization", "scope-decision",
+            "final-result-provenance", "same-head-through-post", "single-worker-stop")
+
+
+def gaps(evidence):
+    """Common coverage report for adapters. Omitted and partial checks stay open."""
+    return {key: evidence.get(key, "missing") for key in REQUIRED if evidence.get(key) != "verified"}
+
+
+def contract(graph, suite):
+    """Expand defaults so other adapters need only JSON, without this implementation."""
+    return dict(formatVersion=1, job=KEY, graph=graph, required=list(REQUIRED),
+                cases={name: dict(inputs=inputs, expected=expected) for name, inputs, expected in cases(suite)})

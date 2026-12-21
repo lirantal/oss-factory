@@ -22,7 +22,7 @@ def source():
              *ADAPTER.glob("review*.py"), *ADAPTER.glob("workflows/*.json"),
              *ADAPTER.glob("agents/*.json"), *ADAPTER.glob("orchestrations/*.json"),
              *(ROOT / "scripts" / name for name in (
-                 "fac_plan.py", "fac_ownership.py",
+                 "fac_plan.py", "fac_ownership.py", "fac_standalone.py", "compile_standalone.py",
                  "review_phase.py", "overcut_projection.py", "compile_review.py", "plan_review.py"))]
     return dict(revision=revision, inputs=digest({str(p.relative_to(ROOT)): p.read_text() for p in files}),
                 python=platform.python_version(), planner=1)

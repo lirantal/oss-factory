@@ -92,6 +92,18 @@ class SnapshotOwnership(unittest.TestCase):
             with self.assertRaises(ValueError):
                 render(*inputs(), "compatibility")
 
+    def test_standalone_shadow_sync_preserves_intent_and_requires_rebind(self):
+        from review_standalone import build
+        self.update("standalone-review")["orchestration"]["definition"]["limits"]["maxActiveInstances"] = 10
+        before = self.files()
+        self.apply()
+        after = self.files()
+        self.assertEqual({str(p) for p in before if before[p] != after[p]},
+                         {"spec/factory.json", "adapters/overcut/index.json",
+                          "adapters/overcut/orchestrations/standalone-review.json"})
+        with self.assertRaisesRegex(ValueError, "rebind"):
+            build(self.root)
+
     def test_mixed_ownership_is_visible_in_the_plan(self):
         self.manage_report()
         with patch.object(compile_review, "ADAPTER", self.adapter):

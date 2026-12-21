@@ -1,13 +1,16 @@
 """Portable conformance cases, plus separate checks against saved implementations."""
 from copy import deepcopy
-from pathlib import Path
 import unittest
 
+from compile_standalone import ROOT, report
 from fac_ownership import read
-from fac_standalone import KEY, STAGES, cases, resolve, trace
+from fac_standalone import KEY, REQUIRED, STAGES, cases, gaps, resolve, trace
 import test_intake
 
-ROOT = Path(__file__).resolve().parents[1]
+from review_compare import differences
+from review_standalone import BASE, build, encode
+from review_transfer import Mirror
+
 SUITE = read(ROOT / "spec/standalone-review-cases.json")
 
 
@@ -94,6 +97,83 @@ class Contract(unittest.TestCase):
                                            policy=proof["policy"]).items():
                         self.assertEqual(result[key], value)
                 self.assertFalse(f.posts)
+
+    def test_capability_gaps(self):
+        self.assertEqual(set(gaps({})), set(REQUIRED))
+        evidence = dict.fromkeys(REQUIRED, "verified")
+        evidence["same-head-through-post"] = "guidance"
+        del evidence["final-result-provenance"]
+        self.assertEqual(gaps(evidence), {"same-head-through-post": "guidance",
+                                          "final-result-provenance": "missing"})
+
+
+class Compilation(unittest.TestCase):
+    def test_full_parent_and_portable_bundle(self):
+        candidate, plan, vectors = build(ROOT)
+        self.assertEqual(encode(candidate).encode(), (ROOT / "adapters/overcut/orchestrations/standalone-review.json").read_bytes())
+        self.assertFalse(plan["deployable"])
+        self.assertEqual(plan["paths"], [])
+        self.assertEqual(plan["candidateSha256"], plan["baselineSha256"])
+        self.assertEqual(len(plan["sources"]), 6)
+        self.assertEqual(set(plan["capabilityGaps"]), set(REQUIRED))
+        self.assertEqual(plan["cases"], {k: v["expected"] for k, v in vectors["cases"].items()})
+        self.assertEqual(len(plan["cases"]), 30)
+        self.assertEqual(plan["credentials"]["code-review"], [])
+        self.assertEqual(set(vectors), {"formatVersion", "job", "graph", "cases", "required"})
+        index = read(ROOT / "adapters/overcut/index.json")
+        for key in [KEY, *plan["workflows"]]:
+            row = index["orchestrations" if key == KEY else "workflows"][key]
+            self.assertNotIn(row["sourceId"], encode(vectors))
+            self.assertNotIn(row["publishedVersionId"], encode(vectors))
+
+    def test_authored_limit_only(self):
+        with Mirror() as mirror:
+            original, _, _ = build(mirror.root)
+            spec = mirror.root / "spec/standalone.json"
+            model = read(spec)
+            model["jobs"][KEY]["limits"]["maxActiveInstances"] = 10
+            spec.write_text(encode(model))
+            candidate, plan, _ = build(mirror.root)
+            self.assertEqual(plan["paths"], [BASE + "limits/maxActiveInstances"])
+            self.assertEqual(differences(original, candidate), plan["paths"])
+            self.assertEqual(candidate["orchestration"]["definition"]["limits"]["maxActiveInstances"], 10)
+            self.assertEqual(plan["risks"], ["checks"])
+            mirror.verify("shadow")
+
+    def test_binding_and_dependency_drift(self):
+        with Mirror() as mirror:
+            for file, path, value, reason in [
+                ("index.json", ["orchestrations", KEY, "publishedVersionId"], "other", "binding"),
+                ("orchestrations/standalone-review.json", ["orchestration", "definition", "goal"], "edited", "export"),
+                ("index.json", ["workflows", "code-review", "secrets"], ["added"], "code-review"),
+                ("workflows/code-review.json", ["workflow", "name"], "edited", "code-review"),
+                ("agents/code-reviewer.json", ["name"], "other", "agent/code-reviewer"),
+                ("field-ownership.json", ["fields", -1, "mode"], "managed", "shadow fields"),
+            ]:
+                with self.subTest(path=path):
+                    target = mirror.adapter / file
+                    original = target.read_bytes()
+                    data = read(target)
+                    node = data
+                    for key in path[:-1]:
+                        node = node[key]
+                    node[path[-1]] = value
+                    target.write_text(encode(data))
+                    with self.assertRaisesRegex(ValueError, reason):
+                        build(mirror.root)
+                    target.write_bytes(original)
+
+    def test_recheck_detects_changed_files(self):
+        with Mirror() as mirror:
+            report(mirror.root)
+            report(mirror.root, check=True)
+            for name in ("contract.json", "candidate.json", "summary.md", "plan.json"):
+                target = mirror.root / "fac-out/standalone-review" / name
+                original = target.read_bytes()
+                target.write_text('{"changed":true}')
+                with self.assertRaises((ValueError, KeyError)):
+                    report(mirror.root, check=True)
+                target.write_bytes(original)
 
 
 if __name__ == "__main__":
