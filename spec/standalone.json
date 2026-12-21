@@ -21,6 +21,25 @@
         "maxActiveInstances": 25,
         "maxRepeatsPerWorkflow": 1
       }
+    },
+    "standalone-triage": {
+      "operation": "triage",
+      "entry": {
+        "command": "/triage",
+        "context": "untrusted"
+      },
+      "policy": "repository-writer",
+      "intake": "github-issue-intake",
+      "worker": "automated-ticket-triage",
+      "completion": "stop-after-worker",
+      "limits": {
+        "maxSteps": 2,
+        "maxIdleHours": 48,
+        "idleTimeoutHours": 24,
+        "maxParallelSteps": 1,
+        "maxActiveInstances": 25,
+        "maxRepeatsPerWorkflow": 1
+      }
     }
   }
 }

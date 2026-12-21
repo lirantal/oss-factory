@@ -78,6 +78,48 @@
       "key": "standalone-review",
       "path": "/refs/workflows",
       "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "orchestrations",
+      "key": "standalone-triage",
+      "path": "/orchestration/definition/goal",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "orchestrations",
+      "key": "standalone-triage",
+      "path": "/orchestration/definition/instructions",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "orchestrations",
+      "key": "standalone-triage",
+      "path": "/orchestration/definition/entryTriggers",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "orchestrations",
+      "key": "standalone-triage",
+      "path": "/orchestration/definition/limits",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "orchestrations",
+      "key": "standalone-triage",
+      "path": "/orchestration/definition/allowedWorkflows",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "orchestrations",
+      "key": "standalone-triage",
+      "path": "/refs/workflows",
+      "mode": "shadow"
     }
   ]
 }

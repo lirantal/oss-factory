@@ -1,21 +1,25 @@
-"""Compile standalone review against the committed snapshot and export portable cases."""
+"""Compile standalone jobs against the committed snapshot and export portable cases."""
 import argparse
 import sys
 
 from compile_review import ROOT
 from fac_ownership import read
+from fac_standalone import JOBS, KEY
 from fac_plan import digest, package, timestamp, verify
 from plan_review import save, source
 from review_standalone import build, encode
 
 
 def summary(plan):
-    lines = ["# Standalone review · offline comparison", "",
+    notes = (["Scope can label, comment and close an out-of-scope PR. Review ends after one worker.",
+              "Only intake and scope have the named intake credential."] if plan["job"] == KEY else
+             ["Triage can change issue labels. The standalone parent ends after one worker.",
+              "Only intake has the named intake credential."])
+    lines = [f"# {plan['job']} · offline comparison", "",
              f"Snapshot {plan['baselineDate']} · {len(plan['paths'])} changed paths · "
              f"{len(plan['cases'])} reference cases · {len(plan['dependencies'])} dependency checks",
              "", " → ".join(plan["workflows"]), "",
-             "Scope can label, comment and close an out-of-scope PR. Review ends after one worker.",
-             "Only intake and scope have the named intake credential. Inherited access remains unverified.",
+             *notes, "Inherited access remains unverified.",
              "All generated fields are shadow. No deployment is authorized.", "",
              "## Proposed changes", ""]
     for path in plan["paths"]:
@@ -29,11 +33,11 @@ def summary(plan):
     return "\n".join(lines) + "\n"
 
 
-def report(root, check=False):
-    folder = root / "fac-out" / "standalone-review"
+def report(root, check=False, key=KEY):
+    folder = root / "fac-out" / key
     if folder.parent.is_symlink() or folder.is_symlink():
         raise ValueError("Unsafe output directory")
-    candidate, plan, vectors = build(root)
+    candidate, plan, vectors = build(root, key)
     plan.update(source=source(), contractDigest=digest(vectors))
     files = {"candidate.json": encode(candidate), "contract.json": encode(vectors), "summary.md": summary(plan)}
     if check:
@@ -55,7 +59,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify", action="store_true", help="Rebuild and compare without writing")
     args = parser.parse_args()
     try:
-        plan = report(ROOT, args.verify)
-        print(summary(plan))
+        for key in JOBS:
+            print(summary(report(ROOT, args.verify, key)))
     except (OSError, KeyError, TypeError, ValueError) as exc:
         sys.exit(str(exc))
