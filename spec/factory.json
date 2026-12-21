@@ -159,13 +159,13 @@
       "readWrite": [
         "issues",
         "pull_requests",
-        "contents"
+        "contents",
+        "actions"
       ],
       "read": [
         "metadata",
         "administration",
         "statuses",
-        "actions",
         "repository_advisories",
         "security_events",
         "vulnerability_alerts"
@@ -182,6 +182,17 @@
     {
       "key": "OVERCUT_FORK_DELIVERY_TOKEN",
       "scope": "Owner access with three reads allowed by the delivery script"
+    },
+    {
+      "key": "GITHUB_CI_AUTOMATION_TOKEN",
+      "scope": "Selected repositories for CI approval only",
+      "readWrite": [
+        "actions"
+      ],
+      "read": [
+        "pull_requests",
+        "metadata"
+      ]
     }
   ],
   "merge": {
@@ -834,6 +845,59 @@
         "GITHUB_FORK_PUSH_TOKEN",
         "OVERCUT_FORK_DELIVERY_TOKEN"
       ]
+    },
+    "verify-ci": {
+      "name": "Verify CI",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "verify",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "credentials": [
+        "GITHUB_CI_AUTOMATION_TOKEN",
+        "OVERCUT_FORK_DELIVERY_TOKEN"
+      ]
+    },
+    "fix-ci-failures": {
+      "name": "Fix CI Failures",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "git-clone",
+          "kind": "clone-repository"
+        },
+        {
+          "key": "checkout-pr-head",
+          "kind": "script"
+        },
+        {
+          "key": "ci-evidence",
+          "kind": "script"
+        },
+        {
+          "key": "plan-fixes",
+          "kind": "agent"
+        },
+        {
+          "key": "apply-fixes",
+          "kind": "agent-session"
+        },
+        {
+          "key": "deliver-fix",
+          "kind": "script"
+        },
+        {
+          "key": "report-fix",
+          "kind": "agent"
+        }
+      ],
+      "agents": [
+        "pr-review-fixer"
+      ],
+      "credentials": []
     }
   },
   "orchestrations": {
@@ -1076,11 +1140,13 @@
         "code-review",
         "fix-review-comments",
         "assess-repository-scope",
-        "deliver-fork-fix"
+        "deliver-fork-fix",
+        "verify-ci",
+        "fix-ci-failures"
       ],
       "limits": {
-        "maxSteps": 17,
-        "maxRepeatsPerWorkflow": 6,
+        "maxSteps": 29,
+        "maxRepeatsPerWorkflow": 12,
         "maxActiveInstances": 5,
         "idleTimeoutHours": 24,
         "maxParallelSteps": 1,
@@ -1091,8 +1157,18 @@
       "routes": [
         {
           "from": "assess-repository-scope",
-          "to": "code-review",
+          "to": "verify-ci",
           "when": "verified-in-scope"
+        },
+        {
+          "from": "verify-ci",
+          "to": "code-review",
+          "when": "ci-green"
+        },
+        {
+          "from": "verify-ci",
+          "to": "fix-ci-failures",
+          "when": "failed-ci-jobs"
         },
         {
           "from": "code-review",
@@ -1101,17 +1177,27 @@
         },
         {
           "from": "fix-review-comments",
-          "to": "code-review",
-          "when": "fix-pushed-or-contributor-applied-patch"
-        },
-        {
-          "from": "fix-review-comments",
           "to": "deliver-fork-fix",
           "when": "fork-permission-denied"
         },
         {
+          "from": "fix-review-comments",
+          "to": "verify-ci",
+          "when": "confirmed-push"
+        },
+        {
+          "from": "fix-ci-failures",
+          "to": "deliver-fork-fix",
+          "when": "fork-permission-denied"
+        },
+        {
+          "from": "fix-ci-failures",
+          "to": "verify-ci",
+          "when": "confirmed-push"
+        },
+        {
           "from": "deliver-fork-fix",
-          "to": "code-review",
+          "to": "verify-ci",
           "when": "verified-fork-push"
         }
       ]
@@ -1877,7 +1963,8 @@
     "pr-review-fixer": {
       "name": "PR Review Fixer",
       "usedBy": [
-        "fix-review-comments"
+        "fix-review-comments",
+        "fix-ci-failures"
       ]
     },
     "secure-coding": {

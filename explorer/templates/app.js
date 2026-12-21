@@ -133,11 +133,11 @@
     "pr-label": "The pr-to-ready label reaches the same authorization workflow.",
     prAuth: "GitHub confirms the requester’s current permission on the target repository.",
     "pr-handoff": "The verified automation identity applies the internal label to start the orchestration.",
-    "pr-ready": "PR to Ready checks scope before Code Review. The authorized request is the approval to run.",
+    "pr-ready": "PR to Ready checks scope and CI before Code Review. The authorized request is the approval to run.",
     "pr-denied": "The requester’s access is insufficient. No review or fix work starts.",
     "pr-branch": "The runner checks the exact source branch and whether it can push there.",
     "deliver": "Verify the direct fixer run and unchanged editable fork before one isolated push.",
-    "pr-push": "GitHub accepts the commit. The new head goes back through Code Review.",
+    "pr-push": "GitHub accepts the commit. The new head must pass CI before review.",
     "pr-stale": "GitHub could not confirm the current PR and checkout. Stop without pushing or posting a patch.",
     "pr-patch": "The verified head is still current. The runner can post a patch or suggestions on the original PR.",
     "pr-wait": "The contributor or maintainer needs to apply the fix before re-review.",
@@ -945,8 +945,10 @@
       }
       if (data.prToReady.allowedWorkflowIds.includes(w.id)) {
         const o = section(more, "Inside PR to Ready");
-        o.append(html("p", w.name === "Assess Repository Scope" ? "Runs first after authorization." : w.name === "Code Review" ? "Runs after scope passes. It checks out the exact GitHub PR head, including forks." :
-          w.id === "deliver-fork-fix" ? "Only an explicit fork permission failure qualifies. Verify the exact patch and destination, then review the new head." :
+        o.append(html("p", w.name === "Assess Repository Scope" ? "Runs first after authorization." : w.name === "Code Review" ? "Runs after CI passes. It checks out the exact GitHub PR head, including forks." :
+          w.id === "verify-ci" ? "Check the exact head after scope and every push. A pending approval with .github/ changes needs a maintainer." :
+          w.id === "fix-ci-failures" ? "Reproduce and fix a failed job before review, sharing the five-round budget." :
+          w.id === "deliver-fork-fix" ? "Only an explicit fork permission failure qualifies. Verify the exact patch and destination, then recheck CI." :
           "The fix workflow attempts delivery to the verified head branch. If a push is unavailable and the head is current, it posts a patch or suggestions."));
       }
       if (data.prToMerge.allowedWorkflowIds.includes(w.id)) {

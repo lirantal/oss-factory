@@ -44,8 +44,8 @@ window.makePRLayers = function makePRLayers(data, guide, tracks) {
       connect(id, "results", "Report results for this revision", { points: [[751, y + offset], [751, y + 134]] });
     }
     const jobs = ["head", "ci", "checks", "results"];
-    const gate = merge ? "mergeVerify" : "pr-checks";
-    const decision = !factory || issue ? [] : merge ? [gate, "merge-ci", "merge-done"] : [gate, "pr-done"];
+    const gate = merge ? "mergeVerify" : "verifyCI";
+    const decision = !factory || issue ? [] : merge ? [gate, "merge-ci", "merge-done"] : ["pr-checks", "pr-done"];
     if (decision.length) {
       // Keep the evidence line separate from the push/review loop.
       connect("results", gate, "Read current check results for the reviewed head", {
@@ -55,9 +55,9 @@ window.makePRLayers = function makePRLayers(data, guide, tracks) {
       });
     }
     const start = issue ? ["create"] : [];
-    const review = factory ? ["review"] : [];
+    const review = factory ? (!issue && !merge ? ["verifyCI", "review"] : ["review"]) : [];
     scenes.ci = { name: "PR opened · parallel checks", nodes: [...start, ...jobs, ...review, ...decision] };
-    scenes.failed = { name: "Missing or failing checks", nodes: [...start, ...jobs, ...review,
+    scenes.failed = factory && !merge && !issue ? { name: "CI blocked before review", nodes: [...jobs, "verifyCI", "ci-stop"] } : { name: "Missing or failing checks", nodes: [...start, ...jobs, ...review,
       ...(decision.length ? (merge ? [gate, "merge-ci", "merge-wait"] : [gate]) : [])] };
     const first = [...start, ...jobs, ...review];
     scenes.changed = { name: "New head · refresh evidence", restart: first.length,

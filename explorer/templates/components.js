@@ -13,6 +13,8 @@ window.factoryComponents = (() => {
     "generate-technical-design-proposal": ["Scoped proposal and requirements", "Post a testable design or request missing details."],
     "create-pr-from-design": ["Actionable design and target repository", "Create a branch and draft PR, implement and test changes, then finalize the PR and update the issue."],
     "code-review": ["Current PR head, diff and existing feedback", "Publish findings or approval for the reviewed commit. Approval alone cannot merge."],
+    "verify-ci": ["Authorized PR, verified scope and exact head", "Approve eligible PR runs and report green, failed, pending or blocked CI."],
+    "fix-ci-failures": ["Failed jobs and steps for the current head", "Prepare a minimal local fix and use verified branch delivery."],
     "deliver-fork-fix": ["Direct fixer run and unchanged editable fork", "One verified fast-forward or a stop with the existing patch."],
     "fix-review-comments": ["Current findings, verified source branch and head SHA", "Prepare fixes. A script checks delivery authority before pushing or offering a patch. Missing evidence stops delivery."],
     "verify-and-merge-pr-to-main": ["Authorization, approval, threads, checks and branch policy", "Ask GitHub to merge the exact approved SHA into main. Record the confirmed merge SHA."],

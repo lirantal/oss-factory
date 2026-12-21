@@ -145,3 +145,9 @@ A failed scope run left a review instance active and a later request reached tha
 ## 017 · Isolate fork delivery after a permission failure
 
 A maintainer can have edit rights on a contributor fork while the normal runner lacks credentials. Keep the first push in the existing fixer. Only PR to Ready may use a separate script-only workflow after an explicit permission failure on the unchanged editable fork. Keep the patch available if delivery stops. A supervisor can request the workflow, but the script must independently bind the patch to the direct completed fixer and current PR. A patch digest verifies transport integrity. It cannot establish the safety of agent-written code. Review the resulting head and require checks before declaring readiness.
+
+## 018 · Get CI green before PR to Ready review
+
+A fork review completed without executing repository checks. Verify the current head after scope and after each push. Share the five-pass budget across CI and review fixes. Keep branch delivery separate from approval. Only this orchestration requests automatic CI approval.
+
+Approval covers all matching pull request workflows, including non-test automation. Any change under `.github/` requires manual approval. Repository owners remain responsible for isolating runners and restricting workflow permissions. A contributor can change code, dependencies and scripts executed by unchanged workflows. A clean path check does not establish code safety.

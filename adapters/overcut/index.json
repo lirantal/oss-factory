@@ -222,12 +222,35 @@
       "file": "workflows/deliver-fork-fix.json",
       "exportedName": "Deliver Fork Fix",
       "sourceId": "cmxw6456r00cr13z0jqcaemf6",
-      "publishedVersionId": "cmxww0tn500r813z0tyb880x8",
+      "publishedVersionId": "cmxwxo7vs00sk13z02fp16ho9",
       "agents": [],
       "secrets": [
         "GITHUB_FORK_PUSH_TOKEN",
         "OVERCUT_FORK_DELIVERY_TOKEN"
       ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "verify-ci": {
+      "file": "workflows/verify-ci.json",
+      "exportedName": "Verify CI",
+      "sourceId": "cmxwxj7ze00sa13z0laruzue1",
+      "publishedVersionId": "cmxwxnccl00sh13z0vgbkn6sv",
+      "agents": [],
+      "secrets": [
+        "GITHUB_CI_AUTOMATION_TOKEN",
+        "OVERCUT_FORK_DELIVERY_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "fix-ci-failures": {
+      "file": "workflows/fix-ci-failures.json",
+      "exportedName": "Fix CI Failures",
+      "sourceId": "cmxwxja3y00shqlcyewtim03n",
+      "publishedVersionId": "cmxwxn9p900se13z0abey79le",
+      "agents": [
+        "pr-review-fixer"
+      ],
+      "secrets": [],
       "standaloneFilterIntentionallyImpossible": true
     }
   },
@@ -247,7 +270,7 @@
     "pr-to-ready": {
       "file": "orchestrations/pr-to-ready.json",
       "sourceId": "cmxre6zbf03946356bd2s9v5a",
-      "publishedVersionId": "cmxww0rk500r513z0xm8wbp5o",
+      "publishedVersionId": "cmxwxoktt00skqlcykvhgx8nh",
       "defaultModelKey": null
     },
     "standalone-requirements": {
@@ -398,7 +421,8 @@
       "file": "agents/pr-review-fixer.json",
       "sourceId": "cmwi2y5j8018ai4v4o0ukaa05",
       "usedBy": [
-        "fix-review-comments"
+        "fix-review-comments",
+        "fix-ci-failures"
       ],
       "requiredForRebuild": true
     },

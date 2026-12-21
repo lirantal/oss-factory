@@ -255,7 +255,7 @@ for (const key of ["ready", "merge", "journey"]) {
       assert.deepEqual(targets("head"), ["ci", "checks"]);
       for (const id of targets("head")) assert.deepEqual(targets(id), ["results"]);
       assert.deepEqual(targets("results"), issue || !ids.has("review") ? [] :
-        [key === "merge" ? "mergeVerify" : "pr-checks"]);
+        [key === "merge" ? "mergeVerify" : "verifyCI"]);
       if (issue) assert(targets("create").includes("head"));
       const { nodes, restart } = flow.scenes.changed;
       for (const revision of [nodes.slice(0, restart), nodes.slice(restart)]) {
@@ -454,9 +454,13 @@ for (const key of ["journey", "ready", "merge"]) {
   assert.equal(kind(full.nodes.find(n => n.id === (key === "journey" ? "intake" : key === "ready" ? "prAuth" : "mergeAuth"))), "script");
   const examples = window.deliveryExamples(key);
   if (key === "ready") {
-    const runs = examples.limit.nodes.filter(id => ["scope", "review", "fix", "deliver"].includes(id));
-    assert.equal(runs.length, snapshot.prToReady.limits.steps);
-    assert.equal(runs.filter(id => id === "review").length, snapshot.prToReady.limits.repeats);
+    const runs = examples.limit.nodes.filter(id => ["scope", "review", "fix", "deliver", "verifyCI"].includes(id));
+    const checks = runs.filter(id => id === "verifyCI").length;
+    assert.equal(checks, 6);
+    assert.equal(runs.length + checks, snapshot.prToReady.limits.steps); // one pending recheck per head
+    assert.equal(checks * 2, snapshot.prToReady.limits.repeats);
+    assert(runs.every((id,i) => id !== "review" || runs[i-1] === "verifyCI"));
+    assert.equal(runs.filter(id => id === "review").length, 6);
     assert.equal(runs.filter(id => id === "fix").length, 5);
     assert.equal(runs.at(-1), "review");
   }
