@@ -15,6 +15,7 @@ The [portable contract](../../docs/STANDALONE.md) covers two existing orchestrat
 python3 scripts/validate.py
 python3 scripts/test_standalone.py
 python3 scripts/test_workflow.py
+python3 scripts/test_review_worker.py
 python3 -I scripts/test_scope.py
 python3 scripts/test_ownership.py
 python3 scripts/compile_standalone.py
@@ -28,6 +29,8 @@ node explorer/tests/graph_test.cjs
 Each ignored directory under `fac-out/` for `standalone-review` and `standalone-triage` contains the full `candidate.json`, expanded portable `contract.json`, `summary.md` and `plan.json`. Verification rebuilds from the current revision, source digest and local snapshot within the one-hour plan window. Keep native files local. There is no apply mode.
 
 ## Standalone Review
+
+The workflow compiler also emits the shared [Code Review worker](REVIEW_WORKER.md) for all four callers. Inspect its plan for changes that leave the parent definition untouched.
 
 **First comparison** · The complete candidate reproduced the 2026-12-21 snapshot byte for byte. All 30 reference traces passed with the round-tripped entry filters. Explorer tested the same entries. Nine requests exercised the saved intake implementation and seven exercised scope against fake APIs. A disposable change to `maxActiveInstances` from 25 to 10 produced only that field change. The three delivery parents keep their existing ownership and rules.
 

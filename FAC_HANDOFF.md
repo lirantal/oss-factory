@@ -1,16 +1,16 @@
 # Factory as Code · Phase 5B handoff
 
-**Current branch** · `work/fac-triage-workflow` starts at `6b462c3d81bea5edd530e56ad1da0a7e27a3313e`. The complete local series starts at main `577363176e45a82143c72097a44b7ce0faf72abd`. Run `git log -1 --format=%H` for the current tip. Preserve the unrelated untracked fork-delivery experiment.
+**Current branch** · `work/fac-code-review-workflow` starts at `38dfc9228009c414b2760febe15b0d6c8b75d994`. The complete local series starts at main `577363176e45a82143c72097a44b7ce0faf72abd`. Run `git log -1 --format=%H` for the current tip. Preserve the unrelated untracked fork-delivery experiment.
 
-**Phase 5 waves A and B** · Existing [standalone Review and Triage](docs/STANDALONE.md) and [Automated Ticket Triage](adapters/overcut/STANDALONE.md#shared-worker) reproduce all three saved exports byte for byte. The first workflow uses a portable ordered definition and prompt with native bindings in the adapter. Both callers retain their routing rules. All generated fields remain in shadow. No new command, indexed export change, live action, deployment, push or PR.
+**Phase 5 waves A and B** · Two [standalone jobs](docs/STANDALONE.md) and two workflows, [Automated Ticket Triage](adapters/overcut/STANDALONE.md#shared-worker) and [Code Review](adapters/overcut/REVIEW_WORKER.md), reproduce the four saved exports byte for byte. Both workers share assembly, ownership and dependency checks. Review preserves its six steps, four prompt bodies, script and four distinct caller policies. All generated fields remain in shadow. No indexed export change, live action, deployment, push or PR.
 
-**Evidence** · The shared comparison now covers 54 portable cases. Synthetic intake and scope checks, an isolated three-step workflow fixture, independent edits, sync drift and Explorer filters exercise the boundaries. A prompt edit affects both callers. Inherited access, actual label behavior, final-result provenance and same-revision enforcement remain unverified. No second runner selected.
+**Evidence** · A disposable Git fixture exercised the reviewed checkout script with file-only transport. It records a moved PR head without comparing the caller's expected SHA. Reference checks reject changed heads, wrong targets and repeated or missing submissions. Runtime enforcement and inherited access remain unverified. One shared instruction edit affected three prompts. A worker edit flagged four parents without changing their definitions. See [the comparison](adapters/overcut/REVIEW_WORKER.md) for exact scope and reproduction.
 
 ## Next milestone
 
-Read AGENTS.md, FAC_THESIS.md, [the roadmap](FAC_PLAN.md#where-we-are), docs/FAC_ARCHITECTURE.md and the [reproduction steps](adapters/overcut/STANDALONE.md#reproduce-locally). Keep published definitions authoritative.
+Read AGENTS.md, FAC_THESIS.md, [the roadmap](FAC_PLAN.md#where-we-are), docs/FAC_ARCHITECTURE.md and the [workflow evidence](adapters/overcut/REVIEW_WORKER.md). Rebuild and verify both workflow candidates offline. Keep published definitions authoritative.
 
-- Continue Wave B with the existing `code-review` workflow. Share only proven action and prompt handling, preserve scripts and bindings exactly and verify the four callers. Use isolated fixtures for checkout, stale-head refusal and submission boundaries. Keep wording and behavior changes separate. See [the path back to workflow development](FAC_PLAN.md#returning-to-workflow-development).
+- Begin Wave C with the existing `code-reviewer` role. Trace its uses in direct tasks and sessions, separate prompt mentions from grants and distinguish base-role defaults from explicit settings. Start with a byte-preserving shadow comparison, a disposable change and impact on all four callers. Keep behavior changes separate. No second platform has been selected.
 - Keep [Overcut isolation](adapters/overcut/CANARY_QUALIFICATION.md#recheck-when-a-target-is-available) and unattended reader verification independent. Only production was visible in the last assessment. Repeat read-only checks when a new environment is available. Provisioning and publication require separate authorization.
 
 ## Local milestones for the eventual PR
@@ -31,7 +31,8 @@ Each row starts after the previous tip. All earlier commits are ancestors of the
 | 4A | `fac-interrupted-reconciliation` | `f5945b4` | Reconcile stale Git without replaying effects |
 | 4A | `fac-canary-qualification` | `54e68cc` | `d0c2006` workspace evidence, `f2bcf21` native mapping check, then roadmap and handoff |
 | 5A | `fac-standalone-review` | `6b462c3` | `44e1ca6` contract and fixtures, `9c1c79d` shadow compilation, `8908038` reusable comparison, then documentation |
-| 5A–B | `fac-triage-workflow` | `HEAD` | `f1df8ca` two standalone jobs, `eb25734` shared triage workflow and prompt, then documentation |
+| 5A–B | `fac-triage-workflow` | `38dfc92` | `f1df8ca` two standalone jobs, `eb25734` shared triage workflow and prompt, then documentation |
+| 5B | `fac-code-review-workflow` | `HEAD` | `9135a1b` shared compiler, `1a05d33` Code Review, `9f24be2` checkout and submission tests, then documentation |
 
 <details>
 <summary>Prior commit evidence and recovery results</summary>

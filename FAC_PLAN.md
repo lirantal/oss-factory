@@ -8,7 +8,7 @@
 
 ## Where we are
 
-**Phase 5B · First workflow in shadow.** The existing [Review and Triage jobs](docs/STANDALONE.md) and the shared Automated Ticket Triage worker reproduce their [saved exports](adapters/overcut/STANDALONE.md) byte for byte. Both jobs export portable tests. All ten delivery spans, twelve standalone fields and four workflow fields remain in shadow. The [isolation search](adapters/overcut/CANARY_QUALIFICATION.md) continues in parallel. Only production was visible at the last check. The [canary](docs/FAC_CANARY.md) remains unbound.
+**Phase 5B · Two workflows in shadow.** The [standalone jobs](docs/STANDALONE.md), [Automated Ticket Triage](adapters/overcut/STANDALONE.md#shared-worker) and [Code Review](adapters/overcut/REVIEW_WORKER.md) reproduce four complete saved exports byte for byte. All ten delivery spans, twelve standalone fields and eight workflow fields remain in shadow. The [isolation search](adapters/overcut/CANARY_QUALIFICATION.md) continues in parallel. Only production was visible at the last check. The [canary](docs/FAC_CANARY.md) remains unbound.
 
 | Phase | Evidence | Next decision |
 |---|---|---|
@@ -17,7 +17,7 @@
 | 3 · Planning | [Read-only plans](adapters/overcut/PLANNING.md), dependencies and Explorer previews work locally. | [Unattended reader qualification](adapters/overcut/READER.md) continues independently. |
 | 4A · Controlled deployment | [Writer](docs/FAC_SIMULATION.md) and [interruption recovery](docs/FAC_OWNERSHIP.md#interrupted-publication-and-handback) exercised offline. Target screening complete for the current workspace. | Qualify an isolated target, then seek approval for one reversible assisted change, readback, repeat and recovery. |
 | 4B · First adoption | Pending. No production ownership transfer. | Select one field only after reviewing isolated results, dependency impact and rollback. |
-| 5 · Expansion | Wave A exercised on two jobs. Wave B started with a shared workflow and prompt. | Extend Wave B to the existing Code Review worker and its scripts, then assess role and tool inheritance in Wave C. |
+| 5 · Expansion | Waves A and B exercised offline on two jobs and two workers, including checkout, prompts and agent sessions. | Start Wave C with the Code Reviewer role and distinguish declared grants from inherited access. |
 | 6 · Portability | 30 Review and 24 Triage cases use the same comparison. No second platform selected. | Assess an independent target against the same allowed and refused requests, provenance and stale-head cases. |
 
 ## What success looks like
@@ -150,7 +150,9 @@ For each wave repeat inventory → shadow → diff review → staging → approv
 
 **Second job and first workflow exercised offline** · Existing `standalone-triage` shares intake and completion rules while keeping issue-specific entry and revision checks. The [worker definition](spec/workflows.json) and [prompt](spec/triage-prompt.json) preserve the different routing responsibilities of standalone Triage and Issue to PR. A prompt edit affects both callers. A standalone limit edit stays local.
 
-**Next proof** · Reuse the workflow compiler for Code Review. Preserve script bytes and the exact checked-out head across the standalone and three delivery callers. Exercise synthetic fixtures without live checkout or submission. Use this second worker to decide what to share before expanding the role model in Wave C.
+**Second workflow exercised offline** · [Code Review](docs/REVIEW.md#code-review-as-a-shared-workflow) preserves its six steps and four caller policies. One authored head instruction expands to three prompts. A local Git fixture showed that checkout captures the fetched head and accepts a moved ref. Synthetic evidence checks reject a mismatch with the requested head. Runtime enforcement is unverified.
+
+**Next proof** · Begin Wave C with the existing Code Reviewer profile. Map its agent and session uses, tool mentions, model selection and inherited access assumptions. Demonstrate a local role change listing every affected workflow and parent. Keep unsupported or unknown grants explicit. Expand to the other roles after this first comparison.
 
 | Input | Required result | Existing evidence |
 |---|---|---|
@@ -158,7 +160,8 @@ For each wave repeat inventory → shadow → diff review → staging → approv
 | Draft PR opened automatically | Skip automatic review. Preserve the distinct explicit command path. | [Intake cases](scripts/test_intake.py) and [entry filters](explorer/tests/graph_test.cjs) |
 | Unauthorized request or out-of-scope item | Stop before the worker. Retain requester, item and revision evidence. | [Intake](scripts/test_intake.py) and [scope tests](scripts/test_scope.py) |
 | Authorized issue `/triage`, followed by an edited request or an unrelated label | Only the original, unchanged command can reach triage. The worker has no direct label entry. | [Job tests](scripts/test_standalone.py) and [workflow tests](scripts/test_workflow.py) |
-| Shared worker prompt changes | Show both affected callers and their routing settings even if their own exports remain unchanged. | [Triage comparison](adapters/overcut/STANDALONE.md#shared-worker) |
+| Review head changes before checkout or posting | Reject stale evidence across all four callers. The existing checkout records the fetched SHA. | [Local Git and submission fixtures](scripts/test_review_worker.py) |
+| Shared triage prompt changes | Show both affected callers and their routing settings even if their own exports remain unchanged. | [Triage comparison](adapters/overcut/STANDALONE.md#shared-worker) |
 | Standalone route gains a fixer | Reject the definition before publication. | [Negative compiler case](scripts/test_review.py) |
 
 For the next new capability, specify the event, stable keys, owner, authorized actor, worker inputs, completion and refusal cases first. Review one generated orchestration and its workflows together with the plan, permission changes and Explorer path. A behavior change gets its own review after compatibility is established. Keep rollout subject to the verified ownership and deployment path for that resource class. Continue designing and testing new jobs offline while awaiting target access.

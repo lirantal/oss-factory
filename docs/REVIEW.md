@@ -2,6 +2,19 @@
 
 **Design proposal.** Keep one supervisor per delivery request. Share one review pass, including at most one scoped fix. The parent chooses whether and when to start another pass. The existing standalone review and standalone fix commands remain independent requests with their own authorization.
 
+## Code Review as a shared workflow
+
+The [authored worker](../spec/workflows.json) runs six steps in order. It clones the event repository, checks out the PR head, prepares a plan, analyzes the change, organizes findings and submits the review. The [prompt source](../spec/review-prompts.json) defines the head instruction once for planning, analysis and submission. The optimizer receives the analysis result. Only the submission step is intended to post threads and a final review.
+
+| Caller | Entry evidence | What a clean review means |
+|---|---|---|
+| Standalone Review | Authorized request and current in-scope PR | End this request. No fixer. |
+| Issue to PR | Linked implementation PR | Check issue completion and any required security verification. |
+| PR to Ready | Green CI on this head | Check readiness evidence. Keep the PR open. |
+| PR to Merge | In-scope PR targeting main | Send the current head to the dedicated merge verifier. |
+
+A worker result alone cannot authorize a fix or merge. The caller owns those decisions. The [offline checks](../scripts/test_review_worker.py) compare the requested head with checkout and pre-submission evidence and require one matching successful submission. The saved checkout can fetch a newer head than the caller intended. A successful offline comparison preserves this behavior. Runtime enforcement at the point of posting remains unverified.
+
 ## Where the phase ends
 
 ```mermaid
