@@ -9,7 +9,7 @@ from fac_ownership import read
 from fac_standalone import JOBS, resolve as resolve_standalone
 from fac_workflow import resolve as resolve_workflow
 from fac_review_worker import resolve as resolve_review_worker
-from fac_role import resolve as resolve_role
+from fac_role import resolve_all as resolve_roles
 from overcut_projection import id_map, ordered_steps, project_orchestration, project_workflow
 
 
@@ -67,10 +67,12 @@ def check(root=ROOT):
     phases = read(root / "spec/phases.json")
     workflows = read(root / "spec/workflows.json")
     standalone = read(root / "spec/standalone.json")
-    resolve_workflow(spec, workflows, read(root / "spec/triage-prompt.json"))
+    triage_prompt = read(root / "spec/triage-prompt.json")
+    triage = resolve_workflow(spec, workflows, triage_prompt)
     prompts = read(root / "spec/review-prompts.json")
     worker = resolve_review_worker(spec, workflows, prompts, phases, standalone)
-    resolve_role(spec, read(root / "spec/roles.json"), worker, prompts)
+    resolve_roles(spec, read(root / "spec/roles.json"), read(root / "spec/role-tasks.json"),
+                  {w["key"]: w for w in (worker, triage)}, prompts["prompts"] | {triage_prompt["key"]: triage_prompt})
     for key in JOBS:
         resolve_standalone(spec, standalone, key)
     routes = {k: v for k, v in spec["orchestrations"].items() if k.startswith("standalone-")}

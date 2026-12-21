@@ -1,0 +1,38 @@
+{
+  "formatVersion": 1,
+  "baseRoles": {
+    "code-review": "CodeReview",
+    "senior-developer": "SeniorDeveloper",
+    "product-manager": "ProductManager",
+    "technical-writer": "TechWriter",
+    "custom": "Custom"
+  },
+  "models": {
+    "project-default": "default-model"
+  },
+  "tools": {
+    "create-directory": "create_directory",
+    "list-directory": "list_dir",
+    "read-file": "read_file",
+    "write-file": "write_file",
+    "code-search": "code_search",
+    "run-command": "run_terminal_cmd",
+    "create-issue": "create_ticket",
+    "update-issue": "update_ticket",
+    "list-issues": "list_tickets",
+    "read-issue": "read_ticket",
+    "add-issue-comment": "add_comment_to_ticket",
+    "update-issue-comment": "update_comment_on_ticket",
+    "read-issue-metadata": "get_ticket_metadata",
+    "read-pull-request": "read_pull_request",
+    "list-pull-requests": "list_pull_requests",
+    "get-pull-request-diff": "get_pull_request_diff",
+    "add-pull-request-comment": "add_comment_to_pull_request",
+    "update-pull-request-comment": "update_comment_on_pull_request",
+    "list-pr-ci-runs": "list_pr_ci_runs",
+    "get-ci-run-details": "get_ci_run_details",
+    "activate-skill": "activate_skill",
+    "update-status": "update_status",
+    "complete-task": "task_completed"
+  }
+}
