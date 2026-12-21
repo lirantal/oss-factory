@@ -19,11 +19,11 @@ CLEAN, DIFFERENCES, BLOCKED, ERROR = range(4)
 def source():
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     files = [*ROOT.joinpath("spec").glob("*.json"), *ADAPTER.glob("*.json"),
-             *ADAPTER.glob("review*.py"), *ADAPTER.glob("workflows/*.json"),
+             *ADAPTER.glob("review*.py"), ADAPTER / "triage_workflow.py", *ADAPTER.glob("workflows/*.json"),
              *ADAPTER.glob("agents/*.json"), *ADAPTER.glob("orchestrations/*.json"),
              *(ROOT / "scripts" / name for name in (
                  "fac_plan.py", "fac_ownership.py", "fac_standalone.py", "compile_standalone.py",
-                 "review_phase.py", "overcut_projection.py", "compile_review.py", "plan_review.py"))]
+                 "fac_workflow.py", "compile_workflow.py", "review_phase.py", "overcut_projection.py", "compile_review.py", "plan_review.py"))]
     return dict(revision=revision, inputs=digest({str(p.relative_to(ROOT)): p.read_text() for p in files}),
                 python=platform.python_version(), planner=1)
 

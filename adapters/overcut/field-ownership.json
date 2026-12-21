@@ -120,6 +120,34 @@
       "key": "standalone-triage",
       "path": "/refs/workflows",
       "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "automated-ticket-triage",
+      "path": "/workflow/definition/steps",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "automated-ticket-triage",
+      "path": "/workflow/definition/flow",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "automated-ticket-triage",
+      "path": "/workflow/definition/triggers",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "automated-ticket-triage",
+      "path": "/refs/agents",
+      "mode": "shadow"
     }
   ]
 }

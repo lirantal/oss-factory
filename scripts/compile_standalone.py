@@ -34,12 +34,17 @@ def summary(plan):
 
 
 def report(root, check=False, key=KEY):
+    candidate, plan, vectors = build(root, key)
+    plan.update(contractDigest=digest(vectors))
+    files = {"candidate.json": encode(candidate), "contract.json": encode(vectors), "summary.md": summary(plan)}
+    return local_report(root, key, plan, files, check)
+
+
+def local_report(root, key, plan, files, check):
     folder = root / "fac-out" / key
     if folder.parent.is_symlink() or folder.is_symlink():
         raise ValueError("Unsafe output directory")
-    candidate, plan, vectors = build(root, key)
-    plan.update(source=source(), contractDigest=digest(vectors))
-    files = {"candidate.json": encode(candidate), "contract.json": encode(vectors), "summary.md": summary(plan)}
+    plan.update(source=source())
     if check:
         verify(read(folder / "plan.json"), plan, None, timestamp())
         for name, expected in files.items():

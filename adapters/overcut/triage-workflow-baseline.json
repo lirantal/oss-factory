@@ -1,0 +1,51 @@
+{
+  "formatVersion": 1,
+  "projectId": "cmw9m5t5h00ep3s4azldg5b48",
+  "project": "OSS Maintainer Factory",
+  "workflow": {
+    "file": "workflows/automated-ticket-triage.json",
+    "exportedName": "Automated Ticket Triage ",
+    "sourceId": "cmwi2i2kx017si4v4rn08g43v",
+    "publishedVersionId": "cmxuf2sxy003a4gha4gg4lbzm",
+    "agents": [
+      "product-manager"
+    ],
+    "secrets": [],
+    "standaloneFilterIntentionallyImpossible": true
+  },
+  "sha256": "c2f906c38656207fb7b1dd45be899086ef920e1cf6fc643cf6e2bb87b90e0330",
+  "callers": {
+    "standalone-triage": {
+      "binding": {
+        "file": "orchestrations/standalone-triage.json",
+        "sourceId": "cmxude4zb001xukqmssriwrad",
+        "publishedVersionId": "cmxuf2y0h003k14kypsqzvui7",
+        "defaultModelKey": null
+      },
+      "sha256": "be21b723a699d6c6334765946900f9176ac5a7bf41fd7b065cd178fbc7c963a8",
+      "parameter": "false"
+    },
+    "issue-to-pr-implementation": {
+      "binding": {
+        "file": "orchestrations/issue-to-pr-implementation.json",
+        "sourceId": "cmwi35oyp018gluxpyp1d99gc",
+        "publishedVersionId": "cmxw4gg3q00bsqlcy9lgfrdnf",
+        "defaultModelKey": null
+      },
+      "sha256": "67b217b99689c0d34e1749dde65dfa53e1295611fe56bf338ec04b6f268882cd",
+      "parameter": "true"
+    }
+  },
+  "fingerprints": {
+    "agent/product-manager": "a82b0e9c5d83bd09a11e2c2b1193977e8a1bd5f329cc34a9888b824bb9b58db4",
+    "automated-ticket-triage": "efe6a1c277c1e2ebb9796eb3a75a9dc15034c7773397ef59d7bbf7cec55bd920",
+    "binding/model": "e937a3a8e1e965700c00aa748a380cc8b21b71cb48296898f2ff2b53f47ce945",
+    "binding/parameters": "deb56189ebc2dc5dbaf5bd492609e43a748008808b44320b1d17532b6da402b7",
+    "binding/projectRepositoryMode": "69769ba635897ed47000a8e5a7b9ad91e0b6fae12e2f77d64d7d4951496b6d5d",
+    "policy/access": "52cddd18f21e1e8e18eb731d55d69791064000b51c7ec0416a9af9749f2c6b57",
+    "policy/credentials": "5ca0bdb64eba982a24cfab350776de5d35e2a57450d0cbf648f059f4c096464a",
+    "policy/merge": "3e00900712e23170cbf103f105bc42cb0a3a1c339836c94bc1e19cb58edb7861",
+    "policy/parameters": "deb56189ebc2dc5dbaf5bd492609e43a748008808b44320b1d17532b6da402b7",
+    "policy/repositories": "bff75cb5d5441ed3bef1460ec5e7e9db05e8ba29b158317c87190585e1d4ae17"
+  }
+}

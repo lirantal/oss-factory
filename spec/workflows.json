@@ -1,0 +1,40 @@
+{
+  "formatVersion": 1,
+  "workflows": {
+    "automated-ticket-triage": {
+      "invocation": "orchestration-only",
+      "credentials": [],
+      "callers": {
+        "standalone-triage": {"routingLabels": "worker"},
+        "issue-to-pr-implementation": {"routingLabels": "parent"}
+      },
+      "steps": [
+        {
+          "key": "identify-repos",
+          "name": "Identify Repositories",
+          "kind": "identify-repository",
+          "maxResults": 3,
+          "minConfidence": 0.2,
+          "hints": "Give Priority to the component field."
+        },
+        {
+          "key": "git-clone",
+          "name": "Clone Repo",
+          "kind": "clone-repository",
+          "repositoryFrom": "identify-repos",
+          "branch": "default",
+          "depth": 1,
+          "singleBranch": true
+        },
+        {
+          "key": "triage-ticket",
+          "name": "Triage Ticket",
+          "kind": "agent",
+          "role": "product-manager",
+          "prompt": "ticket-triage",
+          "effects": ["read-issues", "update-labels", "report-outcome"]
+        }
+      ]
+    }
+  }
+}

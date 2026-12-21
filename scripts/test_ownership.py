@@ -104,6 +104,21 @@ class SnapshotOwnership(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "rebind"):
             build(self.root)
 
+    def test_workflow_shadow_sync_preserves_prompt_and_requires_rebind(self):
+        from triage_workflow import build
+        key = "automated-ticket-triage"
+        expected_spec = read(self.spec) | {"verifiedDate": self.bundle["verifiedDate"]}
+        steps = self.update(key, "workflows")["workflow"]["definition"]["steps"]
+        next(s for s in steps if s["id"] == "triage-ticket")["instruction"] += " Fixture only."
+        before = self.files()
+        self.apply()
+        after = self.files()
+        self.assertEqual({str(p) for p in before if before[p] != after[p]},
+                         {"spec/factory.json", "adapters/overcut/index.json", "adapters/overcut/workflows/" + key + ".json"})
+        self.assertEqual(read(self.spec), expected_spec)
+        with self.assertRaisesRegex(ValueError, "rebind"):
+            build(self.root)
+
     def test_mixed_ownership_is_visible_in_the_plan(self):
         self.manage_report()
         with patch.object(compile_review, "ADAPTER", self.adapter):
