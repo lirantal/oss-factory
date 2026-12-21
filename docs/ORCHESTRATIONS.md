@@ -42,7 +42,7 @@ The exact `/pr-to-ready` comment or newly applied `pr-to-ready` label authorizes
 - Only PR to Ready can invoke Deliver Fork Fix once per fix after an explicit fork permission denial or missing HTTPS credentials. Require a current editable fork and a bounded patch from the direct fixer run. Re-review the verified new head. A generic 403, branch protection, timeout or stale revision cannot authorize this path.
 - If the runner cannot push and the head is still current, post a patch or precise suggestions on the original PR and keep review threads open. If isolated delivery cannot complete, leave application to the contributor or maintainer. Review and CI then follow the new head. If the head moved or could not be verified, stop and reassess. Do not silently create or substitute a replacement PR.
 
-PR to Ready allows up to two fix passes in policy, with eight total steps including up to two isolated deliveries, three repeats per workflow, one step in flight, five active instances, and no second approval checkpoint. Standalone `/review` and `/fix-review` each run one job; posting a fix does not itself invoke another standalone review.
+PR to Ready allows up to five fix passes in policy. The 17-step budget covers scope, an initial review and five rounds of fix, optional isolated delivery and fresh review. Stop early for a clean review, a failed or deferred fix, or no progress. The shared execution cap allows six runs per workflow, with one step in flight, five active instances, and no second approval checkpoint. Standalone `/review` and `/fix-review` each run one job; posting a fix does not itself invoke another standalone review.
 
 ## PR to Merge
 

@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "verifiedDate": "2026-12-20",
+  "verifiedDate": "2026-12-21",
   "projectName": "OSS Maintainer Factory",
   "repositories": {
     "tested": [
@@ -1079,8 +1079,8 @@
         "deliver-fork-fix"
       ],
       "limits": {
-        "maxSteps": 8,
-        "maxRepeatsPerWorkflow": 3,
+        "maxSteps": 17,
+        "maxRepeatsPerWorkflow": 6,
         "maxActiveInstances": 5,
         "idleTimeoutHours": 24,
         "maxParallelSteps": 1,
