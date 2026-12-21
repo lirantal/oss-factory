@@ -73,10 +73,10 @@ def suite(tmp):
     curl.chmod(0o755)
     git("init", "-q", "-b", "main")
     git("config", "url." + root.as_uri() + "/.insteadOf", "https://github.com/")
-    for r in ("demo/project", "contributor/project"):
+    for r in ("demo/project", "xgbtxy/paperlens"):
         git("init", "--bare", "-q", str(root / (r + ".git")))
     up = "https://github.com/demo/project.git"
-    fork = "https://github.com/contributor/project.git"
+    fork = "https://github.com/xgbtxy/paperlens.git"
     branch = "refs/heads/change"
     prref = "refs/pull/23/head"
     a = commit(source, "Propose sorted dates")
@@ -89,7 +89,7 @@ def suite(tmp):
         git("push", "-q", url, a + ":" + ref)
 
     def metadata(
-        remote="contributor/project",
+        remote="xgbtxy/paperlens",
         edits=True,
         ref="change",
         sha=a,
@@ -179,11 +179,11 @@ def suite(tmp):
     git(
         "config",
         "--file",
-        str(root / "contributor/project.git/config"),
+        str(root / "xgbtxy/paperlens.git/config"),
         "receive.denyCurrentBranch",
         "refuse",
     )
-    hook = root / "contributor/project.git/hooks/pre-receive"
+    hook = root / "xgbtxy/paperlens.git/hooks/pre-receive"
     hook.write_text("#!/bin/sh\nexit 1\n")
     hook.chmod(0o755)
     verify("patch")
@@ -202,7 +202,11 @@ exec "{shutil.which('git')}" "$@"
     wrapper.chmod(0o755)
     for message, eligible in [
         ("fatal: could not read Username for 'https://github.com': terminal prompts disabled", True),
-        ("remote: Permission to contributor/project.git denied to some-user.", True),
+        ("fatal: could not read Username for 'https://github.com/xgbtxy/paperlens.git': terminal prompts disabled", True),
+        ("fatal: could not read Username for 'https://github.com/other/paperlens.git': terminal prompts disabled", False),
+        ("fatal: could not read Username for 'https://github.com/xgbtxy/paperlensXgit': terminal prompts disabled", False),
+        ("fatal: could not read Username for 'https://github.com/xgbtxy/paperlens.git': terminal prompts disabled\nremote: GH006: protected branch", False),
+        ("remote: Permission to xgbtxy/paperlens.git denied to some-user.", True),
         ("remote: Write access to repository not granted.", True),
         ("fatal: The requested URL returned error: 403", False),
         ("remote: GH006: Protected branch update failed", False),
@@ -241,7 +245,7 @@ exec "{shutil.which('git')}" "$@"
     commit(fixed, "Workflow edit")
     verify("blocked", sha=b)
     print("heads", a, b)
-    print("4 checkout rejections and 23 delivery cases passed")
+    print("4 checkout rejections and 27 delivery cases passed")
 
 
 if __name__ == "__main__":
