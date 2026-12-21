@@ -116,6 +116,8 @@ A plan binds the source revision, schema and tool versions, environment identity
 
 ## Safe deployment and recovery
 
+The [offline writer drill](FAC_SIMULATION.md) exercises this protocol with a synthetic target. It keeps the planning envelope portable while the fixture owns its versioning, pin compatibility and conditional update semantics. Real runner capabilities still need independent evidence.
+
 - Serialize writers per environment. Locking our own process cannot exclude a simultaneous console edit. Require version-conditional updates or a verified alternative giving equivalent exclusion. If neither exists, keep that operation manual. A read followed by an unconditional write is vulnerable to races.
 - Treat create, edit draft, publish, activate, deactivate, bind credentials and delete as distinct actions. Initially support updates to explicitly adopted resources only. Never take over an existing human draft or silently publish unrelated changes.
 - Compute the dependency closure including reverse references and embedded version pins. A scope selection cannot omit required companions. Block incompatible intermediate states, including circular version dependencies, unless an isolated staged transition is demonstrated.

@@ -173,3 +173,9 @@ The planner handles review work only. Unknown observations, draft conflicts and 
 **Accepted for local comparison.** Keep contributor checks offline. Only a reviewed collector may handle private service responses. Pin its scope independently of proposed changes. Send a separate planner only the identifiers, versions, draft and activation flags, counts, formats and fingerprints needed for comparison. Keep detailed investigation inside the trusted environment. A supplied file can show a difference. It cannot prove who made the observation or authorize a change.
 
 For unattended checks, verify the identity's effective permissions independently of the collector's request restrictions. Account for inherited grants, execution isolation, data exposure and revocation. Until those checks pass, use operator-assisted evidence. This decision leaves running workflows unchanged and allows offline planning and simulation to continue.
+
+## 023 · Prove recovery with an isolated synthetic writer
+
+**Accepted for offline simulation.** Reuse the plan envelope with a distinct simulation type. Bind an ordered transition to one environment and revision. Require durable intent, conditional updates, independent readback and evidence of which attempt produced each result. Reconcile before retrying. Treat rollback as a fresh compatible transition. See the [recovery drill](FAC_SIMULATION.md).
+
+A provider's credential granularity is an operational concern that can evolve independently of this work. Prefer a narrowly scoped observer. If only broader credentials are available, evaluate isolation, exposure, revocation and a time-limited exception with the maintainer before enabling unattended use. Keep the observer's request contract narrow. No new credential use, ownership transfer, production publication or automatic deployment is authorized here.

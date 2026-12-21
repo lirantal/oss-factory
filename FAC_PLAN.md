@@ -1,10 +1,12 @@
 # Factory as Code implementation plan
 
-**Starting point** · OSS Factory after [PR #30](https://github.com/lirantal/oss-factory/pull/30), commit `285715d`. Review compilation and read-only planning now exist. Deployment remains a proposal.
+**Starting point** · OSS Factory after [PR #30](https://github.com/lirantal/oss-factory/pull/30), commit `285715d`. Review compilation, read-only planning and a simulated writer now exist. Remote deployment remains a proposal.
 
 **First milestone** · Compile one shared Review pass into three complete candidate parent configurations, compare them with the actual published versions, and review the differences together. Make zero platform changes.
 
 [Founding conversation](FAC_THESIS.md) · [Target architecture](docs/FAC_ARCHITECTURE.md) · [Review contract](docs/REVIEW.md) · [Overcut pilot](adapters/overcut/FAC_PILOT.md) · [Fresh session prompt](FAC_HANDOFF.md)
+
+**Phase 4A · Offline simulation complete.** The [recovery drill](docs/FAC_SIMULATION.md) tests conditional updates and crash recovery locally. No remote target, provider capability or real approval is implied. Reader qualification continues independently.
 
 **21 December 2026 · Phase 3.** [Decision 021](docs/DECISIONS.md#021--separate-migration-from-policy-changes) keeps migration separate from behavior changes. The [read-only planner](adapters/overcut/PLANNING.md) defaults to byte-identical compatibility. The [reader access review](adapters/overcut/READER.md) supports private operator receipts. Unattended checks await proof of effective permissions and protected execution. [Pilot results](adapters/overcut/FAC_REVIEW_RESULTS.md) describe the earlier experiment. No ownership transfer or publication is approved.
 
@@ -96,11 +98,14 @@ Follow the [pilot protocol](adapters/overcut/FAC_PILOT.md). Split the work into 
 
 ### 4A · Prove the writer away from production
 
-- [ ] First implement a simulated writer. Test partial failure, dropped responses, timeouts, duplicate submissions, crashes before and after publication, stale plans and interrupted verification.
-- [ ] Select an isolated target with synthetic items, no production triggers, no inherited write grants and no real delivery credentials. Require separate approval before any remote mutation. Start with one low-risk reversible configuration change.
+- [x] Implement a simulated writer. Test partial failure, dropped responses, timeouts, duplicate submissions, crashes before and after publication, stale plans and interrupted verification.
+- [x] In the simulator, persist intent before publication, verify intermediate compatibility and readback, resume after process loss and prove a zero-write repeat. Restore a compatible policy with a fresh plan and revised pins.
+- [ ] Select an isolated remote target with synthetic items, no production triggers, no inherited write grants and no real delivery credentials. Require separate approval before any remote mutation. Start with one low-risk reversible configuration change.
 - [ ] Bind the approved plan to an immutable protected revision and authenticated environment. Use least privilege and an environment lock. Demonstrate conditional update or equivalent exclusion of console writers. If unavailable, retain manual apply for that operation.
-- [ ] Write a durable intent record before acting. Preserve previous versions and drafts, verify each postcondition, and resume only after reconciling completed work. A second apply of unchanged desired state must make zero writes.
-- [ ] Demonstrate safe rollback, including incompatibility with an old version and a dependency pin change. Verify recovery from a partially completed roll-forward. Document what needs human intervention.
+- [ ] On the isolated target, write a durable intent record before acting. Preserve previous versions and drafts, verify each postcondition, and resume only after reconciling completed work. A second apply of unchanged desired state must make zero writes.
+- [ ] On the isolated target, demonstrate safe rollback, including incompatibility with an old version and a dependency pin change. Verify recovery from a partially completed roll-forward. Document what needs human intervention.
+
+**Local evidence** · 14 writer tests cover all 15 combinations of crash boundary and step, partial recovery, rollback from each position, drift, stale approval, lost replies and repeated execution. In the default drill, three publications survived and two remained. Repeating the submission and applying the empty replan each produced zero new publications. The simulator models a specific compatibility strategy. No existing consumer pin changed. See the [adapter capability comparison](adapters/overcut/WRITER.md) for the draft and commit gaps.
 
 ### 4B · First production adoption
 
