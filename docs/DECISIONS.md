@@ -201,3 +201,9 @@ A successful readback establishes what the local copy contains. Actor attributio
 **Accepted for local snapshot sync.** A verified observation establishes what was published. Only reviewed ownership determines which fields import may update. Compare each protected field with its current repository value, including changes generated indirectly from another resource. An unchanged native document at a new version can still overwrite an authored projection.
 
 Permit unrelated updates when protected values remain intact. Refuse the entire batch on a managed or externally owned difference, deletion or ambiguous binding. A mixed snapshot would misrepresent a published version. Preserve the observation for explicit reconciliation. Keep adoption and handback separate from routine refreshes. The [offline tests](../scripts/test_ownership.py) use disposable copies and transfer no real authority.
+
+## 028 · Invalidate outstanding approvals when authority changes
+
+**Accepted for the offline ownership rehearsal.** A field can change hands while its content and version stay identical. Include ownership in the state checked by a writer. Bind each transfer to an exact field, environment, verified baseline and reviewed decision. Keep conflicting observations separate until reconciliation has been explicitly chosen and verified.
+
+Freeze changes before handback, recheck independent receipts and fresh state, then return control without republishing. An old approval must fail immediately. The [reporting regression](FAC_OWNERSHIP.md) repeats the same console edit on each side of the handback. Only the new owner can import it after release.

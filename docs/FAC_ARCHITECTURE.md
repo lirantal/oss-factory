@@ -66,6 +66,8 @@ Use a machine-readable ownership map per target, resource kind, stable key and f
 
 Move observed → shadow → managed by reviewed change with an owner, baseline, test evidence and recovery procedure. A failed experiment can leave shadow without a remote write. To relinquish managed ownership, freeze writes, capture current state, reconcile outstanding changes and approve the handback. Mark derived files read-only for humans. [Decision 027](DECISIONS.md#027--protect-git-intent-during-snapshot-import) applies to every import path. Resolve claims from the reviewed repository before processing updates. Compare the complete proposed batch with the existing protected values, including generated projections and indirect dependencies. Preserve unchanged values and allow unrelated refreshes. Refuse a conflict before replacing any repository file. Keep the observation separate for reconciliation.
 
+[Decision 028](DECISIONS.md#028--invalidate-outstanding-approvals-when-authority-changes) binds the writer to current ownership. Freeze and release invalidate prior approvals even when the version and content stay unchanged. The [offline handback](FAC_OWNERSHIP.md) checks this before the next external edit.
+
 ## Portable model
 
 - **Workflow** identifies a job, ordered steps, roles, side effects, required permissions and evidence. Preserve native scripts and prompts where translation would be lossy.

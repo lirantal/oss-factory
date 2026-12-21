@@ -28,7 +28,7 @@ Each rule names one existing location. The target must match the adapter and the
 - `export` starts at a native workflow or orchestration document. Use `/orchestration/definition/limits/maxActiveInstances` for the native counterpart above.
 - `manifest` and `index` start at the named workflow, orchestration or agent row. A claim covers that location only. Review all representations during adoption. A projection can omit or normalize a native value.
 - Paths use JSON Pointer escaping for object keys. Claim a whole ordered array, never a numeric position within it. Comparison preserves types, nulls, array order and literal text. Object key order and JSON formatting are immaterial.
-- For Review instructions, use either one whole-field mode or a complete `slots` map of shadow and managed spans. A managed span must occur exactly once at its reviewed Unicode offsets and match its recorded digest. Moving, duplicating or losing it requires review. Text outside the span may change if those checks still pass.
+- For Review instructions, use either one whole-field mode or a complete `slots` map of observed, shadow and managed spans. A managed span must occur exactly once at its reviewed Unicode offsets and match its recorded digest. Moving, duplicating or losing it requires review. Text outside the span may change if those checks still pass.
 - Missing files, unbound paths, unknown formats, duplicate keys and overlapping claims fail validation. Sync never expands the set of generated manifest fields based on the map. Access, routes, credentials and the phase model stay authored. Capture dates are sync bookkeeping.
 
 ## When a refresh conflicts
@@ -40,3 +40,11 @@ Sync checks the complete proposed batch, including indirectly recomputed agent u
 3. Recapture and retry after reconciliation. Run `python3 scripts/validate.py`, `python3 scripts/test_ownership.py` and `python3 scripts/plan_review.py --offline --preview`. A legitimate shadow refresh can invalidate the compiler's separately pinned baseline. Inspect the full native diff before rebinding it.
 
 The planner reports ownership for each Review span. A mixed or otherwise non-shadow parent needs explicit adoption review before the existing shadow rehearsal can use it. This map cannot enable a writer or authorize a deployment.
+
+## Disposable handback exercise
+
+Run the [offline ownership lifecycle](../../docs/FAC_OWNERSHIP.md). The [import mirror](review_transfer.py) creates its own temporary directory and copies only repository JSON inputs. The simulated writer receives the isolated reporting field. It never receives an indexed parent.
+
+At v2, the ordinary importer rejects the console replacement. After independently verifying the v3 resolution, the exercise models a separately reviewed Git edit on the copy. It checks the complete reconstructed export against the compiled Ready proposal, advances only the copied intent and corresponding baseline evidence, then exercises normal sync and recompilation. This fixture step grants no override to snapshot sync.
+
+After the freeze and release, only Ready's `report` slot becomes observed on the copy. The identical console edit at v4 imports without advancing the copied compiler pins. Compilation must then report stale evidence. The real map, exports, spec and pins remain untouched.

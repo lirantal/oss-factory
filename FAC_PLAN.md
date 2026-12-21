@@ -6,7 +6,9 @@
 
 [Founding conversation](FAC_THESIS.md) · [Target architecture](docs/FAC_ARCHITECTURE.md) · [Review contract](docs/REVIEW.md) · [Overcut pilot](adapters/overcut/FAC_PILOT.md) · [Fresh session prompt](FAC_HANDOFF.md)
 
-**Phase 4A · Snapshot ownership enforced offline.** The [field map and procedure](adapters/overcut/OWNERSHIP.md) now govern imports. All ten Review spans remain in shadow mode. No ownership has transferred.
+**Phase 4A · Ownership lifecycle rehearsed offline.** The [reporting exercise](docs/FAC_OWNERSHIP.md) runs from shadow through adoption, a three-way conflict, a verified repair and a zero-change repeat to handback. An old approval fails immediately on release.
+
+**Snapshot ownership enforced offline.** The [field map and procedure](adapters/overcut/OWNERSHIP.md) now govern imports. All ten Review spans remain in shadow mode. No ownership has transferred.
 
 **First canary prepared offline.** The [reporting canary](docs/FAC_CANARY.md) is unbound. The [Review packet](adapters/overcut/PLANNING.md#end-to-end-rehearsal) connects the compiler and planner to detached copies of the native exports. The [recovery drill](docs/FAC_SIMULATION.md) tests atomic, staged and operator-assisted updates locally. No remote target, provider capability or real approval is implied. Reader qualification continues independently.
 
@@ -106,6 +108,7 @@ Follow the [pilot protocol](adapters/overcut/FAC_PILOT.md). Split the work into 
 - [x] Reconstruct candidate documents from their Review spans, retain all planner blockers and exercise assisted recovery against inert copies. Verify no-op, shared and caller-only scenarios. The shared example recovered four of six effects and completed the last two. All original exports were restored in the fixture.
 - [x] Prepare a single-field isolated reporting canary offline. Check real parent ownership and reverse pins, verify the exact draft and publication receipts, simulate lost replies and restore the complete baseline. Record acceptance, observation, stop and recovery criteria.
 - [x] Enforce field ownership in snapshot sync. Use synthetic transfers to prove that managed values survive native replacements, projection, indirect updates and version-only refreshes. Keep unrelated updates possible and show actual Review ownership in the planner.
+- [x] Rehearse adoption and handback of a single field on disposable copies. Prove the same edit is refused while managed and accepted after release, the repeat is empty, a restart preserves the freeze and prior approvals expire on transfer.
 - [ ] Select an isolated remote target with synthetic items, no production triggers, no inherited write grants and no real delivery credentials. Require separate approval before any remote mutation. Start with one low-risk reversible configuration change.
 - [ ] Bind the approved plan to an immutable protected revision and authenticated environment. Use least privilege and an environment lock. Demonstrate conditional update or equivalent exclusion of console writers. If unavailable, retain manual apply for that operation.
 - [ ] On the isolated target, write a durable intent record before acting. Preserve previous versions and drafts, verify each postcondition, and resume only after reconciling completed work. A second apply of unchanged desired state must make zero writes.
