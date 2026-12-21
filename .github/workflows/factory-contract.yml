@@ -31,6 +31,7 @@ jobs:
         run: |
           python3 scripts/test_review.py
           python3 scripts/test_planning.py
+          python3 scripts/test_ownership.py
       - name: Exercise offline writer failure and recovery
         run: |
           python3 scripts/test_writer.py
