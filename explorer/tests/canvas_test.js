@@ -44,7 +44,74 @@ async function exported() {
     !svg.querySelector("script,[tabindex]") && !xml.includes("NaN"),"Invalid SVG");
   return svg;
 }
+async function checkPhases() {
+  await openPage("index.html?view=journey&mode=phases&open=0,1,3,4&node=review&workers=9");
+  // Let initial framing and the resize observer finish before comparing Fit.
+  await new Promise(resolve => setTimeout(resolve,100));
+  const initial = get("#world").getAttribute("transform");
+  click("#fit");
+  check(initial === get("#world").getAttribute("transform"),"Phases did not start at Fit");
+  check(all(".legend span").length === 7 && get(".legend").textContent.includes("Conditional path"),"Legend");
+  check(all("[data-trigger]").map(n => n.dataset.trigger).join() === "event,command,label","Intake triggers");
+  check(get('[data-trigger="label"] [stroke-dasharray]') && get('[data-trigger="command"]').textContent.includes("/issue-to-pr"),"Intake badges");
+  check(get('[data-condition="Verified in scope"]') && get('[data-condition="Actionable findings"]'),"Missing workflow arrows");
+  check(get('[data-condition="Evidence current"]') && get('[data-result="outcome"]').textContent.includes("stays open"),"Review outcome");
+
+  function route(name,from,to,dashed) {
+    const line = get('[data-route="'+name+'"] path');
+    check(line && line.hasAttribute("stroke-dasharray") === dashed, "Path style for " + name);
+    const center = selector => {
+      const box = get(selector).getBBox();
+      return box.y + box.height/2;
+    };
+    const start = line.getPointAtLength(0), end = line.getPointAtLength(line.getTotalLength());
+    check(Math.abs(start.y-center(from)) < 2 && Math.abs(end.y-center(to)) < 2,"Misaligned " + name);
+  }
+  function checkRails() {
+    route("Existing plan",'[data-part="phase-1"]','[data-part="phase-3"]',true);
+    route("Existing PR",'[data-part="phase-1"]','[data-part="phase-4"]',true);
+    route("New head",'[data-part="worker-9"]','[data-part="worker-8"]',false);
+    route("Marked PR",'[data-part="worker-8"]','[data-part="worker-10"]',true);
+    route("Ordinary PR passes",'[data-part="worker-8"]','[data-result="outcome"]',true);
+  }
+  checkRails();
+  click('[data-part="worker-8"]');
+  click('[data-part="phase-2"]');
+  checkRails();
+  const drawing = await exported();
+  check(drawing.querySelectorAll("[data-route]").length === 5 && drawing.querySelectorAll("[data-choice]").length > 10,"Incomplete SVG");
+  click('[data-part="choice-9-0"]');
+  check(get("#node-kind").textContent === "Wait or stop" && get("#detail").textContent.includes("Wait for the change"),"Patch inspector");
+  await openPage(url().href);
+  check(get("#detail h2").textContent === "Patch pending","Lost selected stop");
+  click('[data-part="choice-2-0"]');
+  check(param("node") === "create","Existing plan jump");
+  click('[data-part="choice-2-1"]');
+  check(param("node") === "review","Existing PR jump");
+  click("#collapse");
+  click('[data-part="phase-4"]');
+  await new Promise(resolve => setTimeout(resolve,100));
+  click(all("#detail button").find(n => n.textContent === "Fit this phase"));
+  await new Promise(resolve => setTimeout(resolve,100));
+  const viewport = get("#graph").getBoundingClientRect();
+  const review = get('[data-part="phase-4"]').parentElement.getBoundingClientRect();
+  check(review.height > viewport.height*.78,"Fit this phase did not zoom in "+review.height+" / "+viewport.height);
+  check(viewport.top <= review.top && viewport.bottom >= review.bottom,"Phase cropped");
+  const zoom = get("#zoom-level").textContent;
+  click('[data-part="choice-9-0"]');
+  await new Promise(resolve => setTimeout(resolve,100));
+  check(get("#zoom-level").textContent === zoom,"Inspecting a stop reset the zoom");
+  click('[data-part="phase-4"]');
+  check(!get('[data-route="New head"]') && get('[data-route="Existing PR"]'),"Stale or missing route after collapse");
+  await openPage("index.html?view=ready&mode=phases&open=2,3,4");
+  check(get('[data-route="Recheck CI"]') && get('[data-route="Confirmed push"]') &&
+    get('[data-route="Verified fork push"]') && !get('[data-route="New head"]'),"Ready must return through CI");
+  await openPage("index.html?view=routes-standalone-review&mode=phases&open=0,1,2");
+  check(!get("[data-route]") && !get("#world").textContent.includes("Fix Review Comments"),"Standalone inherited a fix loop");
+}
+
 async function run() {
+  await checkPhases();
   await openPage("index.html");
   check(param("mode") === "phases" && get("#swim").hidden && get("#grouping").hidden,"Default controls");
   const count = all("#views button").length;

@@ -613,3 +613,29 @@ for (const [key,id] of [["journey",snapshot.orchestration.id], ["ready",snapshot
   }
 }
 console.log("Shared phase membership, layer placement, highlights and ordered visits passed.");
+
+// Canvas shortcuts may include supervisor decisions, but every destination
+// and every stop explanation must also exist in the shared inspector.
+for (const id of Object.keys(snapshot.orchestrations)) {
+  const plan = window.phasePlan(snapshot,id);
+  const details = window.phaseDetails(snapshot,plan);
+  for (const i of plan.W.keys()) {
+    const actions = details.choices(i);
+    assert.equal(new Set(actions.map(a => a.text)).size,actions.length,plan.W[i].id);
+    for (const {matches,target} of actions) {
+      assert(matches.length && (target === null || plan.W[target]),id);
+      for (const [when,to] of matches) {
+        assert(details.edges(i).some(([reason,end]) => reason === when && end === to));
+        assert(target === null ? typeof to === "string" : to === target);
+      }
+    }
+  }
+  if (plan.issue) {
+    assert.deepEqual(details.choices(2).map(c => [c.text,c.target]),[
+      ["Existing plan",7],["Existing PR",8],["Wait or stop",null],
+    ]);
+    assert.deepEqual(details.choices(10).map(c => c.target),[9,10,null]);
+    assert.equal(details.choices(9)[0].text,"Patch pending");
+  }
+}
+console.log("Phase shortcuts and wait explanations agree with the inspector.");

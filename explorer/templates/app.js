@@ -209,7 +209,8 @@
     if (part === "outcome") state.outcome = detail;
     selectNode(plan.workers[i].id, true);
     if (part === "step" || part === "inspect" || part === "outcome") {
-      if (!mobile.matches && el("focus").getAttribute("aria-pressed") !== "true") setInspector(true);
+      if (!mobile.matches && el("focus").getAttribute("aria-pressed") !== "true" &&
+          panelToggle.getAttribute("aria-expanded") === "false") setInspector(true);
     }
   }
   for (const key of ["collapse","open-phases","open-steps"]) {
@@ -826,9 +827,10 @@
   }
   function fitPhase(phase) {
     const box = layout.anchors.get("phase-"+phase);
-    const available = graph.clientHeight - 32;
+    const padding = 36;
+    const available = graph.clientHeight - 2*padding;
     scale = Math.min(1.35, (viewport.clientWidth-32)/layout.width, available/box.contentHeight);
-    pan = {x:(viewport.clientWidth-layout.width*scale)/2, y:16+(available-box.contentHeight*scale)/2-box.y*scale};
+    pan = {x:(viewport.clientWidth-layout.width*scale)/2, y:padding+(available-box.contentHeight*scale)/2-box.y*scale};
     updateTransform();
   }
   function zoom(factor, anchorX = viewport.clientWidth / 2, anchorY = viewport.clientHeight / 2) {

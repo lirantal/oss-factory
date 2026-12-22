@@ -112,7 +112,7 @@ window.drawFactoryCanvas = function (ctx) {
     g.append(svg("path",{d:"M"+center+" "+y+"v"+(length-6),stroke,"stroke-width":active ? 2.4 : 1.4}),
       svg("path",{d:"M"+center+" "+(y+length)+"l-4 -7h8Z",fill:stroke}));
     if (tag) githubLabel(g,center+12,y+8,caption);
-    else label(g,center+12,y+21,caption,active ? blue : muted,13,active ? 650 : 500,"start",274);
+    else label(g,center+12,y+21,caption,active ? blue : muted,13,active ? 650 : 400,"start",274);
     y += length;
   }
   function banner(parent, text, success = false) {
@@ -120,7 +120,7 @@ window.drawFactoryCanvas = function (ctx) {
     const g = svg("g",{"data-result":success ? "outcome" : "condition"});
     parent.append(g);
     rect(g,cardX,y,cardWidth,37,success ? green : gray,"none",7);
-    label(g,center,y+23,text,success ? "#12654f" : "#405676",13.5,530,"middle",cardWidth-20);
+    label(g,center,y+23,text,success ? "#12654f" : "#405676",13.5,450,"middle",cardWidth-20);
     y += 37;
     return box;
   }
@@ -141,7 +141,7 @@ window.drawFactoryCanvas = function (ctx) {
       const active = stop ? selectedIndex === i && state.outcome === text : visited(i,target);
       const textColor = stop ? "#854b05" : "#455e81";
       rect(g,x,y,width,27,stop ? amber : gray,active ? textColor : "none",6);
-      label(g,x+9,y+18,name,textColor,13,500,"start",width-16);
+      label(g,x+9,y+18,name,textColor,13,400,"start",width-16);
       x += width+6;
     });
     y += 27;
@@ -163,7 +163,7 @@ window.drawFactoryCanvas = function (ctx) {
     const caption = svg("g",{transform:"translate("+lane+" "+mid+") rotate("+(side*90)+")"});
     const size = Math.min(measure(text,13)+12,Math.abs(endY-startY)-10);
     rect(caption,-size/2,-9,size,18,"#f8faff","none",4);
-    label(caption,0,4,text,ink,13,active ? 650 : 500,"middle",size-6);
+    label(caption,0,4,text,ink,13,active ? 650 : 400,"middle",size-6);
     g.append(path,head,caption);
     root.append(g);
   }
@@ -186,7 +186,7 @@ window.drawFactoryCanvas = function (ctx) {
     label(row,x+40,y+33,w.name,ink,15,600,"start",width-180);
     const visits = numbers[i].join(" · ");
     label(row,right-44,y+33,visits ? "№ "+visits : plural(w.steps.length,"step"),
-      visits ? tone : muted,13,visits ? 650 : 480,"end",120);
+      visits ? tone : muted,13,visits ? 650 : 400,"end",120);
     label(row,right-23,y+35,expanded ? "−" : "+",tone,20,600,"middle");
     const anchor = {x,y,width,height,active};
     boxes.push(anchor);
@@ -276,7 +276,7 @@ window.drawFactoryCanvas = function (ctx) {
       group.length === 1 ? "1 workflow · "+plural(W[group[0]].steps.length,"step") : plural(group.length,"workflow");
     const right = phaseX+phaseWidth;
     label(header,right-49,y+33,highlight === "all" ? totals : count+(count === 1 ? " match" : " matches"),
-      count && highlight !== "all" ? tone : muted,13.5,500,"end");
+      count && highlight !== "all" ? tone : muted,13.5,400,"end");
     label(header,right-28,y+35,open ? "−" : "+",tone,20,550,"middle");
     const head = {x:phaseX,y,width:phaseWidth,height:56,active:focused};
     phaseHeaders.push(head);
