@@ -2,6 +2,8 @@
 
 [Issue #26](https://github.com/lirantal/oss-factory/issues/26) changes the [review policy](../../docs/REVIEW.md#severity-and-automatic-fixes). This is an offline comparison against the indexed exports. No skill has been imported, no assignment or parameter has been applied and no field has transferred to Git.
 
+See [isolated runtime checks](REVIEW_RUNTIME.md) for the separate canary project and the limits of the hosted evidence.
+
 ## Reproduce the candidate
 
 Run from the repository root with Python 3 and Git. No service credentials are needed.
