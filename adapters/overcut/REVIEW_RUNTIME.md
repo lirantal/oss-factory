@@ -1,6 +1,6 @@
 # Isolated Review runtime checks for #26
 
-**2026-12-22 · FaC Review Canary 26.** This is a separate test project in the existing workspace. The findings apply only to the tested run contexts. See [the proposed behavior](REVIEW_SEVERITY.md) for the rollout dependencies.
+**2026-12-22 · FaC Review Canary 26.** This is a separate test project in the existing workspace. The findings apply only to the tested run contexts. See [the published behavior](REVIEW_SEVERITY.md) for the rollout dependencies.
 
 ## Isolation
 

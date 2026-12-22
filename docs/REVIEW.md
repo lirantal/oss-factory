@@ -4,7 +4,7 @@
 
 ## Severity and automatic fixes
 
-**Offline proposal for [#26](https://github.com/lirantal/oss-factory/issues/26).** The recorded factory still runs the earlier instructions. The [candidate policy](../spec/review-severity.json) compiles the pinned [oss-code-review](../skills/oss-code-review/SKILL.md) rubric into each delegated analysis instruction. The reviewer profile and permissions stay unchanged. The skill teaches judgment. Workflow steps still own analysis, pruning, posting and the final submission. All four callers see the shared review changes. Only PR to Ready changes its rule for choosing fixes.
+**Published on 2026-12-22 for [#26](https://github.com/lirantal/oss-factory/issues/26).** The [severity policy](../spec/review-severity.json) compiles the pinned [oss-code-review](../skills/oss-code-review/SKILL.md) rubric into each delegated analysis instruction. The reviewer profile and permissions stay unchanged. The skill teaches judgment. Workflow steps still own analysis, pruning, posting and the final submission. All four callers see the shared review changes. Only PR to Ready changes its rule for choosing fixes.
 
 A reliable reproduction answers “does this happen?” Severity answers “who is affected, how badly and how likely is it?” A MAJOR or BLOCKER finding needs a concrete failure scenario, a credible path and user impact. Preserve those details through deduplication. Repetition alone cannot raise severity.
 
@@ -22,9 +22,9 @@ For [Paperlens #110](https://github.com/lirantal/paperlens/pull/110), runtime va
 
 Match the complete, successful bot review to the authorized request, attempt and current green head. Group only actionable, unresolved, current MAJOR and BLOCKER thread IDs from that review into one fix attempt. A high finding that needs human judgment stops automatic repair. The shared five-attempt CI and review budget still applies. An advisory-only result can proceed to readiness checks even after attempt five. A new pushed head goes back to CI. Independent checks, branch protections and the no-merge rule remain in force.
 
-The proposed receipt connects the two workflows. A trusted reader reconciles the review and issues a signed batch bound to the destination run. The fixer checks the signature and compares the batch with a fresh independent read at planning and application. A changed thread list, missing proof or expired receipt stops the fix. The final claim must survive a restart. If a write might already have happened, reconcile it before retrying.
+Code Review puts an instance and head marker in the GitHub review summary. The Ready fixer reads the latest matching bot review at checkout and again before delivery. Its scripts check review membership, the current head, severity, evidence fields and changed lines. The agents match the original comment IDs to open threads and assess actionability. The supervisor checks successful submission, sequencing, green CI and remaining attempts. The signed handoff in the isolated canary remains an experiment.
 
-See the [rebuild guide](../adapters/overcut/REVIEW_SEVERITY.md) for the exact skill version, candidate instructions, Explorer preview and outstanding runtime checks.
+See the [rebuild guide](../adapters/overcut/REVIEW_SEVERITY.md) for the exact skill version, published versions, rollout, recovery and first-use checks.
 
 ## Code Review as a shared workflow
 

@@ -1,6 +1,6 @@
 # Orchestrations
 
-The [proposed PR to Ready rule](REVIEW.md#severity-and-automatic-fixes) limits automatic review fixes to actionable MAJOR and BLOCKER findings. It is separate from the recorded routes below.
+The [PR to Ready rule](REVIEW.md#severity-and-automatic-fixes) limits automatic review fixes to actionable MAJOR and BLOCKER findings. Other callers keep their own repair policies.
 
 ## Single-job requests
 
@@ -41,7 +41,7 @@ The exact `/pr-to-ready` comment or newly applied `pr-to-ready` label authorizes
 - A failed job goes to Fix CI Failures. Use public job and step names to reproduce a scoped problem. Stop for infrastructure, permissions, flakiness, insufficient evidence or a change that would weaken checks. No approval or delivery tokens go to the fixer. A failed run is never a green review input.
 
 - Fetch the repository's `refs/pull/<number>/head` and use that exact commit for review and fixes. A fork branch name alone does not identify a branch in the target repository.
-- Review with zero actionable findings and required checks verified on that head can finish as ready. A fixable finding routes to Fix Review Comments, then Verify CI after a verified push. Stop or wait on uncertainty, no progress, pending checks, or exhausted fix rounds. Merge and draft state remain with the maintainer.
+- With a clear or advisory-only review, verify required checks on that exact head. MINOR and NIT remain visible and consume zero attempts. Send actionable MAJOR and BLOCKER threads from the successful review to Fix Review Comments in one batch, then Verify CI after a verified push. Hold on missing evidence, no progress or remaining high findings after the budget is spent. Merge and draft state remain with the maintainer.
 - Prepare local commits first. Before delivering, verify ancestry, clean checkout, unchanged head and the exact source repository and Git ref. Protect base and default branches and do not force-push. Changes to Actions workflow files are blocked for maintainer review in the shared delivery step.
 - On an in-repository branch, push only to the verified source ref with the runner credential. On a fork, require the author's maintainer-edit grant and a usable runner credential for the fork. These are two independent properties. GitHub giving the maintainer permission to request work on the upstream repo does not transfer the maintainer's Git credentials to the runner.
 - Only PR to Ready can invoke Deliver Fork Fix once per fix after an explicit fork permission denial or missing HTTPS credentials. Require a current editable fork and a bounded patch from the direct fixer run. Check CI on the verified new head before review. A generic 403, branch protection, timeout or stale revision cannot authorize this path.

@@ -15,7 +15,7 @@ python3 scripts/plan_review.py --offline --verify fac-out/plan.json
 Open `fac-out/explorer/review.html` to compare the three candidates with the baseline and follow the guide, nested canvas and route map. The PR preview uses the same offline command. The normal Explorer build stays separate. No API access, secrets or writer are required.
 
 - Default **compatibility** re-creates the published phrasing in the adapter. With the reviewed inputs all three complete exports match byte for byte. Shared eligibility and Ready reporting edits still reach the appropriate callers.
-- For a deliberate impact exercise run `python3 scripts/compile_review.py --mode composed`, then `python3 scripts/plan_review.py --offline --mode composed --preview`. The first command prints the exact local changed spans and writes candidates to `fac-out/composed/`. The second reports three instruction changes and exits 2 because Verify CI and Deliver Fork Fix both pin Ready v8. Their approved producer versions are recorded in [review_impact.py](review_impact.py). The proposed wording omits the pilot's extra stop. No behavior change has been accepted.
+- For a deliberate impact exercise run `python3 scripts/compile_review.py --mode composed`, then `python3 scripts/plan_review.py --offline --mode composed --preview`. The first command prints the exact local changed spans and writes candidates to `fac-out/composed/`. The second reports three instruction changes and exits 2 because Verify CI and Deliver Fork Fix both pin Ready v9. Their approved producer versions are recorded in [review_impact.py](review_impact.py). The proposed wording omits the pilot's extra stop. No behavior change has been accepted.
 - Repeat `--select pr-to-ready` with additional parent keys to check a proposed scope. Planning always examines all three and blocks a selection that would hide another affected parent. The full impact remains visible. No selection can override a pin.
 - Each run replaces `fac-out/plan.json` and `fac-out/summary.md`. Rebuild the preview with the same flags to update it. Only the summary and candidate guide are public projections. Keep the plan and input observations restricted. Never publish `fac-out/` wholesale.
 
@@ -30,7 +30,7 @@ Without an evidence flag, the planner records unknown observation and exits 2. T
 
 ## End-to-end rehearsal
 
-Run the [rehearsal CLI](../../scripts/rehearse_review.py) from the repository root. The commands below are independent. The two example changes currently return exit 2 because both consumers require Ready v8.
+Run the [rehearsal CLI](../../scripts/rehearse_review.py) from the repository root. The commands below are independent. The two example changes currently return exit 2 because both consumers require Ready v9.
 
 ```sh
 python3 scripts/rehearse_review.py
