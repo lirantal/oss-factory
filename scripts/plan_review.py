@@ -30,6 +30,7 @@ def source():
                  "review_cycle_fixture.py", "rehearse_review_cycle.py",
                  "fac_workflow.py", "fac_review_worker.py", "compile_workflow.py", "fac_role.py",
                  "compile_role.py", "fac_environment.py", "fac_binding_fixture.py", "compile_environment.py",
+                 "fac_github_tokens.py", "compile_github_tokens.py",
                  "fac_maintenance.py", "rehearse_maintenance.py", "fac_writer.py", "fac_simulation.py",
                  "review_phase.py", "overcut_projection.py", "compile_review.py", "plan_review.py"))]
     contents = {str(p.relative_to(ROOT)): p.read_text() for p in files}

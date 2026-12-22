@@ -1,0 +1,36 @@
+{
+  "$schema": "./github-tokens.schema.json",
+  "formatVersion": 1,
+  "resourceOwner": "lirantal",
+  "tokens": {
+    "issue-automation": {
+      "key": "GITHUB_ISSUE_AUTOMATION_TOKEN",
+      "type": "fine-grained",
+      "repositories": "environment.optIn",
+      "permissions": {
+        "administration": "read",
+        "contents": "write",
+        "issues": "write",
+        "metadata": "read",
+        "pull_requests": "write",
+        "statuses": "read"
+      }
+    },
+    "ci-approval": {
+      "key": "GITHUB_CI_AUTOMATION_TOKEN",
+      "type": "fine-grained",
+      "repositories": "environment.optIn",
+      "permissions": {
+        "actions": "write",
+        "metadata": "read",
+        "pull_requests": "read"
+      }
+    },
+    "fork-push": {
+      "key": "GITHUB_FORK_PUSH_TOKEN",
+      "type": "classic",
+      "repositories": "accessible-public",
+      "scopes": ["public_repo"]
+    }
+  }
+}
