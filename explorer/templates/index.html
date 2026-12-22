@@ -15,6 +15,8 @@
   <script defer src="components.js"></script>
   <script defer src="phase-model.js"></script>
   <script defer src="canvas-model.js"></script>
+  <script defer src="phase-details.js"></script>
+  <script defer src="canvas.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -74,13 +76,11 @@
         </div>
       </div>
       <div id="delivery-mode">
-        <div class="mode-switch" role="group" aria-label="Diagram detail">
-          <button class="button scope-button" id="swim" type="button" title="Follow one scenario in swimlanes">Single path</button>
-          <button class="button scope-button" id="full" type="button" title="Show every branch in swimlanes">Full graph</button>
-        </div>
-        <div id="phase-links" hidden>
-          <a class="button" href="phases.html">Nested canvas</a>
-          <a class="button" href="phases.html#map">Route map</a>
+        <div class="mode-switch" role="group" aria-label="Canvas view">
+          <button class="button scope-button" id="phases" type="button">Phases</button>
+          <button class="button scope-button" id="full" type="button">Full graph</button>
+          <button class="button scope-button" id="map" type="button" hidden>Route map</button>
+          <button class="button scope-button" id="swim" type="button" hidden>Single path</button>
         </div>
         <div class="trace-bar" id="trace-bar">
           <label id="trace-label" for="scenario">Trace an issue</label>
@@ -95,7 +95,12 @@
       </div>
       <div class="tools-row">
         <div class="lenses">
-          <div class="mode-switch" role="group" aria-label="Group swimlanes">
+          <div id="phase-actions" role="group" aria-label="Expand or collapse" hidden>
+            <button type="button" class="button" id="collapse">Collapse all</button>
+            <button type="button" class="button" id="open-phases">Workflows</button>
+            <button type="button" class="button" id="open-steps">All steps</button>
+          </div>
+          <div class="mode-switch" id="grouping" role="group" aria-label="Group swimlanes" hidden>
             <button type="button" id="phase" class="scope-button">By phase</button>
             <button type="button" id="actor" class="scope-button">By actor</button>
           </div>

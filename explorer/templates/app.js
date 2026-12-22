@@ -19,7 +19,7 @@
   }
   let columns = 4, byActor = false;
   const inLanes = () => !!flows[view].swim;
-  const issueGraph = () => view === "journey" && !inLanes() && !byActor;
+  const issueGraph = () => view === "journey" && !projected() && !inLanes() && !byActor;
   function configureLayers(requested) {
     columns = columnCount();
     tracks = trackNames.filter(name => requested.includes(name));
@@ -169,6 +169,82 @@
   let hoveredEdge = null, pinnedEdge = null;
   let inspectTransition = false, followedHandoff = null;
 
+  const params = new URLSearchParams(location.search);
+  const experimental = params.get("experimental") === "1";
+  const currentFlow = () => Object.values(data.orchestrations).find(q => orchestrationView(q) === view);
+  let mode = window.factoryCanvas.initialMode(params);
+  const projected = () => (mode === "phases" || mode === "map") && !!currentFlow();
+  const canvases = new Map();
+  let layout;
+  function canvas() {
+    const graph = flows[view], cached = canvases.get(view);
+    if (cached?.graph === graph) return cached;
+    const plan = window.factoryCanvas.model(data, currentFlow().id, graph);
+    const state = cached?.state ?? window.factoryCanvas.expansion(plan, canvases.size ? new URLSearchParams() : params);
+    const result = { graph, plan, state, details:window.phaseDetails(data,plan) };
+    canvases.set(view, result);
+    return result;
+  }
+  function focusWorker(id) {
+    if (!currentFlow() || inLanes()) return;
+    const { plan, state } = canvas();
+    state.phase = state.detail = null;
+    if (mode === "phases") state.phases.add(plan.owner(plan.station(id)));
+  }
+  function pick(part, i, detail) {
+    const { plan, state } = canvas();
+    const toggle = (set,key) => set.has(key) ? set.delete(key) : set.add(key);
+    if (part === "layer") return setMode("full", i);
+    if (part === "node") return selectNode(i);
+    state.phase = state.detail = null;
+    if (part === "phase") {
+      toggle(state.phases, i);
+      state.phase = i;
+      selectNode(plan.workers[plan.groups[i][0]].id, true);
+      return;
+    }
+    state.phases.add(plan.owner(i));
+    if (part === "worker") toggle(state.workers,i);
+    if (part === "step") state.detail = detail;
+    selectNode(plan.workers[i].id, true);
+    if (part === "step" || part === "inspect") {
+      if (!mobile.matches && el("focus").getAttribute("aria-pressed") !== "true") setInspector(true);
+    }
+  }
+  for (const key of ["collapse","open-phases","open-steps"]) {
+    el(key).addEventListener("click", () => {
+      const {plan,state} = canvas();
+      state.detail = null;
+      state.phases = new Set(key === "collapse" ? [] : plan.groups.keys());
+      state.workers = new Set(key === "open-steps" ? plan.W.keys() : []);
+      render(true);
+    });
+  }
+  function drawProjection() {
+    const { plan, state, details } = canvas();
+    const nodes = activeNodes();
+    const context = [
+      ["ci", "Repository CI", plan.issue ? "create" : view === "ready" ? "verifyCI" : "mergeVerify"],
+      ["rules", "GitHub governance", "review"],
+      ["landed", "After merge", plan.workers.at(-1).id],
+    ].filter(([id]) => flowNode(id)?.context)
+      .map(([id,label,anchor]) => ({id,label,phase:plan.owner(plan.station(anchor))}));
+    const sequence = examplesForView()[scene]?.nodes ?? [];
+    layout = window.drawFactoryCanvas({ root:world, svg, plan, state, details, selected, sequence,
+      pencil, mode, nodes, highlight, match:matchesHighlight, pick, layers:context,
+      suppressed:() => Date.now() < clickSuppressed,
+      stepMatch:s => highlight === "agent" ? s.agentIds.length > 0 : highlight === "script" && s.kind === "script",
+    });
+    visibleEdges = [];
+    el("route-tip").hidden = true;
+    document.querySelector(".legend").textContent = mode === "map" ? "Select a station for workflow details" :
+      "Select a phase or workflow to expand it";
+    document.querySelector(".edge-key").replaceChildren();
+    el("match-count").hidden = highlight === "all";
+    el("match-count").textContent = nodes.filter(matchesHighlight).length + " matches";
+    renderOutline(plan.workers.map((n,i) => ({ ...n, lane:plan.names[plan.owner(i)] })));
+  }
+
   function html(tag, label, classes) {
     const x = document.createElement(tag);
     if (label !== undefined) x.textContent = label;
@@ -207,7 +283,7 @@
   // Keep horizontal ports fixed when an execution list extends below a card.
   // Shift subsequent rows, their rails and band boundaries together.
   function expansion() {
-    const n = expanded && expanded === selected && prView(view) && flowNode(expanded);
+    const n = !projected() && expanded && expanded === selected && prView(view) && flowNode(expanded);
     if (!n?.workflow || (n.layer && !layers[n.layer]) || (issueGraph() && scope !== "all" && n.region !== scope)) return null;
     return stepExpansion(n);
   }
@@ -217,6 +293,7 @@
       - (fold && !layers.analysis && y >= fold.at ? fold.amount : 0);
   }
   function bounds() {
+    if (projected() && layout) return {x:0,y:0,width:layout.width,height:layout.height};
     const f = flows[view], r = issueGraph() ? f.regions[scope] : { y: 0, height: f.height };
     const y = applyFold(r.y);
     return { x: 0, y, width: r.width ?? f.width, height: applyFold(r.y + r.height) - y };
@@ -251,7 +328,7 @@
     }
     if (flows[view].standalone) {
       const entries = flows[view].nodes.filter(n => n.trigger);
-      const examples = { none: { name: "Choose a scenario" } };
+      const examples = { none: { name: "All branches" } };
       entries.forEach((n, i) => {
         const suffix = entries.length > 1 ? " · " + (namesForEvents[n.trigger.event] ?? n.title) : "";
         const scoped = view === "routes-standalone-review";
@@ -429,7 +506,7 @@
     }
   }
   function matchesHighlight(n) {
-    return !prView(view) || window.factoryComponents.matches(n, highlight);
+    return !currentFlow() || mode === "map" || window.factoryComponents.matches(n, highlight);
   }
   el("highlight").addEventListener("change", e => {
     highlight = e.target.value;
@@ -469,6 +546,13 @@
   function renderGraph() {
     world.replaceChildren();
     world.setAttribute("font-family", pencil ? "FactoryHand, cursive" : uiFont);
+    viewport.classList.toggle("route-view", projected() && mode === "map" && !pencil);
+    if (projected()) {
+      drawProjection();
+      syncLink();
+      updateTransform();
+      return;
+    }
     const defs = svg("defs");
     for (const [id, color] of Object.entries({ ...lineColors, trace: lineColors.loop })) {
       const marker = svg("marker", { id: "arrow-" + id, markerWidth: 11, markerHeight: 11, refX: 10, refY: 5.5, orient: "auto", markerUnits: "userSpaceOnUse" });
@@ -529,10 +613,24 @@
       sample.append(svg("path", { d:"M1 4H23", stroke:lineColors[type], "stroke-width":2, "stroke-dasharray":dash }));
       item.prepend(sample); key.append(item);
     }
+    syncLink();
+    updateHighlight();
+    updateTransform();
+  }
+  let pushNavigation = false;
+  function syncLink() {
     const url = new URL(location.href);
+    for (const k of ["open","workers","phase","detail","review"]) url.searchParams.delete(k);
+    if (currentFlow() && !inLanes()) {
+      const {state} = canvas();
+      url.searchParams.set("open",[...state.phases].join(","));
+      if (state.workers.size) url.searchParams.set("workers",[...state.workers].join(","));
+      if (state.phase !== null) url.searchParams.set("phase",state.phase);
+      if (state.detail) url.searchParams.set("detail",state.detail);
+    }
     if (prView(view) && byActor) url.searchParams.set("group","actor");
     else url.searchParams.delete("group");
-    if (prView(view) && highlight !== "all") url.searchParams.set("highlight",highlight);
+    if (currentFlow() && highlight !== "all") url.searchParams.set("highlight",highlight);
     else url.searchParams.delete("highlight");
     if (expansion()) url.searchParams.set("expand","1");
     else url.searchParams.delete("expand");
@@ -540,15 +638,15 @@
     if (pencil) url.searchParams.set("style", "pencil");
     else url.searchParams.delete("style");
     url.searchParams.set("node", selected);
-    if (prView(view)) url.searchParams.set("mode", full ? "full" : "swim");
+    if (currentFlow()) url.searchParams.set("mode", mode);
     else url.searchParams.delete("mode");
-    if (prView(view)) url.searchParams.set("path", paths[view]);
+    if (inLanes()) url.searchParams.set("path", paths[view]);
     else url.searchParams.delete("path");
     if (prView(view)) url.searchParams.set("layers", tracks.join(","));
     else url.searchParams.delete("layers");
     if (issueGraph()) url.searchParams.set("section", scope);
     else url.searchParams.delete("section");
-    if (prView(view) && scene !== "none") {
+    if (currentFlow() && scene !== "none") {
       url.searchParams.set("example", scene);
       url.searchParams.set("step", String(step + 1));
     } else {
@@ -556,13 +654,14 @@
       url.searchParams.delete("step");
     }
     if (url.href !== location.href) {
-      try { history.replaceState(null, "", url); }
+      try { history[pushNavigation ? "pushState" : "replaceState"](null, "", url); }
       catch { /* Some browsers restrict local file history updates. */ }
     }
-    updateHighlight();
-    updateTransform();
+    pushNavigation = false;
   }
+  window.addEventListener("popstate", () => location.reload());
   function updateHighlight() {
+    if (projected()) return;
     const picked = pinnedTransition() ?? visibleEdges.find(e => edgeId(e) === hoveredEdge);
     const trace = traceNodes();
     const fullPath = pinnedEdge ? pinnedRoute() : picked ? visibleEdges.filter(e => pathKey(e) === pathKey(picked)) : [];
@@ -574,7 +673,7 @@
     const isolate = nodes.size > 0;
     const traced = new Set(trace);
     const hits = new Set(activeNodes().filter(n => matchesHighlight(n)).map(n => n.id));
-    const filtering = prView(view) && highlight !== "all";
+    const filtering = currentFlow() && highlight !== "all";
     el("match-count").hidden = !filtering;
     el("match-count").textContent = hits.size + " visible";
     for (const n of world.querySelectorAll(".map-node")) {
@@ -636,9 +735,9 @@
     const mini = el("minimap"), f = bounds(), ratio = Math.min(151 / f.width, 85 / f.height);
     const ox = (160 - f.width * ratio) / 2, oy = (94 - f.height * ratio) / 2 - f.y * ratio;
     mini.replaceChildren(svg("rect", { x: 0, y: 0, width: 160, height: 94, rx: 5, fill: "#f6f8fc" }));
-    for (const n of activeNodes()) {
+    for (const n of projected() ? layout.boxes : activeNodes()) {
       mini.append(svg("rect", { x: ox + n.x * ratio, y: oy + n.y * ratio, width: n.width * ratio, height: n.height * ratio,
-        rx: 1.5, fill: n.id === selected ? "#2365ed" : palette[kind(n)][1] }));
+        rx: 1.5, fill: n.active || n.id === selected ? "#2365ed" : projected() ? "#a4b9d8" : palette[kind(n)][1] }));
     }
     const x = Math.max(0, ox - pan.x / scale * ratio), y = Math.max(0, oy - pan.y / scale * ratio);
     const xr = Math.min(160, ox + (viewport.clientWidth - pan.x) / scale * ratio);
@@ -646,8 +745,13 @@
     if (xr > x && yr > y) mini.append(svg("rect", { x, y, width: xr - x, height: yr - y, rx: 3, fill: "none", stroke: "#375abb", "stroke-width": 1.5 }));
   }
   function revealSelection(id = selected) {
-    if (!prView(view) || !viewport.clientWidth) return;
-    const n = activeNodes().find(n => n.id === id);
+    if (!currentFlow() || !viewport.clientWidth) return;
+    let n;
+    if (projected()) {
+      const { plan, state } = canvas();
+      const key = mode === "phases" && state.phase !== null && id === selected ? "phase-" + state.phase : id;
+      n = layout.anchors.get(key) ?? layout.anchors.get(plan.workers[plan.station(id)].id);
+    } else n = activeNodes().find(n => n.id === id);
     if (!n) return;
     const left = n.x * scale + pan.x, right = left + n.width * scale;
     if (left < 10 || right > viewport.clientWidth - 10) {
@@ -677,12 +781,15 @@
     updateTransform();
   }
   function frameGuide() {
-    if (!prView(view)) return fit();
+    if (!prView(view) && !projected() || mode === "map") return fit();
     if (!viewport.clientWidth) return;
     fitWidth();
     // The six-column overview needs a little more room than wrapping paths.
-    const min = full && !byActor ? .84 : laneMinScale;
-    scale = Math.max(min, Math.min(scale, 1.12));
+    const min = projected() ? .40 : full && !byActor ? .84 : laneMinScale;
+    if (projected()) {
+      const overview = (viewport.clientHeight - 90) / layout.height;
+      scale = Math.max(min, Math.min(scale, 1.12, Math.max(.88,overview)));
+    } else scale = Math.max(min, Math.min(scale, 1.12));
     clampScroll();
     updateTransform();
     revealSelection();
@@ -763,7 +870,7 @@
     const workers = [...new Map(nodes.filter(n => n.workflow).map(n => [n.workflow.id,n])).values()];
     const roles = [...new Set(workers.flatMap(n => n.workflow.agents))];
     el("architecture-title").textContent = flows[view].title + " · Architecture";
-    target.replaceChildren(html("p", "Visible diagram · " + (inLanes() ? "Single path" : "Full graph") +
+    target.replaceChildren(html("p", "Orchestration · " + el(mode).textContent +
       ". Repeated workflows and roles count once. Examples describe the snapshot, not live runs.", "summary"));
     const stats = html("div", undefined, "totals");
     for (const [name,value] of [["Triggers",nodes.filter(n => kind(n) === "trigger").length],
@@ -799,10 +906,67 @@
     }
     overview.showModal();
   });
+  function compareReview(target, { plan, details }) {
+    const policy = plan.binding?.review;
+    if (!policy) return;
+    const rules = section(target, "Review in this orchestration");
+    list(rules, [details.clean[policy.clean], "After a push, run " +
+      plan.W.find(w => w.id === policy.pushed).name + " on the new head.", details.budget[policy.fixBudget]]);
+    for (const [id,key] of guides) {
+      if (key !== view) rules.append(action("Compare · " + data.orchestrations[id].name, () => setView(key,"review")));
+    }
+  }
+  function inspectPart(target) {
+    const current = canvas(), { plan, state, details } = current;
+    const i = plan.direct.get(selected);
+    if (i === undefined) return false;
+    const w = plan.W[i];
+    if (mode === "phases" && state.phase !== null) {
+      const phase = state.phase, group = plan.groups[phase];
+      el("node-kind").textContent = "Phase " + (phase+1);
+      target.append(html("h2",plan.names[phase]));
+      if (details.summary[phase]) target.append(html("p",details.summary[phase],"summary"));
+      const members = section(target,"Workflows");
+      for (const j of group) members.append(action(plan.W[j].name,() => selectNode(plan.workers[j].id)));
+      if (group.some(j => plan.W[j].id === "code-review")) compareReview(target,current);
+      return true;
+    }
+    const part = mode === "phases" && w.steps.find(s => s.key === state.detail);
+    if (!part) return false;
+    el("node-kind").textContent = "Step " + (w.steps.indexOf(part)+1) + " · " + part.kind.replaceAll("-"," ");
+    target.append(html("h2",part.name),html("p",part.note,"summary"));
+    if (part.agentIds.length) list(section(target,"Participating agents"),part.agentIds.map(id => data.agents[id].name));
+    target.append(action("Back to " + w.name, () => selectNode(selected)));
+    return true;
+  }
+  function inspectWorker(target) {
+    const current = canvas(), { plan, state, details } = current;
+    const i = plan.direct.get(selected);
+    if (i === undefined) {
+      target.append(action("Locate in Full graph", () => setMode("full")));
+      return;
+    }
+    if (mode === "map") target.append(action("Open in Phases", () => setMode("phases")));
+    else target.append(action(state.workers.has(i) ? "Collapse steps" : "Show steps",
+      () => pick("worker",i)));
+    if (plan.W[i].id === "code-review") compareReview(target,current);
+    const exits = details.edges(i);
+    if (exits.length) {
+      const routes = section(target, "Conditions and outcomes");
+      for (const [when, to] of exits) {
+        const row = html("p", undefined, "outcome");
+        row.append(html("strong",when + " · "),typeof to === "number" ?
+          action(plan.W[to].name, () => selectNode(plan.workers[to].id)) : to);
+        routes.append(row);
+      }
+    }
+  }
+
   function renderInspector() {
     const target = el("detail");
     target.parentElement.scrollTop = 0;
     target.replaceChildren();
+    if (projected() && inspectPart(target)) return;
     const pinned = pinnedTransition();
     if (pinned && inspectTransition) {
       const [from, to] = [pinned.from, pinned.to].map(flowNode);
@@ -840,9 +1004,10 @@
       target.append(html("p", w.agents.length ? w.agents.join(" · ") : "Deterministic script", "roles"));
     }
     target.append(html("p", current.detail ?? w?.summary ?? current.note, "summary"));
+    if (projected()) inspectWorker(target);
     if (w && !current.triggerEntry && contracts[w.id]) {
       const [input, output] = contracts[w.id];
-      if (prView(view) && !viewport.hidden) target.append(action(expanded === current.id ? "Collapse steps" : "Show " + w.steps.length + " steps on canvas", () => {
+      if (!projected() && prView(view) && !viewport.hidden) target.append(action(expanded === current.id ? "Collapse steps" : "Show " + w.steps.length + " steps on canvas", () => {
         expanded = expanded === current.id ? null : current.id;
         selectNode(current.id);
       }));
@@ -1078,7 +1243,8 @@
       setView(target, node.id);
     }
   }
-  function selectNode(id) {
+  function selectNode(id, keep = false) {
+    if (!keep) focusWorker(id);
     if (expanded !== id) expanded = null;
     if (!followsPin(id)) resetRoute();
     hoveredEdge = null; inspectTransition = false;
@@ -1147,19 +1313,20 @@
     el("view-title").textContent = flows[view].title;
     el("view-description").textContent = flows[view].description;
     const delivery = issueGraph(), swim = inLanes();
-    document.querySelector(".mode-switch").hidden = !prView(view);
+    el("swim").hidden = !experimental || !prView(view);
+    el("grouping").hidden = !experimental || !prView(view) || projected();
+    el("phase-actions").hidden = !projected() || mode !== "phases" || viewport.hidden;
+    for (const key of ["swim","full","phases","map"]) el(key).setAttribute("aria-pressed",String(key === mode));
     el("architecture").hidden = !prView(view);
     el("actor").setAttribute("aria-pressed", String(byActor));
     el("phase").setAttribute("aria-pressed", String(!byActor));
     viewport.classList.toggle("branched", !!flows[view].branched);
-    el("swim").setAttribute("aria-pressed", String(swim));
-    el("full").setAttribute("aria-pressed", String(full));
     const available = flows[view].available ?? trackNames;
-    document.querySelector(".tools-row").hidden = !prView(view);
+    document.querySelector(".tools-row").hidden = !currentFlow() || mode === "map";
     el("layer-menu").hidden = !prView(view) || (delivery && !["all", "delivery"].includes(scope));
     el("layer-label").textContent = "Layers · " + available.filter(name => tracks.includes(name)).length;
     for (const button of trackButtons) {
-      button.hidden = (view === "journey" || swim) && button.dataset.track === "factory";
+      button.hidden = button.dataset.track === "factory";
       const enabled = tracks.includes(button.dataset.track);
       button.setAttribute("aria-pressed", String(enabled));
       button.disabled = !available.includes(button.dataset.track) || (!delivery && !swim && enabled && tracks.length === 1);
@@ -1167,24 +1334,15 @@
     }
     el("all-tracks").hidden = available.length === 1;
     el("all-tracks").textContent = available.every(name => tracks.includes(name)) ? "Factory only" : "Show all";
-    document.querySelector(".gesture").textContent = flows[view].branched
+    document.querySelector(".gesture").textContent = projected() ? "Drag to pan · Ctrl/⌘ + scroll to zoom" : flows[view].branched
       ? "Scroll through lanes · click a line to pin" : "Hover a line to trace it · click to pin";
-    el("fit-width").hidden = !prView(view);
+    el("fit-width").hidden = !currentFlow();
     const controls = el("layer-controls"); controls.replaceChildren();
     const scopes = el("scope-controls"); scopes.replaceChildren();
     scopes.hidden = !delivery;
     const examples = examplesForView(), scenario = el("scenario");
     el("trace-bar").hidden = !Object.keys(examples).length;
-    const routeId = view.startsWith("routes-") ? view.slice("routes-".length) : null;
-    const selectedFlow = Object.values(data.orchestrations).find(q => q.id === routeId || guides.get(q.id) === view);
-    el("phase-links").hidden = !selectedFlow;
-    if (selectedFlow) {
-      const path = "phases.html?flow=" + encodeURIComponent(selectedFlow.id);
-      const [canvas, map] = el("phase-links").querySelectorAll("a");
-      canvas.href = path;
-      map.href = path + "#map";
-    }
-    el("delivery-mode").hidden = !prView(view) && !flows[view].standalone;
+    el("delivery-mode").hidden = !currentFlow();
     el("trace-label").replaceChildren(icon("trace", 14), "Scenario");
     const scenarioKey = view + ":" + full + ":" + tracks.join(",") + ":" + Object.keys(examples).join(",");
     if (scenario.dataset.view !== scenarioKey) {
@@ -1268,42 +1426,29 @@
     resetRoute();
     render(true);
   }
-  function setMode(advanced) {
-    if (advanced === full) return;
-    const onStep = examplesForView()[scene]?.nodes?.[step] === selected;
-    const id = flowNode(selected)?.ref ?? selected;
-    // Start Full graph on All branches. Keep the single path in paths[view].
-    if (advanced || (!onStep && !flowNode(selected)?.context && !examplesForView()[scene]?.nodes?.includes(id))) {
-      scene = "none";
-    }
-    if (scene === "none") {
-      step = 0;
-      if (!advanced) {
-        const all = window.deliveryExamples(view);
-        if (!all[paths[view]]?.nodes.includes(id)) {
-          paths[view] = Object.keys(all).find(k => all[k].nodes.includes(id)) ?? paths[view];
-        }
-        step = Math.max(0, all[paths[view]]?.nodes.indexOf(id) ?? 0);
-      }
-    }
-    full = advanced;
+  function setMode(next, id = selected) {
+    if (mode === next) return;
+    pushNavigation = true;
+    if (inLanes()) id = flowNode(id)?.ref ?? id;
+    mode = next;
+    full = mode !== "swim";
+    byActor = false;
+    expanded = null;
     scope = "all";
-    layers = { analysis: true, review: true };
-    const wasExpanded = expanded === selected;
-    rebuildDelivery(tracks, onStep && scene !== "none" ? undefined : id);
-    if (wasExpanded && flowNode(selected)?.workflow) {
-      expanded = selected;
-      render(true);
+    layers = {analysis:true, review:true};
+    if (mode === "phases") {
+      const {plan,state} = canvas();
+      if (state.phase === null) state.phases.add(plan.owner(plan.station(id)));
     }
+    rebuildDelivery(tracks,id);
   }
+  for (const key of ["phases","full","swim","map"]) el(key).addEventListener("click", () => setMode(key));
   for (const id of ["phase","actor"]) el(id).addEventListener("click", () => {
     byActor = id === "actor";
     scope = "all";
     layers = {analysis:true,review:true};
     rebuildDelivery(tracks,selected);
   });
-  el("full").addEventListener("click", () => setMode(true));
-  el("swim").addEventListener("click", () => setMode(false));
   function changeLayers(next) { rebuildDelivery(next, selected); }
   for (const button of trackButtons) {
     button.addEventListener("click", () => {
@@ -1316,14 +1461,19 @@
     changeLayers(available.every(name => tracks.includes(name)) ? ["factory"] : available);
   });
   function setView(key, n) {
-    if (key === "journey" && !tracks.includes("factory")) configureLayers(["factory", ...tracks]);
+    pushNavigation = key !== view;
+    if (!prView(key) && mode === "swim") mode = "full";
+    if (full !== (mode !== "swim")) {
+      full = mode !== "swim"; byActor = false; configureLayers(tracks);
+    }
     if (prView(key) && n && !flows[key].nodes.some(node => node.id === n)) {
-      full = true;
+      full = true; mode = "full";
       configureLayers(["factory", ...tracks]);
     }
     expanded = null;
     view = key; scene = inLanes() ? paths[key] : "none"; step = 0; el("scenario").value = "none";
-    selected = n ?? flows[key].initial;
+    selected = n ?? (projected() ? canvas().plan.workers[0].id : flows[key].initial);
+    focusWorker(selected);
     if (inLanes()) step = Math.max(0, flows[key].visits.indexOf(selected));
     if (issueGraph()) {
       const node = flows[key].nodes.find(x => x.id === selected);
@@ -1343,6 +1493,7 @@
     if (scene !== "none") {
       layers = { analysis: true, review: true };
       selected = examplesForView()[scene].nodes[0];
+      focusWorker(selected);
       if (issueGraph() && scope !== "all") scope = journeyRegion(flowNode(selected));
     }
     resetRoute();
@@ -1393,7 +1544,7 @@
   });
   viewport.addEventListener("wheel", event => {
     if (event.target.closest("button")) return;
-    if (prView(view) && !event.ctrlKey && !event.metaKey) {
+    if (currentFlow() && !event.ctrlKey && !event.metaKey) {
       hoverAfter = Date.now() + 160;
       if (hoveredEdge) { hoveredEdge = null; updateHighlight(); }
       const before = pan.y, left = pan.x;
@@ -1480,7 +1631,7 @@
     exported.append(content);
     const blob = new Blob([new XMLSerializer().serializeToString(exported)], { type: "image/svg+xml;charset=utf-8" });
     const url = URL.createObjectURL(blob), a = html("a");
-    a.href = url; a.download = "factory-" + view + (inLanes() ? "-swim-" + paths[view] : issueGraph() ? "-" + scope : "") + (flows[view].layered ? "-" + tracks.join("-") : "") + (pencil ? "-pencil" : "") + ".svg"; document.body.append(a); a.click(); a.remove();
+    a.href = url; a.download = "factory-" + view + (projected() ? "-" + mode : "") + (inLanes() ? "-swim-" + paths[view] : issueGraph() ? "-" + scope : "") + (flows[view].layered ? "-" + tracks.join("-") : "") + (pencil ? "-pencil" : "") + ".svg"; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     const toast = el("toast"); toast.textContent = "SVG exported"; toast.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
@@ -1550,7 +1701,7 @@
   document.addEventListener("click", event => {
     if (!event.target.closest("#layer-menu")) el("layer-menu").open = false;
     if (event.target.closest("#menu")) return;
-    const target = event.composedPath().find(item => item instanceof Element && item.matches(".workflow-item,.nav-item,.map-node,.map-edge,.outline-row"));
+    const target = event.composedPath().find(item => item instanceof Element && item.matches(".workflow-item,.nav-item,.map-node,.map-edge,.outline-row,.canvas-item:not([aria-expanded])"));
     if (target || !event.target.closest("#navigation")) toggleMenu(false);
     if (target?.matches(".workflow-item,.outline-row") && panelToggle.getAttribute("aria-expanded") === "false") setInspector(true);
     if (!target || !matchMedia("(max-width: 1150px)").matches ||
@@ -1585,17 +1736,15 @@
   if (compact.matches) setInspector(false);
   el("drawer-close").addEventListener("click", () => setInspector(false));
   panelToggle.addEventListener("click", () => setInspector(panelToggle.getAttribute("aria-expanded") !== "true"));
-  const params = new URLSearchParams(location.search);
-  byActor = params.get("group") === "actor";
+  byActor = experimental && mode === "full" && params.get("group") === "actor";
   const linkedView = params.get("view");
   if (linkedView && Object.hasOwn(flows, linkedView)) view = linkedView;
-  // Older section, layer and node links address the original full graph.
-  full = params.get("mode") === "full" || (prView(view) && !params.has("mode") &&
-    ["section", "layers", "node"].some(name => params.has(name)));
+  if (mode === "swim" && !prView(view)) mode = "full";
+  full = mode !== "swim";
   if (prView(view)) paths[view] = params.get("path") || "normal";
   const requested = params.has("layers") ? params.get("layers").split(",") : full ? ["factory"] : tracks;
-  configureLayers(full && view !== "journey" ? requested : ["factory", ...requested]);
-  selected = flows[view].initial;
+  configureLayers(["factory", ...requested]);
+  selected = projected() ? canvas().plan.workers[0].id : flows[view].initial;
   scope = "all";
   el("workflow-count").textContent = data.workflows.length;
   const sectionKey = params.get("section");
@@ -1604,8 +1753,8 @@
   const legacy = view === "merge"
     ? { request: "merge-command", gate: "mergeVerify", passed: "merge-done", blocked: "merge-wait" }
     : { request: "pr-command", gate: "pr-checks", passed: "pr-done", blocked: "pr-checks" };
-  const oldId = params.get("node");
-  const nodeKey = inLanes() ? ({ implement: "create", fresh: "reopen-stop", push: view === "merge" ? "fix" : "pr-push" }[oldId] ?? oldId) : oldId;
+  const oldId = params.get("review") === "1" && prView(view) ? "review" : params.get("node");
+  const nodeKey = inLanes() ? ({ implement: "create", fresh: "reopen-stop", push: view === "merge" ? "fix" : "pr-push" }[oldId] ?? oldId) : oldId === "again" ? "review" : oldId;
   const linkedNode = flowNode(nodeKey) ?? (flows[view].layered && view !== "journey" &&
     flowNode({ ...legacy, revision: "review", assessment: "scope" }[nodeKey]));
   if (linkedNode?.layer?.endsWith("-off")) layers[linkedNode.layer.slice(0, -4)] = false;
@@ -1613,7 +1762,8 @@
   else if (!activeNodes().some(n => n.id === selected)) selected = activeNodes()[0]?.id;
   if (prView(view) && !Object.hasOwn(window.deliveryExamples(view),paths[view]) && !Object.hasOwn(flows[view].scenes ?? {},paths[view])) paths[view] = "normal";
   const initialExamples = examplesForView();
-  scene = inLanes() ? paths[view] : Object.hasOwn(initialExamples, params.get("example")) ? params.get("example") : "none";
+  const example = params.get("example") ?? params.get("path");
+  scene = inLanes() ? paths[view] : Object.hasOwn(initialExamples,example) ? example : "none";
   const sequence = initialExamples[scene]?.nodes;
   if (sequence) {
     if (prView(view)) paths[view] = scene;
@@ -1624,7 +1774,13 @@
   if ([...el("highlight").options].some(o => o.value === params.get("highlight"))) {
     highlight = el("highlight").value = params.get("highlight");
   }
-  if (params.get("expand") === "1" && flowNode(selected)?.workflow) expanded = selected;
+  if (currentFlow() && !inLanes()) {
+    const {plan,state} = canvas(), i = plan.direct.get(selected);
+    if (!params.has("open") && projected()) focusWorker(selected);
+    if (params.has("phase") && i !== undefined && Number(params.get("phase")) === plan.owner(i)) state.phase = plan.owner(i);
+    if (state.workers.has(i) && plan.W[i].steps.some(s => s.key === params.get("detail"))) state.detail = params.get("detail");
+  }
+  if (!projected() && params.get("expand") === "1" && flowNode(selected)?.workflow) expanded = selected;
   setDrawingStyle(params.get("style") === "pencil");
   showList(mobile.matches);
   let lastWidth = viewport.clientWidth, lastHeight = viewport.clientHeight;
