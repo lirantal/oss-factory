@@ -164,18 +164,62 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
       ]);
     return paths;
   }
-    const clean = {
-      "check-ready-evidence": "Recheck CI and leave the PR open.",
-      "check-issue-completion":
-        "Check issue coverage and any required security proof.",
-      "verify-and-merge-pr-to-main":
-        "Require fresh approval and run the dedicated merge verifier.",
-    };
-    const budget = {
-      "five-combined-ci-and-review": "Five fixes shared across CI and review.",
-      "two-review-fixes": "At most two review fixes.",
-      "remaining-instance-limits":
-        "Stay within the instance and workflow limits.",
-    };
-  return { edges, summary: issue ? summary : [], clean, budget };
+  // Short labels for the canvas. Inspecting a stop opens the full reasons
+  // above. A jump can only target an existing route or supervisor shortcut.
+  const issueChoices = [
+    [["Reopened", "Reopened issue"], ["Denied or needs review", "Automatic intake denied", "Command or label denied"]],
+    [], // Scope uses the shared decisions below.
+    [["Existing plan", 7], ["Existing PR", 8], ["Wait or stop"]],
+    [["Design", 6], ["Split", 5]],
+    [["Design", 6], ["Reuse plan", 7], ["Wait"]],
+    [["Finish parent", "Usable sub-issues"], ["Clarify", 3], ["Wait", "Clarification unavailable"]],
+    [["Use design", 7], ["Blocked"]],
+    [["Blocked"], ["PR created", 8]],
+    [], // Review's two paths are drawn alongside the workflows.
+    [["Patch pending"]],
+    [["Findings persist", 9], ["Stale SHA", 10],
+      ["CI pending or blocked", "CI pending", "Missing credentials, invalid evidence or inaccessible source", "No safe remediation"]],
+  ];
+  function choices(i) {
+    const paths = edges(i);
+    const id = W[i].id;
+    let labels;
+    if (id === "assess-repository-scope") {
+      labels = [["Out of scope", "Verified conflict"], ["Wait", "Uncertain or stale decision"],
+        ["Failed decision", "Failed or missing decision"]];
+    } else if (issue) {
+      labels = issueChoices[i];
+    } else {
+      // Direct connections already have a caption. Preserve alternate
+      // destinations, retries, and stops inside the owning workflow.
+      labels = paths.flatMap(([condition, to]) => {
+        if (typeof to === "number") {
+          if (to === i+1 || (id === "verify-ci" && W[to].id === "code-review")) return [];
+          return [[condition.charAt(0).toUpperCase() + condition.slice(1), to]];
+        }
+        if (["Report result", "GitHub confirms a merge SHA", "No actionable findings"].includes(condition)) return [];
+        return [[condition, condition]];
+      });
+    }
+    return labels.map(([text, ...reasons]) => {
+      const matches = paths.filter(([when, to]) => typeof to === "number"
+        ? reasons.includes(to) : !reasons.length || reasons.includes(when));
+      const to = matches[0]?.[1];
+      return { text, matches, target:typeof to === "number" ? to : null };
+    }).filter(choice => choice.matches.length);
+  }
+  const clean = {
+    "check-ready-evidence": "Recheck CI and leave the PR open.",
+    "check-issue-completion":
+      "Check issue coverage and any required security proof.",
+    "verify-and-merge-pr-to-main":
+      "Require fresh approval and run the dedicated merge verifier.",
+  };
+  const budget = {
+    "five-combined-ci-and-review": "Five fixes shared across CI and review.",
+    "two-review-fixes": "At most two review fixes.",
+    "remaining-instance-limits":
+      "Stay within the instance and workflow limits.",
+  };
+  return { edges, choices, summary: issue ? summary : [], clean, budget };
 };

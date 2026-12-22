@@ -61,7 +61,7 @@ window.factoryCanvas = (() => {
     return {
       phases: indexes("open", plan.groups, [0]),
       workers: indexes("workers", plan.W, []),
-      phase: null, detail: null,
+      phase: null, detail: null, outcome: null,
     };
   }
 

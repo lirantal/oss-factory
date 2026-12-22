@@ -2,3 +2,13 @@
 .route-view .canvas-item:focus-visible {outline-color:#e0ebff}
 .route-view .canvas-item:is(:hover,:focus-visible) > rect:first-of-type {stroke:#bdcfe4}
 .route-view .canvas-item:hover {opacity:1}
+
+.canvas-foot:has(.phase-key) .gesture {display:none}
+.legend:has(.phase-key) {gap:6px 12px; color:#405676; font-size:12px}
+.phase-key {padding:5px 8px; border-radius:6px}
+.trigger-key {color:#214eab; background:#e6efff}
+.label-key {border:1px dashed #8197b5; font:12px Menlo,monospace; background:white}
+.path-key::before {content:""; width:16px; border-top:1.5px dashed #617b9c}
+.wait-key {background:#fff1dc; color:#865307}
+.result-key {background:#e2f4ee; color:#12654f}
+.pencil .legend:has(.phase-key) {filter:grayscale(1)}

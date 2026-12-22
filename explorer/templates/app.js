@@ -188,7 +188,7 @@
   function focusWorker(id) {
     if (!currentFlow() || inLanes()) return;
     const { plan, state } = canvas();
-    state.phase = state.detail = null;
+    state.phase = state.detail = state.outcome = null;
     if (mode === "phases") state.phases.add(plan.owner(plan.station(id)));
   }
   function pick(part, i, detail) {
@@ -196,7 +196,7 @@
     const toggle = (set,key) => set.has(key) ? set.delete(key) : set.add(key);
     if (part === "layer") return setMode("full", i);
     if (part === "node") return selectNode(i);
-    state.phase = state.detail = null;
+    state.phase = state.detail = state.outcome = null;
     if (part === "phase") {
       toggle(state.phases, i);
       state.phase = i;
@@ -206,18 +206,23 @@
     state.phases.add(plan.owner(i));
     if (part === "worker") toggle(state.workers,i);
     if (part === "step") state.detail = detail;
+    if (part === "outcome") state.outcome = detail;
     selectNode(plan.workers[i].id, true);
-    if (part === "step" || part === "inspect") {
+    if (part === "step" || part === "inspect" || part === "outcome") {
       if (!mobile.matches && el("focus").getAttribute("aria-pressed") !== "true") setInspector(true);
     }
   }
   for (const key of ["collapse","open-phases","open-steps"]) {
     el(key).addEventListener("click", () => {
       const {plan,state} = canvas();
-      state.detail = null;
+      state.detail = state.outcome = null;
       state.phases = new Set(key === "collapse" ? [] : plan.groups.keys());
       state.workers = new Set(key === "open-steps" ? plan.W.keys() : []);
-      render(true);
+      // Opening every step can create a very tall drawing. Keep it legible
+      // and let Fit remain an explicit way to see the entire expanded tree.
+      render(false);
+      if (key === "collapse") fit();
+      else { clampScroll(); updateTransform(); revealSelection(); }
     });
   }
   function drawProjection() {
@@ -231,8 +236,9 @@
     });
     visibleEdges = [];
     el("route-tip").hidden = true;
-    document.querySelector(".legend").textContent = mode === "map" ? "Select a station for workflow details" :
-      "Select a phase or workflow to expand it";
+    const legend = document.querySelector(".legend");
+    if (mode === "map") legend.textContent = "Select a station for workflow details";
+    else legend.replaceChildren(el("phase-legend").content.cloneNode(true));
     document.querySelector(".edge-key").replaceChildren();
     el("match-count").hidden = highlight === "all";
     el("match-count").textContent = nodes.filter(matchesHighlight).length + " matches";
@@ -625,13 +631,14 @@
   let pushNavigation = false;
   function syncLink() {
     const url = new URL(location.href);
-    for (const k of ["open","workers","phase","detail","review"]) url.searchParams.delete(k);
+    for (const k of ["open","workers","phase","detail","outcome","review"]) url.searchParams.delete(k);
     if (currentFlow() && !inLanes()) {
       const {state} = canvas();
       url.searchParams.set("open",[...state.phases].join(","));
       if (state.workers.size) url.searchParams.set("workers",[...state.workers].join(","));
       if (state.phase !== null) url.searchParams.set("phase",state.phase);
       if (state.detail) url.searchParams.set("detail",state.detail);
+      if (state.outcome) url.searchParams.set("outcome",state.outcome);
     }
     if (prView(view) && byActor) url.searchParams.set("group","actor");
     else url.searchParams.delete("group");
@@ -764,7 +771,17 @@
       clampScroll();
       updateTransform();
     }
-    const top = n.y * scale + pan.y, bottom = top + n.height * scale;
+    // Bring the body of a newly opened phase or workflow into view.
+    // Tall cards start at the top and keep the reader's chosen zoom.
+    const available = viewport.clientHeight - 98;
+    const height = n.contentHeight ?? n.height;
+    const top = n.y * scale + pan.y, bottom = top + height * scale;
+    if (n.contentHeight && (top < 0 || bottom > viewport.clientHeight - 80)) {
+      pan.y = 14 + Math.max(0, (available - height*scale)/2) - n.y*scale;
+      clampScroll();
+      updateTransform();
+      return;
+    }
     if (top < 0 || bottom > viewport.clientHeight - 80) {
       pan.y += Math.max(14 - top, (viewport.clientHeight - 80 - top - bottom) / 2);
       clampScroll();
@@ -786,15 +803,12 @@
     updateTransform();
   }
   function frameGuide() {
-    if ((!prView(view) && !projected()) || mode === "map") return fit();
+    if (projected() || !prView(view)) return fit();
     if (!viewport.clientWidth) return;
     fitWidth();
     // The six-column overview needs a little more room than wrapping paths.
-    const min = projected() ? .40 : mode === "full" && !byActor ? .84 : laneMinScale;
-    if (projected()) {
-      const overview = (viewport.clientHeight - 90) / layout.height;
-      scale = Math.max(min, Math.min(scale, 1.12, Math.max(.88,overview)));
-    } else scale = Math.max(min, Math.min(scale, 1.12));
+    const min = mode === "full" && !byActor ? .84 : laneMinScale;
+    scale = Math.max(min, Math.min(scale, 1.12));
     clampScroll();
     updateTransform();
     revealSelection();
@@ -803,11 +817,18 @@
     if (!viewport.clientWidth) return;
     const f = bounds(), pad = viewport.clientWidth < 600 ? 18 : 24;
     const actual = Math.min((viewport.clientWidth - pad) / f.width, (viewport.clientHeight - pad - 76) / f.height, 1.25);
-    minScale = Math.min(.20, Math.max(.08, actual * .68));
+    minScale = Math.min(.20, Math.max(projected() ? .02 : .08, actual * .68));
     scale = Math.max(minScale, actual);
     const freeHeight = viewport.clientHeight - f.height * scale - 76;
     pan = { x: (viewport.clientWidth - f.width * scale) / 2,
       y: Math.max(12, freeHeight / 2) - f.y * scale };
+    updateTransform();
+  }
+  function fitPhase(phase) {
+    const box = layout.anchors.get("phase-"+phase);
+    const available = graph.clientHeight - 32;
+    scale = Math.min(1.35, (viewport.clientWidth-32)/layout.width, available/box.contentHeight);
+    pan = {x:(viewport.clientWidth-layout.width*scale)/2, y:16+(available-box.contentHeight*scale)/2-box.y*scale};
     updateTransform();
   }
   function zoom(factor, anchorX = viewport.clientWidth / 2, anchorY = viewport.clientHeight / 2) {
@@ -931,10 +952,23 @@
       el("node-kind").textContent = "Phase " + (phase+1);
       target.append(html("h2",plan.names[phase]));
       if (details.summary[phase]) target.append(html("p",details.summary[phase],"summary"));
+      if (state.phases.has(phase) && !viewport.hidden) {
+        target.append(action("Fit this phase", () => fitPhase(phase)));
+      }
       const members = section(target,"Workflows");
       for (const j of group) members.append(action(plan.W[j].name,() => selectNode(plan.workers[j].id)));
       if (group.some(j => plan.W[j].id === "code-review")) compareReview(target,current);
       return true;
+    }
+    if (mode === "phases" && state.outcome) {
+      const choice = details.choices(i).find(c => c.text === state.outcome && c.target === null);
+      if (choice) {
+        el("node-kind").textContent = "Wait or stop";
+        target.append(html("h2",choice.text), html("p",w.name,"summary"));
+        for (const [reason, result] of choice.matches) section(target,reason).append(html("p",result));
+        target.append(action("Back to " + w.name, () => selectNode(selected)));
+        return true;
+      }
     }
     const part = mode === "phases" && w.steps.find(s => s.key === state.detail);
     if (!part) return false;
@@ -1801,6 +1835,10 @@
     const {plan,state} = canvas(), i = plan.direct.get(selected);
     if (!params.has("open") && projected()) focusWorker(selected);
     if (params.has("phase") && i !== undefined && Number(params.get("phase")) === plan.owner(i)) state.phase = plan.owner(i);
+    if (i !== undefined && params.has("outcome") &&
+        canvas().details.choices(i).some(c => c.target === null && c.text === params.get("outcome"))) {
+      state.outcome = params.get("outcome");
+    }
     if (state.workers.has(i) && plan.W[i].steps.some(s => s.key === params.get("detail"))) state.detail = params.get("detail");
   }
   if (!projected() && params.get("expand") === "1" && flowNode(selected)?.workflow) expanded = selected;
