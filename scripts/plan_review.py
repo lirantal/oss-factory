@@ -19,6 +19,7 @@ CLEAN, DIFFERENCES, BLOCKED, ERROR = range(4)
 def source():
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     files = [*ROOT.joinpath("spec").glob("*.json"), *ADAPTER.glob("*.json"),
+             *(ADAPTER / "scripts" / name for name in ("open-threads.py", "merge-outcome.sh", "ready-review.py")),
              *ADAPTER.glob("review*.py"), ADAPTER / "triage_workflow.py", ADAPTER / "workflow_shadow.py",
              ADAPTER / "role_inventory.py", ADAPTER / "environment.py", ADAPTER / "maintenance.py",
              *ADAPTER.glob("workflows/*.json"),
