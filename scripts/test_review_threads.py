@@ -21,6 +21,17 @@ for key in (READY, MERGE):
                    "MINOR and NIT", "Never repeat a fix", "Report blocked", "Never start a sixth"):
         assert clause in text, (key, clause)
 report = docs[FIX]["workflow"]["definition"]["steps"][-1]["instruction"]
+assert "Never resolve human discussions" in report and "Only after status pushed" in report
+assert "forkInspection" not in report
+
+# Only the shadow candidate may inspect already-delivered fork changes.
+next_versions = {k: versions[k] + int(k in (FIX, VERIFY, FORK)) for k in (READY, MERGE, VERIFY, FORK, FIX)}
+proposal = compose(ROOT, next_versions, fork_inspection=True)
+assert {key for key in docs if docs[key] != proposal[key]} == {FIX, VERIFY, FORK}
+steps = {s["id"]: s for s in proposal[FIX]["workflow"]["definition"]["steps"]}
+assert steps["checkout-pr-head"]["params"]["env"]["REVIEW_LABEL"] == "{{trigger.trigger.label}}"
+assert "forkInspection" in steps["checkout-pr-head"]["params"]["script"]
+report = steps["report-fix"]["instruction"]
 assert "Never resolve human discussions" in report and "For status pushed" in report
 assert "For status no-changes only" in report and "output.forkInspection" in report
 assert "fresh factory approval and green CI" in report and "with no replies" in report

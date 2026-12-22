@@ -44,7 +44,25 @@ def reporting(script, source):
     return replace_once(script, "finish() {", source + "\nfinish() {")
 
 
-def compose(root, versions):
+def inspection_guard(adapter):
+    """Assemble the unpublished checkout and delivery guard for an offline rehearsal."""
+    script = (adapter / "scripts/ready-review.py").read_text()
+    extension = (adapter / "scripts/fork-inspection.py").read_text()
+    helpers, marker, main = extension.partition("def main():")
+    if not marker or "def main():" in main:
+        raise ValueError("Unexpected inspection guard entrypoint")
+    script = replace_once(script, "from hashlib import sha256", "from hashlib import sha256\nfrom functools import lru_cache")
+    script = replace_once(script, "def scope(repo, number, head, instance, run, get=github):",
+                          helpers + "def scope(repo, number, head, instance, run, get=github, inspection=False):")
+    script = replace_once(script, "require(allowed and review[\"state\"] == event)",
+                          'require((allowed or (inspection and event == "APPROVED")) and review["state"] == event)')
+    prefix, marker, _ = script.partition("def main():")
+    if not marker:
+        raise ValueError("Unexpected inspection guard entrypoint")
+    return prefix + marker + main
+
+
+def compose(root, versions, *, fork_inspection=False):
     from compile_review import inputs
     from fac_ownership import read
     from review import render
@@ -72,5 +90,6 @@ def compose(root, versions):
         if "{{" in source or "\nPY\n" in source:
             raise ValueError("Unexpected script interpolation")
         params[k]["script"] = compile_script(params[k]["script"], source)
-    docs[FIX] = compile_fixer(docs[FIX], (adapter / "scripts/ready-review.py").read_text())
+    guard = inspection_guard(adapter) if fork_inspection else (adapter / "scripts/ready-review.py").read_text()
+    docs[FIX] = compile_fixer(docs[FIX], guard, fork_inspection=fork_inspection)
     return docs

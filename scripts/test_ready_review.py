@@ -12,6 +12,9 @@ import tempfile
 import unittest
 
 ADAPTER = Path(__file__).resolve().parents[1] / "adapters/overcut"
+sys.path.insert(0, str(ADAPTER))
+from review_threads import inspection_guard
+
 guard = runpy.run_path(str(ADAPTER / "scripts/ready-review.py"))
 
 
@@ -133,6 +136,8 @@ class ReviewScope(unittest.TestCase):
             self.select()
 
     def test_fork_recheck_only_after_review_of_both_heads(self):
+        guard = {"__name__": "inspection_fixture"}
+        exec(compile(inspection_guard(ADAPTER), "fork-inspection", "exec"), guard)
         old = "b" * 40
         self.pr["head"]["repo"] = {"full_name": "contributor/project"}
         self.review.update(state="APPROVED", submitted_at="2026-12-21T12:04:00Z")
