@@ -29,7 +29,7 @@ def main():
         shutil.copyfile(tests / "canvas_test.js", site / "canvas_test.js")
         (site / "test.html").write_text(
             '<!doctype html><body><pre>Running</pre><iframe width="1440" height="920"></iframe>'
-            f'<script src="canvas_test.js" data-severity="{int(severity)}"></script></body>')
+            '<script src="canvas_test.js"></script></body>')
         handler = partial(Handler, directory=str(site))
         with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
             threading.Thread(target=server.serve_forever, daemon=True).start()

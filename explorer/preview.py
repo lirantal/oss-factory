@@ -63,5 +63,4 @@ The fixer checks the current bot review before planning and delivery. Agents che
 def preview(artifact, folder):
     if folder.is_symlink():
         raise ValueError("Unsafe preview path")
-    build(ROOT / "spec/factory.json", folder, review=page(artifact),
-          severity=artifact["content"].get("proposal") == "review-severity")
+    build(ROOT / "spec/factory.json", folder, review=page(artifact))

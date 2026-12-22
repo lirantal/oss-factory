@@ -88,6 +88,6 @@ if __name__ == "__main__":
             from preview import preview
             folder = ROOT / "fac-out/review-severity"
             preview(read(folder / "plan.json"), folder / "explorer")
-        print("Offline severity proposal verified. See fac-out/review-severity/summary.md")
+        print("Published severity baseline verified offline. See fac-out/review-severity/summary.md")
     except (KeyError, TypeError, ValueError, OSError) as exc:
         sys.exit(str(exc))

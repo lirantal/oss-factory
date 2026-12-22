@@ -60,7 +60,7 @@ class ExplorerBuildTest(unittest.TestCase):
             content["proposal"] = "review-severity"
             preview(artifact, folder)
             self.assertIn("MAJOR or BLOCKER", (folder / "review.html").read_text())
-            self.assertIn('"severityProposal":true', (folder / "snapshot.js").read_text())
+            self.assertNotIn("severityProposal", (folder / "snapshot.js").read_text())
             self.assertNotIn("private-canary", (folder / "snapshot.js").read_text())
             del content["proposal"]
             content["evidence"] = "operator-receipt"
