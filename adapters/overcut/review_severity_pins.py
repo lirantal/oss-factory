@@ -29,7 +29,7 @@ def sites(ids):
 
 
 def rebind(scripts, ids, before, after):
-    """In-memory experiment only. Leave every non-version byte intact."""
+    """Render the reviewed version changes in memory. Leave every non-version byte intact."""
     if set(before) != set(after) or any(type(n) is not int or n < 1 for n in after.values()):
         raise ValueError("Incomplete version set")
     result = {}
@@ -69,7 +69,7 @@ def qualify(root, index):
         if any(numbers[k] != n for k, n in checks.items()):
             raise ValueError("Script versions disagree with published versions")
     rebind(scripts, ids, numbers, numbers)
-    # Ready, the fixer, and both consumers are changing. Code Review is checked
+    # For a release of Ready, the fixer and both consumers, recheck these sites. Code Review is checked
     # by workflow ID in fork delivery, without an embedded version operand.
     changed = {READY, FIX, VERIFY, FORK}
     return dict(asOf=receipt["asOf"], evidence="historical", versions=numbers,

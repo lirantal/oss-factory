@@ -29,7 +29,7 @@ def test(case, expected, writes=0):
         steps.insert(1,dict(id="initial",workflowId=gate,runId="first",runStatus="Completed",causedByStepIds=["scope"]))
         steps.insert(2,dict(id="fixed",workflowId=repair,runId="fixed",runStatus="Completed",causedByStepIds=["initial"]))
         current["causedByStepIds"]=["fixed"]
-    instance = dict(id="instance", orchestrationId="cmxre6zbf03946356bd2s9v5a", orchestrationVersionNumber=8,
+    instance = dict(id="instance", orchestrationId="cmxre6zbf03946356bd2s9v5a", orchestrationVersionNumber=9,
                     itemKey="Github:pr:lirantal/demo#2", steps=steps)
     if case == "child_instance":
         instance["orchestrationId"] = "review-child"

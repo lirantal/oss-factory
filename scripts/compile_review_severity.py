@@ -1,4 +1,4 @@
-"""Compile or verify the isolated severity proposal. No publish or apply option."""
+"""Compile or verify published severity parity. No publish or apply option."""
 import argparse
 from hashlib import sha256
 import sys
@@ -37,8 +37,8 @@ def report(root, check=False):
                      else "The skill revision changed. Repeat calibration.")
     files = {key + ".json": encode(value) for key, value in candidates.items()}
     files["calibration.txt"] = prompt
-    summary = ["# Review severity · offline proposal", "",
-               "Offline build with historical observations. No deployment authority. Published snapshots remain unchanged.", "",
+    summary = ["# Review severity · published baseline", "",
+               "Offline comparison against the indexed Overcut exports. This command cannot publish.", "",
                "## Candidate differences", ""]
     for key, paths in plan["paths"].items():
         summary.append(f"- {key} · " + (", ".join(paths) or "unchanged"))
@@ -48,8 +48,8 @@ def report(root, check=False):
                 "Missing evidence or exhausted budget with high findings → hold.", "",
                 "## Historical qualification · " + plan["versionQualification"]["asOf"], "",
                 "Paperlens #110 · three review receipts and four thread IDs matched GitHub.",
-                "Runtime receipt access and enforcement by the fixer remain unverified.",
-                "Seven published definitions matched the snapshot. Rebind seven version checks across both consumers.",
+                "Ready uses the current bot review and the instance marker. Agents verify open thread status.",
+                "Seven published definitions matched the snapshot. Both consumers check the recorded versions.",
                 "Verify CI checks its own retry version. The two consumers also check each other.", "",
                 "## Isolated hosted controls · 2026-12-22", "",
                 revision_note,
@@ -64,8 +64,8 @@ def report(root, check=False):
                 "The hosted verifier used an assisted reader. The separate local gate refused repeat application.",
                 "Private GitHub PR · two real bot threads, one MAJOR edit, old evidence refused, NIT retained.",
                 "Actions CI passed by manual dispatch. Delivery used an external writer and a fixture-specific patch.",
-                "Production lineage, automatic collection and enforcement still need verification.", "",
-                "## Before rollout", "",
+                "Canary evidence is separate from first-use production monitoring.", "",
+                "## Release checks", "",
                 "Compiled skill · " + plan["policy"]["skill"]["revision"],
                 "Fix scope · " + plan["parameter"]["key"] + " with explicit caller overrides",
                 "Affected resources · " + ", ".join(plan["impact"]["affected"]),

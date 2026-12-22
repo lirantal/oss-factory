@@ -54,12 +54,13 @@ def render(graph, prompts, script, agents, baseline):
     return assemble(graph, baseline, agents, actions, "pull_request_labeled", "standalone-review")
 
 
-def build(root, *, severity=None):
+def build(root):
     inputs = [read(root / "spec" / name) for name in
               ("factory.json", "workflows.json", "review-prompts.json", "phases.json", "standalone.json")]
-    if severity is not None:
-        from fac_severity_prompts import compose
-        compose(inputs[2], *severity)
+    from fac_severity_prompts import compose
+    from review_severity import compiled_skill
+    policy = read(root / "spec/review-severity.json")
+    compose(inputs[2], policy, compiled_skill(root, policy))
     graph = resolve(*inputs)
     source = root / "adapters/overcut" / SCRIPT
     if source.is_symlink():

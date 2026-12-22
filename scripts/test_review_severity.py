@@ -302,16 +302,16 @@ class Routing(unittest.TestCase):
                 validate(changed)
 
 
-class Proposal(unittest.TestCase):
+class Publication(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.docs, cls.plan = compile_candidates(ROOT)
 
-    def test_only_ready_parent_pass_changes(self):
+    def test_published_parent_parity(self):
         self.assertFalse(self.plan["deployable"])
         self.assertFalse(self.plan["writable"])
         self.assertEqual(self.plan["evidence"], "offline")
-        self.assertEqual(self.plan["impact"]["pinnedConsumers"], ["deliver-fork-fix", "verify-ci"])
+        self.assertEqual(self.plan["impact"]["pinnedConsumers"], [])
         for key in (ISSUE, MERGE, READY):
             saved = read(ROOT / f"adapters/overcut/orchestrations/{key}.json")
             if key != READY:
@@ -320,13 +320,12 @@ class Proposal(unittest.TestCase):
             before, after = [doc["orchestration"]["definition"]["instructions"] for doc in (saved, self.docs[key])]
             spans = self.plan["readySpans"]
             self.assertEqual([row["slot"] for row in spans if
-                              before[slice(*row["baseline"])] != after[slice(*row["candidate"])]], ["pass"])
+                              before[slice(*row["baseline"])] != after[slice(*row["candidate"])]], [])
             for phrase in ("MAJOR", "BLOCKER", "MINOR and NIT", "combined five-attempt", "Never merge",
                            "Verify CI on the new head", "exact SHA", "direct successor", "never consume"):
                 self.assertIn(phrase, after)
-        self.assertEqual(self.plan["paths"][READY], ["/orchestration/definition/instructions"])
-        self.assertIn("standalone-review", self.plan["impact"]["affected"])
-        self.assertIn("standalone-fix-review", self.plan["impact"]["affected"])
+        self.assertFalse(any(self.plan["paths"].values()))
+        self.assertEqual(self.plan["impact"]["affected"], [])
 
     def test_skill_and_worker_contract(self):
         profile = self.docs["code-reviewer"]
@@ -364,6 +363,8 @@ class Proposal(unittest.TestCase):
         self.assertNotIn("Skipping optimization", prune)
         self.assertNotIn("Keep the highest", prune)
         self.assertIn("Retain distinct supported MINOR", prune)
+        self.assertIn("<!-- fac-review {{outputs.checkout-pr-head.output.receipt}} -->", submit)
+        self.assertIn("Likelihood: <ordinary or rare>", submit)
         self.assertIn("BLOCKER → REQUEST_CHANGES", submit)
         self.assertIn("MAJOR → COMMENT", submit)
         self.assertIn("MINOR → COMMENT", submit)
@@ -381,17 +382,18 @@ class Proposal(unittest.TestCase):
         before = read(ROOT / "adapters/overcut/workflows/fix-review-comments.json")
         saved = ordered_steps(before["workflow"]["definition"])
         steps = ordered_steps(self.docs[FIX]["workflow"]["definition"])
-        self.assertEqual(steps[:2] + steps[4:], saved[:2] + saved[4:])
+        self.assertEqual(steps, saved)
+        guard = (ROOT / "adapters/overcut/scripts/ready-review.py").read_text()
+        for step in (steps[1], steps[4]):
+            self.assertEqual(step["params"]["script"].count(guard), 1)
+            self.assertEqual(step["params"]["env"]["REVIEW_SCOPE"], "{{params.review_fix_scope}}")
+        self.assertIn("{{outputs.checkout-pr-head.output.review.fingerprint}}", steps[4]["params"]["env"].values())
         for step in steps[2:4]:
-            for phrase in ("{{params.review_fix_scope}}", "ready-high", "authorized list of thread IDs",
+            for phrase in ("{{outputs.checkout-pr-head.output.selection}}", "ready-high", "root comment ID",
                            "Exclude MINOR, NIT", "stop without edits", "existing mode"):
                 self.assertIn(phrase, step["instruction"])
-            self.assertIn("missing verifier stops the fix", step["instruction"])
-            self.assertIn("parameter is configuration only", step["instruction"])
+        self.assertEqual(self.plan["receiptQualification"]["mode"], "github-bot-review")
         self.assertFalse(self.plan["receiptQualification"]["writeAuthority"])
-        for step in steps[2:4]:
-            self.assertIn("authenticate the signed batch", step["instruction"])
-            self.assertIn("one-time claim", step["instruction"])
         self.assertIn("before grouping", steps[2]["instruction"])
         self.assertIn("leave the checkout unchanged", steps[3]["instruction"])
 
@@ -408,7 +410,7 @@ class Proposal(unittest.TestCase):
             row["expected"] = "NEVER SEND"
         self.assertEqual(prompt, calibration_prompt(self.docs[REVIEW], cases))
 
-    def test_hosted_controls_do_not_promote_the_proposal(self):
+    def test_hosted_controls_remain_historical(self):
         trial = self.plan["canary"]
         self.assertEqual(trial["evidence"], "historical")
         self.assertFalse(trial["deployable"])
@@ -427,7 +429,7 @@ class Proposal(unittest.TestCase):
         self.assertTrue(all(m["matched"] is True for m in markers))
         self.assertEqual(len({m["exportSha256"] for m in markers}), 2)
         for consumer in (FORK, VERIFY):
-            self.assertIn("review-version-pin/" + consumer, self.plan["blockers"])
+            self.assertNotIn("review-version-pin/" + consumer, self.plan["blockers"])
 
     def test_rebind_real_operands_with_disjoint_synthetic_versions(self):
         report = self.plan["versionQualification"]
@@ -460,7 +462,7 @@ class Proposal(unittest.TestCase):
         with Mirror() as mirror:
             skill = "skills/oss-code-review/SKILL.md"
             target = mirror.root / skill
-            target.parent.mkdir(parents=True)
+            target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes((ROOT / skill).read_bytes())
             report(mirror.root)
             report(mirror.root, check=True)

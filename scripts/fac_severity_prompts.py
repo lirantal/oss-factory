@@ -1,4 +1,4 @@
-"""Compose the proposed policy into the existing prompt templates, before native binding."""
+"""Compose the severity policy into the existing prompt templates, before native binding."""
 from fac_severity import LEVELS, validate
 
 

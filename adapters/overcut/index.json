@@ -1,5 +1,5 @@
 {
-  "captured": "2026-12-21",
+  "captured": "2026-12-22",
   "project": "OSS Maintainer Factory",
   "projectRepositoryMode": "SELECTED",
   "model": {
@@ -41,6 +41,16 @@
         "standalone-security-scan-merged": "security-scan-merged",
         "standalone-security-verify": "security-verify"
       }
+    },
+    {
+      "key": "review_fix_scope",
+      "default": "unbound",
+      "overrides": {
+        "pr-to-ready": "ready-high",
+        "issue-to-pr-implementation": "existing",
+        "pr-to-merge": "existing",
+        "standalone-fix-review": "existing"
+      }
     }
   ],
   "workflows": {
@@ -48,7 +58,7 @@
       "file": "workflows/code-review.json",
       "exportedName": "Code Review",
       "sourceId": "cmwi2gjdg017ri4v4pkkb3lra",
-      "publishedVersionId": "cmxuf351k003q14kyel56u0wv",
+      "publishedVersionId": "cmxypdi3y00ax10nrpa1ott9e",
       "agents": [
         "senior-developer",
         "code-reviewer",
@@ -108,7 +118,7 @@
       "file": "workflows/fix-review-comments.json",
       "exportedName": "Fix Review Comments",
       "sourceId": "cmwi2y5jy018bi4v4f1e275w9",
-      "publishedVersionId": "cmxwbxzu600ggn5v7d7wo017a",
+      "publishedVersionId": "cmxyper2i00axbsanyvf98g60",
       "agents": [
         "pr-review-fixer"
       ],
@@ -222,7 +232,7 @@
       "file": "workflows/deliver-fork-fix.json",
       "exportedName": "Deliver Fork Fix",
       "sourceId": "cmxw6456r00cr13z0jqcaemf6",
-      "publishedVersionId": "cmxwxo7vs00sk13z02fp16ho9",
+      "publishedVersionId": "cmxypev0500b2kvpw1dsf3u50",
       "agents": [],
       "secrets": [
         "GITHUB_FORK_PUSH_TOKEN",
@@ -234,7 +244,7 @@
       "file": "workflows/verify-ci.json",
       "exportedName": "Verify CI",
       "sourceId": "cmxwxj7ze00sa13z0laruzue1",
-      "publishedVersionId": "cmxwxnccl00sh13z0vgbkn6sv",
+      "publishedVersionId": "cmxypex4e00b010nrhib0lhpu",
       "agents": [],
       "secrets": [
         "GITHUB_CI_AUTOMATION_TOKEN",
@@ -270,7 +280,7 @@
     "pr-to-ready": {
       "file": "orchestrations/pr-to-ready.json",
       "sourceId": "cmxre6zbf03946356bd2s9v5a",
-      "publishedVersionId": "cmxwxoktt00skqlcykvhgx8nh",
+      "publishedVersionId": "cmxypelks00aubsan5rjw15dp",
       "defaultModelKey": null
     },
     "standalone-requirements": {

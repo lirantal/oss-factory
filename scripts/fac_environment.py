@@ -14,7 +14,9 @@ HANDOFFS = {"github-issue-intake": "issue-to-pr-implementation",
 def parameters(rows, parents):
     expected = {ROUTE: ("issue-to-pr", {k: k.removeprefix("standalone-") for k in parents
                                         if k.startswith("standalone-")}),
-                LABELS: ("false", {"issue-to-pr-implementation": "true"})}
+                LABELS: ("false", {"issue-to-pr-implementation": "true"}),
+                "review_fix_scope": ("unbound", {"pr-to-ready": "ready-high", "issue-to-pr-implementation": "existing",
+                                                 "pr-to-merge": "existing", "standalone-fix-review": "existing"})}
     if not isinstance(rows, list) or len(rows) != len(expected) or {r["key"] for r in rows} != expected.keys():
         raise ValueError("Missing or ambiguous project parameter")
     effective = {k: {} for k in ["direct", *parents]}

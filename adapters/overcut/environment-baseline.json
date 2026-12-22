@@ -1,18 +1,18 @@
 {
   "formatVersion": 1,
   "projectId": "cmw9m5t5h00ep3s4azldg5b48",
-  "captured": "2026-12-21",
+  "captured": "2026-12-22",
   "verifiedSelections": [
     "lirantal/paperlens"
   ],
   "activeVersions": {
     "workflows": {
-      "code-review": "cmxuf351k003q14kyel56u0wv",
+      "code-review": "cmxypdi3y00ax10nrpa1ott9e",
       "automated-ticket-triage": "cmxuf2sxy003a4gha4gg4lbzm",
       "create-pr-from-design": "cmxuf2vs3003h14kymj0s04nz",
       "generate-requirements": "cmxueq8z400354ghajmafl8pf",
       "auto-root-cause-analysis": "cmxuf2zqq003bukqmaav9wlee",
-      "fix-review-comments": "cmxwbxzu600ggn5v7d7wo017a",
+      "fix-review-comments": "cmxyper2i00axbsanyvf98g60",
       "generate-technical-design-proposal": "cmxuf32m7003d4ghallloy06d",
       "break-down-ticket": "cmxuf370o003t14kyeao0g972",
       "snyk-evo-scan-merged-code": "cmxupd8q9008i14kyc4qxueen",
@@ -22,14 +22,14 @@
       "authorize-pr-to-merge": "cmxrsesmi03w754k1zlm26903",
       "verify-and-merge-pr-to-main": "cmxrseon403ytcuwwv15yg5kj",
       "assess-repository-scope": "cmxw3zrcq00a0n5v71pkvhrbm",
-      "deliver-fork-fix": "cmxwxo7vs00sk13z02fp16ho9",
-      "verify-ci": "cmxwxnccl00sh13z0vgbkn6sv",
+      "deliver-fork-fix": "cmxypev0500b2kvpw1dsf3u50",
+      "verify-ci": "cmxypex4e00b010nrhib0lhpu",
       "fix-ci-failures": "cmxwxn9p900se13z0abey79le"
     },
     "orchestrations": {
       "pr-to-merge": "cmxw4gm9d00awn5v7syubkr28",
       "issue-to-pr-implementation": "cmxw4gg3q00bsqlcy9lgfrdnf",
-      "pr-to-ready": "cmxwxoktt00skqlcykvhgx8nh",
+      "pr-to-ready": "cmxypelks00aubsan5rjw15dp",
       "standalone-requirements": "cmxueqhcj003b14ky92fmhuqp",
       "standalone-review": "cmxw4gmod00bvqlcyg2oim7za",
       "standalone-triage": "cmxuf2y0h003k14kypsqzvui7",
@@ -55,6 +55,6 @@
     "credentials": "5ca0bdb64eba982a24cfab350776de5d35e2a57450d0cbf648f059f4c096464a",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },
-  "indexDigest": "79244b7f7710e3cd29fed4c35b53147b6e1f429065218ba929466def1a910837",
-  "roleBaselineDigest": "fd5049e1a3baa1f24d7767201d6206ae6be4e5e5a5879793a7f7b3dec3bfa69b"
+  "indexDigest": "851d7769f0cc5522a198c6081a8ae9902387cf4c59234d97c2050d531bbd5235",
+  "roleBaselineDigest": "3aa866e349d74909737463eb7bcf3de94a9790b0a92dfc91299267bd81d0ec51"
 }
