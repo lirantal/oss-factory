@@ -148,7 +148,15 @@ def render(graph, spec, index, register, archives, mode="compatibility"):
             raise ValueError(f"{key}: workflow reference or projection drift")
         candidate = deepcopy(archive)
         replacement = fragments(graph["review"], parent["policy"], mode)
+        if key == READY and "severityProposal" in graph:
+            from fac_severity_prompts import ready_pass
+            replacement["pass"] = ready_pass(graph["severityProposal"])
         value, spans = splice(native["instructions"], pin["slots"], replacement, parent["source"])
+        if key == READY and "severityProposal" in graph:
+            for span in spans:
+                if span["slot"] == "pass":
+                    span["sources"].extend(["spec/review-severity.json#/autoFix",
+                                            "scripts/fac_severity_prompts.py#ready_pass"])
         candidate["orchestration"]["definition"]["instructions"] = value
         candidates[key] = candidate
         sources[key] = {

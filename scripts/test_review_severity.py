@@ -22,7 +22,7 @@ class Routing(unittest.TestCase):
                            checkout=self.identity["head"], beforePost=self.identity["head"])
         self.receipt = dict(caller=READY, step="submit-review", identity=self.identity, success=True,
                             reviewId="review-1", findings=[], event="COMMENT")
-        self.state = dict(authorized=True, inScope=True, openNonDraft=True, freshAttempt=True, directReview=True,
+        self.state = dict(identity=deepcopy(self.identity), authorized=True, inScope=True, openNonDraft=True, freshAttempt=True, directReview=True,
                           complete=True, liveHead="a"*40, greenHead="a"*40, combinedAttempts=0,
                           reviewId="review-1", threads={})
 
