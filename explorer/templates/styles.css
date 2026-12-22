@@ -617,4 +617,13 @@ summary{cursor:pointer}
   #layer-label {padding-right: 10px}
 }
 
-#phase-links:not([hidden]) {display:flex; gap:6px}
+#phase-actions {display:flex; flex-wrap:wrap; gap:4px}
+#phase-actions button {font-size:12px; padding:6px 9px}
+.canvas-item:hover > rect:first-of-type, .canvas-item:focus-visible > rect:first-of-type {stroke:#5385e6; stroke-width:2px}
+.canvas-item:focus-visible {outline:2px solid #609af7; outline-offset:2px}
+#detail .outcome {margin:9px 0}
+#detail .outcome .button {font-size:12px; text-align:left; white-space:normal; padding:4px 7px}
+@media (max-width:760px) {
+  #delivery-mode > .mode-switch {width:100%}
+  #delivery-mode .scope-button {white-space:nowrap}
+}

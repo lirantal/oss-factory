@@ -555,3 +555,87 @@ require(resolve(output, "phase-model.js"));
   }
   assert.deepEqual(seen, new Set(snapshot.workflows.map(w => w.id)));
 }
+
+require(resolve(output, "canvas-model.js"));
+{
+  const { initialMode, model, expansion } = window.factoryCanvas;
+  for (const [query, expected] of [
+    ["", "phases"], ["view=merge", "phases"], ["section=routing", "full"],
+    ["mode=map&node=review", "map"], ["mode=swim&path=stale", "full"],
+    ["mode=swim&experimental=1", "swim"], ["mode=phases&layers=ci", "phases"]
+  ]) assert.equal(initialMode(new URLSearchParams(query)), expected);
+  for (const q of Object.values(snapshot.orchestrations)) {
+    const view = ({ "issue-to-pr-implementation":"journey", "pr-to-ready":"ready",
+      "pr-to-merge":"merge" })[q.id] ?? "routes-" + q.id;
+    const graph = views[view].standalone ? views[view] :
+      window.makeFullLanes(view, window.makePRLayers(snapshot, views[view], ["factory"]));
+    const plan = model(snapshot, q.id, graph);
+    plan.workers.forEach((node, i) => {
+      assert.equal(plan.station(node.id), i);
+      assert.equal(node.workflow.id, plan.W[i].id);
+    });
+    const state = expansion(plan, new URLSearchParams("open=1,99&workers=0,99"));
+    assert.deepEqual([...state.phases], [1]);
+    assert.deepEqual([...state.workers], [0]);
+    if (plan.binding) {
+      const { numbers } = plan.visits(window.deliveryExamples(view).fix.nodes);
+      assert.equal(numbers[plan.direct.get("review")].length, 2);
+    }
+  }
+}
+
+require(resolve(output,"phase-details.js"));
+for (const [key,id] of [["journey",snapshot.orchestration.id], ["ready",snapshot.prToReady.id], ["merge",snapshot.prToMerge.id]]) {
+  const graph = window.makeFullLanes(key,window.makePRLayers(snapshot,views[key],["factory","ci","governance","post"]));
+  const plan = window.factoryCanvas.model(snapshot,id,graph);
+  const details = window.phaseDetails(snapshot,plan);
+  assert.equal(plan.layers.length,3);
+  assert.deepEqual(new Set(plan.layers.flatMap(l => l.ids)),new Set(graph.nodes.filter(n => n.context).map(n => n.id)));
+  for (const layer of plan.layers) {
+    assert(layer.ids.includes(layer.id));
+    for (const node of layer.ids) assert.equal(plan.owner(plan.station(node)),layer.phase);
+  }
+  for (const [i,worker] of plan.workers.entries()) {
+    for (const [condition,destination] of details.edges(i)) {
+      assert(condition && (plan.W[destination] || typeof destination === "string"));
+    }
+    for (const filter of ["script","agent","agent-session","repository"]) {
+      const expected = plan.W[i].steps.some(s => window.factoryComponents.stepMatches(s.kind,filter));
+      assert.equal(window.factoryComponents.matches(worker,filter),expected);
+    }
+  }
+  for (const scenario of Object.values({...window.deliveryExamples(key), ...graph.scenes})) {
+    const visits = plan.visits(scenario.nodes);
+    assert.deepEqual(visits.route.map(i=>plan.workers[i].id),scenario.nodes.filter(node=>plan.direct.has(node)));
+    visits.numbers.forEach((positions,i) => {
+      for (const pos of positions) assert.equal(plan.workers[i].id,scenario.nodes[pos-1]);
+    });
+  }
+}
+console.log("Shared phase membership, layer placement, highlights and ordered visits passed.");
+
+// Canvas shortcuts may include supervisor decisions, but every destination
+// and every stop explanation must also exist in the shared inspector.
+for (const id of Object.keys(snapshot.orchestrations)) {
+  const plan = window.phasePlan(snapshot,id);
+  const details = window.phaseDetails(snapshot,plan);
+  for (const i of plan.W.keys()) {
+    const actions = details.choices(i);
+    assert.equal(new Set(actions.map(a => a.text)).size,actions.length,plan.W[i].id);
+    for (const {matches,target} of actions) {
+      assert(matches.length && (target === null || plan.W[target]),id);
+      for (const [when,to] of matches) {
+        assert(details.edges(i).some(([reason,end]) => reason === when && end === to));
+        assert(target === null ? typeof to === "string" : to === target);
+      }
+    }
+  }
+  if (plan.issue) {
+    assert.deepEqual(details.choices(2).map(c => [c.text,c.target]),[
+      ["Existing plan",7],["Existing PR",8],["Wait or stop",null],
+    ]);
+    assert.deepEqual(details.choices(10).map(c => c.target),[9,10,null]);
+    assert.equal(details.choices(9)[0].text,"Patch pending");
+  }
+}
+console.log("Phase shortcuts and wait explanations agree with the inspector.");

@@ -13,6 +13,12 @@
   <script defer src="swimlanes.js"></script>
   <script defer src="full-lanes.js"></script>
   <script defer src="components.js"></script>
+  <script defer src="phase-model.js"></script>
+  <script defer src="canvas-model.js"></script>
+  <script defer src="phase-details.js"></script>
+  <link rel="stylesheet" href="phases.css">
+  <script defer src="phases.js"></script>
+  <script defer src="canvas.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -72,13 +78,11 @@
         </div>
       </div>
       <div id="delivery-mode">
-        <div class="mode-switch" role="group" aria-label="Diagram detail">
-          <button class="button scope-button" id="swim" type="button" title="Follow one scenario in swimlanes">Single path</button>
-          <button class="button scope-button" id="full" type="button" title="Show every branch in swimlanes">Full graph</button>
-        </div>
-        <div id="phase-links" hidden>
-          <a class="button" href="phases.html">Nested canvas</a>
-          <a class="button" href="phases.html#map">Route map</a>
+        <div class="mode-switch" role="group" aria-label="Canvas view">
+          <button class="button scope-button" id="phases" type="button">Phases</button>
+          <button class="button scope-button" id="full" type="button">Full graph</button>
+          <button class="button scope-button" id="map" type="button">Route map</button>
+          <button class="button scope-button" id="swim" type="button" hidden>Single path</button>
         </div>
         <div class="trace-bar" id="trace-bar">
           <label id="trace-label" for="scenario">Trace an issue</label>
@@ -93,7 +97,12 @@
       </div>
       <div class="tools-row">
         <div class="lenses">
-          <div class="mode-switch" role="group" aria-label="Group swimlanes">
+          <div id="phase-actions" role="group" aria-label="Expand or collapse" hidden>
+            <button type="button" class="button" id="collapse">Collapse all</button>
+            <button type="button" class="button" id="open-phases">Workflows</button>
+            <button type="button" class="button" id="open-steps">All steps</button>
+          </div>
+          <div class="mode-switch" id="grouping" role="group" aria-label="Group swimlanes" hidden>
             <button type="button" id="phase" class="scope-button">By phase</button>
             <button type="button" id="actor" class="scope-button">By actor</button>
           </div>
@@ -103,7 +112,9 @@
               <option value="trigger">Triggers</option>
               <option value="event">GitHub events</option>
               <option value="agent">AI agents</option>
+              <option value="agent-session">Agent sessions</option>
               <option value="script">Scripts</option>
+              <option value="repository">Repository actions</option>
               <option value="decision">Decisions</option>
               <option value="human">Human actions</option>
               <option value="writes">Possible writes</option>
@@ -147,6 +158,15 @@
         </svg>
         <button type="button" id="mini-button" aria-label="Navigate diagram" title="Click a position to pan · Enter to fit"><svg id="minimap" aria-hidden="true" viewBox="0 0 160 94"></svg></button>
       </div>
+      <template id="phase-legend">
+        <span class="phase-key trigger-key">ϟ Trigger</span>
+        <span class="phase-key label-key">◇ GitHub label</span>
+        <span>⬡ Workflow</span>
+        <span>→ Condition</span>
+        <span class="path-key">Conditional path</span>
+        <span class="phase-key wait-key">Wait or stop</span>
+        <span class="phase-key result-key">✓ Outcome</span>
+      </template>
       <footer class="canvas-foot"><div class="legend">
       </div><div class="edge-key"></div><span class="gesture">Hover a line to trace it · click to pin</span></footer>
 

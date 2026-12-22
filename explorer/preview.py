@@ -32,7 +32,7 @@ def page(artifact):
         dependencies = len(plan["impact"]["dependencies"][key])
         rows.append(f"""<tr><th scope="row"><a href="index.html?view={view}">{name} ↗</a></th>
           <td>{baseline}</td><td>{desired}</td><td>{observed}</td>
-          <td><a href="phases.html?flow={key}&amp;review=1">Review · {dependencies} jobs ↗</a></td></tr>""")
+          <td><a href="index.html?view={view}&amp;mode=phases&amp;node=review">Review · {dependencies} jobs ↗</a></td></tr>""")
     message = "No differences in scope"
     if plan["blockers"]:
         message = "Requires review"
