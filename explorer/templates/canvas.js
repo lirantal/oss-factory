@@ -76,6 +76,7 @@ window.drawFactoryCanvas = function (ctx) {
     if (open && phase === 0) {
       const entries = plan.binding ? W[0].triggers : plan.flow.entryTriggers;
       const width = 592 / entries.length;
+      const distinguishComments = entries.filter(t => t.event.endsWith("_commented")).length > 1;
       entries.forEach((t, i) => {
         const rule = name => t.conditions?.rules?.find(r => r.field === name)?.value;
         const text = t.command || rule("comment.body")?.match(/\/[a-z0-9-]+/i)?.[0] ||
@@ -83,10 +84,14 @@ window.drawFactoryCanvas = function (ctx) {
         const entry = ctx.nodes.find(n => n.trigger === t) ??
           ctx.nodes.filter(n => n.trigger)[i];
         const x = 44 + i*width;
-        const trigger = button(container, "Entry · " + text, "entry-" + i,
+        const caption = distinguishComments && t.event.endsWith("_commented") ?
+          text + (t.event.startsWith("issue") ? " · issue" : " · PR") : text;
+        const trigger = button(container, "Entry · " + caption, "entry-" + i,
           () => pick("node", entry?.id ?? workers[0].id));
+        if (entry && highlight !== "all" && !match(entry)) trigger.setAttribute("opacity",".55");
+        if (entry) anchors.set(entry.id,head);
         rect(trigger, x, y+1, width-6, 30, tint, entry?.id === selected ? tone : "none", 6);
-        label(trigger, x+(width-6)/2, y+21, "↳  " + text, tone, 13, 600, "middle", width-22);
+        label(trigger, x+(width-6)/2, y+21, "↳  " + caption, tone, 13, 600, "middle", width-22);
       });
       y += 44;
     }
@@ -144,6 +149,20 @@ window.drawFactoryCanvas = function (ctx) {
             (exits.length>2 ? "   +" + (exits.length-2) : ""), tone, 12.5, 560, "start", 546);
           y += 30;
         }
+      }
+    }
+    // Surface decisions, waits and events when requested, without turning
+    // every phase into a second copy of the detailed graph.
+    if (open && highlight !== "all") {
+      const related = hits.filter(n => owner(station(n.id)) === phase &&
+        !n.context && !plan.direct.has(n.id) && !anchors.has(n.id));
+      for (const n of related) {
+        const link = button(container,n.title,"related-"+n.id,() => pick("node",n.id));
+        rect(link,44,y,592,30,tint,n.id === selected ? tone : "none",6);
+        label(link,59,y+20,n.title,tone,13,570,"start",445);
+        label(link,619,y+20,"Inspect →",tone,12,550,"end");
+        anchors.set(n.id,{x:44,y,width:592,height:30});
+        y += 38;
       }
     }
     if (open) y += 4;

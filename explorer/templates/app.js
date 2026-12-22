@@ -9,7 +9,6 @@
   const trackButtons = [...document.querySelectorAll("[data-track]")];
   const trackNames = trackButtons.map(button => button.dataset.track);
   let tracks = ["factory", "ci"];
-  let full = false;
   const paths = { journey: "normal", ready: "normal", merge: "normal" };
   const { kind, labels, contracts, stepHeight, stepExpansion, edgePoints, edgeCaption } = window.factoryComponents;
   const laneMinScale = .88;
@@ -26,7 +25,7 @@
     if (!tracks.length) tracks = ["factory"];
     for (const key of ["ready", "merge", "journey"]) {
       const graph = window.makePRLayers(data, guidesByView[key], tracks);
-      flows[key] = full ? window.makeFullLanes(key, graph) : window.makeSwimlanes(key, graph, paths[key], columns);
+      flows[key] = mode !== "swim" ? window.makeFullLanes(key, graph) : window.makeSwimlanes(key, graph, paths[key], columns);
       if (byActor) {
         // Dense actor views may need wider side gutters than a single path.
         const phase = flows[key];
@@ -35,7 +34,7 @@
           flows[key] = window.byActor(phase, count--);
         } while (count && flows[key].width * laneMinScale > viewport.clientWidth - 28);
       }
-      if (!full) paths[key] = flows[key].scenario;
+      if (mode === "swim") paths[key] = flows[key].scenario;
     }
   }
   const guides = new Map([[data.orchestration.id, "journey"], [data.prToReady.id, "ready"], [data.prToMerge.id, "merge"]]);
@@ -171,7 +170,8 @@
 
   const params = new URLSearchParams(location.search);
   const experimental = params.get("experimental") === "1";
-  const currentFlow = () => Object.values(data.orchestrations).find(q => orchestrationView(q) === view);
+  const flowIndex = new Map(Object.values(data.orchestrations).map(q => [orchestrationView(q),q]));
+  const currentFlow = () => flowIndex.get(view);
   let mode = window.factoryCanvas.initialMode(params);
   const projected = () => (mode === "phases" || mode === "map") && !!currentFlow();
   const canvases = new Map();
@@ -236,7 +236,18 @@
     document.querySelector(".edge-key").replaceChildren();
     el("match-count").hidden = highlight === "all";
     el("match-count").textContent = nodes.filter(matchesHighlight).length + " matches";
-    renderOutline(plan.workers.map((n,i) => ({ ...n, lane:plan.names[plan.owner(i)] })));
+    if (!el("outline").hidden) {
+      const rows = plan.groups.flatMap((group, phase) => {
+        const workers = group.map(i => ({ ...plan.workers[i], lane:plan.names[phase] }));
+        if (mode === "map") return workers;
+        const related = nodes.filter(n => !plan.direct.has(n.id) && plan.owner(plan.station(n.id)) === phase);
+        const entries = related.filter(n => n.trigger && kind(n) === "trigger");
+        const context = related.filter(n => !entries.includes(n) &&
+          (n.context || n.id === selected || (highlight !== "all" && matchesHighlight(n))));
+        return [...entries,...workers,...context].map(n => ({...n,lane:plan.names[phase]}));
+      });
+      renderOutline(rows);
+    }
   }
 
   function html(tag, label, classes) {
@@ -408,7 +419,7 @@
     world.append(g);
   }
   function visitLabel(n) {
-    if (!prView(view)) return "";
+    if (!currentFlow()) return "";
     if (n.visit !== undefined) return String(n.visit + 1);
     const path = examplesForView()[scene]?.nodes;
     if (!path || flows[view].scenes?.[scene]) return "";
@@ -779,7 +790,7 @@
     if (!viewport.clientWidth) return;
     fitWidth();
     // The six-column overview needs a little more room than wrapping paths.
-    const min = projected() ? .40 : full && !byActor ? .84 : laneMinScale;
+    const min = projected() ? .40 : mode === "full" && !byActor ? .84 : laneMinScale;
     if (projected()) {
       const overview = (viewport.clientHeight - 90) / layout.height;
       scale = Math.max(min, Math.min(scale, 1.12, Math.max(.88,overview)));
@@ -941,7 +952,7 @@
       return;
     }
     if (mode === "map") target.append(action("Open in Phases", () => setMode("phases")));
-    else target.append(action(state.workers.has(i) ? "Collapse steps" : "Show steps",
+    else if (!viewport.hidden) target.append(action(state.workers.has(i) ? "Collapse steps" : "Show steps",
       () => pick("worker",i)));
     if (plan.W[i].id === "code-review") compareReview(target,current);
     const exits = details.edges(i);
@@ -1027,7 +1038,7 @@
     }
     const nextAnchor = target.lastElementChild;
     if (inLanes() && current.ref) {
-      target.append(action("See in full graph", () => setMode(true)));
+      target.append(action("See in full graph", () => setMode("full")));
     }
     if (current.context) {
       if (current.scan) {
@@ -1244,7 +1255,7 @@
     hoveredEdge = null; inspectTransition = false;
     selected = id;
     const sequence = examplesForView()[scene]?.nodes;
-    if (sequence && sequence[step] !== id && sequence.includes(id)) {
+    if (!(keep && canvas().state.phase !== null) && sequence && sequence[step] !== id && sequence.includes(id)) {
       const next = sequence.indexOf(id, step);
       step = next < 0 ? sequence.indexOf(id) : next;
     }
@@ -1311,7 +1322,7 @@
     el("grouping").hidden = !experimental || !prView(view) || projected();
     el("phase-actions").hidden = !projected() || mode !== "phases" || viewport.hidden;
     for (const key of ["swim","full","phases","map"]) el(key).setAttribute("aria-pressed",String(key === mode));
-    el("architecture").hidden = !prView(view);
+    el("architecture").hidden = !currentFlow();
     el("actor").setAttribute("aria-pressed", String(byActor));
     el("phase").setAttribute("aria-pressed", String(!byActor));
     viewport.classList.toggle("branched", !!flows[view].branched);
@@ -1338,7 +1349,7 @@
     el("trace-bar").hidden = !Object.keys(examples).length;
     el("delivery-mode").hidden = !currentFlow();
     el("trace-label").replaceChildren(icon("trace", 14), "Scenario");
-    const scenarioKey = view + ":" + full + ":" + tracks.join(",") + ":" + Object.keys(examples).join(",");
+    const scenarioKey = view + ":" + mode + ":" + tracks.join(",") + ":" + Object.keys(examples).join(",");
     if (scenario.dataset.view !== scenarioKey) {
       scenario.replaceChildren();
       for (const [value, example] of Object.entries(examples)) {
@@ -1407,7 +1418,7 @@
     if (shouldFit) requestAnimationFrame(frameGuide);
   }
   function rebuildDelivery(next, id) {
-    configureLayers(!full || view === "journey" ? ["factory", ...next] : next);
+    configureLayers(["factory", ...next]);
     const examples = examplesForView();
     if (inLanes()) scene = paths[view];
     if (!Object.hasOwn(examples, scene)) scene = "none";
@@ -1419,6 +1430,7 @@
       ?? visible.find(n => n.id === flows[view].initial)?.id ?? visible[0].id;
     if (mode === "phases") {
       const {plan,state} = canvas();
+      if (state.phase !== null && state.phase !== plan.owner(plan.station(selected))) state.phase = null;
       if (state.phase === null) state.phases.add(plan.owner(plan.station(selected)));
     }
     resetRoute();
@@ -1429,8 +1441,9 @@
     pushNavigation = true;
     if (inLanes()) id = flowNode(id)?.ref ?? id;
     if (id !== selected && projected()) focusWorker(id);
+    const onVisit = examplesForView()[scene]?.nodes?.[step] === selected;
+    if (next === "swim" && onVisit) id = undefined;
     mode = next;
-    full = mode !== "swim";
     byActor = false;
     expanded = null;
     scope = "all";
@@ -1467,13 +1480,11 @@
   });
   function setView(key, n) {
     pushNavigation = key !== view;
-    if (!prView(key) && mode === "swim") mode = "full";
-    if (full !== (mode !== "swim")) {
-      full = mode !== "swim"; byActor = false; configureLayers(tracks);
-    }
-    if (prView(key) && n && !flows[key].nodes.some(node => node.id === n)) {
-      full = true; mode = "full";
-      configureLayers(["factory", ...tracks]);
+    if ((!prView(key) && (mode === "swim" || byActor)) ||
+        (prView(key) && n && !flows[key].nodes.some(node => node.id === n))) {
+      mode = "full";
+      byActor = false;
+      configureLayers(tracks);
     }
     expanded = null;
     view = key; scene = inLanes() ? paths[key] : "none"; step = 0; el("scenario").value = "none";
@@ -1747,9 +1758,8 @@
   const linkedView = params.get("view");
   if (linkedView && Object.hasOwn(flows, linkedView)) view = linkedView;
   if (mode === "swim" && !prView(view)) mode = "full";
-  full = mode !== "swim";
   if (prView(view)) paths[view] = params.get("path") || "normal";
-  const requested = params.has("layers") ? params.get("layers").split(",") : full ? ["factory"] : tracks;
+  const requested = params.has("layers") ? params.get("layers").split(",") : mode === "swim" ? tracks : ["factory"];
   configureLayers(["factory", ...requested]);
   selected = projected() ? canvas().plan.workers[0].id : flows[view].initial;
   scope = "all";
@@ -1761,7 +1771,12 @@
     ? { request: "merge-command", gate: "mergeVerify", passed: "merge-done", blocked: "merge-wait" }
     : { request: "pr-command", gate: "pr-checks", passed: "pr-done", blocked: "pr-checks" };
   const oldId = params.get("review") === "1" && prView(view) ? "review" : params.get("node");
-  const nodeKey = inLanes() ? ({ implement: "create", fresh: "reopen-stop", push: view === "merge" ? "fix" : "pr-push" }[oldId] ?? oldId) : oldId === "again" ? "review" : oldId;
+  // Single path assigned a distinct ID to each visit. Full graph shows
+  // the same workflow once, with the visit number carried by the scenario.
+  const aliases = { implement: "create", fresh: "reopen-stop", push: view === "merge" ? "fix" : "pr-push",
+    again: "review", retry: "mergeVerify" };
+  const nodeKey = flowNode(oldId) ? oldId : aliases[oldId] ??
+    (params.get("mode") === "swim" ? oldId?.replace(/-[0-9]+$/, "") : oldId);
   const linkedNode = flowNode(nodeKey) ?? (flows[view].layered && view !== "journey" &&
     flowNode({ ...legacy, revision: "review", assessment: "scope" }[nodeKey]));
   if (linkedNode?.layer?.endsWith("-off")) layers[linkedNode.layer.slice(0, -4)] = false;
