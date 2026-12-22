@@ -127,22 +127,22 @@
       "sha256": "0b0cecbd839f0be31c7a1a6b96abd11a22b6dec6d84b6a489e20f22e8261d6bd"
     },
     "deliver-fork-fix": {
-      "binding": "db608f7f80d7c55ca10acf82ba1c34b57096578307b697b9c5d73f0516a2d748",
-      "sha256": "649c588de867c9ed77dcf6ad4daf31fca8a5496fd8195644c2ce714cb8777473"
+      "binding": "0f6ec55aab0cebe2a03a9f8dd3adf244741181bd651a97916107fe0c4a5f0915",
+      "sha256": "dc346b6732b0511730140821124f13d592bdb28c1eabd0370d2517c091617efe"
     },
     "verify-ci": {
-      "binding": "115515c19618d7793f0e37cc74eb0ca97080843a70bd871f08458e1e006be416",
-      "sha256": "cf28999dfa476c8a776194ee75fd7e1b8ba24a45a90ea9856db22c0029c253de"
+      "binding": "366a3f803461373fe81ff338a7fb7708d9bc3e045ac3362ca691ce5119dd2e4b",
+      "sha256": "93fb4e03f7d93770a26a116a1eee335a775ab1f570e160cdcfd5c089526bc1f5"
     },
     "fix-ci-failures": {
-      "binding": "a2f54078fc7b3e5915f561e996708534f84f1e8b9a9fc5135c5ddc10f673e135",
-      "sha256": "9fd25ab525c77ccec712703ca7db330078a866f70a6351dea7fc4c3b8acfa65d"
+      "binding": "97ab5fb1a4bd17d09468a3ee23363f29c6392b2ad30fea554f6699e3f5f237b0",
+      "sha256": "22d40d13dcc99b739ece12154f213dcc8c5d901719772a607ce377e6b0a2192c"
     }
   },
   "orchestrations": {
     "pr-to-merge": {
-      "binding": "3f7fcce6e054a7f0307b488fcf2ff6d00c3a05993259a17be8b96ed0d9053aa0",
-      "sha256": "159de0b8ff7cccbf310ed65e4e9ee547676d067274ba1691c8ceb14841acb081"
+      "binding": "6dc51e6cbae8a1108b9df02f6789047c602c374ee6ca70b2ac14f074f91cc035",
+      "sha256": "5c907a40216619b0a9e7355b86e37ac32f3cf595676f1d3d4f4992829a062b26"
     },
     "issue-to-pr-implementation": {
       "binding": "ac9343715c3b2439c4e999f804dfb64362fdd2f90591bcc90adb115f8b46818a",

@@ -48,10 +48,10 @@
       "binding": {
         "file": "orchestrations/pr-to-merge.json",
         "sourceId": "cmxrpnxk903s454k1tayisjst",
-        "publishedVersionId": "cmxw4gm9d00awn5v7syubkr28",
+        "publishedVersionId": "cmxz0bfrw00b5syvmgv0fovi2",
         "defaultModelKey": null
       },
-      "sha256": "159de0b8ff7cccbf310ed65e4e9ee547676d067274ba1691c8ceb14841acb081"
+      "sha256": "5c907a40216619b0a9e7355b86e37ac32f3cf595676f1d3d4f4992829a062b26"
     }
   },
   "fingerprints": {
@@ -64,7 +64,7 @@
     "code-review": "ea87002172a7caa992168e62335aa688b6ca632e23ee485925e249e749e157fb",
     "policy/access": "52cddd18f21e1e8e18eb731d55d69791064000b51c7ec0416a9af9749f2c6b57",
     "policy/credentials": "5ca0bdb64eba982a24cfab350776de5d35e2a57450d0cbf648f059f4c096464a",
-    "policy/merge": "3e00900712e23170cbf103f105bc42cb0a3a1c339836c94bc1e19cb58edb7861",
+    "policy/merge": "f386e35c9e247671e03bd4e93fd87b0c005ab521fefb1b96235fc05d234fcf90",
     "policy/parameters": "a2d740d7f9a58cb67ef2baf5dbc73737b1f7a8bfeff65a3f2df61105f0e7a2cc",
     "policy/repositories": "3ea0fbd5b840900de7f45119104e6cd69a76747b8bc77be58a639f32bfed1264"
   }
