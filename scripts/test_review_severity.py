@@ -7,6 +7,7 @@ from fac_ownership import read
 from fac_severity import calibrate, canonical, ready_route, validate
 from compile_review_severity import report
 from overcut_projection import ordered_steps
+from review_handoff import fix_batch, same_batch
 from review_phase import READY, ISSUE, MERGE, FIX, REVIEW
 from review_severity import build as compile_candidates
 from review_severity_pins import FORK, VERIFY, rebind
@@ -127,6 +128,80 @@ class Routing(unittest.TestCase):
         self.receipt["caller"] = "pr-to-merge"
         self.route("hold")
 
+    def handoff(self):
+        self.add("MINOR")
+        self.add("MAJOR")
+        self.index = read(ROOT / "adapters/overcut/index.json")
+        self.release = {READY: 71, REVIEW: 72, FIX: 73}
+        steps = [
+            dict(id="review", workflowId=self.index["workflows"][REVIEW]["sourceId"],
+                 runId="one", version="72", runStatus="Completed", causedByStepIds=["green"]),
+            dict(id="fix", workflowId=self.index["workflows"][FIX]["sourceId"],
+                 runId="two", version="73", causedByStepIds=["review"]),
+        ]
+        bot = dict(id="bot-node", kind="Bot", login="overcut-ai")
+        target = ["example/project", 110]
+        posted, live = [], []
+        for row in self.receipt["findings"]:
+            key = row["threadId"]
+            body = "[" + row["importance"] + "] " + row["scenario"]
+            posted.append(dict(id=key, runStepId="submit", target=target, success=True,
+                               tool="add_pull_request_review_thread", body=body))
+            live.append(dict(id=key, reviewId="review-1", author=deepcopy(bot), originalCommit="a"*40,
+                             isResolved=False, isOutdated=False, body=body))
+        return dict(scope="ready-high", fixRun="two", allToolPages=True, allThreadPages=True,
+                    instance=dict(id="ready", orchestrationVersionNumber=71, orchestrationId=self.index["orchestrations"][READY]["sourceId"],
+                                  itemKey="Github:pr:example/project#110", steps=steps),
+                    submitStep=dict(runId="one", stepId="submit-review", status="Completed", id="submit"),
+                    submissions=[dict(runStepId="submit", tool="submit_review", success=True, id="review-1",
+                                      target=target, state="COMMENTED")], postedThreads=posted,
+                    githubReview=dict(id="review-1", target=target, author=bot, commit="a"*40,
+                                      state="COMMENTED", threads=live))
+
+    def batch(self, proof):
+        return fix_batch(self.policy, self.graph, self.index, self.release, self.identity, self.worker,
+                         self.receipt, self.state, proof)
+
+    def test_join_then_recheck_before_application(self):
+        proof = self.handoff()
+        first = self.batch(proof)
+        self.assertEqual(first["threads"], ["2"])
+        proof["githubReview"]["threads"].reverse()
+        self.assertTrue(same_batch(first, self.batch(proof), ["2"]))
+        for plan in ([], ["1"], ["1", "2"], ["2", "2"]):
+            self.assertFalse(same_batch(first, self.batch(proof), plan))
+        proof["githubReview"]["threads"][0]["isResolved"] = True
+        self.assertFalse(same_batch(first, self.batch(proof), ["2"]))
+
+    def test_handoff_denies_substitution_replay_and_partial_reads(self):
+        proof = self.handoff()
+        review = proof["githubReview"]
+        instance = proof["instance"]
+        current = instance["steps"][-1]
+        thread = review["threads"][1]
+        for obj, key, value in [
+            (self.state, "complete", False), (instance, "orchestrationVersionNumber", 6),
+            (current, "version", "6"), (instance["steps"][0], "version", "3"),
+            (proof, "scope", "existing"), (proof, "allToolPages", False),
+            (proof, "allThreadPages", False), (proof, "submissions", proof["submissions"] * 2),
+            (instance, "id", "other"), (instance, "orchestrationId", "merge"),
+            (instance, "itemKey", "Github:pr:other/project#110"), (current, "runId", "other"),
+            (current, "causedByStepIds", ["unrelated"]), (proof["submitStep"], "runId", "old"),
+            (proof["submissions"][0], "tool", "read_pull_request"),
+            (proof["postedThreads"][1], "runStepId", "earlier"),
+            (review, "target", ["example/project", 111]), (review, "commit", "b"*40),
+            (review["author"], "kind", "User"), (review, "threads", [thread]),
+            (thread, "author", dict(review["author"], id="other")), (thread, "isOutdated", True),
+            (thread, "body", "[MAJOR] edited"), (thread, "reviewId", "other"),
+            (thread, "originalCommit", "b"*40),
+        ]:
+            with self.subTest(field=key):
+                old = obj[key]
+                obj[key] = value
+                self.assertIsNone(self.batch(proof))
+                obj[key] = old
+        self.assertIsNotNone(self.batch(proof))
+
     def test_no_broader_authority(self):
         for k, v in [("eligible", ["MAJOR", "MINOR"]), ("caller", "pr-to-merge"), ("combinedAttempts", 6)]:
             changed = deepcopy(self.policy)
@@ -210,6 +285,8 @@ class Proposal(unittest.TestCase):
             for phrase in ("{{params.review_fix_scope}}", "ready-high", "authorized list of thread IDs",
                            "Exclude MINOR, NIT", "stop without edits", "existing mode"):
                 self.assertIn(phrase, step["instruction"])
+            self.assertIn("missing verifier stops the fix", step["instruction"])
+            self.assertIn("parameter is configuration only", step["instruction"])
         self.assertIn("before grouping", steps[2]["instruction"])
         self.assertIn("leave the checkout unchanged", steps[3]["instruction"])
 

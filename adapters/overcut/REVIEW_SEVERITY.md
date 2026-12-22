@@ -68,3 +68,26 @@ Code Review v3 is an identity check on the review path in Deliver Fork Fix. Neit
 [The checker](review_severity_pins.py) locates all ten operands in the saved scripts. Tests replace seven in memory with distinct synthetic versions, reject either stale consumer, and restore both scripts byte for byte. This includes the Verify CI self-check and the mutual references. No later published numbers were inferred.
 
 For a future rollout, drain affected requests and keep dispatch closed across the change. Establish how to reserve or reliably determine the two consumer versions before publication in isolation. With supported version assignment, prepare the whole set, compare actual receipts and script operands, then reopen only after the complete set agrees. A sequential rollout on active routes can strand the next verification or fork push. If version assignment cannot be established, keep this path closed and qualify an alternative such as binding both consumers to one independently verified release manifest. The simulator's overlapping pins are absent from these exact-equality checks.
+
+## What reached the fixer on Paperlens #110
+
+The read-only check on 2026-12-22 followed a completed PR to Ready **v6** instance with three Code Review v3 runs and two direct Fix Review Comments v6 successors. This predates Ready v8. It supplies historical evidence about review submission and linkage only.
+
+| GitHub review | Threads matched | Following step |
+|---|---:|---|
+| [First review](https://github.com/lirantal/paperlens/pull/110#pullrequestreview-6432513748) | 1 | Fix Review Comments |
+| [Second review](https://github.com/lirantal/paperlens/pull/110#pullrequestreview-6432567969) | 1 | Fix Review Comments |
+| [Final review](https://github.com/lirantal/paperlens/pull/110#pullrequestreview-6432609040) | 2 | No further fix |
+
+All three submission step outputs were messages without the review ID, head or thread IDs. Only the first orchestration result included a thread ID list. The two direct successors had matching predecessor IDs. The submission step's tool results contained review node IDs and the posting tools returned thread node IDs. All three review IDs and all four original threads matched GitHub, including the reviewed commit, original author, comment body and review membership. The same Bot account authored the reviews and original comments. The first two threads are now outdated. Replaying that history would be unsafe.
+
+### Recheck the evidence
+
+1. From the authenticated instance and current fixer run, follow the sole direct predecessor using `get_orchestration_instance`. Confirm the target, instance, unique step/run IDs and `causedByStepIds`. Join both runs with `get_workflow_run` to check their version strings against the separately approved release. The attempt in this comparison identifies the preceding review run.
+2. Use the successful `submit-review` step ID with `get_run_step` and `list_run_step_logs`. Read every page privately. Inspect actual posting and submission tool results and their request targets. A read tool can return prior review IDs too. A message substring, a timestamp, an agent's summary or a supervisor brief cannot prove submission. Confirm stable tool identity, response pairing and completeness before relying on any adapter.
+3. Query the exact GitHub PR for the submitted review node, state, author type and ID, commit and all associated threads. Compare the original comments' review IDs, author IDs, commits and bodies to the posting receipts. Match by identity even when batches return out of order. Check resolution and outdated flags again at application. Never retain raw logs, prompt text or PR comments as qualification artifacts.
+4. [The offline verifier](review_handoff.py) joins **normalized** independent observations and invokes the existing Ready router. It tests scope, lineage, version, successful submission and the exact set of thread IDs. It needs an independent assessment of finding content and actionability. Compare the stored planning batch with a fresh batch and the plan's exact thread list. A change stops application. The fingerprint compares content and confers no authority.
+
+The existing project has no `review_fix_scope` key. Context parameters are static configuration resolved before execution. An agent override can supersede an orchestration value. Use the parameter only as a cross-check against actual caller identity. Keep attempt-specific IDs outside configuration.
+
+The operator's ability to inspect completed runs does not establish runtime access from a fixer. No collector or credential was attached to either agent. The missing piece is a trusted runtime component that can read the necessary receipts, prove their provenance and completeness, bind the exact validated findings, and enforce the selected batch at both steps. Prefer a narrow verifier that passes only verified IDs and necessary evidence. Avoid giving a model broad run-log access. If the tool result envelope cannot prove its origin, use a deterministic submission receipt instead. Verify a new-head CI cycle and rejection of a replay in isolation before enabling writes.

@@ -11,7 +11,7 @@ def report(root, check=False):
     candidates, plan = build(root)
     files = {key + ".json": encode(value) for key, value in candidates.items()}
     summary = ["# Review severity · offline proposal", "",
-               "No live evidence or deployment authority. Published snapshots remain unchanged.", "",
+               "Offline build with historical observations. No deployment authority. Published snapshots remain unchanged.", "",
                "## Candidate differences", ""]
     for key, paths in plan["paths"].items():
         summary.append(f"- {key} · " + (", ".join(paths) or "unchanged"))
@@ -19,6 +19,12 @@ def report(root, check=False):
                 "MINOR and NIT → report, consume zero attempts and check readiness evidence.",
                 "Eligible MAJOR and BLOCKER → one scoped batch, then CI on any new head.",
                 "Missing evidence or exhausted budget with high findings → hold.", "",
+                "## Historical qualification · " + plan["versionQualification"]["asOf"], "",
+                "The skill source was visible remotely. Workspace registration and effective tools need a canary.",
+                "Paperlens #110 · three review receipts and four thread IDs matched GitHub.",
+                "Runtime receipt access and enforcement by the fixer remain unverified.",
+                "Seven published definitions matched the snapshot. Rebind seven version checks across both consumers.",
+                "Verify CI checks its own retry version. The two consumers also check each other.", "",
                 "## Before rollout", "",
                 "Skill · " + plan["policy"]["skill"]["revision"],
                 "Fix scope · " + plan["parameter"]["key"] + " with explicit caller overrides",
