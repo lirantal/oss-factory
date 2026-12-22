@@ -48,14 +48,14 @@
     },
     "pr-to-merge": {
       "authorization": "authorize-pr-to-merge",
-      "phases": ["scope", "review", "merge"],
+      "phases": ["scope", "ci", "review", "fork", "merge"],
       "review": {
-        "entry": "in-scope-main",
+        "entry": "green-current-main",
         "extraWaitWindows": 1,
         "clean": "verify-and-merge-pr-to-main",
-        "pushed": "code-review",
-        "patch": "await-application",
-        "fixBudget": "two-review-fixes"
+        "pushed": "verify-ci",
+        "patch": "block-unless-eligible-for-fork-delivery",
+        "fixBudget": "five-combined-ci-and-review"
       }
     }
   }

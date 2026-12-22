@@ -83,7 +83,7 @@ check_phases(spec, phases)
 for path, field, invalid in [
     ("pr-to-ready", "pushed", "code-review"),
     ("pr-to-ready", "clean", "verify-and-merge-pr-to-main"),
-    ("pr-to-merge", "fixBudget", "five-combined-ci-and-review"),
+    ("pr-to-merge", "fixBudget", "two-review-fixes"),
     ("issue-to-pr-implementation", "patch", "complete"),
 ]:
     changed = deepcopy(phases)

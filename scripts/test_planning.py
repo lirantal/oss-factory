@@ -195,6 +195,8 @@ class Planning(unittest.TestCase):
         self.assertEqual(result["impact"]["pinnedConsumers"], ["deliver-fork-fix", "verify-ci"])
         self.assertEqual(len(result["operations"]), 3)
         self.assertTrue(all(op["action"] == "review-instructions" for op in result["operations"]))
+        for key in ("verify-ci", "deliver-fork-fix"):
+            self.assertEqual(result["impact"]["pins"][key][MERGE], 4)
         self.assertEqual(result["impact"]["pins"]["verify-ci"][READY], 9)
         self.assertEqual(result["impact"]["pins"]["deliver-fork-fix"][READY], 9)
         self.assertEqual(result["impact"]["affected"], sorted([*PARENTS, "deliver-fork-fix", "verify-ci"]))

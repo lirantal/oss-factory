@@ -74,7 +74,7 @@ class ProjectSettings(unittest.TestCase):
             self.assertEqual(record["workflows"], sorted(k for k, v in self.spec["workflows"].items()
                                                          if plan["credentialNames"][alias] in v["credentials"]))
         self.assertEqual(graph["credentials"]["issue-automation"]["parents"], sorted(self.spec["orchestrations"]))
-        self.assertEqual(graph["credentials"]["ci-approval"]["parents"], ["pr-to-ready"])
+        self.assertEqual(graph["credentials"]["ci-approval"]["parents"], ["pr-to-merge", "pr-to-ready"])
         self.assertEqual(graph["credentials"]["scanner"]["scriptSteps"]["snyk-evo-scan-merged-code"], ["run-evo"])
 
     def test_no_implicit_opt_in_or_resource_defaults(self):

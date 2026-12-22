@@ -8,16 +8,16 @@
       "payload": "06f2cdec6368d08b9a370e0d4aa37b40c9525b34ac88cc814ee5b7728c07ea1a"
     },
     "verify-ci": {
-      "number": 2,
-      "publishedVersionId": "cmxypex4e00b010nrhib0lhpu",
+      "number": 3,
+      "publishedVersionId": "cmxz0cdsl00bbsyvmd99thdp1",
       "sourceId": "cmxwxj7ze00sa13z0laruzue1",
-      "payload": "c54bc75d606bf7b1d53f38b53e1253104b60efd2987cf49b46fdead4fe95cac2"
+      "payload": "bcda6ce8d498560cdee5bbeb3fe15adcab5c7cdca89397ee3e7d92e45fb88174"
     },
     "deliver-fork-fix": {
-      "number": 5,
-      "publishedVersionId": "cmxypev0500b2kvpw1dsf3u50",
+      "number": 6,
+      "publishedVersionId": "cmxz0c3hp00b8syvmz5uhj4si",
       "sourceId": "cmxw6456r00cr13z0jqcaemf6",
-      "payload": "1674d8eadd8ff477719a926743961d2d0d3bc0a01997f03ab94a532c094b5bc3"
+      "payload": "c81dd63c4dfca18455f2ac41fac7958e38cfd500491ffe912b4e1279beabcc44"
     },
     "fix-review-comments": {
       "number": 7,
@@ -32,16 +32,22 @@
       "payload": "ae83037c97c1158c3aecad72f1baa4a0fa44b7416f85386d78cb4b01485c8f5c"
     },
     "fix-ci-failures": {
-      "number": 1,
-      "publishedVersionId": "cmxwxn9p900se13z0abey79le",
+      "number": 2,
+      "publishedVersionId": "cmxz0bsyj00d224jvxjqokqj8",
       "sourceId": "cmxwxja3y00shqlcyewtim03n",
-      "payload": "7cadc3e8dc5568c1d2f11697df393f2649c5055afb811becae607795565615f2"
+      "payload": "17f17de912b671327e4a9499e5fd9315cb96ed23611dc4865aad9e8f4696eca6"
     },
     "assess-repository-scope": {
       "number": 4,
       "publishedVersionId": "cmxw3zrcq00a0n5v71pkvhrbm",
       "sourceId": "cmxu65g5x000l14ky0vywfa4w",
       "payload": "749d5608b9a4d262bbdab523f29b660b7b5b713101ce1c298b9c8766aa6fa913"
+    },
+    "pr-to-merge": {
+      "sourceId": "cmxrpnxk903s454k1tayisjst",
+      "publishedVersionId": "cmxz0bfrw00b5syvmgv0fovi2",
+      "number": 4,
+      "payload": "8cf3d9f48123a9b6a6659a1c9cddae9c232cef0d00d59e9996f658e08b980267"
     }
   },
   "canary": {

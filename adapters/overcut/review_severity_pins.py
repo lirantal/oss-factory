@@ -2,7 +2,7 @@
 from fac_ownership import read
 from fac_plan import digest
 from review_impact import PINS
-from review_phase import READY, REVIEW, FIX
+from review_phase import MERGE, READY, REVIEW, FIX
 
 VERIFY, FORK = "verify-ci", "deliver-fork-fix"
 SCOPE, REPAIR = "assess-repository-scope", "fix-ci-failures"
@@ -10,9 +10,10 @@ SCOPE, REPAIR = "assess-repository-scope", "fix-ci-failures"
 
 def sites(ids):
     """Match the surrounding operation and producer as well as the version operand."""
+    callers = {key: f'"{ids[key]}": (@, "{key}-authorized")' for key in (READY, MERGE)}
     return {
         VERIFY: {
-            READY: 'i["orchestrationVersionNumber"]==@ and i["itemKey"]',
+            **callers,
             SCOPE: 'decision=output(reader,scope,"@","decide")',
             VERIFY: 'last=output(reader,parent,"@","verify")',
             FORK: 'd=output(reader,parent,"@","deliver")',
@@ -20,8 +21,8 @@ def sites(ids):
             REPAIR: 'if kind==FIX else "@","deliver-fix")',
         },
         FORK: {
-            READY: 'require(instance["orchestrationVersionNumber"] == @)',
-            FIX: f"'{ids[READY]}','{ids[FORK]}','{ids[FIX]}','@','deliver-fix')",
+            **callers,
+            FIX: f"'{ids[FORK]}','{ids[FIX]}','@','deliver-fix')",
             REPAIR: f'producer, version = "{ids[REPAIR]}", "@"',
             VERIFY: 'gate["version"]=="@" and gate["status"]=="Completed"',
         },
@@ -55,7 +56,7 @@ def qualify(root, index):
         raise ValueError("Incomplete version evidence")
     scripts, ids, numbers = {}, {}, {}
     for key, row in rows.items():
-        binding = index["orchestrations" if key == READY else "workflows"][key]
+        binding = index["orchestrations" if key in (READY, MERGE) else "workflows"][key]
         doc = read(adapter / binding["file"])
         if (binding["publishedVersionId"] != row["publishedVersionId"]
                 or digest(doc) != row["payload"] or binding["sourceId"] != row["sourceId"]):

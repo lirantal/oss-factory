@@ -66,6 +66,15 @@ class Pilot(unittest.TestCase):
                 self.assertEqual(files[key + ".json"], data)
         self.assertFalse(self.reader.calls)
 
+    def test_merge_composition(self):
+        from merge_ci import compose
+        docs = {key: parse(data) for key, data in self.archives.items()}
+        self.assertEqual(compose(self.graph, self.index, docs), docs[MERGE])
+        ready = docs[READY]["orchestration"]["definition"]
+        ready["instructions"] += " After scope passes, run Verify CI directly."
+        with self.assertRaises(ValueError):
+            compose(self.graph, self.index, docs)
+
     def test_complete_exports(self):
         for key, doc in self.compile()[0].items():
             self.assertEqual(differences(parse(self.archives[key]), doc), [])
@@ -90,7 +99,7 @@ class Pilot(unittest.TestCase):
         for key, evidence in {
             ISSUE: ["findings_persist", "rerun verification at the new head", "Review the changed head again"],
             READY: ["Never start a sixth", "direct successor", "fresh authorization", "Never merge"],
-            MERGE: ["at most two fix passes", "one additional wait window", "exact-SHA merge", "GitHub merge commit SHA"],
+            MERGE: ["at most five combined fix attempts", "one additional wait window", "exact-SHA merge", "GitHub merge commit SHA"],
         }.items():
             for clause in evidence:
                 self.assertIn(clause, instructions(docs[key]))
@@ -120,6 +129,7 @@ class Pilot(unittest.TestCase):
     def test_invalid(self):
         for mutate in [
             lambda: self.model.update(formatVersion=2),
+            lambda: self.spec["merge"].update(maxFixPasses=2),
             lambda: self.reg.update(formatVersion=True),
             lambda: self.model["definitions"]["review"]["pass"].update(maxFixes=2),
             lambda: self.model["definitions"]["review"]["pass"]["evidence"].remove("head"),
@@ -155,7 +165,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(route(ready, "verify-ci", "ci-green"), ["code-review"])
         self.assertEqual(ready["policy"]["entry"], "green-current-head")
         for parent, history in [(ready, ["fix-ci-failures", "fix-review-comments"] * 2 + ["fix-ci-failures"]),
-                                (merge, ["fix-review-comments"] * 2)]:
+                                (merge, ["fix-review-comments", "fix-ci-failures"] * 2 + ["fix-review-comments"])]:
             left = parent["fixLimit"]
             for worker in history:
                 self.assertGreater(left, 0)
@@ -163,14 +173,17 @@ class Pilot(unittest.TestCase):
                 left -= 1
             self.assertEqual(left, 0)
         verifier = merge["policy"]["clean"]
-        self.assertEqual(route(merge, verifier, "head-changed"), ["code-review"])
+        self.assertEqual(route(merge, verifier, "head-changed"), [])
         self.assertEqual(route(merge, verifier, "checks-still-pending-and-additional-window-available"), [verifier])
         self.assertEqual(merge["policy"]["extraWaitWindows"], 1)
         self.assertEqual(route(issue, "code-review", "marked-paperlens-remediation"), ["snyk-evo-verify-security-fix"])
         self.assertEqual(issue["policy"]["security"], "verify-marked-current-head")
-        for parent in (merge, issue):
-            self.assertEqual(parent["policy"]["patch"], "await-application")
-            self.assertEqual(parent["policy"]["pushed"], "code-review")
+        self.assertEqual(issue["policy"]["patch"], "await-application")
+        self.assertEqual(issue["policy"]["pushed"], "code-review")
+        self.assertEqual(merge["fixers"], ready["fixers"])
+        self.assertEqual(merge["transitions"][:-2], ready["transitions"])
+        self.assertEqual(merge["policy"]["patch"], ready["policy"]["patch"])
+        self.assertEqual(merge["policy"]["pushed"], "verify-ci")
         docs, _ = self.compile()
         self.assertIn("run Fix Review Comments with its exact blockers, then Code Review, then verification again",
                       instructions(docs[ISSUE]))

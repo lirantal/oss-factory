@@ -147,13 +147,12 @@
     "merge-label": "GitHub sends the pr-to-merge label event to the same authorization workflow.",
     mergeAuth: "The runner checks the sender's write access on the destination repository and verifies the PR targets " + data.prToMerge.baseBranch + ".",
     "merge-handoff": "The automation identity applies pr-to-merge-authorized.",
-    "merge-orchestration": "The internal label starts the orchestration. It uses the same Code Review and Fix Review Comments workflows as PR to Ready.",
+    "merge-orchestration": "The internal label starts the orchestration. Scope and CI must pass before review.",
     mergeVerify: "The merge workflow verifies the exact reviewed commit, current approval, open threads, branch rules, and CI.",
     "merge-ci": "The exact-head review, green checks, and GitHub mergeability determine whether the workflow can merge.",
     "merge-done": "GitHub confirms a merge commit on main. The run records the merge commit SHA.",
     "merge-wait": "Pending, failed, or missing checks can clear on a later poll. The runner waits and checks again.",
-    "merge-stale": "The head changed after review. Review the new commit before retrying the merge.",
-    "merge-patch": "After confirming the checkout SHA, the runner posts the patch. Review the new head once the contributor or maintainer applies it.",
+    "merge-stale": "The head changed after review. Stop and request fresh authorization for the new head.",
   };
 
   let expanded = null, highlight = "all";
@@ -1950,7 +1949,7 @@
   const oldId = params.get("review") === "1" && prView(view) ? "review" : params.get("node");
   // Single path assigned a distinct ID to each visit. Full graph shows
   // the same workflow once, with the visit number carried by the scenario.
-  const aliases = { implement: "create", fresh: "reopen-stop", push: view === "merge" ? "fix" : "pr-push",
+  const aliases = { implement: "create", fresh: "reopen-stop", push: "pr-push", "merge-patch": "pr-patch",
     again: "review", retry: "mergeVerify" };
   const nodeKey = flowNode(oldId) ? oldId : aliases[oldId] ??
     (params.get("mode") === "swim" ? oldId?.replace(/-[0-9]+$/, "") : oldId);

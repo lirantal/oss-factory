@@ -1,12 +1,12 @@
 """Explicit reverse pins supplement ordinary parent -> workflow membership."""
 from fac_plan import closure
-from review_phase import READY
+from review_phase import MERGE, READY
 
 # These script-level dependencies are absent from the native allowed-workflow lists.
 PINS = {
-    "verify-ci": {READY: 9, "assess-repository-scope": 4, "verify-ci": 2, "deliver-fork-fix": 5,
-                  "fix-review-comments": 7, "fix-ci-failures": 1},
-    "deliver-fork-fix": {READY: 9, "fix-review-comments": 7, "fix-ci-failures": 1, "verify-ci": 2},
+    "verify-ci": {READY: 9, MERGE: 4, "assess-repository-scope": 4, "verify-ci": 3, "deliver-fork-fix": 6,
+                  "fix-review-comments": 7, "fix-ci-failures": 2},
+    "deliver-fork-fix": {READY: 9, MERGE: 4, "fix-review-comments": 7, "fix-ci-failures": 2, "verify-ci": 3},
 }
 
 

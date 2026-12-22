@@ -21,16 +21,26 @@ scope = "cmxu65g5x000l14ky0vywfa4w"
 repair = "cmxwxja3y00shqlcyewtim03n"
 
 
-def test(case, expected, writes=0):
+def test(case, expected, writes=0, *, merge=False):
     scope_step = dict(id="scope", workflowId=scope, runId="before", runStatus="Completed", causedByStepIds=[])
     current = dict(id="current", workflowId=gate, runId="now", causedByStepIds=["scope"])
     steps = [scope_step, current]
-    if case == "after_fix":
+    if case in ("after_fix", "fork", "fork_dry_run", "retry", "old_retry"):
         steps.insert(1,dict(id="initial",workflowId=gate,runId="first",runStatus="Completed",causedByStepIds=["scope"]))
         steps.insert(2,dict(id="fixed",workflowId=repair,runId="fixed",runStatus="Completed",causedByStepIds=["initial"]))
-        current["causedByStepIds"]=["fixed"]
+        if case in ("retry", "old_retry"):
+            steps.pop(2)
+        if case in ("fork", "fork_dry_run"):
+            steps.insert(3, dict(id="delivered", workflowId="cmxw6456r00cr13z0jqcaemf6", runId="fork",
+                                 runStatus="Completed", causedByStepIds=["fixed"]))
+        current["causedByStepIds"]=[steps[-2]["id"]]
     instance = dict(id="instance", orchestrationId="cmxre6zbf03946356bd2s9v5a", orchestrationVersionNumber=9,
                     itemKey="Github:pr:lirantal/demo#2", steps=steps)
+    label = "pr-to-merge-authorized" if merge else "pr-to-ready-authorized"
+    if merge:
+        instance.update(orchestrationId="cmxrpnxk903s454k1tayisjst", orchestrationVersionNumber=4)
+    if case == "swapped_version":
+        instance["orchestrationVersionNumber"] = 9 if merge else 4
     if case == "child_instance":
         instance["orchestrationId"] = "review-child"
     if case == "child_result":
@@ -38,19 +48,28 @@ def test(case, expected, writes=0):
     if case=="wrong_parent":
         current["causedByStepIds"]=["other"]
     decision = dict(verdict="in_scope", proceed=case!="no_scope", kind="pr", repository=repo,
-                    number="2", head="b"*40 if case in ("stale","after_fix") else sha)
+                    number="2", head="b"*40 if case in ("stale","after_fix","fork","fork_dry_run") else sha)
     def read(op,key):
         if op=="get_orchestration_instance":
             return instance
-        fix = key=="fixed"
-        step=dict(id=key,stepId="deliver-fix" if fix else "decide",action="script.run",runId=key,status="Completed")
+        job = next(s for s in steps if s["runId"] == key)
+        action, version, data = {
+            "before": ("decide", "4", decision),
+            "fixed": ("deliver-fix", "2", dict(status="pushed" if case=="after_fix" else "patch", preparedHead=sha)),
+            "first": ("verify", "2" if case=="old_retry" else "3", dict(status="pending", head=sha)),
+            "fork": ("deliver", "6", dict(stage="verified", dryRun=case=="fork_dry_run", commit=sha)),
+        }[key]
+        step=dict(id=key,stepId=action,action="script.run",runId=key,status="Completed")
         if op=="get_workflow_run":
-            return dict(runId=key,workflowId=repair if fix else scope,steps=[step],version="1" if fix else "4",status="Completed")
-        data=dict(status="pushed",preparedHead=sha) if fix else decision
+            return dict(runId=key,workflowId=job["workflowId"],steps=[step],version=version,status="Completed")
         return dict(step,output=dict(exitCode=0,output=data))
     pr=dict(number=2,id=10,state="open",draft=False,merged=False,changed_files=1,
             base=dict(repo=dict(full_name=repo),ref="main",sha="c"*40),head=dict(repo=fork,ref="topic",sha=sha),
-            labels=[] if case=="no_label" else [dict(name="pr-to-ready-authorized")])
+            labels=[] if case=="no_label" else [dict(name=label)])
+    if case == "other_label":
+        pr["labels"] = [dict(name="pr-to-ready-authorized" if merge else "pr-to-merge-authorized")]
+    if case == "retarget":
+        pr["base"]["ref"] = "release"
     row=dict(id=99,event="pull_request",head_sha=sha,repository=dict(full_name=repo),
              head_repository=fork,head_branch="topic",pull_requests=[],run_attempt=1,status="completed",conclusion="action_required")
     files=[dict(filename="src/main.py",status="modified")]
@@ -99,18 +118,42 @@ def test(case, expected, writes=0):
         assert result["status"]==expected and len(posted)==writes,(case,result,posted)
         if case=="failure":
             assert result["failures"][0]["job"]==1
+            # The secret-free fixer independently checks the live label, head and failed jobs.
+            env = dict(PR_REPO=repo, PR_NUMBER="2", CHECKOUT_HEAD=sha, CI_LABEL=label, OC_OUTPUT_FILE=str(out))
+            with patch.dict(os.environ, env, clear=True):
+                exec(fixer, dict(github=github))
+                assert json.loads(out.read_text())["head"] == sha
+                for invalid in ("other", "pr-to-ready-authorized" if merge else "pr-to-merge-authorized"):
+                    os.environ["CI_LABEL"] = invalid
+                    try:
+                        exec(fixer, dict(github=github))
+                    except SystemExit:
+                        continue
+                    raise AssertionError("Wrong authorization accepted")
 
-for case in ("stale","child_instance","child_result","wrong_parent","no_scope","no_label","truncated","race","ambiguous","cancelled","wrong_fork"):
-    test(case,"blocked")
-for case in ("deny","rename","page2"):
-    test(case,"manual")
-test("allow","green",1)
-test("after_fix","green",1)
-test("success","green")
-test("pending","pending")
-test("failure","failed")
 fix = workflow("fix-ci-failures")
 evidence=next(s for s in fix if s["id"]=="ci-evidence")["params"]["script"]
 compile(evidence.split("<<'PY'\n")[1].rsplit("\nPY",1)[0],"evidence","exec")
 assert "TOKEN" not in json.dumps(fix) and "Authorization" not in evidence
+fixer = evidence.split("<<'PY'\n")[1].rsplit("\nPY", 1)[0]
+fixer = fixer[:fixer.index("def github(")] + fixer[fixer.index("def pr("):]
+assert "HTTPSConnection" not in fixer
+assert next(s for s in fix if s["id"]=="ci-evidence")["params"]["env"]["CI_LABEL"] == "{{trigger.trigger.label}}"
+
+for merge in (False, True):
+    for case in ("stale", "child_instance", "child_result", "wrong_parent", "swapped_version", "other_label",
+                 "no_scope", "no_label", "truncated", "race", "ambiguous", "cancelled", "wrong_fork"):
+        test(case, "blocked", merge=merge)
+    for case in ("deny", "rename", "page2"):
+        test(case, "manual", merge=merge)
+    test("allow", "green", 1, merge=merge)
+    for case in ("after_fix", "fork", "retry"):
+        test(case, "green", 1, merge=merge)
+    for case in ("old_retry", "fork_dry_run"):
+        test(case, "blocked", merge=merge)
+    test("success", "green", merge=merge)
+    test("pending", "pending", merge=merge)
+    test("failure", "failed", merge=merge)
+test("retarget", "blocked", merge=True)
+test("retarget", "green", 1)
 print("CI gate, provenance, path denial and repair checks passed")

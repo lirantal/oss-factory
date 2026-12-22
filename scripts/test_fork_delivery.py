@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory() as directory:
     ticket = dict(base="lirantal/demo", baseId=1, number=2, prId=3, fork="author/demo",
                   forkId=4, branch="topic", head=parent, target="main", reason="fork-permission-denied",
                   digest=hashlib.sha256(patch).hexdigest(), tree=git("write-tree"), patch=base64.b64encode(patch).decode())
-    pr = dict(id=3, number=2, draft=False, state="open", merged=False, maintainer_can_modify=True, issue_url="fixture",
+    pr = dict(id=3, number=2, labels=[dict(name="pr-to-ready-authorized")], draft=False, state="open", merged=False, maintainer_can_modify=True, issue_url="fixture",
               base=dict(ref="main", repo=dict(private=False, id=1, full_name="lirantal/demo", owner=dict(login="lirantal"))),
               head=dict(ref="topic", sha=parent, repo=dict(id=4, full_name="author/demo",
                         owner=dict(type="User", login="author"), fork=True, private=False, default_branch="main")))
@@ -64,7 +64,7 @@ with tempfile.TemporaryDirectory() as directory:
         data = dict(status="patch", reviewedHead=parent, forkDelivery=ticket | changes)
         reads = {("get_orchestration_instance","instance"): instance, ("get_workflow_run","producer"): run,
                  ("get_run_step","output"): dict(delivery, output=dict(exitCode=0, output=data))}
-        reads["get_workflow_run","reviewed"] = dict(workflowId=review["workflowId"],version="2",
+        reads["get_workflow_run","reviewed"] = dict(workflowId=review["workflowId"],version="3",
             runId="reviewed",status="Completed",steps=[dict(id="verify-id",stepId="verify")])
         reads["get_run_step","verify-id"] = dict(id="verify-id",runId="reviewed",stepId="verify",
             action="script.run",status="Completed",output=dict(exitCode=0,output=dict(head=parent,status=gate_status)))
@@ -101,12 +101,18 @@ with tempfile.TemporaryDirectory() as directory:
     pr["maintainer_can_modify"] = True
     # The CI fixer must follow a verified failed gate on the identical head.
     parent_step["workflowId"] = run["workflowId"] = "cmxwxja3y00shqlcyewtim03n"
-    run["version"] = "1"
+    run["version"] = "2"
     assert attempt("push", "delivery authorization") == parent
     review["workflowId"] = "cmxwxj7ze00sa13z0laruzue1"
     assert attempt("push", "delivery authorization") == parent
     gate_status = "failed"
     assert attempt("dry-run", "verified") == parent
+    instance.update(orchestrationId="cmxrpnxk903s454k1tayisjst", orchestrationVersionNumber=4)
+    assert attempt("push", "PR and patch provenance") == parent
+    pr["labels"] = [dict(name="pr-to-merge-authorized")]
+    pr["base"]["ref"] = "release"
+    assert attempt("push", "PR and patch provenance", target="release") == parent
+    pr["base"]["ref"] = "main"
     head = attempt("push", "verified")
     assert head != parent
     assert attempt("push", "bare fetch") == head

@@ -188,13 +188,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
   const q = data.prToReady;
   const readyPolicy = "Only actionable MAJOR and BLOCKER threads enter a fix batch. MINOR and NIT remain visible without using a fix attempt. Required checks still apply. ";
   const authTriggers = w[names.prAuth]?.triggers;
-  const ready = {
-    title: q.name,
-    description: "Authorize an existing PR, get CI green before review, then follow a push or patch handoff to completion.",
-    icon: "↻", width: 1156, height: 806, initial: "prAuth",
-    orchestrationId: q.id,
-    entryWorkflowId: names.prAuth,
-    routeMappings: [
+  const deliveryRoutes = [
       route(names.scope, names.verifyCI, "verified-in-scope", ["scope","verifyCI"]),
       route(names.verifyCI, names.review, "ci-green", ["verifyCI","review"]),
       route(names.verifyCI, names.repair, "failed-ci-jobs", ["verifyCI","repair"]),
@@ -204,7 +198,44 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       route(names.repair, names.deliver, "fork-permission-denied", ["repair","pr-branch","deliver"]),
       route(names.repair, names.verifyCI, "confirmed-push", ["repair","pr-branch","pr-push","verifyCI"]),
       route(names.deliver, names.verifyCI, "verified-fork-push", ["deliver","pr-push","verifyCI"]),
-    ],
+  ];
+  const deliveryNodes = policy => [
+      workflow("verifyCI", 24, 675, "Verify CI", "Check this head before review", { detail: "Approve pending PR runs after verifying scope and the entire diff. Changes under .github/ need manual approval. Recheck pending runs once. Only green CI reaches Code Review." }),
+      workflow("repair", 280, 675, "Fix CI Failures", "Diagnose failed jobs", { detail: "Use failed jobs and steps on this head to reproduce a scoped issue. Never alter workflows or bypass tests. Each fix consumes one shared round." }),
+      node("ci-stop", 540, 675, "CI blocked", "hold", "Manual approval or missing evidence", { detail: "Stop if approval is manual, CI remains unavailable or a safe fix cannot be identified." }),
+      workflow("review", 24, 280, "Code Review", "Check out the exact PR head", { width: 210, detail: policy + "Fetch refs/pull/<number>/head from GitHub and check out its commit. This works for branches in the upstream repo and branches in forks." }),
+      workflow("fix", 273, 280, "Fix Review Comments", "Prepare scoped fixes locally", { width: 210, detail: policy + "Starts when review finds a clear actionable issue. The workflow checks out the current PR head and prepares local commits. Delivery then checks the exact destination and reviewed commit." }),
+      node("pr-branch", 522, 280, "Branch and push access", "decision", "Verify where the fix can go", { width: 207, detail: "For an in-repo PR, push only to its eligible source branch. For a fork, GitHub maintainer edits must be enabled and the runner credential must be able to push to that specific branch. " + data.routing.patch }),
+      node("pr-push", 772, 280, "Fix commit pushed", "handoff", "Existing PR branch updated", { width: 288, detail: "GitHub accepts the update to the exact PR source branch. The orchestration verifies CI and reviews the new head before proceeding.", choices: ["verifyCI"] }),
+      node("pr-patch", 772, 402, "Patch or suggestions posted", "handoff", "Push unavailable · keep the PR open", { width: 288, detail: "A verified branch can still reject a push. The runner can offer suggestions or a patch on the original PR. " + data.routing.patch, choices: ["pr-wait"] }),
+      node("pr-wait", 772, 524, "Await a new PR head", "hold", "Contributor or maintainer applies fix", { width: 288, detail: "End blocked. After the patch is applied, request a new run for that head." }),
+      workflow("deliver", 273, 429, "Deliver Fork Fix", "Fork permission denied", { width: 210, detail: "Only after the normal push lacks credentials or fork permission. Verify the direct fixer run, patch, editable branch and unchanged head. Attempt one fast-forward and verify its SHA. Stop on uncertainty." }),
+      node("pr-stale", 522, 429, "Delivery stopped", "hold", "Head changed or can’t be verified", { width: 207, detail: "Stop if the head moved, disappeared, or no longer matches the reviewed commit. Reassess the PR at its new head." }),
+  ];
+  const deliveryEdges = merge => [
+      edge("scope", "verifyCI", { out: "bottom", input: "top", points: [[909, 240], [129, 240]], path: "pr-review", caption: "Check Actions on the exact PR head" }),
+      edge("verifyCI", "review", { caption: "CI passed", type: "choice" }),
+      edge("verifyCI", "repair", { caption: "Reproducible failure", type: "choice" }),
+      edge("verifyCI", "ci-stop", { caption: "Manual approval or blocked", type: "hold" }),
+      edge("repair", "pr-branch", { caption: "Deliver a scoped CI fix" }),
+      edge("review", "fix", { type: "choice", path: "pr-fix", caption: merge ? "Actionable finding" : "Actionable MAJOR or BLOCKER" }),
+      edge("fix", "pr-branch", { path: "pr-fix", caption: "Fix workflow prepares commits and verifies delivery" }),
+      edge("pr-branch", "deliver", { type: "choice", caption: "Fork permission denied", out: "bottom", input: "top", points: [[580, 380], [378, 380]], start: [580, 362] }),
+      edge("deliver", "pr-push", { out: "bottom", input: "right", points: [[378, 628], [1100, 628], [1100, 321]], caption: "Verified push" }),
+      edge("deliver", "pr-stale", { type: "hold", caption: "Blocked" }),
+      edge("pr-branch", "pr-push", { type: "choice", path: "pr-push", caption: "Push allowed", detail: "The runner has push rights to the exact branch. Forks also require the author’s maintainer-edits permission." }),
+      edge("pr-push", "verifyCI", { out: "top", input: "top", type: "loop", points: [[916, 270], [166, 270]], toOffset: [37, 0], path: "pr-push", caption: "Verify CI on the new head" }),
+      edge("pr-branch", "pr-patch", { start: [705, 362], points: [[705, 387], [750, 387], [750, 443]], type: "choice", path: "pr-patch", caption: "Push unavailable or maintainer edits disabled" }),
+      edge("pr-patch", "pr-wait", { out: "bottom", input: "top", type: "hold", path: "pr-patch", caption: "Wait for the patch to be applied" }),
+      edge("pr-branch", "pr-stale", { out: "bottom", input: "top", type: "hold", path: "pr-stale", caption: "Stop when the head is stale or unknown" }),
+  ];
+  const ready = {
+    title: q.name,
+    description: "Authorize an existing PR, get CI green before review, then follow a push or patch handoff to completion.",
+    icon: "↻", width: 1156, height: 806, initial: "prAuth",
+    orchestrationId: q.id,
+    entryWorkflowId: names.prAuth,
+    routeMappings: deliveryRoutes,
     bands: [
       { at: [24, 27], text: "REQUEST AND AUTHORIZE" },
       { at: [24, 258], text: "REVIEW" },
@@ -219,17 +250,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       node("pr-ready", 774, 50, q.name, "orchestration", "Authorized review and fixes", { width: 270, orchestration: q, detail: "Check scope, then verify CI before review. The authorized request is the approval to proceed. The supervisor can run up to five combined CI and review fix rounds." }),
       workflow("scope", 774, 148, "Assess Repository Scope", "", { width: 270, height: 76, detail: "Compare the submission with the target repository’s purpose and exclusions. Only a verified in-scope result continues." }),
       node("scope-stop", 508, 148, "Stop after scope", "hold", "No downstream work", { width: 237, height: 72, detail: "On scope failure or missing decision, report the blocker and end the instance without retrying. Clear conflicts receive out-of-scope, an explanation and closure. Ambiguous or unverified results pause for a maintainer." }),
-      workflow("verifyCI", 24, 675, "Verify CI", "Check this head before review", { detail: "Approve pending PR runs after verifying scope and the entire diff. Changes under .github/ need manual approval. Recheck pending runs once. Only green CI reaches Code Review." }),
-      workflow("repair", 280, 675, "Fix CI Failures", "Diagnose failed jobs", { detail: "Use failed jobs and steps on this head to reproduce a scoped issue. Never alter workflows or bypass tests. Each fix consumes one shared round." }),
-      node("ci-stop", 540, 675, "CI blocked", "hold", "Manual approval or missing evidence", { detail: "Stop if approval is manual, CI remains unavailable or a safe fix cannot be identified." }),
-      workflow("review", 24, 280, "Code Review", "Check out the exact PR head", { width: 210, detail: readyPolicy + "Fetch refs/pull/<number>/head from GitHub and check out its commit. This works for branches in the upstream repo and branches in forks." }),
-      workflow("fix", 273, 280, "Fix Review Comments", "Prepare scoped fixes locally", { width: 210, detail: readyPolicy + "Starts when review finds a clear actionable issue. The workflow checks out the current PR head and prepares local commits. Delivery then checks the exact destination and reviewed commit." }),
-      node("pr-branch", 522, 280, "Branch and push access", "decision", "Verify where the fix can go", { width: 207, detail: "For an in-repo PR, push only to its eligible source branch. For a fork, GitHub maintainer edits must be enabled and the runner credential must be able to push to that specific branch. " + data.routing.patch }),
-      node("pr-push", 772, 280, "Fix commit pushed", "handoff", "Existing PR branch updated", { width: 288, detail: "GitHub accepts the update to the exact PR source branch. The orchestration verifies CI and reviews the new head before calling the PR ready.", choices: ["verifyCI"] }),
-      node("pr-patch", 772, 402, "Patch or suggestions posted", "handoff", "Push unavailable · keep the PR open", { width: 288, detail: "A verified branch can still reject a push. The runner can offer suggestions or a patch on the original PR. " + data.routing.patch, choices: ["pr-wait"] }),
-      node("pr-wait", 772, 524, "Await a new PR head", "hold", "Contributor or maintainer applies fix", { width: 288, detail: "End blocked. After the patch is applied, request a new run for that head." }),
-      workflow("deliver", 273, 429, "Deliver Fork Fix", "Fork permission denied", { width: 210, detail: "Only after the normal push lacks credentials or fork permission. Verify the direct fixer run, patch, editable branch and unchanged head. Attempt one fast-forward and verify its SHA. Stop on uncertainty." }),
-      node("pr-stale", 522, 429, "Delivery stopped", "hold", "Head changed or can’t be verified", { width: 207, detail: "Stop if the head moved, disappeared, or no longer matches the reviewed commit. Reassess the PR at its new head." }),
+      ...deliveryNodes(readyPolicy),
       node("pr-checks", 24, 430, "Required checks pass", "decision", "On the latest reviewed commit", { width: 210, detail: "The reviewed head has no actionable blockers and its required GitHub checks pass. Pending, failing, or unknown checks keep the PR from being marked ready." }),
       node("pr-done", 24, 551, "Ready for maintainer", "done", "Merge stays with the maintainer", { width: 210, detail: "The orchestration records the result. The maintainer controls merge and draft status." }),
     ],
@@ -241,21 +262,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("pr-handoff", "pr-ready", { path: "pr-entry", caption: "Start the tracked PR orchestration" }),
       edge("pr-ready", "scope", { out: "bottom", input: "top", path: "orchestration-entry", caption: "Check repository scope first" }),
       edge("scope", "scope-stop", { out: "left", input: "right", caption: "Stop before further work" }),
-      edge("scope", "verifyCI", { out: "bottom", input: "top", points: [[909, 240], [129, 240]], path: "pr-review", caption: "Check Actions on the exact PR head" }),
-      edge("verifyCI", "review", { caption: "CI passed", type: "choice" }),
-      edge("verifyCI", "repair", { caption: "Reproducible failure", type: "choice" }),
-      edge("verifyCI", "ci-stop", { caption: "Manual approval or blocked", type: "hold" }),
-      edge("repair", "pr-branch", { caption: "Deliver a scoped CI fix" }),
-      edge("review", "fix", { type: "choice", path: "pr-fix", caption: "Actionable MAJOR or BLOCKER" }),
-      edge("fix", "pr-branch", { path: "pr-fix", caption: "Fix workflow prepares commits and verifies delivery" }),
-      edge("pr-branch", "deliver", { type: "choice", caption: "Fork permission denied", out: "bottom", input: "top", points: [[580, 380], [378, 380]], start: [580, 362] }),
-      edge("deliver", "pr-push", { out: "bottom", input: "right", points: [[378, 628], [1100, 628], [1100, 321]], caption: "Verified push" }),
-      edge("deliver", "pr-stale", { type: "hold", caption: "Blocked" }),
-      edge("pr-branch", "pr-push", { type: "choice", path: "pr-push", caption: "Push allowed", detail: "The runner has push rights to the exact branch. Forks also require the author’s maintainer-edits permission." }),
-      edge("pr-push", "verifyCI", { out: "top", input: "top", type: "loop", points: [[916, 270], [166, 270]], toOffset: [37, 0], path: "pr-push", caption: "Verify CI on the new head" }),
-      edge("pr-branch", "pr-patch", { start: [705, 362], points: [[705, 387], [750, 387], [750, 443]], type: "choice", path: "pr-patch", caption: "Push unavailable or maintainer edits disabled" }),
-      edge("pr-patch", "pr-wait", { out: "bottom", input: "top", type: "hold", path: "pr-patch", caption: "Wait for the patch to be applied" }),
-      edge("pr-branch", "pr-stale", { out: "bottom", input: "top", type: "hold", path: "pr-stale", caption: "Stop when the head is stale or unknown" }),
+      ...deliveryEdges(false),
       edge("review", "pr-checks", { out: "bottom", input: "top", type: "choice", path: "pr-complete", caption: "Clear or advisory only" }),
       edge("pr-checks", "pr-done", { out: "bottom", input: "top", path: "pr-complete", caption: "Record readiness after GitHub checks pass" }),
     ],
@@ -264,22 +271,19 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
   const mergeTriggers = w[names.mergeAuth]?.triggers;
   const merge = {
     title: m.name,
-    description: "Review and fix an existing PR, then follow the CI wait or the guarded merge to main.",
-    icon: "⑂", width: 1156, height: 626, initial: "mergeVerify",
+    description: "Approve eligible CI runs, repair failures and review each green head before a guarded merge to main.",
+    icon: "⑂", width: 1156, height: 1110, initial: "mergeAuth",
     orchestrationId: m.id,
     entryWorkflowId: names.mergeAuth,
     routeMappings: [
-      route(names.scope, names.review, "verified-in-scope", ["scope", "review"]),
-      route(names.review, names.fix, "actionable-findings", ["review", "fix"]),
-      route(names.fix, names.review, "fix-pushed-or-contributor-applied-patch", ["fix", "review"], ["fix", "merge-patch", "review"]),
+      ...deliveryRoutes,
       route(names.review, names.mergeVerify, "fresh-approval-on-current-head-with-zero-actionable-findings", ["review", "mergeVerify"]),
-      route(names.mergeVerify, names.review, "head-changed", ["mergeVerify", "merge-stale", "review"]),
       route(names.mergeVerify, names.mergeVerify, "checks-still-pending-and-additional-window-available", ["mergeVerify", "merge-ci", "merge-wait", "mergeVerify"]),
     ],
     bands: [
       { at: [24, 27], text: "REQUEST AND AUTHORIZE" },
       { at: [24, 246], text: "REVIEW" },
-      { at: [333, 246], text: "VERIFY AND MERGE" },
+      { at: [24, 788], text: "VERIFY AND MERGE" },
     ],
     nodes: [
       node("merge-command", 24, 49, caption(triggerFor(mergeTriggers, "pull_request_commented"), "PR command"), "manual", "Exact GitHub PR comment", {
@@ -300,35 +304,27 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       }),
       node("merge-orchestration", 786, 49, m.name, "orchestration", "Authorized review, fixes and merge", {
         width: 250, height: 72, orchestration: m,
-        detail: "The authorized request is the approval to proceed. Scope assessment precedes review. The orchestration reuses the same review and fix workflows as PR to Ready.",
+        detail: "The authorized request is the approval to proceed. Scope and green CI precede review. CI failures and actionable findings share five attempts.",
       }),
       workflow("scope", 786, 136, "Assess Repository Scope", "", { width: 250, height: 76, detail: "Compare the submission with the target repository’s purpose and exclusions. Only a verified in-scope result continues." }),
       node("scope-stop", 508, 136, "Stop after scope", "hold", "No downstream work", { width: 237, height: 72, detail: "On scope failure or missing decision, report the blocker and end the instance without retrying. Clear conflicts receive out-of-scope, an explanation and closure. Ambiguous or unverified results pause for a maintainer." }),
-      workflow("review", 24, 260, "Code Review", "Review the exact current PR head", {
-        width: 230, detail: "Shared with PR to Ready. Review the exact current GitHub PR head, including forks. A clear finding can lead to a fix; a fresh approval without actionable findings can proceed to merge verification.",
-      }),
-      workflow("fix", 24, 394, "Fix Review Comments", "Prepare and deliver fixes", {
-        width: 230, detail: "Shared with PR to Ready. Push fixes to the verified source branch when GitHub permits. " + data.routing.patch,
-      }),
-      workflow("mergeVerify", 333, 260, "Verify and Merge PR to Main", "Recheck the reviewed head and rules", {
+      ...deliveryNodes("Review all actionable findings after green CI. "),
+      workflow("mergeVerify", 24, 810, "Verify and Merge PR to Main", "Recheck the reviewed head and rules", {
         width: 247, detail: "This deterministic workflow verifies the current authorization label, approval from the configured reviewer on the exact current head, clear review threads, main branch policy, and mergeability. It evaluates CI on that exact head before attempting the merge.",
       }),
-      node("merge-ci", 625, 260, "CI and mergeability", "decision", "Green and eligible on the same head?", {
+      node("merge-ci", 330, 810, "CI and mergeability", "decision", "Green and eligible on the same head?", {
         width: 197, kicker: "GITHUB CHECKS", detail: "Required checks and reported checks must be green for the reviewed commit, and GitHub must say the PR can merge. Pending, red or missing checks wait. Stale review, unresolved threads, an unverifiable policy, or incompatible branch rules block the merge.",
       }),
-      node("merge-done", 868, 260, "Merged into " + m.baseBranch, "done", "GitHub confirmed a merge commit", {
+      node("merge-done", 660, 810, "Merged into " + m.baseBranch, "done", "GitHub confirmed a merge commit", {
         width: 248, detail: "The runner sends the reviewed SHA to GitHub with the merge-commit method. The commit message uses the PR title and description, adds the PR link, and records the reviewed SHA. The orchestration completes when GitHub returns a merge commit SHA.",
       }),
-      node("merge-patch", 333, 394, "Patch posted", "hold", "Wait for a new PR head", {
-        width: 247, detail: "A contributor or maintainer needs to apply the patch. The resulting head must pass Code Review again before merge verification.",
-      }),
-      node("merge-wait", 625, 394, "Wait for CI or mergeability", "hold", "Poll GitHub every " + m.ci.pollSeconds + " seconds", {
+      node("merge-wait", 330, 966, "Wait for CI or mergeability", "hold", "Poll GitHub every " + m.ci.pollSeconds + " seconds", {
         width: 236, detail: "The workflow checks every " + m.ci.pollSeconds + " seconds for up to " + m.ci.waitWindowMinutes + " minutes. The supervisor may use one more window if the head and authorization are unchanged. After that it reports what’s blocking the merge and waits for maintainer input.",
       }),
-      node("merge-stale", 333, 523, "PR head changed", "hold", "Review the new commit", {
-        width: 247, detail: "A newer commit invalidates the prior approval and check results. Return to Code Review on the new head before attempting another merge.",
+      node("merge-stale", 24, 966, "PR head changed", "hold", "Fresh request needed", {
+        width: 247, detail: "A newer commit invalidates the prior approval and check results. Stop and request fresh authorization, scope and CI on the new head.",
       }),
-      node("merge-blocked", 868, 523, "Merge blocked", "hold", "Report the GitHub or policy block", {
+      node("merge-blocked", 660, 966, "Merge blocked", "hold", "Report the GitHub or policy block", {
         width: 248, detail: "A missing fresh approval, unresolved thread, unverifiable policy, merge queue, linear-history requirement, or GitHub rejection stops the merge.",
       }),
     ],
@@ -340,22 +336,14 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("merge-handoff", "merge-orchestration", { path: "merge-entry", caption: "Start PR to Merge" }),
       edge("merge-orchestration", "scope", { out: "bottom", input: "top", path: "orchestration-entry", caption: "Check repository scope first" }),
       edge("scope", "scope-stop", { out: "left", input: "right", caption: "Stop before further work" }),
-      edge("scope", "review", { out: "bottom", input: "top", points: [[911, 226], [139, 226]], path: "merge-review", caption: "Start the shared Code Review workflow" }),
-      edge("review", "fix", { out: "bottom", input: "top", type: "choice", path: "merge-fix", caption: "Actionable findings need a fix" }),
-      edge("fix", "review", { out: "left", input: "left", type: "loop", points: [[10, 435], [10, 301]], path: "merge-fix", caption: "A pushed fix must be re-reviewed" }),
-      edge("fix", "merge-patch", { type: "hold", path: "merge-patch", caption: "When push is unavailable, post a patch or suggestions" }),
-      edge("merge-patch", "review", { out: "bottom", input: "bottom", toOffset: [87, 0], points: [[456.5, 496], [280, 496], [280, 362], [226, 362]], type: "hold", path: "merge-patch", caption: "Re-review the new head after someone applies the patch" }),
-      edge("review", "mergeVerify", { type: "choice", path: "merge-clean", caption: "Fresh approval with zero actionable findings" }),
+      ...deliveryEdges(true),
+      edge("review", "mergeVerify", { out: "bottom", input: "top", type: "choice", path: "merge-clean", caption: "Fresh approval with zero actionable findings" }),
       edge("mergeVerify", "merge-ci", { path: "merge-clean", caption: "Verify authorization, branch rules and exact-head checks" }),
       edge("merge-ci", "merge-done", { path: "merge-success", caption: "Green CI and GitHub confirms a merge commit" }),
       edge("merge-ci", "merge-wait", { out: "bottom", input: "top", toOffset: [-55, 0], type: "hold", path: "merge-wait", caption: "Checks are pending, red or missing, or mergeability is unresolved" }),
-      edge("merge-wait", "mergeVerify", { start: [653, 394], input: "bottom", toOffset: [-27, 0],
-        points: [[653, 374], [429.5, 374]], type: "loop", path: "merge-wait", caption: "Use the additional CI wait window if the head is unchanged" }),
-      edge("mergeVerify", "merge-stale", { start: [580, 323], input: "right",
-        points: [[608, 323], [608, 564]], type: "hold", path: "merge-stale", caption: "The reviewed head changed" }),
-      edge("merge-stale", "review", { out: "bottom", input: "left", toOffset: [0, -17],
-        points: [[456.5, 616], [5, 616], [5, 284]], type: "loop", path: "merge-stale", caption: "Review the new head before attempting to merge" }),
-      edge("merge-ci", "merge-blocked", { start: [802, 342], points: [[802, 365], [1117, 365], [1117, 507], [992, 507]], input: "top", type: "hold", path: "merge-blocked", caption: "Stop on a review or branch policy block or a rejected merge" }),
+      edge("merge-wait", "mergeVerify", { type: "loop", path: "merge-wait", caption: "Use one more window on the same head" }),
+      edge("mergeVerify", "merge-stale", { type: "hold", caption: "Stop for fresh authorization" }),
+      edge("merge-ci", "merge-blocked", { type: "hold", caption: "Unresolved policy or GitHub rejection" }),
     ],
   };
   // These are intended worker results. Only the provider can confirm delivery.

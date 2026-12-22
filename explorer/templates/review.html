@@ -33,8 +33,8 @@ $proposal
 <section aria-label="Review comparison"><table>
 <thead><tr><th>Parent</th><th>Last verified</th><th>Desired</th><th>Observed</th><th>Dependencies</th></tr></thead>
 <tbody>$rows</tbody></table></section>
-<details open><summary>Ready version dependencies</summary>
-<p>Verify CI and Deliver Fork Fix both require PR to Ready v8. Publishing Ready alone would break their checks. $pin_note</p></details>
+<details open><summary>Delivery version dependencies</summary>
+<p>Verify CI and Deliver Fork Fix check the published versions of PR to Ready and PR to Merge. Recheck both workflows before publishing either parent. $pin_note</p></details>
 <details><summary>Evidence and limits · $blockers planning flags</summary>
 <p>Observation time · $observed</p>
 <p>Unknown means no usable observation was supplied. The guide shows the proposed design. Runtime behavior, grants and external settings remain unverified. See the companion summary for planning flags.</p></details>

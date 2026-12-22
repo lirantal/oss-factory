@@ -9,6 +9,7 @@ KIND = "maintenance-fixture"
 WORKER = "code-review"
 NEXT = "replacement-copy"
 READY = "pr-to-ready"
+CI_PARENTS = ["pr-to-merge", READY]
 JOB = "standalone-review"
 OTHER = "standalone-triage"
 CALLERS = ("issue-to-pr-implementation", "pr-to-merge", READY, JOB)
@@ -38,10 +39,10 @@ def catalog(spec, graph, pins, fingerprints):
                              pins=pins.get(key, {}), definition=fingerprints[section][key],
                              settings=graph["effectiveParameters"].get(key, {}),
                              credentials=sorted(k for k, row in graph["credentials"].items() if key in row["workflows"]))
-    require(set(pins) == set(CHECKS) and all(pins[k][READY] == 9 for k in CHECKS)
+    require(set(pins) == set(CHECKS) and all(set(CI_PARENTS) <= pins[k].keys() for k in CHECKS)
             and all(k in pins[other] for k, other in zip(CHECKS, reversed(CHECKS)))
             and all(set(row["pins"]) <= rows.keys() for row in rows.values()), "incomplete-pin-closure")
-    require(callers(rows, WORKER) == sorted(CALLERS) and all(callers(rows, k) == [READY] for k in CHECKS)
+    require(callers(rows, WORKER) == sorted(CALLERS) and all(callers(rows, k) == CI_PARENTS for k in CHECKS)
             and not callers(rows, JOB) and not rows[WORKER]["credentials"]
             and WORKER not in graph["directEntries"], "unexpected-dependencies")
     return rows
@@ -85,8 +86,9 @@ def check(state):
             require(dependency in rows, "unresolved-pin")
             if version != rows[dependency]["version"]:
                 # A mutually pinned pair can pass through mismatched versions only while isolated.
-                require(key in CHECKS and callers(rows, key) == [READY] and READY in state["paused"]
-                        and not any(run["parent"] == READY for run in state["runs"].values()), "unsafe-version-pin")
+                require(key in CHECKS and callers(rows, key) == CI_PARENTS
+                        and set(CI_PARENTS) <= set(state["paused"])
+                        and not any(run["parent"] in CI_PARENTS for run in state["runs"].values()), "unsafe-version-pin")
 
 
 def admit(state, key, parent):
@@ -239,7 +241,7 @@ def backup(state, baseline):
         if key in (*CALLERS, *CHECKS):
             expected["version"] += 1
         if key in CHECKS:
-            expected["pins"] = {k: v + int(k in (*CHECKS, READY)) for k, v in source["pins"].items()}
+            expected["pins"] = {k: v + int(k in (*CHECKS, *CI_PARENTS)) for k, v in source["pins"].items()}
         require(digest(expected) == digest(row), "unreviewed-backup-content")
     return configuration(rows, state["binding"], phase=state["phase"], revision=state["revision"],
                          retired=state["retired"])

@@ -97,10 +97,11 @@ class Maintenance(unittest.TestCase):
                 for consumer in CHECKS:
                     for key, version in state["rows"][consumer]["pins"].items():
                         self.assertEqual(version, state["rows"][key]["version"])
-        mixed = deepcopy(states[6])
-        mixed["paused"].remove(READY)
-        with self.assertRaisesRegex(ValueError, "unsafe-version-pin"):
-            m.check(mixed)
+        for parent in m.CI_PARENTS:
+            mixed = deepcopy(states[6])
+            mixed["paused"].remove(parent)
+            with self.assertRaisesRegex(ValueError, "unsafe-version-pin"):
+                m.check(mixed)
         self.assertEqual(states[-1]["rows"][READY]["version"], 10)
         self.assertEqual(self.rows[READY]["version"], 9)
 
