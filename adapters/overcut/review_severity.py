@@ -36,7 +36,8 @@ def role_candidate(root, policy, baseline, role):
     activation = bindings["tools"]["activate-skill"]
     proposed = deepcopy(role)
     proposed["explicit"]["skills"].append(skill["key"])
-    proposed["explicit"]["tools"].append("activate-skill")
+    # A singleton explicit list could replace the inherited CodeReview tools.
+    # Require evidence of activation with the original tool configuration first.
     proposed["instructions"] += (
         f" During analysis, use {activation} to load oss-code-review before classifying findings. "
         "If unavailable, report an incomplete review. During optimization and posting follow the workflow's "
@@ -100,7 +101,7 @@ def build(root):
     after = {ROLE: reviewer, REVIEW: review, FIX: fixer, **proposed}
     changes = {k: differences(before[k], v) for k, v in after.items()}
     if (changes[ISSUE] or changes[MERGE] or changes[READY] != [PATH]
-            or changes[ROLE] != ["/additionalInstructions", "/availableTools", "/skills"]
+            or changes[ROLE] != ["/additionalInstructions", "/skills"]
             or worker["paths"] != changes[REVIEW]):
         raise ValueError("Unexpected proposal scope")
     for k, allowed in [(REVIEW, {REVIEW, "optimize-review-item", "submit-review"}),
@@ -114,6 +115,17 @@ def build(root):
     comparison = plan(args, "compatibility", graph["parents"], None, offline=True,
                       local_changes=dependency_edits)
     parameter = dict(key=PARAMETER, default="unbound", overrides=SCOPES)
+    comparison["skillQualification"] = {
+        "preserveBaseTools": reviewer["availableTools"] == baseline["availableTools"],
+        "probes": {
+            REVIEW: ["activate_skill", "read_file", "append_scratchpad"],
+            "optimize-review-item": ["read_scratchpad", "write_scratchpad", "list_scratchpads"],
+            "submit-review": ["read_scratchpad", "get_pull_request_diff_line_numbers",
+                              "add_pull_request_review_thread", "submit_review"],
+        },
+        "source": "remote-visible-registration-required",
+        "effectiveAccess": "unknown",
+    }
     comparison.update(deployable=False, proposal="review-severity", policy=policy, paths=changes,
                       parameter=parameter, readySpans=sources[READY][PATH],
                       candidates={k: digest(v) for k, v in after.items()},

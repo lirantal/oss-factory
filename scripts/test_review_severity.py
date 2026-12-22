@@ -163,7 +163,14 @@ class Proposal(unittest.TestCase):
     def test_skill_and_worker_contract(self):
         profile = self.docs["code-reviewer"]
         self.assertEqual(profile["skills"], ["oss-code-review"])
-        self.assertEqual(profile["availableTools"], ["activate_skill"])
+        self.assertEqual(profile["availableTools"], [])
+        self.assertIn("activate_skill", profile["additionalInstructions"])
+        checks = self.plan["skillQualification"]
+        self.assertTrue(checks["preserveBaseTools"])
+        self.assertEqual(checks["effectiveAccess"], "unknown")
+        self.assertIn("activate_skill", checks["probes"][REVIEW])
+        self.assertNotIn("submit_review", checks["probes"][REVIEW])
+        self.assertIn("submit_review", checks["probes"]["submit-review"])
         self.assertEqual(profile["secrets"], [])
         before = read(ROOT / "adapters/overcut/workflows/code-review.json")
         steps = ordered_steps(self.docs[REVIEW]["workflow"]["definition"])
