@@ -243,3 +243,9 @@ Compile the verified skill into delegated analysis so changes to the rubric trav
 A maintainer requesting a merge should be able to start with pending Actions approval or a reproducible failure. Ready and Merge share CI verification, repair and isolated fork delivery in the original authorized instance. Calling Ready as a separate job would lose the direct predecessor evidence and split the repair budget.
 
 Bind privileged actions to the exact caller and current PR. Keep five attempts across both fixers. Recheck each delivered commit before review. The commands retain separate authorization, review selection and completion rules. Only Merge can invoke the dedicated final verifier. A fresh approval, branch policy, current checks and an exact-head merge remain mandatory. See [PR to Merge](ORCHESTRATIONS.md#pr-to-merge).
+
+## 034 · Separate a valid scope decision from its wording
+
+[create-node-lib PR 67](https://github.com/lirantal/create-node-lib/pull/67#issuecomment-7963189818) stopped after a correct in-scope assessment. The anti-link check treated the period in Node.js as evidence of a domain. Its failure discarded the entire result before CI.
+
+Preserve the checks in [decision 008](#008--check-repository-scope-immediately-after-authorization) for authority, revision, repository guidance, case identity and evidence. Validate the verdict separately. If the proposed wording is unsuitable, substitute a fixed sentence specific to that verdict. This keeps links and mentions from untrusted proposals out of automated closure comments without making the phrasing a prerequisite for CI. Incomplete evidence still leads to uncertainty. A missing or invalid decision still stops the run.

@@ -5,7 +5,7 @@ window.factoryComponents = (() => {
     "github-issue-intake": ["Event sender, request and issue history", "Check writer access. Apply a trusted label only on a verified Issue to PR request."],
     "authorize-pr-to-ready": ["PR, event sender and target access", "Apply the Ready handoff label if eligible. This grants no merge authority."],
     "authorize-pr-to-merge": ["PR, sender, target access and base branch", "Apply the Merge handoff label only for an eligible request targeting main."],
-    "assess-repository-scope": ["Verified request, proposal and repository guidance", "A script validates the agent verdict. Only a confirmed conflict permits a label, explanation and closure."],
+    "assess-repository-scope": ["Verified request, proposal and repository guidance", "A script checks the verdict and evidence separately from the wording. Only a verified conflict permits closure. Unsafe prose is replaced with a fixed explanation."],
     "automated-ticket-triage": ["Issue, related work and posted evidence", "Record the classification and recommend the next step. The supervisor controls routing."],
     "generate-requirements": ["Issue and repository context", "Post acceptance criteria or request missing information."],
     "auto-root-cause-analysis": ["Bug report and repository checkout", "Post cause, evidence and confidence or request more information."],
