@@ -109,9 +109,11 @@ async function checkPhases() {
   check(get("#zoom-level").textContent === zoom,"Inspecting a stop reset the zoom");
   click('[data-part="phase-4"]');
   check(!get('[data-route="New head"]') && get('[data-route="Existing PR"]'),"Stale or missing route after collapse");
-  await openPage("index.html?view=ready&mode=phases&open=2,3,4");
-  check(get('[data-route="Recheck CI"]') && get('[data-route="Confirmed push"]') &&
-    get('[data-route="Verified fork push"]') && !get('[data-route="New head"]'),"Ready must return through CI");
+  for (const view of ["ready", "merge"]) {
+    await openPage("index.html?view="+view+"&mode=phases&open=2,3,4");
+    check(get('[data-route="Recheck CI"]') && get('[data-route="Confirmed push"]') &&
+    get('[data-route="Verified fork push"]') && !get('[data-route="New head"]'),view+" must return through CI");
+  }
   await openPage("index.html?view=routes-standalone-review&mode=phases&open=0,1,2");
   check(!get("[data-route]") && !get("#world").textContent.includes("Fix Review Comments"),"Standalone inherited a fix loop");
 }
@@ -236,19 +238,19 @@ async function run() {
   const pencil = await exported();
   check(pencil.querySelector("style") && pencil.querySelector('[data-part="station-8"]'),"Pencil export");
   await openPage("index.html?view=merge");
-  change("#scenario","stale");
-  for (let i = 1; i < 9; i++) click("#trace-next");
+  change("#scenario","ciFork");
+  for (let i = 1; i < 12; i++) click("#trace-next");
   change("#highlight","agent");
   click("#all-tracks");
   for (const mode of ["full","map","phases"]) {
     click("#"+mode);
-    check(param("node") === "review" && param("step") === "9" && param("example") === "stale","Lost second visit");
+    check(param("node") === "review" && param("step") === "12" && param("example") === "ciFork","Lost review after CI repair");
     check(param("highlight") === "agent" && param("layers").includes("governance"),"Lost controls");
     const svg = await exported();
     check(svg.querySelector('[data-node="review"]'),"Review missing from export");
   }
-  click('[data-part="worker-2"]');
-  click('[data-part="step-2-5"]');
+  click('[data-part="worker-4"]');
+  click('[data-part="step-4-5"]');
   check(get("#detail").textContent.includes("Technical Writer"),"Missing participants");
   await openPage(url().href);
   check(get("#detail").textContent.includes("Technical Writer"),"Lost step on reload");
@@ -269,22 +271,22 @@ async function run() {
   click("#trace-next");
   click("#full");
   check(param("example") === "deny0" && param("step") === "2","Standalone trace");
-  await openPage("index.html?view=merge&mode=swim&path=stale&step=9&node=again&expand=1");
-  check(param("mode") === "full" && param("node") === "review" && param("step") === "9","Legacy loop");
-  await openPage("index.html?view=merge&experimental=1&mode=swim&path=stale&step=9&node=again");
+  await openPage("index.html?view=merge&mode=swim&path=ciFork&step=12&node=again&expand=1");
+  check(param("mode") === "full" && param("node") === "review" && param("step") === "12","Legacy loop");
+  await openPage("index.html?view=merge&experimental=1&mode=swim&path=ciFork&step=12&node=again");
   check(!get("#swim").hidden && param("mode") === "swim","Experimental opt-in");
   click("#phases");
-  check(param("node") === "review" && param("step") === "9","Leaving single path");
+  check(param("node") === "review" && param("step") === "12","Leaving single path");
   click("#full");
   click("#actor");
-  check(param("group") === "actor" && param("step") === "9","Experimental actor grouping");
+  check(param("group") === "actor" && param("step") === "12","Experimental actor grouping");
   click("#phases");
   click("#map");
   await new Promise(resolve => {
     frame.onload = resolve;
     frame.contentWindow.history.back();
   });
-  check(param("mode") === "phases" && param("step") === "9" && get('[data-part="worker-2"]'),"Browser back");
+  check(param("mode") === "phases" && param("step") === "12" && get('[data-part="worker-4"]'),"Browser back");
   frame.width = 390;
   frame.height = 844;
   await openPage("index.html?view=routes-standalone-review");

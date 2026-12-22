@@ -189,8 +189,8 @@ assert(changedViews["routes-" + changed.prToMerge.id].edges.some(edge => edge.ca
 assert.throws(() => checkGuidedViews(changed, changedViews), /missing spec routes:[\s\S]*fixture-new-branch/);
 
 const disconnected = window.makeFactoryFlows(snapshot);
-disconnected.merge.edges = disconnected.merge.edges.filter(edge => edge.from !== "merge-stale");
-assert.throws(() => checkGuidedViews(snapshot, disconnected), /missing the connection merge-stale -> review/);
+disconnected.merge.edges = disconnected.merge.edges.filter(edge => edge.from !== "repair");
+assert.throws(() => checkGuidedViews(snapshot, disconnected), /missing the connection repair -> pr-branch/);
 
 for (const view of ["ready", "merge"]) {
   const diagram = views[view];
@@ -312,7 +312,7 @@ for (const key of ["ready", "merge", "journey"]) {
       assert.deepEqual(targets("head"), ["ci", "checks"]);
       for (const id of targets("head")) assert.deepEqual(targets(id), ["results"]);
       assert.deepEqual(targets("results"), issue || !ids.has("review") ? [] :
-        [key === "merge" ? "mergeVerify" : "verifyCI"]);
+        ["verifyCI"]);
       if (issue) assert(targets("create").includes("head"));
       const { nodes, restart } = flow.scenes.changed;
       for (const revision of [nodes.slice(0, restart), nodes.slice(restart)]) {

@@ -153,6 +153,8 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
           : "Only a qualifying direct fork denial allows isolated delivery. Otherwise stop blocked.",
       ]);
     if (id === "verify-and-merge-pr-to-main")
+      paths.push(["Head changed", "Stop for a new authorized request. Recheck scope, CI and review."]);
+    if (id === "verify-and-merge-pr-to-main")
       paths.push([
         "GitHub confirms a merge SHA",
         "Record the merge commit and PR URL. Otherwise report unresolved blockers.",
@@ -217,7 +219,6 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
   };
   const budget = {
     "five-combined-ci-and-review": "Five fixes shared across CI and review.",
-    "two-review-fixes": "At most two review fixes.",
     "remaining-instance-limits":
       "Stay within the instance and workflow limits.",
   };

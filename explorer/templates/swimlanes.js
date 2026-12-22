@@ -26,30 +26,30 @@ window.deliveryExamples = function deliveryExamples(key) {
   } else {
     const p = merge ? "merge" : "pr";
     const entry = p + "-command " + p + "Auth " + p + "-handoff " + (merge ? "merge-orchestration" : "pr-ready") + " scope";
-    const review = entry + (merge ? " review" : " verifyCI review");
+    const review = entry + " verifyCI review";
     const gate = merge ? " mergeVerify merge-ci" : " pr-checks";
     const finish = gate + " " + p + "-done";
-    const fix = review + (merge ? " fix" : " fix pr-branch");
-    const again = fix + (merge ? " review" : " pr-push verifyCI review");
+    const fix = review + " fix pr-branch";
+    const again = fix + " pr-push verifyCI review";
     add("normal", merge ? "Green CI · merge into main" : "Clean review", review + finish);
     add("label", "Label request", review.replace("-command", "-label") + finish);
     add("denied", "Authorization denied", p + "-command " + p + "Auth " + p + "-denied");
     add("outside", "Out of scope", entry + " scope-stop");
     add("unclear", "Unclear scope", entry + " scope-stop");
     add("fix", "Fix pushed · review again", again + finish);
-    add("patch", "Fork patch · await contributor", fix + (merge ? " merge-patch" : " pr-patch pr-wait"));
-    add("stale", "Head changed", merge ? review + " mergeVerify merge-stale review" + finish : fix + " pr-stale");
+    add("patch", "Fork patch · await contributor", fix + " pr-patch pr-wait");
+    add("stale", "Head changed", merge ? review + " mergeVerify merge-stale" : fix + " pr-stale");
     add("pending", "Checks pending or red", review + gate + (merge ? " merge-wait" : " pending"));
     if (merge) {
       add("blocked", "Merge blocked", review + gate + " merge-blocked");
       add("recheck", "Pending CI · wait and recheck", review + gate + " merge-wait" + finish);
-    } else {
-      add("ciFix", "CI failure · fix before review", entry + " verifyCI repair pr-branch pr-push verifyCI review" + finish);
-      add("ciManual", "CI needs manual approval", entry + " verifyCI ci-stop");
-      add("limit", "Fix limit reached", review + " fix pr-branch deliver pr-push verifyCI review".repeat(5) + " limit");
-      add("forkFallback", "Fork permission denied · deliver and review", fix + " deliver pr-push verifyCI review" + finish);
-      add("fork", "Fork with write access", again.replace("-command", "-label") + finish);
     }
+    add("ciFix", "CI failure · fix before review", entry + " verifyCI repair pr-branch pr-push verifyCI review" + finish);
+    add("ciManual", "CI needs manual approval", entry + " verifyCI ci-stop");
+    add("limit", "Fix limit reached", review + " fix pr-branch deliver pr-push verifyCI review".repeat(5) + " limit");
+    add("forkFallback", "Fork permission denied · deliver and review", fix + " deliver pr-push verifyCI review" + finish);
+    add("fork", "Fork with write access", again.replace("-command", "-label") + finish);
+    add("ciFork", "CI repair · fork delivery", entry + " verifyCI repair pr-branch deliver pr-push verifyCI review" + finish);
   }
   return examples;
 };
@@ -65,7 +65,7 @@ window.makeSwimlanes = function makeSwimlanes(key, graph, requested, columns = 4
   const edges = [], counts = new Map();
   const issue = key === "journey", merge = key === "merge";
   const available = ["factory"];
-  const gate = merge ? "mergeVerify" : "verifyCI";
+  const gate = "verifyCI";
   if (path.includes("create") || path.includes(gate) || path.includes("existing-pr")) available.push("ci");
   if (available.includes("ci")) available.push("governance");
   if (path.at(-1).endsWith("done")) available.push("post");
