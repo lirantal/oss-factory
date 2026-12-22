@@ -14,6 +14,7 @@ from review import PATH, parse, render
 from review_compare import differences
 from review_phase import ISSUE, READY, MERGE, FIX, REVIEW
 from review_plan import plan
+from review_severity_pins import qualify
 from review_role import build_all, render as render_role
 from review_worker import build as build_worker
 
@@ -115,6 +116,7 @@ def build(root):
     comparison = plan(args, "compatibility", graph["parents"], None, offline=True,
                       local_changes=dependency_edits)
     parameter = dict(key=PARAMETER, default="unbound", overrides=SCOPES)
+    comparison["versionQualification"] = qualify(root, index)
     comparison["skillQualification"] = {
         "preserveBaseTools": reviewer["availableTools"] == baseline["availableTools"],
         "probes": {
@@ -123,7 +125,7 @@ def build(root):
             "submit-review": ["read_scratchpad", "get_pull_request_diff_line_numbers",
                               "add_pull_request_review_thread", "submit_review"],
         },
-        "source": "remote-visible-registration-required",
+        "sourceAtObservation": "remote-visible-registration-required",
         "effectiveAccess": "unknown",
     }
     comparison.update(deployable=False, proposal="review-severity", policy=policy, paths=changes,

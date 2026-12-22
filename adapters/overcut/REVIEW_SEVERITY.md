@@ -53,3 +53,18 @@ The active Code Reviewer profile matched the saved fields, including empty expli
 5. Replay the [calibration cases](../../spec/review-severity-cases.json) with the actual reviewer in isolation. The offline suite tests labeled consequences and routing. It cannot establish model quality. Check a mixed batch, an advisory-only pass after five attempts, a stale head, an interrupted submission and a new push followed by CI. Verify the other callers still work, including standalone review without repair. Follow the [sync procedure](README.md#sync-a-published-change) only after separately approved publication and verification.
 
 To discard this proposal, leave the published definitions untouched and revert the proposal commits in Git. For a future interrupted rollout, stop new dispatches, account for in-flight attempts and compare actual versions and grants before restoring the previous role, workflows, parent and bindings together. Reconcile embedded checks again and verify activation. Never replay a submission or push solely because a receipt is missing.
+
+## Published dependency checks on 2026-12-22
+
+For each of the seven resources in the [observation](review-severity-observation.json), the project and resource ID matched. Reads before and after committed export agreed, the resource was active with no unpublished edits, and version history mapped the current ID to the number below. The complete parsed exports matched Git. The receipt retains canonical payload fingerprints. This is a historical comparison and must be repeated before rollout.
+
+| Consumer | Embedded checks that would need rebinding | Checks that stay fixed |
+|---|---|---|
+| Verify CI v1 | PR to Ready v8, Fix Review Comments v6, Deliver Fork Fix v4, Verify CI v1 on a pending retry | Assess Repository Scope v4, Fix CI Failures v1 |
+| Deliver Fork Fix v4 | PR to Ready v8, Fix Review Comments v6, Verify CI v1 on the CI repair path | Fix CI Failures v1 |
+
+Code Review v3 is an identity check on the review path in Deliver Fork Fix. Neither script embeds its version. A new handoff verifier must bind the actual review version independently.
+
+[The checker](review_severity_pins.py) locates all ten operands in the saved scripts. Tests replace seven in memory with distinct synthetic versions, reject either stale consumer, and restore both scripts byte for byte. This includes the Verify CI self-check and the mutual references. No later published numbers were inferred.
+
+For a future rollout, drain affected requests and keep dispatch closed across the change. Establish how to reserve or reliably determine the two consumer versions before publication in isolation. With supported version assignment, prepare the whole set, compare actual receipts and script operands, then reopen only after the complete set agrees. A sequential rollout on active routes can strand the next verification or fork push. If version assignment cannot be established, keep this path closed and qualify an alternative such as binding both consumers to one independently verified release manifest. The simulator's overlapping pins are absent from these exact-equality checks.

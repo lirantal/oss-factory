@@ -1,0 +1,47 @@
+{
+  "asOf": "2026-12-22",
+  "versions": {
+    "pr-to-ready": {
+      "number": 8,
+      "publishedVersionId": "cmxwxoktt00skqlcykvhgx8nh",
+      "sourceId": "cmxre6zbf03946356bd2s9v5a",
+      "payload": "9c8fdb23fa898c99c01da3a245704854892cc1642f0b0fa49f17763b689c9189"
+    },
+    "verify-ci": {
+      "number": 1,
+      "publishedVersionId": "cmxwxnccl00sh13z0vgbkn6sv",
+      "sourceId": "cmxwxj7ze00sa13z0laruzue1",
+      "payload": "98d8a0e9aeb1ff2d7565bb4cd8493a9c89068e76c2ee729bbea6763e156702c8"
+    },
+    "deliver-fork-fix": {
+      "number": 4,
+      "publishedVersionId": "cmxwxo7vs00sk13z02fp16ho9",
+      "sourceId": "cmxw6456r00cr13z0jqcaemf6",
+      "payload": "4ce10f9ba71373858a0b5968ce3996e71bd2648b0b764ea228dff0c6ec8e919d"
+    },
+    "fix-review-comments": {
+      "number": 6,
+      "publishedVersionId": "cmxwbxzu600ggn5v7d7wo017a",
+      "sourceId": "cmwi2y5jy018bi4v4f1e275w9",
+      "payload": "7e6a9134f2fb6d4016db62a315d8c3bb5de6fce37428c6b86354e8d61e226414"
+    },
+    "code-review": {
+      "number": 3,
+      "publishedVersionId": "cmxuf351k003q14kyel56u0wv",
+      "sourceId": "cmwi2gjdg017ri4v4pkkb3lra",
+      "payload": "0aff0c58f5c2ba430f0a5a63326799d3c557b5e0d8f507995238e233aabf4158"
+    },
+    "fix-ci-failures": {
+      "number": 1,
+      "publishedVersionId": "cmxwxn9p900se13z0abey79le",
+      "sourceId": "cmxwxja3y00shqlcyewtim03n",
+      "payload": "7cadc3e8dc5568c1d2f11697df393f2649c5055afb811becae607795565615f2"
+    },
+    "assess-repository-scope": {
+      "number": 4,
+      "publishedVersionId": "cmxw3zrcq00a0n5v71pkvhrbm",
+      "sourceId": "cmxu65g5x000l14ky0vywfa4w",
+      "payload": "749d5608b9a4d262bbdab523f29b660b7b5b713101ce1c298b9c8766aa6fa913"
+    }
+  }
+}

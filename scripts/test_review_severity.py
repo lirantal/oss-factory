@@ -9,6 +9,7 @@ from compile_review_severity import report
 from overcut_projection import ordered_steps
 from review_phase import READY, ISSUE, MERGE, FIX, REVIEW
 from review_severity import build as compile_candidates
+from review_severity_pins import FORK, VERIFY, rebind
 from review_transfer import Mirror
 from review_worker import build
 
@@ -211,6 +212,33 @@ class Proposal(unittest.TestCase):
                 self.assertIn(phrase, step["instruction"])
         self.assertIn("before grouping", steps[2]["instruction"])
         self.assertIn("leave the checkout unchanged", steps[3]["instruction"])
+
+    def test_rebind_real_operands_with_disjoint_synthetic_versions(self):
+        report = self.plan["versionQualification"]
+        self.assertEqual(report["evidence"], "historical")
+        self.assertFalse(report["deployable"])
+        self.assertEqual(report["recheck"], {
+            VERIFY: sorted([READY, VERIFY, FORK, FIX]), FORK: sorted([READY, VERIFY, FIX])})
+        adapter = ROOT / "adapters/overcut"
+        rows = read(adapter / "review-severity-observation.json")["versions"]
+        ids = {key: row["sourceId"] for key, row in rows.items()}
+        scripts = {k: read(adapter / f"workflows/{k}.json")["workflow"]["definition"]
+                   ["steps"][0]["params"]["script"] for k in (FORK, VERIFY)}
+        before = report["versions"]
+        after = dict(before)
+        for i, key in enumerate((READY, FIX, VERIFY, FORK, REVIEW)):
+            after[key] = 9100 + i
+        changed = rebind(scripts, ids, before, after)
+        for consumer, keys in report["recheck"].items():
+            for key in keys:
+                self.assertEqual(changed[consumer].count(str(after[key])), 1)
+            self.assertNotIn(str(after[REVIEW]), changed[consumer])
+        self.assertEqual(rebind(changed, ids, after, before), scripts)
+        for consumer in (VERIFY, FORK):
+            with self.assertRaises(ValueError):
+                rebind({**changed, consumer: scripts[consumer]}, ids, after, after)
+        with self.assertRaises(ValueError):
+            rebind({**scripts, FORK: scripts[FORK] * 2}, ids, before, after)
 
     def test_verified_artifacts_and_drift(self):
         with Mirror() as mirror:
