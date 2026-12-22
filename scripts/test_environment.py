@@ -19,7 +19,7 @@ class ProjectSettings(unittest.TestCase):
         self.assertFalse(plan["deployable"])
         self.assertEqual(plan["paths"], [])
         self.assertEqual(plan["baselineDigest"], plan["candidateDigest"])
-        self.assertEqual(candidate["repositories"], ["lirantal/paperlens"])
+        self.assertEqual(candidate["repositories"], ["lirantal/create-node-lib", "lirantal/paperlens"])
         self.assertEqual(graph["inventoryOnly"], ["lirantal/boxdown", "lirantal/discoprint"])
         self.assertIn("immutable-repository-id", plan["unknown"])
         self.assertEqual(candidate["repositoryMode"], "SELECTED")
@@ -30,6 +30,17 @@ class ProjectSettings(unittest.TestCase):
         self.assertEqual(len(graph["directEntries"]), 4)
         self.assertEqual(sum(graph["scanEntries"].values()), 4)
         self.assertNotIn("PAPERLENS_INTAKE_GITHUB_TOKEN", encode(candidate))
+
+    def test_create_node_lib_has_independent_opt_in_and_no_scan_access(self):
+        model = self.model
+        self.assertEqual(model["repositories"]["create-node-lib"], {
+            "repository": "lirantal/create-node-lib", "baseBranch": "main", "optIn": True})
+        registered = resolve(self.spec, model)
+        self.assertEqual(registered["scanScope"], {"repository": "lirantal/paperlens", "baseBranch": "main"})
+        model["repositories"]["create-node-lib"]["optIn"] = False
+        without = resolve(self.spec, model)
+        self.assertEqual(without["selected"], ["lirantal/paperlens"])
+        self.assertEqual(registered, dict(without, selected=registered["selected"]))
 
     def test_every_direct_and_parent_context(self):
         candidate, graph, _ = build(ROOT)
@@ -139,7 +150,7 @@ class ProjectSettings(unittest.TestCase):
                         for p in folder.rglob("*.json")}
             before = sources()
             candidate, _, plan = build(mirror.root)
-            self.assertEqual(candidate["repositories"], [])
+            self.assertEqual(candidate["repositories"], ["lirantal/create-node-lib"])
             self.assertEqual(plan["risks"], ["repository-selection", "credential-access"])
             change = plan["credentialChanges"]["ci-approval"]
             self.assertEqual(change["added"], ["code-review"])

@@ -3,6 +3,7 @@
   "projectId": "cmw9m5t5h00ep3s4azldg5b48",
   "captured": "2026-12-22",
   "verifiedSelections": [
+    "lirantal/create-node-lib",
     "lirantal/paperlens"
   ],
   "activeVersions": {
@@ -51,7 +52,7 @@
     "ci-approval": "GITHUB_CI_AUTOMATION_TOKEN"
   },
   "policy": {
-    "repositories": "bff75cb5d5441ed3bef1460ec5e7e9db05e8ba29b158317c87190585e1d4ae17",
+    "repositories": "3ea0fbd5b840900de7f45119104e6cd69a76747b8bc77be58a639f32bfed1264",
     "credentials": "5ca0bdb64eba982a24cfab350776de5d35e2a57450d0cbf648f059f4c096464a",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },

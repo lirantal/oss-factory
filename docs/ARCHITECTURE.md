@@ -23,7 +23,14 @@ Overcut fixes the first workflow at entry. The supervisor interprets the validat
 
 ## Deployment scope
 
-Paperlens (`lirantal/paperlens`) is the tested project repository. Boxdown and Discoprint are active GitHub workspace repositories and support code and tickets. Project access is selected per repository, and credentials are selected separately. Confirm both before enabling a new repo. Issue/PR gates resolve the target repository dynamically. The security scan currently has explicit Paperlens scope. The tracked workflows automate GitHub; other Git hosting would require equivalent event, identity, review, and merge adapters.
+The [environment](../spec/environment.json) records the repositories onboarded into this factory. Other project listeners are outside this inventory. GitHub access and runtime credential selection need separate checks.
+
+| Repository | Verified scope |
+| --- | --- |
+| `lirantal/paperlens` | Existing production workflows and the repository-specific security scan on `main`. |
+| `lirantal/create-node-lib` | Project attachment for code and tickets, [labeler onboarding](https://github.com/lirantal/create-node-lib/pull/68) and GitHub settings on `main`. The maintainer confirmed both token selections. Runtime merge authority still needs a successful run. |
+
+Issue and PR gates resolve the target repository dynamically. Adding a target leaves the scanner's explicit Paperlens filters unchanged.
 
 ## State and handoffs
 
