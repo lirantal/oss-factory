@@ -237,3 +237,9 @@ A future CLI or SDK can ship the reusable engine, schemas and adapter code. Keep
 For [PR to Ready](REVIEW.md#severity-and-automatic-fixes), pass only verified, actionable MAJOR and BLOCKER thread IDs to both fix planning and application. Filtering only the dispatch decision would still let the shared fixer pick up every open thread in a mixed review. Recheck the current GitHub bot review before delivering scoped edits. Other callers retain their existing selection rules.
 
 Compile the verified skill into delegated analysis so changes to the rubric travel with the workflow version. The reviewer keeps its existing access. Use the [bot review and instance marker](../adapters/overcut/REVIEW_SEVERITY.md) to correlate the two workflows without disclosing owner credentials. This leaves thread resolution and actionability with the agents. A signed batch and durable claim were exercised separately in isolation. Adopting those would require an independent production service with access to authenticated run evidence.
+
+## 033 · Share CI repair across authorized PR commands
+
+A maintainer requesting a merge should be able to start with pending Actions approval or a reproducible failure. Ready and Merge share CI verification, repair and isolated fork delivery in the original authorized instance. Calling Ready as a separate job would lose the direct predecessor evidence and split the repair budget.
+
+Bind privileged actions to the exact caller and current PR. Keep five attempts across both fixers. Recheck each delivered commit before review. The commands retain separate authorization, review selection and completion rules. Only Merge can invoke the dedicated final verifier. A fresh approval, branch policy, current checks and an exact-head merge remain mandatory. See [PR to Merge](ORCHESTRATIONS.md#pr-to-merge).

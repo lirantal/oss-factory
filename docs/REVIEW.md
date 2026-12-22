@@ -35,7 +35,7 @@ The [authored worker](../spec/workflows.json) runs six steps in order. It clones
 | Standalone Review | Authorized request and current in-scope PR | End this request. No fixer. |
 | Issue to PR | Linked implementation PR | Check issue completion and any required security verification. |
 | PR to Ready | Green CI on this head | Check readiness evidence. Keep the PR open. |
-| PR to Merge | In-scope PR targeting main | Send the current head to the dedicated merge verifier. |
+| PR to Merge | In-scope PR targeting main with green CI on the current head | Send the current head to the dedicated merge verifier. |
 
 A worker result alone cannot authorize a fix or merge. The caller owns those decisions. The [offline checks](../scripts/test_review_worker.py) compare the requested head with checkout and pre-submission evidence and require one matching successful submission. The saved checkout can fetch a newer head than the caller intended. A successful offline comparison preserves this behavior. Runtime enforcement at the point of posting remains unverified.
 
@@ -51,7 +51,7 @@ Run `python3 scripts/compile_role.py` followed by `python3 scripts/compile_role.
 flowchart TD
     I[Issue with a linked PR] --> R
     C[Ready with green CI on this head] --> R
-    M[Merge with verified scope] --> R
+    M[Merge with verified scope and green CI] --> R
     subgraph Review
       R[Code Review at H] -->|Actionable and within budget| F[Fix Review Comments at H]
     end
@@ -60,33 +60,33 @@ flowchart TD
     F -->|Confirmed push| N[Parent checks new head H2]
     F -->|Patch only| A[Parent handles delivery or waits]
     F -->|Failure or no progress| B
-    N -->|Ready| V[Verify CI at H2]
+    N -->|Ready or Merge| V[Verify CI at H2]
     V -->|Green| R
-    N -->|Issue or Merge| R
+    N -->|Issue| R
 ```
 
 A pass ends at the first result that changes what the parent must do. A hidden retry loop inside Review would let Ready skip CI or lose track of its combined fix budget. An existing review approval and a workflow's successful exit status are insufficient to decide that a PR is ready or safe to merge.
 
 | Parent decision | Issue to PR | PR to Ready | PR to Merge |
 | --- | --- | --- | --- |
-| Enter | Use the linked implementation PR or a verified existing PR for the issue | Verify scope and green CI on the exact current head | Verify scope for the authorized PR targeting main |
+| Enter | Use the linked implementation PR or a verified existing PR for the issue | Verify scope and green CI on the exact current head | Verify scope and green CI on the authorized PR targeting main |
 | No actionable findings | Check issue coverage, PR link and validation notes. A marked remediation still needs security proof. | Recheck latest head and checks. Leave the PR open. | Require fresh approval and send the head to the dedicated merge verifier. Only a confirmed merge SHA finishes the request. |
-| Confirmed push | Review the changed head | Verify CI first on every confirmed new head, including fork delivery | Review the changed head before any merge attempt |
-| Patch only | Keep the work unresolved until the change lands | Only a qualifying direct fixer result permits one isolated fork delivery. Otherwise end blocked and require fresh authorization after application. | Wait for application. Review the resulting head. |
-| Limits | 16 steps, 3 visits per workflow | 29 steps, 12 visits per workflow, 5 fixes shared by both fixers | 10 steps, 3 visits per workflow, 2 fixes and one additional wait window |
+| Confirmed push | Review the changed head | Verify CI first on every confirmed new head, including fork delivery | Verify CI on the new head, then review before any merge attempt |
+| Patch only | Keep the work unresolved until the change lands | Only a qualifying direct fixer result permits one isolated fork delivery. Otherwise end blocked and require fresh authorization after application. | Use the same fork rule as Ready. Stop on an unapplied patch. |
+| Limits | 16 steps, 3 visits per workflow | 29 steps, 12 visits per workflow, 5 fixes shared by both fixers | 31 steps, 12 visits per workflow, 5 combined fixes and one additional merge wait window |
 
 These are current path-specific limits. A repeat limit is not an entitlement to that many fixes. For example, three reviews with two fixes may already exhaust the review allowance.
 
-**Two exceptions matter.** A marked Paperlens issue requires successful security verification and applicable checks on the current revision. Stale proof requires another verification. Persistent findings can send the exact blockers back to the fixer, followed by review and verification. This entry is specific to Issue to PR and stays with its parent. Ready also has a second fixer for CI defects. It shares the budget and fork delivery path but does not enter through Code Review.
+**Two exceptions matter.** A marked Paperlens issue requires successful security verification and applicable checks on the current revision. Stale proof requires another verification. Persistent findings can send the exact blockers back to the fixer, followed by review and verification. This entry is specific to Issue to PR and stays with its parent. Ready and Merge also have a second fixer for CI defects. It shares the budget and fork delivery path but does not enter through Code Review.
 
 ## Proposed call contract
 
 No new public trigger, label or credential. A protected caller supplies references to the following evidence, never arbitrary instructions to a privileged consumer.
 
 - Bind the original event ID, actor, authorization purpose, policy version, repository, item and open lifecycle. For Issue to PR preserve both the issue identity and its verified link to the destination PR.
-- Bind source repository and ref, base ref and SHA, head SHA, scope evidence, parent instance and version, invocation attempt, producing step and run IDs, and remaining budgets. Ready must also bind current green CI.
+- Bind source repository and ref, base ref and SHA, head SHA, scope evidence, parent instance and version, invocation attempt, producing step and run IDs, and remaining budgets. Ready and Merge must also bind current green CI.
 - Return one of `clean`, `pushed`, `patch` or `blocked`, with the reviewed head and trusted evidence references. A confirmed push also needs the resulting head. A patch needs the delivery result and link. Distinguish an inconclusive review from a clean one. Do not transport tokens, raw patches, private findings or commands through the result.
-- Before acting, authenticate the producer and predecessor, re-read authoritative state, verify unchanged identity and consume the attempt once. A changed head invalidates old evidence. Ready stops on an unexplained head change. Merge re-reviews eligible changes. A duplicate, cancelled, late or mismatched result must never dispatch another write.
+- Before acting, authenticate the producer and predecessor, re-read authoritative state, verify unchanged identity and consume the attempt once. A changed head invalidates old evidence. Ready and Merge stop on an unexplained head change. Both recheck CI before reviewing a confirmed push. A duplicate, cancelled, late or mismatched result must never dispatch another write.
 - Keep authorization, fork delivery, CI approval, security verification, counters and merge credentials with the original owners. Agents can propose findings. The caller never treats model text as authority.
 
 ## Representation and tests
