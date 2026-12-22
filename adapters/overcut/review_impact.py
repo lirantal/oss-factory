@@ -62,7 +62,7 @@ def dependency_fingerprints(graph, index, spec, adapter):
         if row["file"] != f"workflows/{key}.json":
             raise ValueError("Unexpected workflow path")
         result[key] = digest([row, spec["workflows"][key], parse((adapter / row["file"]).read_bytes())])
-    for agent in {a for k in graph["consumers"] for a in index["workflows"][k]["agents"]}:
+    for agent in sorted({a for k in graph["consumers"] for a in index["workflows"][k]["agents"]}):
         row = index["agents"][agent]
         if row["file"] != f"agents/{agent}.json":
             raise ValueError("Unexpected agent path")

@@ -50,6 +50,11 @@ class Profiles(unittest.TestCase):
             changed["cases"]["command"]["expected"]["visited"] = []
             self.assertIn("command", compare(changed, result["cases"], {})["mismatches"])
 
+    def test_stable_dependency_order_across_plan_serializations(self):
+        agents = [k for k in build(ROOT, KEY)[1]["dependencies"] if k.startswith("agent/")]
+        self.assertEqual(len(agents), 4)
+        self.assertEqual(agents, sorted(agents))
+
     def test_entry_shapes_and_no_automatic_event_or_checkout(self):
         for key in KEYS:
             doc = workflow(key, self.jobs[key]["graph"])
