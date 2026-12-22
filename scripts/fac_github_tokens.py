@@ -54,6 +54,8 @@ def resolve(root, spec, graph, names):
         # The saved inventory can describe more access than new tokens require.
         # Never copy those additional grants into the creation form.
         row = inventory[key]
+        if set(row["readWrite"]) & set(row["read"]):
+            raise ValueError(f"Ambiguous GitHub access levels for {alias}")
         for name, level in token["permissions"].items():
             if name not in row["readWrite" if level == "write" else "read"]:
                 raise ValueError(f"Credential inventory lacks {name} {level} for {alias}")
@@ -61,4 +63,4 @@ def resolve(root, spec, graph, names):
         if repos:
             params = {"name": key, "target_name": owner, **token["permissions"]}
             profile["form"] = "https://github.com/settings/personal-access-tokens/new?" + urlencode(params)
-    return dict(deployable=False, resourceOwner=owner, tokens=profiles)
+    return dict(deployable=False, resourceOwner=owner, selectedRepositories=repos, tokens=profiles)

@@ -12,6 +12,8 @@ def summary(plan):
     lines = ["# GitHub token provisioning", "",
              "Offline requirements only. Confirm account, expiry and grants before creating a token.",
              "Store the value directly in the secret manager under the specified key.", ""]
+    if not plan["selectedRepositories"]:
+        return "# GitHub token provisioning\n\nNo opted-in repositories. Skip all token creation.\n"
     for token in plan["tokens"].values():
         lines += [f"## `{token['key']}` · {token['type']} PAT", "",
                   "Attach only to " + ", ".join(token["workflows"]) + ".", ""]
@@ -19,15 +21,13 @@ def summary(plan):
             lines += ["[Open classic PAT settings](https://github.com/settings/tokens). "
                       "Select only `public_repo`. This covers all accessible public repositories, "
                       "including contributor forks. It cannot be restricted to the list above.", ""]
-        elif "form" in token:
+        else:
             lines += [f"[Open prefilled form]({token['form']}) · resource owner `{plan['resourceOwner']}`",
                       "", "Manually choose **Only select repositories** and check exactly these entries.", ""]
             lines += [f"- [ ] `{repo}`" for repo in token["selectedRepositories"]]
             lines += ["", "Confirm repository permissions. Write includes read.", ""]
             lines += [f"- [ ] `{key}` · {level}" for key, level in token["permissions"].items()]
             lines.append("")
-        else:
-            lines += ["No opted-in repositories. Skip creation.", ""]
     return "\n".join(lines)
 
 
