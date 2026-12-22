@@ -98,6 +98,7 @@ def suite(tmp):
         state="open",
         meta=True,
         number=23,
+        label="pr-to-merge-authorized",
     ):
         env.update(
             FAILMETA="no" if meta else "yes",
@@ -105,7 +106,7 @@ def suite(tmp):
                 dict(
                     id=234,
                     number=number,
-                    merged=False,
+                    merged=False, draft=False, labels=[dict(name=label)],
                     base=dict(repo=dict(full_name="demo/project", id=1), ref="main"),
                     state=state,
                     head=dict(
@@ -130,10 +131,10 @@ def suite(tmp):
         assert run("git", "symbolic-ref", "-q", "HEAD", ok=False).returncode
         env.update(CHECKOUT_BINDING=snap["binding"], CHECKOUT_HEAD=snap["head"])
 
-    def verify(status, **kw):
+    def verify(status, script=deliver, **kw):
         metadata(**kw)
         out.unlink(missing_ok=True)
-        run("bash", "-c", deliver)
+        run("bash", "-c", script)
         v = json.loads(out.read_text())
         assert v["status"] == status, (status, v)
         print(status, v["reason"][:36])
@@ -161,6 +162,11 @@ def suite(tmp):
     verify("blocked", edits=False)
     (root / "later").unlink()
     assert not (root / "job/.overcut-pr-delivery/fixes.patch").exists()
+    ci = next(s["params"] for s in workflow("fix-ci-failures") if s["id"] == "deliver-fix")
+    assert ci["env"]["CI_LABEL"] == "{{trigger.trigger.label}}"
+    env["CI_LABEL"] = "pr-to-merge-authorized"
+    verify("blocked", ci["script"], edits=False, label="pr-to-ready-authorized")
+    verify("patch", ci["script"], edits=False)
     verify("patch", edits=False)
     patch = root / "job/.overcut-pr-delivery/fixes.patch"
     git("apply", "--check", "--reverse", str(patch))

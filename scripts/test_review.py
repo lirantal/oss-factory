@@ -66,6 +66,15 @@ class Pilot(unittest.TestCase):
                 self.assertEqual(files[key + ".json"], data)
         self.assertFalse(self.reader.calls)
 
+    def test_merge_composition(self):
+        from merge_ci import compose
+        docs = {key: parse(data) for key, data in self.archives.items()}
+        self.assertEqual(compose(self.graph, self.index, docs), docs[MERGE])
+        ready = docs[READY]["orchestration"]["definition"]
+        ready["instructions"] += " After scope passes, run Verify CI directly."
+        with self.assertRaises(ValueError):
+            compose(self.graph, self.index, docs)
+
     def test_complete_exports(self):
         for key, doc in self.compile()[0].items():
             self.assertEqual(differences(parse(self.archives[key]), doc), [])
@@ -120,6 +129,7 @@ class Pilot(unittest.TestCase):
     def test_invalid(self):
         for mutate in [
             lambda: self.model.update(formatVersion=2),
+            lambda: self.spec["merge"].update(maxFixPasses=2),
             lambda: self.reg.update(formatVersion=True),
             lambda: self.model["definitions"]["review"]["pass"].update(maxFixes=2),
             lambda: self.model["definitions"]["review"]["pass"]["evidence"].remove("head"),

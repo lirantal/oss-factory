@@ -444,12 +444,13 @@ class Publication(unittest.TestCase):
                    ["steps"][0]["params"]["script"] for k in (FORK, VERIFY)}
         before = report["versions"]
         after = dict(before)
-        for i, key in enumerate((READY, FIX, VERIFY, FORK, REVIEW)):
+        for i, key in enumerate((READY, FIX, VERIFY, FORK, REVIEW, MERGE)):
             after[key] = 9100 + i
         changed = rebind(scripts, ids, before, after)
         for consumer, keys in report["recheck"].items():
             for key in keys:
                 self.assertEqual(changed[consumer].count(str(after[key])), 1)
+            self.assertEqual(changed[consumer].count(str(after[MERGE])), 1)
             self.assertNotIn(str(after[REVIEW]), changed[consumer])
         self.assertEqual(rebind(changed, ids, after, before), scripts)
         for consumer in (VERIFY, FORK):

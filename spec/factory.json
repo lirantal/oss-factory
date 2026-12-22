@@ -215,7 +215,7 @@
     "pollSeconds": 30,
     "waitWindowMinutes": 25,
     "additionalWaitWindows": 1,
-    "maxFixPasses": 2,
+    "maxFixPasses": 5,
     "requireReportedChecks": true,
     "acceptedCheckConclusions": [
       "success",

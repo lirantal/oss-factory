@@ -79,6 +79,8 @@ def check_phases(spec, model):
     require(standalone["workflows"] == ["github-issue-intake", "assess-repository-scope", REVIEW]
             and all(FIX not in (r["from"], r["to"]) for r in standalone["routes"]),
             "Standalone review must remain review-only")
+    require(spec["merge"]["maxFixPasses"] == 5 and spec["merge"]["additionalWaitWindows"] == 1,
+            "Merge repair or wait policy drift")
     members = definitions["review"]["workflows"]
     require(members == [REVIEW, FIX], "Review must contain only review and its fixer")
     require(set(model["delivery"]) == set(BOUNDARIES), "Unexpected Review consumers")
