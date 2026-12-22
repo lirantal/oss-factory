@@ -20,6 +20,24 @@ from reduce_review import reduce_capture
 from review_phase import ISSUE, MERGE, READY
 
 
+class ScopeRelease(unittest.TestCase):
+    def test_published_scope_and_consumers_rebuild_exactly(self):
+        from compile_review import ROOT
+        from scope_candidate import compose
+        from review_severity_pins import FORK, SCOPE, VERIFY, qualify
+
+        graph, spec, index, *_ = inputs()
+        versions = qualify(ROOT, index)["versions"]
+        release = {k: versions[k] for k in (SCOPE, VERIFY, FORK)}
+        affected = impacts(graph, index, spec, [SCOPE])["affected"]
+        self.assertTrue({ISSUE, READY, MERGE, VERIFY, FORK, "standalone-review"} <= set(affected))
+        for key, doc in compose(ROOT, index, release).items():
+            path = ROOT / "adapters/overcut" / index["workflows"][key]["file"]
+            self.assertEqual(doc, json.loads(path.read_text()))
+        with self.assertRaises(ValueError):
+            compose(ROOT, index, {SCOPE: versions[SCOPE] + 1})
+
+
 class Transport:
     """Only these five operations are allowed. Use short pages even at a larger requested size."""
     def __init__(self, index, archives):

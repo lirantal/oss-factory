@@ -112,6 +112,7 @@ def api(p, method="GET", data=None):
     if p == path + "/comments?per_page=100":
         return []
     if p == path + "/comments" and data["body"].startswith("Thanks for the proposal."):
+        comments.append(data["body"])
         return data
     if p == item and method == "PATCH" and data == {"state": "closed"}:
         return data
@@ -124,7 +125,7 @@ def emit(data):
 
 
 def check(route, kind, verdict="in_scope", fail="", decision=None, **kwargs):
-    global E, mocklabels, calls, output, checks
+    global E, mocklabels, calls, output, checks, comments
     checks += 1
     E = dict(
         REPO="demo/sample",
@@ -141,6 +142,7 @@ def check(route, kind, verdict="in_scope", fail="", decision=None, **kwargs):
     E.update(kwargs)
     mocklabels = [route] if route else []
     calls = []
+    comments = []
     try:
         exec(pre, globals())
         E.update(
@@ -178,6 +180,22 @@ def check(route, kind, verdict="in_scope", fail="", decision=None, **kwargs):
     )
 
 
+fallback = {
+    "in_scope": "The proposal supports the documented purpose of this repository.",
+    "uncertain": "A maintainer needs to clarify how this proposal fits the repository.",
+    "out_of_scope": "The proposed change falls outside the purpose described in the repository documentation.",
+}
+# Verbatim explanation from create-node-lib PR 67, plus other dotted technical names.
+for text in (
+    "The proposed bug fix adjusts generated package manager configuration for scaffolded Node.js library "
+    "projects, which directly supports the documented project purpose.",
+    "This updates the Next.js generator and package.json.",
+):
+    check("pr-to-merge-authorized", "pr", decision={"REASON": text})
+    assert output["reason"] == text and output["proceed"] and not calls
+check("", "issue", "out_of_scope", decision={"REASON": "A Next.js server is outside the documented purpose."})
+assert E["REASON"] in comments[0]
+
 for k in ["issue", "pr"]:
     for route in ["", "needs-scope"] + (
         ["issue-to-pr-authorized"]
@@ -189,7 +207,22 @@ for k in ["issue", "pr"]:
     check("", k, "out_of_scope", decision={"COMPLETE": "no"})
     check("", k, "out_of_scope", "Invalid decision", {"CASE": "other"})
     check("", k, "out_of_scope", "Missing target evidence", {"QUOTE": "Invented quote"})
-    check("", k, "out_of_scope", "Unsafe explanation", {"REASON": "Please ping @user"})
+    # Explanation formatting cannot grant, veto or change a validated decision.
+    for verdict in ("in_scope", "out_of_scope", "uncertain"):
+        for unsafe in ("Please ping @user", "Read https://example.org", "Check www.example.org",
+                       "Visit example.org now", "Open node.js.example.com", "Visit example.node.js",
+                       "Try //Node.js/test", "Read Node.js:8080 today", "[click](elsewhere)",
+                       "First line\nSecond line", "x" * 401, ""):
+            check("", k, verdict, decision={"REASON": unsafe})
+            assert output["reason"] == fallback[verdict]
+            if verdict == "out_of_scope":
+                assert len(comments) == 1 and comments[0].endswith(
+                    fallback[verdict] + "\n\n<!-- repository-scope-" + E["REV"] + " -->"
+                )
+            else:
+                assert not comments
+    check("", k, "out_of_scope", "Missing target evidence", {"QUOTE": "Invented quote", "REASON": "@user"})
+    check("", k, "out_of_scope", decision={"COMPLETE": "no", "REASON": "@user"})
     check("", k, "out_of_scope", "Repository scope changed", {"POLICY": "other"})
     check("", k, fail="Write access", ROLE="read")
     check("needs-scope", k, fail="Write access", ROLE="triage")

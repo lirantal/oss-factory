@@ -123,16 +123,16 @@
       "sha256": "10c98ebdc268ca6d396b804e9118b5689c8a5c41647090b4526fca8b6ba9d880"
     },
     "assess-repository-scope": {
-      "binding": "c49f501d19f3f90b193337825c07edab9fca34b4c70fabdfdee87d24a4d245ea",
-      "sha256": "0b0cecbd839f0be31c7a1a6b96abd11a22b6dec6d84b6a489e20f22e8261d6bd"
+      "binding": "604da1eca642b59af50d1ac27a8bdedaa2d975e1ed2827b8cdd4f9214a8f5824",
+      "sha256": "30e13af59019cae6a949c0883db9b924718a2b5f8a37dc792abfda14087a9194"
     },
     "deliver-fork-fix": {
-      "binding": "0f6ec55aab0cebe2a03a9f8dd3adf244741181bd651a97916107fe0c4a5f0915",
-      "sha256": "dc346b6732b0511730140821124f13d592bdb28c1eabd0370d2517c091617efe"
+      "binding": "d271fb0d1e8f641c15ec3b180f881c93e3d2c602cbdcf03f965231b88e1ab5d2",
+      "sha256": "759b3dc6160952f7b93445aec0d81791241c218c8e6ccfa327c41135e02034b7"
     },
     "verify-ci": {
-      "binding": "366a3f803461373fe81ff338a7fb7708d9bc3e045ac3362ca691ce5119dd2e4b",
-      "sha256": "93fb4e03f7d93770a26a116a1eee335a775ab1f570e160cdcfd5c089526bc1f5"
+      "binding": "86e560e1345066205a7fd22a0119458d0080ded5e1eccf2b7d01ca29ba578bb9",
+      "sha256": "056f94e80fdb7ddfe66ffc37cb131dff93c2156201602842f177e46317d44ef6"
     },
     "fix-ci-failures": {
       "binding": "97ab5fb1a4bd17d09468a3ee23363f29c6392b2ad30fea554f6699e3f5f237b0",

@@ -11,7 +11,7 @@
     "agent/senior-developer": "f39c44512091c8af216be73a387883e47429b116d62cc7a8ee514f2f5e4f351b",
     "agent/system-architect": "b708ca6458f3b2d5dc3f92aaca56ef5c2a76b624aca042109a73243e02d5a3e1",
     "agent/technical-writer": "d3d72500d54d7fe2b037d1427a305bb920726713aca6d1ed0bb9f7fa42a53ed5",
-    "assess-repository-scope": "3ef895f520ec141aef407e16be4db870bdc61b215076b363d250e7bbfe1c48ef",
+    "assess-repository-scope": "9152278ae0a9435363f17320357a0f736b76104cd9df45103b04d84aeb161bc2",
     "authorize-pr-to-merge": "3ef6c4c836ccf8f14fe04f1e6d7bf106255994718d8557ec35b44ba6d93cb867",
     "authorize-pr-to-ready": "ead07c28fcf7a61d32865182ade89015183970560de53bab9f8fd4f7b33f154d",
     "auto-root-cause-analysis": "3c5595e2499449a8d3c353f509d8a4e7955e23b88610482893b1105af5f2486d",
@@ -22,7 +22,7 @@
     "break-down-ticket": "b6c57577ef1e291441b08adff2fd144f56cfd7d7060e35eec1e25b8570705424",
     "code-review": "ea87002172a7caa992168e62335aa688b6ca632e23ee485925e249e749e157fb",
     "create-pr-from-design": "a612eee45a39ed66f1ca27f195863c263d1b2bda5e1f9b064c06a6f8ac20e245",
-    "deliver-fork-fix": "62f36f782c0b195a1d12fa76ad585fb80cb297752950df28efaad4877913af36",
+    "deliver-fork-fix": "7c4a687e1106d159162417fda1198d7dd4a170c3ef90961f5d3255712ea913fa",
     "fix-ci-failures": "ef55e00e556e8d9c28b6b11a3b94d99fbbb7e88ce245c6131262f3d8efa79753",
     "fix-review-comments": "0830c8f588d3c489a878dcc7f05333847b5df8746c0bf8d08fbde2bed31d6d14",
     "generate-requirements": "5831f5bffc7d81482ce9aee414c1a77d65e5d980897783d9a295fbf67056e060",
@@ -35,7 +35,7 @@
     "policy/repositories": "3ea0fbd5b840900de7f45119104e6cd69a76747b8bc77be58a639f32bfed1264",
     "snyk-evo-verify-security-fix": "d5479a7487bf60e2e1a510c5a73079d698602854276ab9609130abcf3545e9f2",
     "verify-and-merge-pr-to-main": "17dc74ed1780eb79c1d05a8c5172a09673f1eb9135fb9bd6acb13e64f2b74ef4",
-    "verify-ci": "b757f90d0159f851f3e9c864e82b3ff26bd67a304ab60ffcf366b92a855b5567"
+    "verify-ci": "bea68336973a5ec67d2f58ca273d81c67690a202ec9a071104a9af2388bc80ce"
   },
   "formatVersion": 1
 }

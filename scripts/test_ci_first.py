@@ -54,10 +54,10 @@ def test(case, expected, writes=0, *, merge=False):
             return instance
         job = next(s for s in steps if s["runId"] == key)
         action, version, data = {
-            "before": ("decide", "4", decision),
+            "before": ("decide", "4" if case=="old_scope" else "5", decision),
             "fixed": ("deliver-fix", "2", dict(status="pushed" if case=="after_fix" else "patch", preparedHead=sha)),
-            "first": ("verify", "2" if case=="old_retry" else "3", dict(status="pending", head=sha)),
-            "fork": ("deliver", "6", dict(stage="verified", dryRun=case=="fork_dry_run", commit=sha)),
+            "first": ("verify", "3" if case=="old_retry" else "4", dict(status="pending", head=sha)),
+            "fork": ("deliver", "7", dict(stage="verified", dryRun=case=="fork_dry_run", commit=sha)),
         }[key]
         step=dict(id=key,stepId=action,action="script.run",runId=key,status="Completed")
         if op=="get_workflow_run":
@@ -149,7 +149,7 @@ for merge in (False, True):
     test("allow", "green", 1, merge=merge)
     for case in ("after_fix", "fork", "retry"):
         test(case, "green", 1, merge=merge)
-    for case in ("old_retry", "fork_dry_run"):
+    for case in ("old_scope", "old_retry", "fork_dry_run"):
         test(case, "blocked", merge=merge)
     test("success", "green", merge=merge)
     test("pending", "pending", merge=merge)

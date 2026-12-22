@@ -91,7 +91,9 @@ flowchart TD
     K -.-> G
 ```
 
-The script collects the proposal and target guidance. The assessor returns a case ID, verdict, quote and public-safe explanation. The final script checks the full case ID against its own snapshot, the quote against guidance, the verdict and reason against constraints, and the current item and policy against the original evidence. It owns the write sequence. Standalone assessment ends with the result. An orchestration continues only on a current in-scope result with explicit permission to proceed.
+The script collects the proposal and target guidance. The assessor returns a case ID, verdict, quote and public-safe explanation. The final script checks the full case ID against its own snapshot, the quote against guidance, the verdict against the allowed decisions, and the current item and policy against the original evidence. It owns the write sequence. Standalone assessment ends with the result. An orchestration continues only on a current in-scope result with explicit permission to proceed.
+
+Separate the assessor’s explanation from permission to act. The [plain-text policy](../scripts/scope_explanation.py) keeps standalone technical names such as Node.js, Next.js and package.json. It substitutes a fixed sentence for the validated verdict when prose contains a link, mention, unsupported formatting or an invalid length. Only the out-of-scope path posts that sentence publicly. A fallback cannot supply missing evidence or turn an uncertain result into a pass or a closure.
 
 An exact quote can still be irrelevant. The model influences closure even though it cannot call GitHub directly. Reserve closure for clear conflicts or documented exclusions. Leave ambiguous cases open. If the consequences exceed the acceptable cost of a wrong classification, require human confirmation.
 
