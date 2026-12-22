@@ -20,7 +20,7 @@ Start with `fac-out/environment/summary.md`. The graph lists script references, 
 
 | Setting | Desired source | Saved comparison |
 |---|---|---|
-| Project selection | [Environment](../../spec/environment.json) requires explicit opt-in and selected access | [Index](index.json) records SELECTED. The [install notes](README.md#install-in-a-new-overcut-project) confirm Paperlens. Boxdown and Discoprint appear in the workspace inventory only. |
+| Project selection | [Environment](../../spec/environment.json) requires explicit opt-in and selected access | [Index](index.json) records SELECTED. The comparison covers Paperlens and create-node-lib only. It does not enumerate all listeners. |
 | Activation | Explicit booleans for each stable key | The [deployment inventory](README.md#deployment-inventory) records 18 active workflows and 14 active orchestrations on 2026-12-21. The [baseline](environment-baseline.json) ties these observations to published versions. The 12 agent files record active profiles. See the deployment inventory for the latest check. |
 | Project parameters | [Manifest](../../spec/factory.json) defaults and orchestration overrides | The index supplies the saved settings. The compiler translates stable parent keys to source IDs and finds parameter references in workflow steps. |
 | Workflow credential references | Environment aliases select workflow keys. The manifest describes the required grants. | The baseline maps each alias to a credential name. Index attachments, manifest references and script locations are cross-checked. Secret values remain external. |
@@ -28,6 +28,14 @@ Start with `fac-out/environment/summary.md`. The graph lists script references, 
 Repository selection, publication, activation and credential coverage are independent. An unused active profile has no assigned task. An inactive diagnostic outside the rebuild inventory stays excluded. A profile render preserves observed activation while the separate project report can propose a change. Neither path can enable anything.
 
 The [adapter](environment.py) checks project, identity, version, policy and [role inventory](ROLE_INVENTORY.md) pins before comparing settings. A snapshot refresh leaves authored environment intent and the pins alone. Review new published versions, recheck activation and attachments independently and update the evidence together. Never infer activation from a commit or clear a mismatch by copying the candidate into the index.
+
+## Repository onboarding
+
+On 2026-12-22 the project settings showed `lirantal/create-node-lib` (GitHub repository ID `80343110`) listening to events for code and tickets. The maintainer confirmed selection for both the issue automation and CI approval tokens. No Overcut setting, permission or workflow was changed during onboarding.
+
+[PR #68](https://github.com/lirantal/create-node-lib/pull/68) installed the two metadata-only labeler files. On [main at 754045c](https://github.com/lirantal/create-node-lib/commit/754045c07315fdf471756cd5542f1c462edfa54f), the onboarding script verified both file hashes, five labels and the Actions policy scoped to `.github/workflows/labeler.yml` (ID `38470`). The read-only repeat returned exit 0. This verifies setup. A production command still needs to establish effective token access and end-to-end behavior.
+
+The manifest's `tested` list and the baseline's `verifiedSelections` record this onboarding scope. Treat the two-repository projection as a comparison only. Never use it to replace the full project selection. The public Explorer omits repository inventory and continues to show the separate Paperlens security scope.
 
 ## Routing and access
 
@@ -57,4 +65,4 @@ The baseline rehearsal runs only for an unchanged comparison. A changed candidat
 
 ## Evidence still needed
 
-The saved records lack an immutable GitHub repository ID and a complete current project selection. They cannot establish today's active versions, resolved parameter values, global injection, effective grants or revocation. On an [isolated target](CANARY_QUALIFICATION.md), verify these independently with fresh identities, disposable credentials and sanitized receipts. Check ongoing instances before deactivation or detachment. Keep the [onboarding checkpoint](../../docs/OPERATIONS.md#onboard-a-public-repository) and [incident procedure](../../docs/OPERATIONS.md#suspected-exposure-or-unauthorized-action) in force. A successful offline comparison grants no rollout authority.
+The compiler does not verify immutable GitHub repository IDs or the full live project selection. The saved records cannot establish today's active versions, resolved parameter values, global injection, effective grants or revocation. On an [isolated target](CANARY_QUALIFICATION.md), verify these independently with fresh identities, disposable credentials and sanitized receipts. Check ongoing instances before deactivation or detachment. Keep the [onboarding checkpoint](../../docs/OPERATIONS.md#onboard-a-public-repository) and [incident procedure](../../docs/OPERATIONS.md#suspected-exposure-or-unauthorized-action) in force. A successful offline comparison grants no rollout authority.

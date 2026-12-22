@@ -1,6 +1,6 @@
 # OSS Software Factory
 
-This repository describes **Liran's OSS factory** and houses the **Factory as Code (FaC) system** used to maintain it. The factory automates work on selected repositories, from issue intake and triage through code review, delivery and merge. Paperlens is the verified deployment. FaC validates the definitions, compiles proposed changes, traces dependencies and rehearses recovery.
+This repository describes **Liran's OSS factory** and houses the **Factory as Code (FaC) system** used to maintain it. The factory automates work on selected repositories, from issue intake and triage through code review, delivery and merge. The tracked repositories are [Paperlens](https://github.com/lirantal/paperlens) and [create-node-lib](https://github.com/lirantal/create-node-lib). See [deployment scope](docs/ARCHITECTURE.md#deployment-scope) for the verification status of each. FaC validates the definitions, compiles proposed changes, traces dependencies and rehearses recovery.
 
 **[Start here to build a workflow or agent](docs/CONTRIBUTING.md)** · [Instructions for agents](AGENTS.md) · [Current scope and handoff](FAC_HANDOFF.md)
 
