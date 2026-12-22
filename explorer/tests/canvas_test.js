@@ -191,12 +191,12 @@ async function checkAgents() {
 }
 async function run() {
   await openPage("index.html?view=ready&mode=phases&node=review");
-  check(get("#detail").textContent.includes("MINOR and NIT"),"Ready severity scope");
+  check(get("#detail .summary").textContent.includes("MINOR and NIT"),"Ready severity scope");
   click("#full");
   click('.map-node[data-node="fix"]');
-  check(get("#detail").textContent.includes("MAJOR and BLOCKER"),"Fix selection");
+  check(get("#detail .summary").textContent.includes("MAJOR and BLOCKER"),"Fix selection");
   await openPage("index.html?view=merge&mode=phases&node=review");
-  check(!get("#detail").textContent.includes("MINOR and NIT"),"Ready policy leaked into Merge");
+  check(!get("#detail .summary").textContent.includes("MINOR and NIT"),"Ready policy leaked into Merge");
   await checkAgents();
   await checkPhases();
   await openPage("index.html");
