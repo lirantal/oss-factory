@@ -18,6 +18,7 @@ SOURCES = {
 BINDINGS = {name: name.replace("-", "_") for mentions in MENTIONS.values() for name in mentions}
 BINDINGS.update({
     "runner": "Overcut",
+    "review-receipt": "{{outputs.checkout-pr-head.output.receipt}}",
     "reviewed-head": "{{outputs.checkout-pr-head.output.head}}",
     "original-comment": "{{trigger.trigger.commentBody}}",
     "review-findings": "{{outputs.code-review.message}}",

@@ -603,7 +603,7 @@
         "",
         ["Call `", {"slot": "submit-review"}, "` tool **exactly once** with:"],
         "",
-        "- The summary you built in step 2",
+        ["- The summary you built in step 2. Append this exact hidden marker on its own last line: <!-- fac-review ", {"slot": "review-receipt"}, " -->"],
         "- The event you chose in step 3",
         "",
         "### 5. Handle Errors",

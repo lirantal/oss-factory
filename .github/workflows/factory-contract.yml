@@ -30,6 +30,7 @@ jobs:
           python3 scripts/test_analysis.py
           python3 scripts/test_boundaries.py
           python3 scripts/test_delivery.py
+          python3 scripts/test_ready_review.py
           python3 scripts/test_ci_first.py
           python3 scripts/test_fork_delivery.py
           python3 scripts/test_scanner.py

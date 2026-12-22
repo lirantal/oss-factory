@@ -107,7 +107,9 @@ def compose(bundle, policy, skill_body):
     replace(submit, "   - If line resolution returned", "   - For a missing diff file follow Case 2 below.")
     replace(submit, "   - Include the importance level", "   - " + terms,
             "   - Start every thread with its canonical [BLOCKER], [MAJOR], [MINOR] or [NIT] prefix. "
-            "Preserve the original scenario and impact. Keep returned IDs in finding order.")
+            "Keep returned IDs in finding order. For MAJOR and BLOCKER include all three literal fields "
+            "Scenario: <concrete failure> Impact: <user consequence> Likelihood: <ordinary or rare>. "
+            "Preserve the evidence and never manufacture a location for an automatic fix.")
     replace(submit, "**Case 2 —", "**Case 2 — File missing from the diff.** Keep the severity prefix first, "
             "then [Re: {originalFilePath}] and the original message on the first PR file at line 1.")
     replace(submit, "1. **Verify all Step 2", "1. Require exactly one distinct returned thread ID per finding "

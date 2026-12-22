@@ -21,7 +21,7 @@ from triage_workflow import build as triage
 
 ADAPTER = ROOT / "adapters/overcut"
 # Execute only the independently reviewed script, even when an author edits the candidate.
-CHECKOUT_SHA256 = "5794d721af75d7924a811519ab162f0a0e367eb25a0be4a83e4044a5830e5174"
+CHECKOUT_SHA256 = "d367a8ef5732dc518aabc6debd65b8056a04257e107b1dd65e4faa6e5cc65c35"
 
 
 def steps(doc):
@@ -212,7 +212,7 @@ class Checkout(unittest.TestCase):
 
     def test_real_checkout_and_synthetic_review_receipts(self):
         self.assertEqual(self.checkout().returncode, 0)
-        self.assertEqual(read(self.out), {"head": self.head})
+        self.assertEqual(read(self.out), {"head": self.head, "receipt": "standalone"})
         self.assertEqual(self.git("rev-parse", "HEAD"), self.head)
         self.assertEqual(self.git("rev-parse", "refs/overcut/reviewed-head"), self.head)
         self.assertEqual(self.git("branch", "--show-current"), "")

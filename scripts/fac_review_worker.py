@@ -10,7 +10,7 @@ ORDER = [("git-clone", "clone-repository"), ("checkout-pr-head", "script"),
 CALLERS = {KEY: "standalone", ISSUE: "delivery", READY: "delivery", MERGE: "delivery"}
 ROLES = ["senior-developer", "code-reviewer", "technical-writer"]
 INPUTS = {"prepare-review-plan": ["reviewed-head", "original-comment"], REVIEW: ["reviewed-head"],
-          "optimize-review-item": ["review-findings"], "submit-review": ["reviewed-head", "optimized-findings"]}
+          "optimize-review-item": ["review-findings"], "submit-review": ["reviewed-head", "optimized-findings", "review-receipt"]}
 # These are mentions in the historical prompt (including prohibitions), never tool grants.
 MENTIONS = {
     "prepare-review-plan": {"get-pull-request-diff"},
@@ -37,7 +37,7 @@ def resolve(spec, model, bundle, phases, jobs):
                                    repositoryFrom="event.repository", depth=1, singleBranch=True, filter="blob:none"))
             or digest(checkout) != digest(dict(key="checkout-pr-head", name=checkout["name"], kind="script",
                                               script="checkout-pr-head", workingDirectory="repository",
-                                              inputs=["event.repository", "event.pr.number"], outputs=["head"],
+                                              inputs=["event.repository", "event.pr.number"], outputs=["head", "review-receipt"],
                                               timeoutSeconds=100))):
         raise ValueError("Unexpected review repository or checkout binding")
     if (set(bundle) != {"formatVersion", "prompts"} or type(bundle["formatVersion"]) is not int
