@@ -435,12 +435,6 @@
       ],
       "requiredForRebuild": true
     },
-    "my-new-agent": {
-      "file": "agents/my-new-agent.json",
-      "sourceId": "cmxm7s8o600h9xxpl5j23g3mn",
-      "usedBy": [],
-      "requiredForRebuild": false
-    },
     "repository-scope-assessor": {
       "file": "agents/repository-scope-assessor.json",
       "sourceId": "cmxu8nr77000p4ghaif2ncazi",

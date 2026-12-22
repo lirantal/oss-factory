@@ -24,7 +24,7 @@ Run from a trusted checkout. Start with `fac-out/maintenance/summary.md`. The ad
 | Reconcile pins | Ready changes from fixture version 8 to 9. Verify CI and Deliver Fork Fix check one another too. | Recalculate the closed group while Ready is paused and drained. All pins must agree before any affected entry reopens. |
 | Decommission | Close standalone Review again. Wait for a run admitted after replacement. Check that no caller or version pin depends on the job. | Retire that copy and its routing override. The shared worker survives with three callers. A missing key alone never authorizes retirement. |
 | Hand back | Freeze the maintenance scope. Verify the configuration and the separate release receipt. | Ownership returns to observed. The configuration stays identical. An approval from before release fails. |
-| Restore | Use a trusted checkpoint and matching source files. Assign fresh local IDs, reconstruct references and verify all outputs before marking completion. | The baseline restores 45 resources. The later checkpoint restores 44. Both start inactive without repository or credential attachments. |
+| Restore | Use a trusted checkpoint and matching source files. Assign fresh local IDs, reconstruct references and verify all outputs before marking completion. | The baseline restores 44 resources. The later checkpoint restores 43. Both start inactive without repository or credential attachments. |
 
 These are fixed test scenarios. Fixture versions model dependency constraints. Only the recorded version checks supply their initial numbers. Other fixture counters start at one. A display rename retains the stable key. Replacing an identity needs a reviewed mapping for every caller. Changing the logical key would require its own migration.
 
@@ -36,7 +36,7 @@ In the example, the reply to the second caller update disappears. The restarted 
 
 The configuration backups exclude secret values, active sessions, approval material and executable bodies. They retain stable dependencies, credential aliases, routing settings, definition fingerprints and retired fixture identities. The [adapter](../adapters/overcut/maintenance.py) needs the original Git files to reconstruct disabled copies. The baseline checkpoint and the later retirement checkpoint are distinct. A backup cannot choose which one is trusted.
 
-Both restores stop after 22 verified resources. On restart, compare existing files, fill missing outputs and write the completion record last. Refuse a modified file, unexpected object, missing dependency or stale checkpoint. Repeating a complete restore writes nothing. No run, comment, push or approval is replayed.
+Each restore stops halfway through, after 22 verified resources for the baseline and 21 for the later checkpoint. On restart, compare existing files, fill missing outputs and write the completion record last. Refuse a modified file, unexpected object, missing dependency or stale checkpoint. Repeating a complete restore writes nothing. No run, comment, push or approval is replayed.
 
 ## Before any real use
 

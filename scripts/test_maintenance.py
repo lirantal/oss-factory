@@ -222,7 +222,7 @@ class Restore(unittest.TestCase):
             with self.assertRaises(ValueError):
                 restore(ROOT, self.folder, changed, digest(changed))
         changed = deepcopy(self.snapshot)
-        del changed["resources"]["my-new-agent"]
+        del changed["resources"]["devops-engineer"]
         with self.assertRaises(ValueError):
             restore(ROOT, self.folder, changed, digest(changed))
         self.assertEqual(list(self.folder.iterdir()), [])
@@ -232,7 +232,7 @@ class Restore(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "stale"):
             restore(ROOT, self.folder, baseline, self.trusted)
         result = restore(ROOT, self.folder, baseline, digest(baseline))
-        self.assertEqual(result["resources"], 45)
+        self.assertEqual(result["resources"], len(self.rows))
         self.assertFalse(read(self.folder / (JOB + ".json"))["active"])
         self.assertEqual(read(self.folder / (WORKER + ".json"))["document"]["workflow"]["name"], "Code Review")
         with self.assertRaisesRegex(ValueError, "destination-state"):
@@ -255,12 +255,12 @@ class Restore(unittest.TestCase):
         self.assertFalse((self.folder / "complete.json").exists())
         count = len(list(self.folder.iterdir()))
         restored = restore(ROOT, self.folder, self.snapshot, self.trusted)
-        self.assertEqual(restored["writes"], 45 - count)
+        self.assertEqual(restored["writes"], len(self.snapshot["resources"]) + 1 - count)
         self.assertEqual(restore(ROOT, self.folder, self.snapshot, self.trusted)["writes"], 0)
         self.assertFalse((self.folder / (JOB + ".json")).exists())
         copies = {k: read(self.folder / (k + ".json")) for k in self.snapshot["resources"]}
-        self.assertEqual(len(copies), 44)
-        self.assertEqual(len({v["id"] for v in copies.values()}), 44)
+        self.assertEqual(len(copies), len(self.rows) - 1)
+        self.assertEqual(len({v["id"] for v in copies.values()}), len(copies))
         for key, copy in copies.items():
             self.assertFalse(copy["active"])
             self.assertEqual(copy["owner"], "observed")
@@ -290,8 +290,10 @@ class Restore(unittest.TestCase):
             plan = report(mirror.root)
             self.assertFalse(plan["deployable"])
             self.assertEqual(plan["result"]["stages"][1]["recovered"], 4)
-            self.assertEqual(plan["restore"]["reused"], 22)
-            self.assertEqual(plan["restore"]["repeatWrites"], 0)
+            for stage, count in [("baselineRestore", len(self.rows)), ("restore", len(self.rows) - 1)]:
+                self.assertEqual(plan[stage]["resources"], count)
+                self.assertEqual(plan[stage]["reused"], count // 2)
+                self.assertEqual(plan[stage]["repeatWrites"], 0)
             path = mirror.root / "fac-out/maintenance/backup.json"
             path.write_bytes(path.read_bytes() + b" ")
             with self.assertRaisesRegex(ValueError, "altered"):

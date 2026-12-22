@@ -42,7 +42,7 @@ def definitions(spec, model):
                 or role["name"] != spec["agents"][key]["name"] or not literal(role["name"])
                 or not (literal(role["description"]) or
                         (role["description"] is None and key == "repository-scope-assessor"))
-                or (role["description"] == "" and key != "my-new-agent")):
+                or role["description"] == ""):
             raise ValueError("Invalid role identity or description")
         if role["baseRole"] not in ("code-review", "senior-developer", "product-manager", "technical-writer", "custom") or (
                 role["model"] not in model["models"]):
@@ -62,7 +62,7 @@ def definitions(spec, model):
             slots = prompt_slots(dict(formatVersion=1, key=key, lines=[text]), key)
             if slots != ["skill", "repository", "revision", "complete-task", "quit-workflow"]:
                 raise ValueError("Invalid Secure Coding instruction bindings")
-        elif not literal(text) or (not text.strip() and key != "my-new-agent"):
+        elif not literal(text) or not text.strip():
             raise ValueError("Invalid role instructions")
     return model["roles"]
 

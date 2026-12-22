@@ -16,7 +16,7 @@ class Inventory(unittest.TestCase):
     def test_all_profiles_and_execution_settings(self):
         results, workers, settings = build_all(ROOT)
         index = read(ADAPTER / "index.json")
-        self.assertEqual(len(results), 13)
+        self.assertEqual(len(results), 12)
         self.assertEqual(results.keys(), index["agents"].keys())
         self.assertEqual(set(workers), {k for k, v in index["workflows"].items() if v["agents"]})
         self.assertEqual(len(workers), 12)
@@ -35,10 +35,8 @@ class Inventory(unittest.TestCase):
                     self.assertEqual(plan["impact"]["parents"], [])
                 for role in index["agents"].values():
                     self.assertNotIn(role["sourceId"], encode(graph))
-        self.assertEqual(sorted(unused), ["devops-engineer", "my-new-agent"])
+        self.assertEqual(sorted(unused), ["devops-engineer"])
         self.assertIsNone(results["repository-scope-assessor"][0]["description"])
-        self.assertEqual(results["my-new-agent"][0]["description"], "")
-        self.assertEqual(results["my-new-agent"][0]["additionalInstructions"], "")
         for key, candidate in workers.items():
             self.assertEqual(encode(candidate).encode(), (ADAPTER / f"workflows/{key}.json").read_bytes())
             self.assertEqual(settings[key]["paths"], [])
@@ -79,9 +77,9 @@ class Inventory(unittest.TestCase):
             self.assertEqual(plan["affected"], [SCAN, VERIFY, *graph["callers"]])
             self.assertTrue(all(not s["paths"] for s in settings.values()))
             # A synthetic grant on an unused profile has no consumer but still changes access.
-            model["roles"]["my-new-agent"]["explicit"]["tools"].append("read-file")
+            model["roles"]["devops-engineer"]["explicit"]["tools"].append("read-file")
             path.write_text(encode(model))
-            _, plan, _ = build_all(mirror.root)[0]["my-new-agent"]
+            _, plan, _ = build_all(mirror.root)[0]["devops-engineer"]
             self.assertEqual(plan["toolChanges"]["added"], [dict(key="read-file", capability="file-read")])
             self.assertEqual(plan["risks"], ["tools-added"])
             self.assertFalse(plan["deployable"])
@@ -136,6 +134,8 @@ class Inventory(unittest.TestCase):
             for file, path, value in [
                 ("spec/roles.json", ["roles", SECURE, "explicit", "tools"], ["activate-skill"] * 2),
                 ("spec/roles.json", ["roles", SECURE, "explicit", "tools"], ["missing"]),
+                ("spec/roles.json", ["roles", "devops-engineer", "description"], ""),
+                ("spec/roles.json", ["roles", "devops-engineer", "instructions"], ""),
                 ("spec/roles.json", ["roles", SECURE, "explicit", "skills"], []),
                 ("spec/roles.json", ["roles", SECURE, "explicit", "credentials"], ["other"]),
                 ("spec/roles.json", ["roles", SECURE, "model"], "unbound"),
@@ -197,7 +197,7 @@ class Inventory(unittest.TestCase):
     def test_complete_report_and_readback(self):
         with Mirror() as mirror:
             plan = inventory(mirror.root)
-            self.assertEqual(plan["counts"], dict(profiles=13, unused=2, workflows=12, tasks=17, sessions=13))
+            self.assertEqual(plan["counts"], dict(profiles=12, unused=1, workflows=12, tasks=17, sessions=13))
             self.assertEqual(len(plan["callers"]), 14)
             model = plan["models"]["project-default"]
             self.assertFalse(model["versionVerified"])

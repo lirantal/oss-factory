@@ -229,19 +229,6 @@
         "credentials": []
       }
     },
-    "my-new-agent": {
-      "name": "My new agent",
-      "description": "",
-      "baseRole": "senior-developer",
-      "model": "project-default",
-      "instructions": "",
-      "explicit": {
-        "tools": [],
-        "skills": [],
-        "integrations": [],
-        "credentials": []
-      }
-    },
     "repository-scope-assessor": {
       "name": "Repository Scope Assessor",
       "description": null,
