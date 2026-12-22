@@ -58,7 +58,7 @@ def build(root, *, severity=None):
               ("factory.json", "workflows.json", "review-prompts.json", "phases.json", "standalone.json")]
     if severity is not None:
         from fac_severity_prompts import compose
-        compose(inputs[2], severity)
+        compose(inputs[2], *severity)
     graph = resolve(*inputs)
     source = root / "adapters/overcut" / SCRIPT
     if source.is_symlink():

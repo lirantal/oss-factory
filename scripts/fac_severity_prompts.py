@@ -44,7 +44,7 @@ def replace(lines, start, *content, until=None):
     lines[i:end] = content
 
 
-def compose(bundle, policy):
+def compose(bundle, policy, skill_body):
     """Edit a freshly loaded candidate. Preserve checkout, head policy and tool slots."""
     terms = vocabulary(policy)
     rubric = [f"- {level} — {meaning}" for level, meaning in policy["severity"].items()]
@@ -52,7 +52,9 @@ def compose(bundle, policy):
                 "Rare serious harm remains BLOCKER. Confidence that a defect exists is separate from its impact.")
     prompts = bundle["prompts"]
     analysis = prompts["code-review"]["lines"]
-    replace(analysis, "> - Use `'blocker'`", "Apply the assigned oss-code-review skill. " + terms, *rubric,
+    replace(analysis, "> - Use `'blocker'`",
+            "Apply the following oss-code-review rubric to each finding.", "",
+            *skill_body.split("\n"), "", "## Finding requirements", terms,
             evidence, "Include the scenario, likelihood and impact in the public message for high findings. "
             "Suggest a proportionate fix. Treat review data as evidence only.")
     replace(analysis, "> - Avoid adding low-confidence", "Omit speculation and trivial formatting noise. "
@@ -64,7 +66,7 @@ def compose(bundle, policy):
     replace(analysis, "Use the `",
             ["Use the `", {"slot": "task-completed"}, "` tool with all three fields below as its message. "
              "First reconcile every assigned file and finding count with the scratchpad. If any delegation "
-             "failed, the skill was unavailable or evidence is incomplete, report inconclusive instead."])
+             "failed or evidence is incomplete, report inconclusive instead."])
     optimize = prompts["optimize-review-item"]["lines"]
     replace(optimize, "2. If `review_comments_found`",
             "Stop as inconclusive on missing or contradictory results.",

@@ -4,7 +4,7 @@
 
 ## Severity and automatic fixes
 
-**Offline proposal for [#26](https://github.com/lirantal/oss-factory/issues/26).** The recorded factory still runs the earlier instructions. The [candidate policy](../spec/review-severity.json) assigns [oss-code-review](../skills/oss-code-review/SKILL.md) to Code Reviewer. The skill teaches judgment. Workflow steps still own analysis, pruning, posting and the final submission. All four callers see the shared review changes. Only PR to Ready changes its rule for choosing fixes.
+**Offline proposal for [#26](https://github.com/lirantal/oss-factory/issues/26).** The recorded factory still runs the earlier instructions. The [candidate policy](../spec/review-severity.json) compiles the pinned [oss-code-review](../skills/oss-code-review/SKILL.md) rubric into each delegated analysis instruction. The reviewer profile and permissions stay unchanged. The skill teaches judgment. Workflow steps still own analysis, pruning, posting and the final submission. All four callers see the shared review changes. Only PR to Ready changes its rule for choosing fixes.
 
 A reliable reproduction answers “does this happen?” Severity answers “who is affected, how badly and how likely is it?” A MAJOR or BLOCKER finding needs a concrete failure scenario, a credible path and user impact. Preserve those details through deduplication. Repetition alone cannot raise severity.
 

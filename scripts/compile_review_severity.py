@@ -10,7 +10,7 @@ from review_severity import build
 def report(root, check=False):
     candidates, plan = build(root)
     revision_note = ("Tested the current skill revision." if plan["canary"]["sameRevision"]
-                     else "The skill revision changed. Repeat activation and calibration.")
+                     else "The skill revision changed. Repeat calibration.")
     files = {key + ".json": encode(value) for key, value in candidates.items()}
     summary = ["# Review severity · offline proposal", "",
                "Offline build with historical observations. No deployment authority. Published snapshots remain unchanged.", "",
@@ -34,7 +34,7 @@ def report(root, check=False):
                 "Cross-run agent lookup was unavailable. Same-run structured marker transfer passed.",
                 "These controls do not establish permission to read another workflow’s receipts.", "",
                 "## Before rollout", "",
-                "Skill · " + plan["policy"]["skill"]["revision"],
+                "Compiled skill · " + plan["policy"]["skill"]["revision"],
                 "Fix scope · " + plan["parameter"]["key"] + " with explicit caller overrides",
                 "Affected resources · " + ", ".join(plan["impact"]["affected"]),
                 "Planner blockers · " + ", ".join(plan["blockers"]),

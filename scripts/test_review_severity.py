@@ -238,13 +238,14 @@ class Proposal(unittest.TestCase):
 
     def test_skill_and_worker_contract(self):
         profile = self.docs["code-reviewer"]
-        self.assertEqual(profile["skills"], ["oss-code-review"])
+        self.assertEqual(self.plan["paths"]["code-reviewer"], [])
+        self.assertEqual(profile["skills"], [])
         self.assertEqual(profile["availableTools"], [])
-        self.assertIn("activate_skill", profile["additionalInstructions"])
+        self.assertNotIn("activate_skill", profile["additionalInstructions"])
         checks = self.plan["skillQualification"]
-        self.assertTrue(checks["preserveBaseTools"])
+        self.assertEqual(checks["binding"], "compiled")
         self.assertEqual(checks["effectiveAccess"], "unknown")
-        self.assertIn("activate_skill", checks["probes"][REVIEW])
+        self.assertNotIn("activate_skill", checks["probes"][REVIEW])
         self.assertNotIn("submit_review", checks["probes"][REVIEW])
         self.assertIn("submit_review", checks["probes"]["submit-review"])
         self.assertEqual(profile["secrets"], [])
@@ -253,6 +254,14 @@ class Proposal(unittest.TestCase):
         saved = ordered_steps(before["workflow"]["definition"])
         self.assertEqual(steps[:3], saved[:3])
         analysis, prune, submit = [s["instruction"] for s in steps[3:]]
+        source = (ROOT / "skills/oss-code-review/SKILL.md").read_text()
+        body = source.split("\n---\n", 1)[1].strip()
+        self.assertEqual(analysis.count(body), 1)
+        self.assertLess(analysis.index("You are acting as a **Code Reviewer**"), analysis.index(body))
+        self.assertLess(analysis.index(body), analysis.index("**Schema for each finding**"))
+        self.assertNotIn("description: Calibrate", analysis)
+        self.assertNotIn("activate_skill", analysis)
+        self.assertNotIn(body, prune + submit)
         for step in (analysis, prune, submit):
             for phrase in ("BLOCKER, MAJOR, MINOR, NIT", "CRITICAL → BLOCKER", "SUGGESTION → NIT",
                            "PRAISE → exclude", "concrete failure scenario", "user impact"):
@@ -298,7 +307,7 @@ class Proposal(unittest.TestCase):
         self.assertEqual(trial["nativeActivation"], dict.fromkeys(
             ["direct", "explicitTool", "session"], "tool-unavailable"))
         self.assertEqual(trial["inlineControl"], ["MINOR", "MINOR", "MAJOR", "BLOCKER"])
-        self.assertIn("skill-import-and-effective-tools", self.plan["unverified"])
+        self.assertIn("delegation-and-effective-tools", self.plan["unverified"])
         markers = trial["markerPublications"]
         self.assertEqual([(m["version"], m["runVersion"]) for m in markers], [(1, "1"), (2, "2")])
         self.assertTrue(all(m["matched"] is True for m in markers))
