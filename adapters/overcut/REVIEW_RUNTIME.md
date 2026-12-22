@@ -19,6 +19,19 @@ printf '%s\n' '{"marker":"MARKER"}' > "$OC_OUTPUT_FILE"
 
 Read back the step and project identity. Trigger with `useWorkingDraft=true` and no target. The first hosted run completed with exit code 0 and the exact expected marker in the structured step result. The uncommitted workflow had no current version ID. Its run reported an empty version string. This is the control for distinguishing a draft execution from a published version.
 
+### Two approved publications
+
+The isolated marker workflow was the only published object. Before the first commit, its history was empty. Each publication was followed by version history, workflow readback, a committed export, a second stable read and a manual run with `useWorkingDraft=false`. Each current version ID matched the history row for the same workflow. The two IDs were distinct, the committer matched across both records and the timestamps increased.
+
+| Committed number | Run version string | Step result | Canonical committed export SHA-256 |
+|---|---|---|---|
+| 1 | `"1"` | Exit 0, marker A | `29c872d67483b9177d1cb5d01b5385740f491e7b9c9d8c84afd84ccae2c72365` |
+| 2 | `"2"` | Exit 0, marker B | `2d567dd8b4850da75c8ef1af1816f31e352fe1a92afe2c7636e4063b8debfef6` |
+
+The second draft changed only the script's marker literal. While it was a draft, the committed export still matched version 1. After publication, replacing marker A with marker B in the first parsed export reproduced the entire second export. Both were manual-only with no agent references. Native readback included null options omitted by export. Compare the complete parsed export using [the planner's digest](../../scripts/fac_plan.py), without adding those options. These test records stay outside the production index and Explorer inventory.
+
+This establishes post-publication numbering and readback on one new workflow. It does not prove preallocation, gapless numbering, orchestration version assignment or atomic publication across the two consumers. Keep the production version checks in place.
+
 ## Receipt access
 
 **Cross-run agent lookup was unavailable in the tested context.** A new project-scoped Custom role requested only `workflow_run_summary`, `workflow_run_step_thread_messages`, `workflow_run_message_detail` and `task_completed`. The creation schema accepted all four. Creation and fresh profile readback both returned only `task_completed`. There were no skills, secrets or MCP servers attached.
