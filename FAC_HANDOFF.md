@@ -1,16 +1,16 @@
-# Factory as Code · Phase 5E handoff
+# Factory as Code · Phase 6 handoff
 
-**Current branch** · `work/fac-resource-lifecycle` starts at `83a57232fdfb6a880937ecf9f8f8df9baedb4499`. The complete local series starts at main `577363176e45a82143c72097a44b7ce0faf72abd`. Run `git log -1 --format=%H` for the current tip. Preserve the unrelated untracked fork-delivery experiment.
+**Current branch** · `work/fac-portability` starts at `73dc079ab504e59cb42671f7caed7f789f5b968c`. The complete local series starts at main `577363176e45a82143c72097a44b7ce0faf72abd`. Run `git log -1 --format=%H` for the current tip. Preserve the unrelated untracked fork-delivery experiment.
 
-**Phase 5E complete offline** · The [maintenance rehearsal](docs/FAC_MAINTENANCE.md) uses the saved roles, environment settings, four Code Review callers and two Ready version checks. It renames and replaces a detached worker, drains affected work, retires a standalone copy and hands back ownership. No live read, automation change, deployment, push or PR.
+**Phase 6 complete offline** · The [GitHub Actions adapter](adapters/github_actions/README.md) joins the Overcut snapshot comparison for standalone Review and Triage. All 54 cases agree on outcome and ordered path. The local clone needs no source adapter or service account. Interrupted installation kept one workflow, finished the other and repeated with zero writes. No live automation reads, deployments, pushes or PRs.
 
-**Evidence** · The writer recovered across 22 forced process exits. In the interrupted replacement it verified four effects, completed nine and repeated with zero writes. Both the original inventory and the post-retirement fixture restored inactive after interruption at file 22. The offline suite and Explorer checks passed. The real standalone Review job remains intact. Live admission control, instance tracking, script version transitions and prior runtime gaps are unverified.
+**Boundaries** · Actions step bodies ran locally with synthetic inputs. Overcut used saved definitions and the portable evaluator. Hosted scheduling, actual inference, authentication, external effects and provider recovery remain unverified. The second profile cannot reproduce three project limits. Earlier ownership and rollout decisions remain in force.
 
 ## Next milestone
 
-Read AGENTS.md, FAC_THESIS.md, [the roadmap](FAC_PLAN.md#phase-6--test-portability), docs/FAC_ARCHITECTURE.md, [standalone cases](docs/STANDALONE.md) and [maintenance](docs/FAC_MAINTENANCE.md). Run `python3 scripts/rehearse_maintenance.py` then `python3 scripts/rehearse_maintenance.py --verify`. Keep published definitions authoritative.
+Read AGENTS.md, FAC_THESIS.md, [the roadmap](FAC_PLAN.md#where-we-are), docs/FAC_ARCHITECTURE.md and [compatibility rules](adapters/github_actions/README.md#compatibility-and-upgrades). Run `python3 scripts/check_portability.py` then `python3 scripts/check_portability.py --verify`. Keep published definitions authoritative.
 
-- Start Phase 6 with a second-platform capability assessment. Use a synthetic standalone Review request and refusal, then reuse the portable case set. Verify event provenance, permission checks, exact PR head, review-only termination and a clean installation without inherited credentials. Keep any new renderer and reader offline and document unsupported behavior. No second writer is authorized.
+- Resume practical factory development. Choose the next maintainer-requested orchestration or workflow. Define its event, authority, input identity, allowed workers, completion and refusal cases before implementation. Extend portable intent, render the target plan and check the Explorer together. Preserve the commit series for eventual PR review. No second writer is authorized.
 - Keep [Overcut isolation](adapters/overcut/CANARY_QUALIFICATION.md#recheck-when-a-target-is-available) and unattended reader verification independent. Only production was visible in the last assessment. Repeat read-only checks when a new environment is available. Provisioning and publication require separate authorization.
 
 ## Local milestones for the eventual PR
@@ -36,7 +36,8 @@ Each row starts after the previous tip. All earlier commits are ancestors of the
 | 5C | `fac-code-reviewer-role` | `6ae2ea9` | `1d88788` role intent and assignments, `2f13d3f` shadow compiler and impact checks, then documentation |
 | 5C | `fac-role-inventory` | `5070c88` | `53135e6` portable catalog, `5471a57` complete role compiler, `b0f6e52` impact tests, `f4b363d` synthetic access comparison, then documentation |
 | 5D | `fac-environment-bindings` | `83a5723` | `8c3f42c` portable settings, `3351d62` comparison, `38f4835` lifecycle rehearsal, `3ddb34c` offline contract tests, `dd84831` sync and recovery, then documentation |
-| 5E | `fac-resource-lifecycle` | `HEAD` | `fd16461` lifecycle model and writer, `f9ea194` inactive restore, `5968945` rehearsal, `cf2c9c4` process exit matrix, `97ffa95` baseline recovery, then documentation |
+| 5E | `fac-resource-lifecycle` | `73dc079` | `fd16461` lifecycle model and writer, `f9ea194` inactive restore, `5968945` rehearsal, `cf2c9c4` process exit matrix, `97ffa95` baseline recovery, then documentation |
+| 6 | `fac-portability` | `HEAD` | `c3c9e88` selection, `28501b2` rendering and local execution, `16b34eb` reader, `960fdcf` isolated fork, `145b78e` tests, `d785b17` deterministic plans, `add6837` kit, then documentation |
 
 <details>
 <summary>Prior commit evidence and recovery results</summary>

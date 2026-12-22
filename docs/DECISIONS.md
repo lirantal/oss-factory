@@ -215,3 +215,9 @@ The [interruption regression](FAC_OWNERSHIP.md#interrupted-publication-and-handb
 **Accepted for offline lifecycle tests.** Keep a stable logical key across display changes. Before replacing its underlying identity, close the affected entry paths, account for every in-flight instance and verify all direct callers and embedded version checks. Preserve unrelated work. Require an explicit retirement decision and retain the retired identity in recovery evidence.
 
 Restore configuration into an inactive destination with new bindings. Require the current trusted checkpoint independently of the backup. Never import execution authority, replay active instances or revive an older identity just because a definition exists in Git. The [maintenance rehearsal](FAC_MAINTENANCE.md) exercises interruption during replacement, retirement, handback and restore. Provider guarantees remain unverified.
+
+## 030 · Measure portability per guarantee
+
+**Accepted for the two standalone profiles.** Compare the same input identities, ordered workflow visits and terminal outcomes. Use an independently implemented execution path for the second target. Keep expected results unavailable to the step programs. Distinguish comparison against a saved definition, execution on synthetic evidence and verification in a hosted environment.
+
+A portable limit can change while native output remains identical. Record changed intent separately and expose unsupported settings. Require trusted provenance and exact revision enforcement before claiming live support. The [portability regression](../scripts/test_portability.py) also requires an unbound fork and recovery without inherited authority. No second writer is authorized.

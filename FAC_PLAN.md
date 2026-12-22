@@ -8,7 +8,7 @@
 
 ## Where we are
 
-**Phase 5E · Offline expansion rehearsals complete.** The [resource lifecycle](docs/FAC_MAINTENANCE.md) covers rename, replacement, draining, retirement, handback and recovery. The saved factory restores 45 disabled resources. A separate fixture retires one standalone job and restores 44. Phase 6 starts with a portability assessment. No production ownership transfer. The [isolation search](adapters/overcut/CANARY_QUALIFICATION.md) continues in parallel. Only production was visible at the last check. The [canary](docs/FAC_CANARY.md) remains unbound.
+**Phase 6 · Offline portability proof complete for standalone Review and Triage.** The [second adapter](adapters/github_actions/README.md) reproduces all 54 synthetic traces independently. The clean local fork starts unbound and needs no original account. The six-phase roadmap has offline evidence for its selected slices. Hosted qualification and live adoption remain separate. No production ownership transfer. The [isolation search](adapters/overcut/CANARY_QUALIFICATION.md) continues in parallel. Only production was visible at the last check. The [canary](docs/FAC_CANARY.md) remains unbound.
 
 | Phase | Evidence | Next decision |
 |---|---|---|
@@ -18,7 +18,7 @@
 | 4A · Controlled deployment | [Writer](docs/FAC_SIMULATION.md) and [interruption recovery](docs/FAC_OWNERSHIP.md#interrupted-publication-and-handback) exercised offline. Target screening complete for the current workspace. | Qualify an isolated target, then seek approval for one reversible assisted change, readback, repeat and recovery. |
 | 4B · First adoption | Pending. No production ownership transfer. | Select one field only after reviewing isolated results, dependency impact and rollback. |
 | 5 · Expansion | Waves A–E exercised offline. The final rehearsal recovered across 22 forced process exits and both inactive restores. | Keep staging, production adoption and runtime verification separate. Apply the same contracts to new capabilities. |
-| 6 · Portability | 30 Review and 24 Triage cases use the same comparison. No second platform selected. | Assess an independent target against the same allowed and refused requests, provenance and stale-head cases. |
+| 6 · Portability | Two local plans per job, 54 matching traces, isolated fork, disabled installation recovery and [explicit limitations](adapters/github_actions/README.md#compatibility-and-upgrades). | Resume capability design with a bounded job and fixtures. No live parity claim or second writer. |
 
 ## What success looks like
 
@@ -160,7 +160,7 @@ For each wave repeat inventory → shadow → diff review → staging → approv
 
 **Wave E exercised offline** · [Maintenance](docs/FAC_MAINTENANCE.md) moves four callers to a replacement, reconciles two mutually dependent version checks while isolated, and retires a standalone job only after a new instance finishes. Backup recovery reuses 22 verified files and repeats without additional writes. These are synthetic operations. The saved definitions remain authoritative.
 
-**Next proof** · Assess a second execution target for Phase 6. Start with the same standalone Review request and a refusal case. Compare event identity, exact PR head, authorization, reporting and isolated installation before choosing the supported subset.
+**Returning to factory development** · Use the [portable trace contract](docs/STANDALONE.md#portability-results) when designing the next orchestration. Start from an actual maintainer need. A capability beyond the supported standalone profiles must declare its own execution requirements and any target losses.
 
 | Input | Required result | Existing evidence |
 |---|---|---|
@@ -182,13 +182,15 @@ For the next new capability, specify the event, stable keys, owner, authorized a
 
 ## Phase 6 — Test portability
 
-- [ ] Select a second platform after a capability assessment. Define the smallest meaningful slice, starting with a synthetic review-only request and a refusal case. Reuse the same portable fixtures and expected outcomes.
-- [ ] Build a second renderer and reader. Keep native mappings local to that adapter. Measure shared definitions reused, target-only exceptions and guarantees that cannot be reproduced.
-- [ ] Demonstrate target isolation and a clean-room installation from a fork. Require new credentials, signer identity, repository selection, branch rules and a staging target. Never reuse source platform IDs as authority.
-- [ ] Test unsupported gates, missing exact-head enforcement and incomplete provenance. Return actionable incompatibility reports. Narrow the supported subset if needed.
-- [ ] Document compatibility and upgrade policy. Claim support only for the exercised resource classes and environments. Prove planning and recovery independently before offering a second writer.
+**Completed offline for the two standalone job profiles.** Review the [comparison](adapters/github_actions/README.md) and [decision 030](docs/DECISIONS.md#030--measure-portability-per-guarantee).
 
-**Exit evidence:** the same portable intent produces inspectable plans for two independent targets, refusal paths are tested and a new maintainer can reproduce the supported subset without the original account.
+- [x] [Assess a second platform](adapters/github_actions/ASSESSMENT.md). Start with a synthetic review-only request and a refusal, then reuse all 30 Review and 24 Triage cases.
+- [x] Build a second renderer and detached reader. Share two job definitions, three entry rules and five ordered stage assignments. Keep target mappings in the adapter and report the three unsupported project limits.
+- [x] Reproduce the same contracts and results in an [account-free local fork](adapters/github_actions/isolation.py). The staging exercise requires a separate credential reference, signer, explicit repository identity and branch rules. Real credentials and activation remain absent.
+- [x] [Test unsupported gates, missing head checks, incomplete provenance, version drift and refusal paths](scripts/test_portability.py). A limit change can be invisible in the native diff. Preserve that warning.
+- [x] Document [compatibility and upgrades](adapters/github_actions/README.md#compatibility-and-upgrades). Interrupt local installation after one verified workflow, resume and repeat with zero additional writes. No hosted recovery or writer is claimed.
+
+**Exit evidence** · `python3 scripts/check_portability.py` builds local contracts, plans and candidates for both targets. Repeat with `--verify` and inspect `fac-out/portability/summary.md`. The included kit reproduces the second comparison without an account. No hosted workflow ran. Event authenticity, effective grants, real checkout and posting, and traffic handling still require isolated checks.
 
 ## Keeping the plan usable across sessions
 

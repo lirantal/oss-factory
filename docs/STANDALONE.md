@@ -44,6 +44,12 @@ The [Review](../spec/standalone-review-cases.json) and [Triage](../spec/standalo
 
 For a second platform, start with `command`, `read-only`, `other-repository` and `head-moved`. Check the runner can preserve the original requester, refuse stale evidence and prevent a review on another revision. State unsupported guarantees explicitly before expanding coverage.
 
+## Portability results
+
+The [portable projection](../scripts/portable_jobs.py) gives both renderers the same two jobs, three entry rules and five ordered stage assignments. The second adapter runs its own step programs, with no access to expected outcomes. All 30 Review and 24 Triage traces matched the expected terminal outcomes and exact visited paths. These checks use normalized evidence. They establish no live permission, scope verdict or external effect.
+
+Run `python3 scripts/check_portability.py` followed by `python3 scripts/check_portability.py --verify`. The local summary compares both targets and records capability gaps. Extract the adjacent reproduction kit to test the second profile without the source account. Review [compatibility and upgrade rules](../adapters/github_actions/README.md#compatibility-and-upgrades) before extending either job.
+
 ## Add a job
 
 Keep the supported profiles explicit. Start with the event and authorization for the new job, permitted workers, credential consumers, budget, side effects and terminal outcomes. Give it positive, refusal and cross-job cases. Reuse the trace comparison and add job-specific validation and rendering. Preserve policy distinctions such as an issue command with no PR head. Compare the complete candidate with its snapshot, exercise one intended change in a disposable copy and check the other jobs remain unchanged. Run the Explorer entry tests with the same examples.

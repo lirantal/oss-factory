@@ -141,4 +141,6 @@ Plans and logs may contain confidential data even without tokens. Keep raw expor
 
 ## Portability test
 
+[The first two-target exercise](STANDALONE.md#portability-results) distinguishes three claims. The renderer can express a rule, the local execution of a generated step can match the expected trace, and an independent runtime can establish that the observation is trustworthy. The first two have offline evidence for the selected jobs. Runtime authority remains open. [Decision 030](DECISIONS.md#030--measure-portability-per-guarantee) requires an explicit account of any losses.
+
 A second adapter must prove the same contract on synthetic inputs, including denials and recovery. Report losses explicitly. If a platform can only express a mandatory gate as supervisor prose, stop. Keep target-specific extensions namespaced and test what happens when another adapter encounters them. A fork must start with unbound identities, no credentials, no active triggers and a deliberate destination mapping. Never inherit the original maintainer's authority.
