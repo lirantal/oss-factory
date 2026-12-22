@@ -22,9 +22,9 @@
       "authorize-pr-to-ready": "cmxrlcyrc03ju54k1ukz3jn6c",
       "authorize-pr-to-merge": "cmxrsesmi03w754k1zlm26903",
       "verify-and-merge-pr-to-main": "cmxrseon403ytcuwwv15yg5kj",
-      "assess-repository-scope": "cmxw3zrcq00a0n5v71pkvhrbm",
-      "deliver-fork-fix": "cmxz0c3hp00b8syvmz5uhj4si",
-      "verify-ci": "cmxz0cdsl00bbsyvmd99thdp1",
+      "assess-repository-scope": "cmxz4rdo100dvsyvmimnmqezw",
+      "deliver-fork-fix": "cmxz4rsnx00dzsyvmyqs72gwu",
+      "verify-ci": "cmxz4s25e00g024jvaxofwlq6",
       "fix-ci-failures": "cmxz0bsyj00d224jvxjqokqj8"
     },
     "orchestrations": {
@@ -56,6 +56,6 @@
     "credentials": "5ca0bdb64eba982a24cfab350776de5d35e2a57450d0cbf648f059f4c096464a",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },
-  "indexDigest": "146c0af159e1db57df335f22b1c957ba50d019525f93f123839b9e163a024ae7",
-  "roleBaselineDigest": "201d9632a4b0126110330e0dfc5d4c66625d0d23c046deca236a81a3d5b93607"
+  "indexDigest": "fca145bc1431b42a1170382438f6204c49442ae4e5006bb5779b5e2b591ae6e0",
+  "roleBaselineDigest": "5e74daffd4cff30d76fb9dc3b86a8353b84e213e36096f935049db44c6a862ec"
 }
