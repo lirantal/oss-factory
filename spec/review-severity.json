@@ -1,0 +1,25 @@
+{
+  "formatVersion": 1,
+  "skill": {
+    "key": "oss-code-review",
+    "repository": "lirantal/oss-factory",
+    "path": "skills/oss-code-review",
+    "revision": "3f1e26f033a4ef2d19b2d058e6ac36246e633bf6",
+    "sha256": "1f59409f7e5eb636d2cddb80c9782df87ccbf8fd16b2b36eac9a26eadbbf01a1",
+    "agent": "code-reviewer"
+  },
+  "severity": {
+    "BLOCKER": "Serious security exposure, data loss or broken core functionality, including rare credible paths.",
+    "MAJOR": "Significant correctness failure or user-facing regression with a realistic failure scenario.",
+    "MINOR": "Limited consequences, including unusual valid inputs and low-impact inconsistencies.",
+    "NIT": "Useful optional style or readability improvement."
+  },
+  "legacy": {"CRITICAL": "BLOCKER", "SUGGESTION": "NIT", "PRAISE": null},
+  "events": {"BLOCKER": "REQUEST_CHANGES", "MAJOR": "COMMENT", "MINOR": "COMMENT", "NIT": "COMMENT", "empty": "APPROVE"},
+  "autoFix": {
+    "caller": "pr-to-ready",
+    "eligible": ["BLOCKER", "MAJOR"],
+    "advisory": ["MINOR", "NIT"],
+    "combinedAttempts": 5
+  }
+}
