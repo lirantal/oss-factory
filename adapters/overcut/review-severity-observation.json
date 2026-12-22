@@ -90,6 +90,24 @@
       "collector": "assisted",
       "postingEvidence": "synthetic"
     },
+    "privateGitHub": {
+      "fixture": "calendar",
+      "reviewer": "isolated-project",
+      "posting": "github-actions",
+      "threads": ["MAJOR", "NIT"],
+      "selected": ["MAJOR"],
+      "truncatedAccepted": false,
+      "applications": 1,
+      "changedLines": 1,
+      "regressionBefore": "failed",
+      "regressionAfter": "passed",
+      "ciTrigger": "manual",
+      "majorOutdated": true,
+      "nitCurrent": true,
+      "newInlineCommentsOnRecheck": 0,
+      "delivery": "external-expected-head",
+      "productionQualified": false
+    },
     "markerPublications": [
       {
         "version": 1,

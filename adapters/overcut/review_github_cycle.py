@@ -71,7 +71,8 @@ def batch(policy, graph, target, repo, receipt, ci):
 
 def repair_script(public, target, expected):
     """No checkout, service token or writer. Return the one allowed fixture edit for external checks."""
-    if target["purpose"] != "github-calendar-v1" or not public.startswith(b"-----BEGIN PUBLIC KEY-----"):
+    if (target["purpose"] != "github-calendar-v1" or not public.startswith(b"-----BEGIN PUBLIC KEY-----")
+            or b"PRIVATE" in public):
         raise ValueError("Canary only")
     verifier = Path(__file__).with_name("review_receipt.py").read_text()
     return f"""set -eu

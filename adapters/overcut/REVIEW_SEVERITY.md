@@ -11,6 +11,7 @@ Run from the repository root with Python 3, Git and OpenSSL on the trusted host.
 ```sh
 python3 scripts/test_review_severity.py
 python3 scripts/test_review_cycle.py
+python3 scripts/test_review_github_cycle.py
 python3 scripts/compile_review_severity.py --preview
 python3 scripts/compile_review_severity.py --verify
 python3 scripts/plan_review.py --offline --preview
@@ -97,7 +98,7 @@ The operator's ability to inspect completed runs does not establish runtime acce
 
 ## Signed batch and recovery
 
-The [calendar rehearsal](REVIEW_RUNTIME.md#calendar-review-fix-and-ci-rehearsal) checks two temporary refs, including a hosted preview and a separately gated local replay. The [hosted transfer](REVIEW_RUNTIME.md#assisted-cross-workflow-transfer) used a synthetic purpose and a manual trigger. The [shadow Ready path](review_handoff.py) has stricter requirements.
+The [private GitHub canary](REVIEW_RUNTIME.md#private-github-pr-canary) verified the scoped edit and CI on a real PR with an external writer. The [calendar rehearsal](REVIEW_RUNTIME.md#calendar-review-fix-and-ci-rehearsal) checks two temporary refs, including a hosted preview and a separately gated local replay. The [hosted transfer](REVIEW_RUNTIME.md#assisted-cross-workflow-transfer) used a synthetic purpose and a manual trigger. The [shadow Ready path](review_handoff.py) has stricter requirements.
 
 - A protected reader supplies independent observations to `issue_fix`. Only a successful `fix_batch` can produce a receipt. The signer stays outside the model, checkout and untrusted execution environment. Use a trusted executable path and a separate pinned verification key. The payload contains the review ID, fix run, sorted thread IDs and a fingerprint covering the release, request, exact head, producer run and evidence. Signatures do not provide confidentiality.
 - At planning, `receive_fix` checks the signature, five-minute lifetime, purpose, project, workflow and actual receiver run. Compare against a fresh join. Keep the result outside agent control. At application, repeat the join and use `claim_application` with the stored result and proposed IDs. An expired receipt needs fresh verification. A new signature cannot reset an existing claim.

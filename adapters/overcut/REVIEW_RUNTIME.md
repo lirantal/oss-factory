@@ -131,8 +131,32 @@ The authenticated connector performed the cross-run reads outside the fixer. The
 
 The hosted workflow never received the operator credential. Automatic collection of real posting records, authenticated parent lineage, a shared claim store and enforcement at the actual write boundary remain open. No general-purpose patch generation or branch delivery was tested here. Keep the candidate in shadow.
 
+## Private GitHub PR canary
+
+This run exercised a real pull request in a new private repository with synthetic calendar code. The repository had no configured secrets or repository hooks and was never registered with the factory. The hosted reviewer used the existing rubric control. A new project-local, manual-only script draft handled the fix. Neither had a GitHub credential. A trusted operator connected the stages and checked the exact PR diff against the reviewer input at each head.
+
+| Check | Observed result |
+|---|---|
+| Before | Smoke checks passed. The independent seven-day assertion failed on the original GitHub blob. |
+| First review | Overcut returned MAJOR for missing Monday and NIT for the name. The repository's Actions bot posted one COMMENT review with two inline threads. |
+| Selection | The [canary adapter](review_github_cycle.py) joined the posting receipt's review and comment IDs to both current GitHub threads. The Ready router selected the MAJOR thread only. |
+| Negative control | A truncated signed receipt produced no accepted change. |
+| Fix | The verified script returned one allowlisted change. The external writer advanced the feature branch by one direct child commit. The only changed line replaced `days[1:]` with `days[:]`. |
+| After | Smoke and seven-day regression tests passed in Actions. Running the identical regression independently on both downloaded revisions confirmed the failure and repair. |
+| Recheck | GitHub marked the MAJOR thread outdated. The NIT remained open and current. The reviewer reported CLEAR and NIT. A second COMMENT review added no duplicate inline comments. The previous receipt failed the stale-head check. One application was recorded. |
+
+### Boundaries and reproduction
+
+1. Use the [disposable fixture](../../scripts/review_cycle_fixture.py) with only `calendar_view.py` changed on a same-repository feature branch. Pin the private repository ID, owner, base, head and PR. Keep the GitHub and Overcut run IDs and full receipts in the trusted environment. Run `python3 scripts/test_review_github_cycle.py` to exercise the checks offline with illustrative IDs.
+2. Use a contents-read job for exact-head CI. The PR open and update events produced no observed run. A push trigger also produced no observed run before manual dispatch. CI was dispatched on the feature ref and the returned head SHA verified on each run. The initial job ran the existing smoke test. The job for the known fixed blob also exercised the regression. This does not qualify automatic event delivery.
+3. Read the compiled review results from the isolated project. Use a dedicated Actions job on trusted main with contents read and pull-request write. Confirm the owner, PR, source digest and exact head again. Post fixed messages for the verified classifications. Record the actual review ID and returned comment IDs. Verify them against a separate complete GitHub read, including review membership, bot ID, path, original commit, bodies and resolution state. The labels alone cannot grant a write.
+4. Sign the selected batch for the isolated fixer with a disposable key. Include the intended receiver workflow, producer run, review, head, CI and thread ID. Send a public verification key and hex receipt. Verify the resulting script run ID and the exact candidate bytes outside the worker. Re-read CI, review and PR evidence before claiming the batch once. The trusted local writer used the operator's existing GitHub CLI session and a single `createCommitOnBranch` mutation guarded by `expectedHeadOid`. A lost response requires reconciliation before any retry.
+5. Inspect the parent, changed lines, new checks and both threads before re-review. Leave the PR unmerged. Disable both temporary Actions workflows. This run retained the private repository and its evidence. No production registration, permission change, workflow publication or deployment occurred.
+
+The fixture has one known patch and a fixed pair of findings. The prompts point to the functions under review. Actions submitted the comments and the local verifier controlled delivery. The live Ready parent, production review bot, generic code editing, unattended cross-workflow collection and version rebinding were outside this run. An outdated thread is distinct from one explicitly resolved by a reviewer.
+
 ## Final inventory
 
-Twenty-three manual runs completed in the isolated project. The marker remains at version 2 and the other eleven workflows are drafts. This iteration added three drafts, with no publications, activations, repository selections or credential grants. The source stays inactive. No production changes were made.
+Twenty-nine manual runs completed in the isolated project. The marker remains at version 2 and the other twelve workflows are drafts. The private GitHub iteration added one fixer draft, with no publications, activations, repository selections or credential grants. The source stays inactive. No production changes were made.
 
 The [sanitized observations](review-severity-observation.json) retain the failed activation tests alongside the compiled controls. A change to the pin, calibration prompt or answer key requires fresh evidence. None of these results enables deployment.

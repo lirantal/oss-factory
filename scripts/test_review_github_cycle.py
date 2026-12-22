@@ -43,6 +43,13 @@ class GitHubCycle(unittest.TestCase):
     def plan(self):
         return batch(self.policy, self.graph, self.target, self.repo, self.receipt, self.ci)
 
+    def test_historical_evidence_keeps_production_in_shadow(self):
+        trial = read(ROOT / "adapters/overcut/review-severity-observation.json")["canary"]["privateGitHub"]
+        self.assertEqual(trial["selected"], ["MAJOR"])
+        self.assertEqual(trial["applications"], 1)
+        self.assertEqual(trial["ciTrigger"], "manual")
+        self.assertFalse(trial["productionQualified"])
+
     def test_live_drift(self):
         self.assertEqual(self.plan()["threads"], ["repair"])
         thread = self.threads[1]
@@ -66,6 +73,8 @@ class GitHubCycle(unittest.TestCase):
             private, public = keys(Path(tmp))
             plan = self.plan()
             token = issue(private, self.target, plan).encode().hex()
+            with self.assertRaises(ValueError):
+                repair_script(public.read_bytes() + b"PRIVATE", self.target, plan)
             script = repair_script(public.read_bytes(), self.target, plan)
             output = Path(tmp) / "output"
             for value in (token[:-2], token):
