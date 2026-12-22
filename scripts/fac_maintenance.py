@@ -206,6 +206,18 @@ def transition(before, goal):
     return ops, states
 
 
+def configuration(rows, binding, *, phase="baseline", revision=0, retired=()):
+    """Project reviewed configuration. Exclude physical IDs, execution data and authority."""
+    names = {v["object"]: k for k, v in rows.items()}
+    result = {}
+    for key, row in rows.items():
+        result[key] = {k: deepcopy(row[k]) for k in ("kind", "definition", "label", "version", "settings",
+                                                      "credentials", "pins")}
+        result[key]["dependencies"] = [names[i] for i in row["refs"]]
+    return dict(formatVersion=1, kind="offline-maintenance", binding=binding, revision=revision,
+                phase=phase, resources=result, retired=list(retired))
+
+
 def backup(state, baseline):
     """Configuration only. Reconstruct the allowed projection independently of mutable runtime data."""
     check(state)
@@ -216,8 +228,6 @@ def backup(state, baseline):
     require(state["retired"] == ["fixture/" + WORKER, "fixture/" + JOB]
             and state["rows"].keys() == baseline.keys() - {JOB} and not state["paused"], "retirement-mismatch")
     rows = state["rows"]
-    names = {v["object"]: k for k, v in rows.items()}
-    result = {}
     for key, row in rows.items():
         source = baseline[key]
         expected = deepcopy(source)
@@ -231,19 +241,16 @@ def backup(state, baseline):
         if key in CHECKS:
             expected["pins"] = {k: v + int(k in (*CHECKS, READY)) for k, v in source["pins"].items()}
         require(digest(expected) == digest(row), "unreviewed-backup-content")
-        result[key] = {k: expected[k] for k in ("kind", "definition", "label", "version", "settings",
-                                               "credentials", "pins")}
-        result[key]["dependencies"] = [names[i] for i in row["refs"]]
-    return dict(formatVersion=1, kind="offline-maintenance", binding=state["binding"], revision=state["revision"],
-                phase=state["phase"], resources=result, retired=state["retired"].copy())
+    return configuration(rows, state["binding"], phase=state["phase"], revision=state["revision"],
+                         retired=state["retired"])
 
 
 def validate_backup(snapshot, checkpoint, baseline, binding):
-    """The checkpoint comes from the current verified journal, never from the supplied archive."""
-    require(digest(snapshot) == checkpoint and snapshot["binding"] == binding
-            and snapshot["resources"].keys() == baseline.keys() - {JOB}
-            and snapshot["retired"] == ["fixture/" + WORKER, "fixture/" + JOB],
-            "untrusted-or-stale-backup")
+    """The caller supplies a trusted checkpoint separately from the archive being read."""
+    require(digest(snapshot) == checkpoint and snapshot["binding"] == binding, "untrusted-or-stale-backup")
+    if snapshot["phase"] == "baseline":
+        require(digest(configuration(baseline, binding)) == checkpoint, "unreviewed-baseline")
+        return
     # Even an approved receipt cannot expand the projection or restore a retired identity.
     expected = seed(baseline, binding)
     for key in list(expected["runs"]):

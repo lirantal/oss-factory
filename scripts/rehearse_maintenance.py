@@ -137,7 +137,8 @@ def recover(root, directory, snapshot):
     repeat = restore(root, folder, read(archive), checkpoint)
     require(0 < partial < recovered["resources"] and partial + recovered["writes"] == recovered["resources"] + 1
             and repeat["writes"] == 0 and repeat["digest"] == recovered["digest"]
-            and not (folder / (JOB + ".json")).exists(), "incomplete-or-duplicate-restore")
+            and (folder / (JOB + ".json")).exists() == (JOB in snapshot["resources"]),
+            "incomplete-or-duplicate-restore")
     return dict(recovered, reused=partial, repeatWrites=repeat["writes"], active=0, attached=0)
 
 
@@ -158,7 +159,9 @@ def summary(plan):
               "Triage continued through the replacement and the retirement of the standalone Review copy.",
               "Handback preserved configuration and invalidated the earlier approval.", "",
               "## Inactive restore", "",
-              f"Rebuilt {recovery['resources']} resources. Reused {recovery['reused']} verified files after interruption.",
+              f"Saved inventory · {plan['baselineRestore']['resources']} resources",
+              f"Post-retirement copy · {recovery['resources']} resources",
+              f"Both restores resumed after {recovery['reused']} verified files.",
               "Zero activations, attached credentials or repeated writes. No running instances were replayed.",
               "Recovery requires the matching reviewed Git files. Embedded script pins still need target-specific review.",
               ""]
@@ -170,12 +173,17 @@ def report(root, check=False):
     rows, binding = inventory(root)
     with TemporaryDirectory() as tmp:
         directory = Path(tmp)
+        baseline = model.configuration(rows, binding)
+        original = directory / "original"
+        original.mkdir()
+        initial = recover(root, original, baseline)
         snapshot, result = exercise(directory, rows, binding, inputs["revision"])
         restored = recover(root, directory, snapshot)
     require(inputs == source(), "maintenance-inputs-changed")
     plan = dict(formatVersion=1, evidence="synthetic", deployable=False, mode="shadow",
+                baselineCheckpoint=digest(baseline), baselineRestore=initial,
                 checkpoint=digest(snapshot), binding=binding, result=result, restore=restored)
-    files = {"summary.md": summary(plan), "backup.json": encode(snapshot)}
+    files = {"summary.md": summary(plan), "baseline.json": encode(baseline), "backup.json": encode(snapshot)}
     return local_report(root, "maintenance", plan, files, check)
 
 

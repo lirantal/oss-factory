@@ -1,6 +1,9 @@
 """Offline inventory and disabled reconstruction from reviewed Git files. No provider client."""
 from hashlib import sha256
 import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from environment import build as environment
 from fac_maintenance import WORKER, catalog, require, validate_backup
@@ -105,8 +108,15 @@ def restore(root, directory, snapshot, checkpoint, interrupt=None):
     for name, data in files.items():
         if name not in present:
             path = directory / name
-            with path.open("x") as out:
-                json.dump(data, out, ensure_ascii=False, indent=2)
+            if name == "complete.json":
+                require({p.name for p in directory.iterdir()} == files.keys() - {name}
+                        and all(not (directory / key).is_symlink() and digest(read(directory / key)) == digest(files[key])
+                                for key in files if key != name), "incomplete-restore")
+            # Publish a complete file without replacing an existing destination.
+            with TemporaryDirectory(dir=directory.parent) as temp:
+                staged = Path(temp) / "record"
+                staged.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+                os.link(staged, path)
             require(digest(read(path)) == digest(data), "restore-readback")
             if interrupt:
                 interrupt(name)

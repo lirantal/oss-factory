@@ -227,6 +227,25 @@ class Restore(unittest.TestCase):
             restore(ROOT, self.folder, changed, digest(changed))
         self.assertEqual(list(self.folder.iterdir()), [])
 
+    def test_baseline_rebuild_and_retirement_are_separate_checkpoints(self):
+        baseline = m.configuration(self.rows, self.binding)
+        with self.assertRaisesRegex(ValueError, "stale"):
+            restore(ROOT, self.folder, baseline, self.trusted)
+        result = restore(ROOT, self.folder, baseline, digest(baseline))
+        self.assertEqual(result["resources"], 45)
+        self.assertFalse(read(self.folder / (JOB + ".json"))["active"])
+        self.assertEqual(read(self.folder / (WORKER + ".json"))["document"]["workflow"]["name"], "Code Review")
+        with self.assertRaisesRegex(ValueError, "destination-state"):
+            restore(ROOT, self.folder, self.snapshot, self.trusted)
+
+    def test_change_during_restore_prevents_completion(self):
+        def concurrent(name):
+            if name == READY + ".json":
+                (self.folder / name).write_text("{}")
+        with self.assertRaisesRegex(ValueError, "incomplete-restore"):
+            restore(ROOT, self.folder, self.snapshot, self.trusted, concurrent)
+        self.assertFalse((self.folder / "complete.json").exists())
+
     def test_relink_disabled_recovery_and_partial_retry(self):
         def stop(name):
             if name == READY + ".json":
