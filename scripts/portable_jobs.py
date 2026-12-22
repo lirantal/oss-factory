@@ -3,6 +3,10 @@ from fac_ownership import read
 from fac_standalone import JOBS, contract, resolve
 
 
+class UnsupportedGate(ValueError):
+    pass
+
+
 def project(spec):
     """Allowlist policy inputs. No identity, repository, agent, grant or adapter index is copied."""
     issue = spec["access"]["issue"]
@@ -24,6 +28,6 @@ def contracts(root):
     folder = root / "spec"
     spec = project(read(folder / "factory.json"))
     if any(p["gates"] for p in spec["orchestrations"].values()):
-        raise ValueError("Unsupported gate. Require a tested deterministic mapping before extending this profile.")
+        raise UnsupportedGate("Unsupported gate. Require a tested deterministic mapping before extending this profile.")
     jobs = read(folder / "standalone.json")
     return {k: contract(resolve(spec, jobs, k), read(folder / (k + "-cases.json"))) for k in JOBS}

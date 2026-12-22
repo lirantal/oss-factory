@@ -1,11 +1,13 @@
 """Local, disposable template fork and interrupted installation. No service or account access."""
 from hashlib import sha256
+from io import BytesIO
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from zipfile import ZipFile, ZipInfo
 
 from fac_ownership import read
 from fac_plan import digest
@@ -37,14 +39,29 @@ def template(root):
              + [target / "snapshots" / (key + ".yml") for key in KEYS]
              + [Path("spec") / name for name in ("standalone.json", *(k + "-cases.json" for k in KEYS))])
     files = {}
+    paths.append(target / "KIT.md")
     for relative in paths:
         path = root / relative
         require(path.resolve() == root.resolve() / relative and path.is_file(), "Invalid template source")
         files[str(relative)] = path.read_text()
+    files["README.md"] = files.pop(str(target / "KIT.md"))
     files["spec/factory.json"] = json.dumps(project(read(root / "spec/factory.json")), indent=2) + "\n"
     files["destination.json"] = json.dumps(dict(active=False, target=None, credentialRef=None, signer=None,
                                                  selection=None, branchRules=None, environment=None)) + "\n"
     return files
+
+
+def kit(root):
+    """Build a deterministic local archive with no Git metadata or source account."""
+    sources = template(root)
+    output = BytesIO()
+    with ZipFile(output, "w") as archive:
+        for name, text in sorted(sources.items()):
+            info = ZipInfo(name)
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            archive.writestr(info, text)
+    return output.getvalue()
 
 
 def fork(directory, sources):
@@ -114,8 +131,10 @@ def install(folder, selection, artifacts, receipt, interrupt=None):
     return len(files) - len(present)
 
 
-def rehearse(root, plans):
-    sources = template(root)
+def rehearse(root, plans, archive):
+    with ZipFile(BytesIO(archive)) as bundle:
+        sources = {name: bundle.read(name).decode() for name in bundle.namelist()}
+        require(sources == template(root) and len(sources) == len(bundle.infolist()), "Template archive mismatch")
     with TemporaryDirectory() as name:
         directory = Path(name).resolve()
         child, result = fork(directory, sources)
