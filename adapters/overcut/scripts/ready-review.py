@@ -85,9 +85,30 @@ def check_patch(plan, advisory, head, fixed):
             require(any(x["path"] == path and left - 1 <= x["line"] <= right + 1 for x in plan["allowed"]))
 
 
+# Only these fixed strings may enter the instruction slot. Never interpolate PR data here.
+POLICIES = {
+    "existing": (
+        "Policy existing. Consider every unresolved, non-outdated thread on the current head. "
+        "All severities are eligible, including MINOR and NIT. Severity alone never excludes a thread. "
+        "A concrete missing regression assertion is actionable when safe and in scope. "
+        "Assess each finding on its merits. Skip obsolete, already addressed or unrelated work. "
+        "Edit only clear, safe, scoped findings from the plan. Defer ambiguous requests."
+    ),
+    "ready-high": (
+        "Policy ready-high. Only the verified nonempty selection of MAJOR or BLOCKER findings is eligible. "
+        "Match each allowed root comment ID (GitHub database ID or comment URL), review ID, file, line and "
+        "severity to exactly one unresolved, non-outdated thread on the checked-out head. Require a "
+        "concrete failure, user impact, credible likelihood and safe actionable fix for each. "
+        "Exclude MINOR, NIT and unrelated threads even in the same file. Change only hunks at the selected "
+        "MAJOR or BLOCKER lines. Before editing require an exact match between the plan and the selected "
+        "threads. If the selection is empty or inconsistent with live threads, leave the checkout unchanged."
+    ),
+}
+
+
 def main():
     mode = os.environ["REVIEW_SCOPE"]
-    require(mode in ("existing", "ready-high"))
+    require(mode in POLICIES)
     out = Path(os.environ["OC_OUTPUT_FILE"])
     if mode == "existing":
         plan = dict(mode=mode, fingerprint="existing")
@@ -99,7 +120,7 @@ def main():
         if mode == "ready-high":
             check_patch(plan, advisory, sys.argv[1], sys.argv[2])
     else:
-        out.write_text(json.dumps(dict(json.loads(out.read_text()), review=plan,
+        out.write_text(json.dumps(dict(json.loads(out.read_text()), review=plan, fixPolicy=POLICIES[mode],
                                        selection=json.dumps(plan, separators=(",", ":")))))
 
 
