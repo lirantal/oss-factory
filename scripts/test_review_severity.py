@@ -5,7 +5,11 @@ import unittest
 from compile_review import ROOT
 from fac_ownership import read
 from fac_severity import calibrate, canonical, ready_route, validate
-from review_phase import READY
+from compile_review_severity import report
+from overcut_projection import ordered_steps
+from review_phase import READY, ISSUE, MERGE, FIX, REVIEW
+from review_severity import build as compile_candidates
+from review_transfer import Mirror
 from review_worker import build
 
 
@@ -116,6 +120,95 @@ class Routing(unittest.TestCase):
             changed["autoFix"][k] = v
             with self.assertRaises(ValueError):
                 validate(changed)
+
+
+class Proposal(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.docs, cls.plan = compile_candidates(ROOT)
+
+    def test_only_ready_parent_pass_changes(self):
+        self.assertFalse(self.plan["deployable"])
+        self.assertFalse(self.plan["writable"])
+        self.assertEqual(self.plan["evidence"], "offline")
+        self.assertEqual(self.plan["impact"]["pinnedConsumers"], ["deliver-fork-fix", "verify-ci"])
+        for key in (ISSUE, MERGE, READY):
+            saved = read(ROOT / f"adapters/overcut/orchestrations/{key}.json")
+            if key != READY:
+                self.assertEqual(self.docs[key], saved)
+                continue
+            before, after = [doc["orchestration"]["definition"]["instructions"] for doc in (saved, self.docs[key])]
+            spans = self.plan["readySpans"]
+            self.assertEqual([row["slot"] for row in spans if
+                              before[slice(*row["baseline"])] != after[slice(*row["candidate"])]], ["pass"])
+            for phrase in ("MAJOR", "BLOCKER", "MINOR and NIT", "combined five-attempt", "Never merge",
+                           "Verify CI on the new head", "exact SHA", "direct successor", "never consume"):
+                self.assertIn(phrase, after)
+        self.assertEqual(self.plan["paths"][READY], ["/orchestration/definition/instructions"])
+        self.assertIn("standalone-review", self.plan["impact"]["affected"])
+        self.assertIn("standalone-fix-review", self.plan["impact"]["affected"])
+
+    def test_skill_and_worker_contract(self):
+        profile = self.docs["code-reviewer"]
+        self.assertEqual(profile["skills"], ["oss-code-review"])
+        self.assertEqual(profile["availableTools"], ["activate_skill"])
+        self.assertEqual(profile["secrets"], [])
+        before = read(ROOT / "adapters/overcut/workflows/code-review.json")
+        steps = ordered_steps(self.docs[REVIEW]["workflow"]["definition"])
+        saved = ordered_steps(before["workflow"]["definition"])
+        self.assertEqual(steps[:3], saved[:3])
+        analysis, prune, submit = [s["instruction"] for s in steps[3:]]
+        for step in (analysis, prune, submit):
+            for phrase in ("BLOCKER, MAJOR, MINOR, NIT", "CRITICAL → BLOCKER", "SUGGESTION → NIT",
+                           "PRAISE → exclude", "concrete failure scenario", "user impact"):
+                self.assertIn(phrase, step)
+        self.assertIn('"importance": "BLOCKER|MAJOR|MINOR|NIT"', analysis)
+        self.assertNotIn("Keep the highest", prune)
+        self.assertIn("Retain distinct supported MINOR", prune)
+        self.assertIn("BLOCKER → REQUEST_CHANGES", submit)
+        self.assertIn("MAJOR → COMMENT", submit)
+        self.assertIn("MINOR → COMMENT", submit)
+        self.assertIn("empty → APPROVE", submit)
+        self.assertIn("threadId, canonical importance, scenario, userImpact and likelihood", submit)
+        self.assertNotIn("re-delegate that chunk", submit)
+        self.assertNotIn("2 CRITICAL", submit)
+        self.assertIn("both counts are zero", submit)
+
+    def test_fixer_selection_and_delivery_boundaries(self):
+        param = self.plan["parameter"]
+        self.assertEqual(param["default"], "unbound")
+        self.assertEqual(param["overrides"], {READY: "ready-high", ISSUE: "existing", MERGE: "existing",
+                                                "standalone-fix-review": "existing"})
+        before = read(ROOT / "adapters/overcut/workflows/fix-review-comments.json")
+        saved = ordered_steps(before["workflow"]["definition"])
+        steps = ordered_steps(self.docs[FIX]["workflow"]["definition"])
+        self.assertEqual(steps[:2] + steps[4:], saved[:2] + saved[4:])
+        for step in steps[2:4]:
+            for phrase in ("{{params.review_fix_scope}}", "ready-high", "authorized list of thread IDs",
+                           "Exclude MINOR, NIT", "stop without edits", "existing mode"):
+                self.assertIn(phrase, step["instruction"])
+        self.assertIn("before grouping", steps[2]["instruction"])
+        self.assertIn("leave the checkout unchanged", steps[3]["instruction"])
+
+    def test_verified_artifacts_and_drift(self):
+        with Mirror() as mirror:
+            skill = "skills/oss-code-review/SKILL.md"
+            target = mirror.root / skill
+            target.parent.mkdir(parents=True)
+            target.write_bytes((ROOT / skill).read_bytes())
+            report(mirror.root)
+            report(mirror.root, check=True)
+            output = mirror.root / "fac-out/review-severity/code-review.json"
+            output.write_text("{}")
+            with self.assertRaisesRegex(ValueError, "altered"):
+                report(mirror.root, check=True)
+            target.write_text("changed")
+            with self.assertRaisesRegex(ValueError, "skill content"):
+                compile_candidates(mirror.root)
+            target.write_bytes((ROOT / skill).read_bytes())
+            mirror.archive.write_bytes(mirror.archive.read_bytes() + b" ")
+            with self.assertRaisesRegex(ValueError, "snapshot"):
+                compile_candidates(mirror.root)
 
 
 if __name__ == "__main__":

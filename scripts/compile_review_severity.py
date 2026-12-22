@@ -3,7 +3,7 @@ import argparse
 import sys
 
 from compile_standalone import ROOT, encode, local_report
-from review_phase import READY
+from fac_ownership import read
 from review_severity import build
 
 
@@ -31,9 +31,17 @@ def report(root, check=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--verify", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--verify", action="store_true")
+    mode.add_argument("--preview", action="store_true", help="Build a separate, public-safe candidate guide")
     try:
-        report(ROOT, parser.parse_args().verify)
+        args = parser.parse_args()
+        report(ROOT, args.verify)
+        if args.preview:
+            sys.path.insert(0, str(ROOT / "explorer"))
+            from preview import preview
+            folder = ROOT / "fac-out/review-severity"
+            preview(read(folder / "plan.json"), folder / "explorer")
         print("Offline severity proposal verified. See fac-out/review-severity/summary.md")
     except (KeyError, TypeError, ValueError, OSError) as exc:
         sys.exit(str(exc))

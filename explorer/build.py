@@ -137,7 +137,7 @@ def to_snapshot(spec):
     }
 
 
-def build(spec_path, destination, *, review=None):
+def build(spec_path, destination, *, review=None, severity=False):
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     if spec.get("formatVersion") != 1:
         raise ValueError("Unsupported factory spec version")
@@ -162,6 +162,8 @@ def build(spec_path, destination, *, review=None):
     snapshot = to_snapshot(spec)
     if review is not None:
         snapshot["candidate"] = True
+        if severity:
+            snapshot["severityProposal"] = True
         (destination / "review.html").write_text(review, encoding="utf-8")
         path = destination / "index.html"
         link = '<a href="review.html">Candidate plan</a>'

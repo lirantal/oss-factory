@@ -46,8 +46,16 @@ def page(artifact):
                 "historical": "Historical replay", "unknown": "Incomplete observation"}[plan["evidence"]]
     # Only fixed labels and typed scalar values enter the public preview.
     mode = {"compatibility": "Compatibility", "composed": "Composed"}[plan["mode"]]
+    proposal = ""
+    if plan.get("proposal") == "review-severity":
+        mode = "Severity proposal"
+        proposal = """<details open><summary>Proposed PR to Ready behavior</summary>
+<p>Only actionable MAJOR or BLOCKER threads enter one scoped fix batch. MINOR and NIT remain
+visible without spending a fix attempt. Required checks still apply on the exact reviewed head.</p>
+<p>The shared reviewer changes for all four callers. Only Ready changes its routing policy.
+The skill, effective tools and trusted transfer of thread IDs still need verification.</p></details>"""
     return Template((TEMPLATES / "review.html").read_text()).substitute(
-        revision=revision[:12], rows="".join(rows), mode=mode, evidence=evidence,
+        proposal=proposal, revision=revision[:12], rows="".join(rows), mode=mode, evidence=evidence,
         observed=escape(artifact["observedAt"] or "unknown"), created=escape(artifact["createdAt"]),
         message=message, blockers=len(plan["blockers"]), pin_note=pin_note)
 
@@ -55,4 +63,5 @@ def page(artifact):
 def preview(artifact, folder):
     if folder.is_symlink():
         raise ValueError("Unsafe preview path")
-    build(ROOT / "spec/factory.json", folder, review=page(artifact))
+    build(ROOT / "spec/factory.json", folder, review=page(artifact),
+          severity=artifact["content"].get("proposal") == "review-severity")

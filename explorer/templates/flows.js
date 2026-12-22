@@ -186,6 +186,10 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("merge", "scan-access"), edge("scan-access", "scan"), edge("marked", "verify", { type: "choice" }), edge("verify", "verified")],
   };
   const q = data.prToReady;
+  const severity = data.candidate && data.severityProposal;
+  const readyPolicy = severity
+    ? "Proposed policy · Only actionable MAJOR and BLOCKER threads enter a fix batch. MINOR and NIT remain visible without using a fix attempt. Required checks still apply. "
+    : "";
   const authTriggers = w[names.prAuth]?.triggers;
   const ready = {
     title: q.name,
@@ -221,8 +225,8 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       workflow("verifyCI", 24, 675, "Verify CI", "Check this head before review", { detail: "Approve pending PR runs after verifying scope and the entire diff. Changes under .github/ need manual approval. Recheck pending runs once. Only green CI reaches Code Review." }),
       workflow("repair", 280, 675, "Fix CI Failures", "Diagnose failed jobs", { detail: "Use failed jobs and steps on this head to reproduce a scoped issue. Never alter workflows or bypass tests. Each fix consumes one shared round." }),
       node("ci-stop", 540, 675, "CI blocked", "hold", "Manual approval or missing evidence", { detail: "Stop if approval is manual, CI remains unavailable or a safe fix cannot be identified." }),
-      workflow("review", 24, 280, "Code Review", "Check out the exact PR head", { width: 210, detail: "Fetch refs/pull/<number>/head from GitHub and check out its commit. This works for branches in the upstream repo and branches in forks." }),
-      workflow("fix", 273, 280, "Fix Review Comments", "Prepare scoped fixes locally", { width: 210, detail: "Starts when review finds a clear actionable issue. The workflow checks out the current PR head and prepares local commits. Delivery then checks the exact destination and reviewed commit." }),
+      workflow("review", 24, 280, "Code Review", "Check out the exact PR head", { width: 210, detail: readyPolicy + "Fetch refs/pull/<number>/head from GitHub and check out its commit. This works for branches in the upstream repo and branches in forks." }),
+      workflow("fix", 273, 280, "Fix Review Comments", "Prepare scoped fixes locally", { width: 210, detail: readyPolicy + "Starts when review finds a clear actionable issue. The workflow checks out the current PR head and prepares local commits. Delivery then checks the exact destination and reviewed commit." }),
       node("pr-branch", 522, 280, "Branch and push access", "decision", "Verify where the fix can go", { width: 207, detail: "For an in-repo PR, push only to its eligible source branch. For a fork, GitHub maintainer edits must be enabled and the runner credential must be able to push to that specific branch. " + data.routing.patch }),
       node("pr-push", 772, 280, "Fix commit pushed", "handoff", "Existing PR branch updated", { width: 288, detail: "GitHub accepts the update to the exact PR source branch. The orchestration verifies CI and reviews the new head before calling the PR ready.", choices: ["verifyCI"] }),
       node("pr-patch", 772, 402, "Patch or suggestions posted", "handoff", "Push unavailable · keep the PR open", { width: 288, detail: "A verified branch can still reject a push. The runner can offer suggestions or a patch on the original PR. " + data.routing.patch, choices: ["pr-wait"] }),
@@ -245,7 +249,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("verifyCI", "repair", { caption: "Reproducible failure", type: "choice" }),
       edge("verifyCI", "ci-stop", { caption: "Manual approval or blocked", type: "hold" }),
       edge("repair", "pr-branch", { caption: "Deliver a scoped CI fix" }),
-      edge("review", "fix", { type: "choice", path: "pr-fix", caption: "Review finds clear actionable changes" }),
+      edge("review", "fix", { type: "choice", path: "pr-fix", caption: severity ? "Actionable MAJOR or BLOCKER" : "Review finds clear actionable changes" }),
       edge("fix", "pr-branch", { path: "pr-fix", caption: "Fix workflow prepares commits and verifies delivery" }),
       edge("pr-branch", "deliver", { type: "choice", caption: "Fork permission denied", out: "bottom", input: "top", points: [[580, 380], [378, 380]], start: [580, 362] }),
       edge("deliver", "pr-push", { out: "bottom", input: "right", points: [[378, 628], [1100, 628], [1100, 321]], caption: "Verified push" }),
@@ -255,7 +259,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("pr-branch", "pr-patch", { start: [705, 362], points: [[705, 387], [750, 387], [750, 443]], type: "choice", path: "pr-patch", caption: "Push unavailable or maintainer edits disabled" }),
       edge("pr-patch", "pr-wait", { out: "bottom", input: "top", type: "hold", path: "pr-patch", caption: "Wait for the patch to be applied" }),
       edge("pr-branch", "pr-stale", { out: "bottom", input: "top", type: "hold", path: "pr-stale", caption: "Stop when the head is stale or unknown" }),
-      edge("review", "pr-checks", { out: "bottom", input: "top", type: "choice", path: "pr-complete", caption: "Review is clear at the current head" }),
+      edge("review", "pr-checks", { out: "bottom", input: "top", type: "choice", path: "pr-complete", caption: severity ? "Clear or advisory only" : "Review is clear at the current head" }),
       edge("pr-checks", "pr-done", { out: "bottom", input: "top", path: "pr-complete", caption: "Record readiness after GitHub checks pass" }),
     ],
   };

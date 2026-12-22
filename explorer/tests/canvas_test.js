@@ -1,5 +1,6 @@
 // Inspect the rendered UI, URLs and downloaded SVGs without running the factory.
 const frame = document.querySelector("iframe"), report = document.querySelector("pre");
+const severity = document.currentScript.dataset.severity === "1";
 const doc = () => frame.contentDocument;
 const get = selector => doc().querySelector(selector);
 const all = selector => [...doc().querySelectorAll(selector)];
@@ -190,6 +191,13 @@ async function checkAgents() {
   frame.width = 1440;
 }
 async function run() {
+  await openPage("index.html?view=ready&mode=phases&node=review");
+  check(get("#detail").textContent.includes("MINOR and NIT") === severity,"Ready severity scope");
+  click("#full");
+  click('.map-node[data-node="fix"]');
+  check(get("#detail").textContent.includes("MAJOR and BLOCKER") === severity,"Fix selection");
+  await openPage("index.html?view=merge&mode=phases&node=review");
+  check(!get("#detail").textContent.includes("MINOR and NIT"),"Ready policy leaked into Merge");
   await checkAgents();
   await checkPhases();
   await openPage("index.html");

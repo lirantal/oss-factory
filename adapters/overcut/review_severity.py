@@ -29,7 +29,7 @@ def role_candidate(root, policy, baseline, role):
             or not re.fullmatch("[0-9a-f]{40}", skill["revision"])):
         raise ValueError("Unexpected review skill binding")
     path = root / skill["path"] / "SKILL.md"
-    if (path.resolve() != path or sha256(path.read_bytes()).hexdigest() != skill["sha256"]
+    if (path.resolve() != root.resolve() / skill["path"] / "SKILL.md" or sha256(path.read_bytes()).hexdigest() != skill["sha256"]
             or not path.read_text().startswith("---\nname: oss-code-review\n")):
         raise ValueError("Review skill content drift")
     bindings = read(root / "adapters/overcut/role-bindings.json")

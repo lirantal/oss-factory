@@ -41,6 +41,9 @@ jobs:
           python3 scripts/compile_standalone.py --verify
           python3 scripts/test_workflow.py
           python3 scripts/test_review_worker.py
+          python3 scripts/test_review_severity.py
+          python3 scripts/compile_review_severity.py --preview
+          python3 scripts/compile_review_severity.py --verify
           python3 scripts/compile_workflow.py
           python3 scripts/compile_workflow.py --verify
           python3 scripts/test_role.py
@@ -91,6 +94,8 @@ jobs:
           path: |
             fac-out/summary.md
             fac-out/explorer/
+            fac-out/review-severity/summary.md
+            fac-out/review-severity/explorer/
           if-no-files-found: error
       - name: Report a blocked plan after attaching the preview
         if: steps.plan.outputs.status == '2'
