@@ -64,6 +64,17 @@
       "direct": ["MAJOR", "NIT", "BLOCKER", "MINOR", "BLOCKER", "MINOR", "NIT", "MAJOR"],
       "delegated": ["MAJOR", "NIT", "BLOCKER", "MINOR", "BLOCKER", "MINOR", "NIT", "MAJOR"]
     },
+    "assistedTransfer": {
+      "purpose": "synthetic-calibration-v1",
+      "distinctWorkflows": true,
+      "base64": "changed-in-transit",
+      "encoding": "hex",
+      "accepted": true,
+      "digestMatched": true,
+      "selected": ["A", "C", "E", "H"],
+      "alteredAccepted": false,
+      "productionReceipts": false
+    },
     "markerPublications": [
       {
         "version": 1,

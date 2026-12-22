@@ -19,7 +19,7 @@ from overcut_projection import ordered_steps
 from review_handoff import claim_application, fix_batch, issue_fix, receive_fix, same_batch
 from review_receipt_canary import audience, receiver, relay
 from review_phase import READY, ISSUE, MERGE, FIX, REVIEW
-from review_severity import build as compile_candidates
+from review_severity import build as compile_candidates, compiled_skill
 from review_severity_pins import FORK, VERIFY, rebind
 from review_transfer import Mirror
 from review_worker import build
@@ -417,6 +417,11 @@ class Proposal(unittest.TestCase):
             ["direct", "explicitTool", "session"], "tool-unavailable"))
         self.assertEqual(trial["inlineControl"], ["MINOR", "MINOR", "MAJOR", "BLOCKER"])
         self.assertIn("delegation-and-effective-tools", self.plan["unverified"])
+        transfer = trial["assistedTransfer"]
+        self.assertTrue(transfer["distinctWorkflows"] and transfer["accepted"] and transfer["digestMatched"])
+        self.assertFalse(transfer["alteredAccepted"] or transfer["productionReceipts"])
+        self.assertEqual(transfer["selected"], ["A", "C", "E", "H"])
+        self.assertNotEqual(transfer["purpose"], self.plan["receiptQualification"]["purpose"])
         markers = trial["markerPublications"]
         self.assertEqual([(m["version"], m["runVersion"]) for m in markers], [(1, "1"), (2, "2")])
         self.assertTrue(all(m["matched"] is True for m in markers))
@@ -466,7 +471,18 @@ class Proposal(unittest.TestCase):
             target.write_text("changed")
             with self.assertRaisesRegex(ValueError, "skill content"):
                 compile_candidates(mirror.root)
-            target.write_bytes((ROOT / skill).read_bytes())
+            policy = read(ROOT / "spec/review-severity.json")
+            original = (ROOT / skill).read_bytes()
+            target.write_bytes(original + b"{{untrusted}}")
+            policy["skill"]["sha256"] = sha256(target.read_bytes()).hexdigest()
+            with self.assertRaisesRegex(ValueError, "skill body"):
+                compiled_skill(mirror.root, policy)
+            target.rename(target.with_suffix(".copy"))
+            target.symlink_to(target.with_suffix(".copy"))
+            with self.assertRaisesRegex(ValueError, "skill link"):
+                compiled_skill(mirror.root, policy)
+            target.unlink()
+            target.write_bytes(original)
             mirror.archive.write_bytes(mirror.archive.read_bytes() + b" ")
             with self.assertRaisesRegex(ValueError, "snapshot"):
                 compile_candidates(mirror.root)

@@ -6,7 +6,7 @@ See [isolated runtime checks](REVIEW_RUNTIME.md) for the separate canary project
 
 ## Reproduce the candidate
 
-Run from the repository root with Python 3 and Git. No service credentials are needed.
+Run from the repository root with Python 3, Git and OpenSSL on the trusted host. No service credentials are needed.
 
 ```sh
 python3 scripts/test_review_severity.py
@@ -54,7 +54,7 @@ The active Code Reviewer profile matched the saved fields, including empty expli
 4. Independently verify the successful submission, bot identity, PR, instance, attempt, current head, green CI and complete mapping of findings to current threads. [The routing function](../../scripts/fac_severity.py) consumes normalized evidence in tests. Its booleans are assumptions supplied by a trusted verifier. A prompt, review body or agent response cannot establish them. Prove that the exact allowed IDs reach both fix steps without substitution or replay. If the runner lacks that transport, implement a deterministic verifier and handoff before enabling automatic writes. Never fall back to all open threads for Ready.
 5. Replay the [calibration cases](../../spec/review-severity-cases.json) and unseen examples with the intended binding in isolation. The offline suite tests labeled consequences and routing. It cannot establish model quality. Check a mixed batch, an advisory-only pass after five attempts, a stale head, an interrupted submission and a new push followed by CI. Verify the other callers still work, including standalone review without repair. Follow the [sync procedure](README.md#sync-a-published-change) only after separately approved publication and verification.
 
-To discard this proposal, leave the published definitions untouched and revert the proposal commits in Git. For a future interrupted rollout, stop new dispatches, account for in-flight attempts and compare actual versions and grants before restoring the previous role, workflows, parent and bindings together. Reconcile embedded checks again and verify activation. Never replay a submission or push solely because a receipt is missing.
+To discard this proposal, leave the published definitions untouched and revert the proposal commits in Git. For a future interrupted rollout, stop new dispatches, account for in-flight attempts and compare actual versions and grants before restoring the previous workflows, parent and bindings together. Reconcile embedded checks again and verify activation. Never replay a submission or push solely because a receipt is missing.
 
 ## Published dependency checks on 2026-12-22
 
@@ -93,3 +93,13 @@ All three submission step outputs were messages without the review ID, head or t
 The existing project has no `review_fix_scope` key. Context parameters are static configuration resolved before execution. An agent override can supersede an orchestration value. Use the parameter only as a cross-check against actual caller identity. Keep attempt-specific IDs outside configuration.
 
 The operator's ability to inspect completed runs does not establish runtime access from a fixer. No collector or credential was attached to either agent. The missing piece is a trusted runtime component that can read the necessary receipts, prove their provenance and completeness, bind the exact validated findings, and enforce the selected batch at both steps. Prefer a narrow verifier that passes only verified IDs and necessary evidence. Avoid giving a model broad run-log access. If the tool result envelope cannot prove its origin, use a deterministic submission receipt instead. Verify a new-head CI cycle and rejection of a replay in isolation before enabling writes.
+
+## Signed batch and recovery
+
+The [hosted transfer](REVIEW_RUNTIME.md#assisted-cross-workflow-transfer) used a synthetic purpose and a manual trigger. The [shadow Ready path](review_handoff.py) has stricter requirements.
+
+- A protected reader supplies independent observations to `issue_fix`. Only a successful `fix_batch` can produce a receipt. The signer stays outside the model, checkout and untrusted execution environment. Use a trusted executable path and a separate pinned verification key. The payload contains the review ID, fix run, sorted thread IDs and a fingerprint covering the release, request, exact head, producer run and evidence. Signatures do not provide confidentiality.
+- At planning, `receive_fix` checks the signature, five-minute lifetime, purpose, project, workflow and actual receiver run. Compare against a fresh join. Keep the result outside agent control. At application, repeat the join and use `claim_application` with the stored result and proposed IDs. An expired receipt needs fresh verification. A new signature cannot reset an existing claim.
+- The local SQLite test uses a separate connection across retries. A unique claim on both the fix run and review prevents reuse after restart. For a real rollout the trusted component must own a persistent shared ledger, the clock and the final write gate. A failed or uncertain claim stops the operation. If a crash follows a claim, reconcile the target and any pending write before permitting a new attempt. Never delete a claim to force a retry.
+
+A manual trigger assigns a new run ID after dispatch. To bind a real receipt, let an already dispatched fixer request validation using its authenticated run identity. The verifier must resolve the direct predecessor itself and return only the matching batch. Prove this in isolation before considering automatic writes. Prompts, static parameters and the manual canary cannot enforce that boundary.

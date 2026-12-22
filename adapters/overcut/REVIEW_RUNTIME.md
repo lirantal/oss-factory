@@ -68,10 +68,40 @@ The content lookup also failed on repeat. The test did not establish whether sou
 
 A separate, unpublished **FaC 26 rubric probe** used a CodeReview role with only `task_completed` explicitly selected, no skill and no attached credentials. The instruction included the verified pinned `SKILL.md` text directly. One run returned MINOR for the malformed host, MINOR for the zero-padded port, MAJOR for skipped results and BLOCKER for cross-tenant exposure. This is one synthetic calibration run with examples close to the skill's own guidance. It does not demonstrate native loading, general model accuracy or real PR handling.
 
-The next candidate can compile the pinned rubric directly into analysis from the same source. Test that as a deliberate binding choice with unseen examples, without silently switching policies on a tool failure. The current proposal still requires activation and is ineligible for rollout.
+## Compiled rubric on unseen cases
+
+The candidate now compiles the pinned body directly into the delegated analysis instructions. It needs no native activation. Commit `824bc6c` fixed the [eight examples and judgments](../../spec/review-severity-holdout.json) before either run. Rebuild the [proposal](REVIEW_SEVERITY.md) and supply only `fac-out/review-severity/calibration.txt`. It extracts the rubric and finding requirements from the rendered worker and appends the observations without expected labels.
+
+The **unseen** draft used the rubric control role directly. The **delegated** draft used a session with only that role available and comment listening disabled. The delegation and recipient logs contained the compiled rubric verbatim. Both runs returned the following judgments.
+
+| Case | Observed effect | Expected and observed |
+|---|---|---|
+| A | Printed week silently drops Monday | MAJOR |
+| B | Repeated conversion factor obscures intent | NIT |
+| C | Account switch exposes another patient's records | BLOCKER |
+| D | Reference card displays the wrong shortcut symbol | MINOR |
+| E | Save as Copy destroys original pixels | BLOCKER |
+| F | Extra separator in one tooltip | MINOR |
+| G | Duplicate fixture obscures a test difference | NIT |
+| H | Report double-converts metric trips | MAJOR |
+
+These are eight distinct cases tested twice. The evidence covers classification of supplied facts. Finding defects in a diff, preserving evidence through pruning and posting a review require separate tests. The logs included status updates despite the single explicit completion tool. An explicit list alone cannot establish effective access.
+
+## Assisted cross-workflow transfer
+
+The [calibration relay](review_receipt_canary.py) joined two different unpublished workflows. An authenticated operator read the completed **delegated** session. A local relay sent a signed result to the **signed receipt** draft. Neither workflow had access to the private key. The consumer had no repository, review or write operations.
+
+1. Pin the project, both workflow IDs and the producer run independently. Recheck the manual drafts. Read the run and its sole session step using `get_workflow_run` and `get_run_step`. Pass their projected fields to `relay`. Require a completed manual draft, exact step identity and all eight judgments in order. This fixture check cannot establish a real review submission.
+2. Generate a disposable 2048-bit RSA key in a private temporary directory with OpenSSL. Pin the public key and `audience` in the script from `receiver`. Use the dedicated synthetic purpose. Read back the draft and confirm the script, receiver identity, manual trigger and environment binding. Destroy the private key after signing. Never place key material for signing in a workflow or an artifact.
+3. Send only the hex-encoded signed receipt as `dynamicParams.receipt` with `useWorkingDraft=true`. Bind `RECEIPT` to `{{trigger.receipt}}` in the script environment. Avoid inserting data into shell source. The preflight matched that path. Neither nested dynamic-parameter path matched.
+4. Compare the structured acceptance flag, selected case IDs and digest with the relay's expected output. An exit code of zero only means the check ran. Change the list to include advisory B without re-signing and require rejection.
+
+The first direct Base64 transport rejected both controls. A diagnostic measured 853 bytes at the receiver for 833 bytes sent, with a different digest and decoding failure. The exact transformation is unknown. Hex encoding passed both controls. The receiver rejected the altered list and accepted exactly A, C, E and H with the correct digest. No check was relaxed.
+
+This proves assisted, authenticated transport of a synthetic result. It does not prove automatic dispatch, access to production tool receipts, receiver-run binding before dispatch or persistent replay prevention across hosted machines. The session output is still untrusted. The [Ready verifier](review_handoff.py) uses a different purpose, an actual fix run ID, independent evidence and a durable one-use claim in offline tests. See [the remaining trust boundary](REVIEW_SEVERITY.md#signed-batch-and-recovery).
 
 ## Final inventory
 
-Ten manual runs completed. The marker is at version 2 and the other five workflows remain unpublished. The canary has zero selected repositories. Production still selects Paperlens alone. The production reviewer profile and skill inventory matched the prior readback. The inactive source has both purposes disabled. The canary reviewer retains the pinned assignment and the original empty explicit tool list.
+Eighteen manual runs completed in the isolated project. The marker remains at version 2 and the other eight workflows are drafts. This iteration added three drafts, with no publications, activations, repository selections or credential grants. The source stays inactive. No production changes were made.
 
-The [sanitized observations](review-severity-observation.json) distinguish the registered skill from the inline control. The severity compiler labels them as historical and compares the tested revision with the current policy. The marker results cannot satisfy production version dependencies. The cross-workflow handoff remains unqualified.
+The [sanitized observations](review-severity-observation.json) retain the failed activation tests alongside the compiled controls. A change to the pin, calibration prompt or answer key requires fresh evidence. None of these results enables deployment.
