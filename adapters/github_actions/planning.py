@@ -1,5 +1,6 @@
 """Read detached files and report compatibility without granting runtime authority."""
 from hashlib import sha256
+import subprocess
 
 from fac_ownership import read
 from fac_plan import classify, digest
@@ -30,6 +31,37 @@ def incompatibilities(key, features, gates=()):
     if gates:
         missing.append("unsupported-gate")
     return {k: REMEDY[k] for k in missing}
+
+
+def diagnose(key, raw, expected):
+    """A changed program loses its proof. Never run it to determine whether it is safe."""
+    features = dict.fromkeys(required(key), True)
+    try:
+        observed = parse(raw.decode("utf-8"))
+        steps = observed["jobs"]["check"]["steps"]
+        wanted = expected["jobs"]["check"]["steps"]
+        if ([s["id"] for s in steps] != [s["id"] for s in wanted]
+                or [s.get("if") for s in steps] != [s.get("if") for s in wanted]
+                or set(observed["jobs"]) != {"check"}):
+            features["single-worker-stop"] = False
+            return incompatibilities(key, features, ["unknown"])
+        for step, reference in zip(steps, wanted):
+            if step == reference:
+                continue
+            name = step["id"]
+            if name == "entry":
+                features["entry-selection"] = False
+            else:
+                features["final-result-provenance"] = False
+                if name == "worker":
+                    features["same-head-through-post" if key == KEYS[0] else "same-issue-revision"] = False
+                else:
+                    features["requester-authorization" if name == "intake" else "scope-decision"] = False
+        if observed.get("permissions") != {} or observed.get("on") != expected["on"]:
+            features["entry-selection"] = False
+    except (ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError):
+        return {"definition-drift": REMEDY["definition-drift"]}
+    return incompatibilities(key, features)
 
 
 def load_register(path):
@@ -77,6 +109,7 @@ def plan(vectors, folder=None):
             issues.append("binding-drift")
         if observed["sha256"] != baseline["sha256"]:
             issues.append("definition-drift")
+            issues.extend(diagnose(key, raw, native))
         else:
             require(project(key, parse(raw.decode("utf-8"))) == projected, "Observation projection mismatch")
     if digest(graph) != lock["graph"]:
