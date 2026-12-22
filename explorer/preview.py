@@ -48,12 +48,12 @@ def page(artifact):
     mode = {"compatibility": "Compatibility", "composed": "Composed"}[plan["mode"]]
     proposal = ""
     if plan.get("proposal") == "review-severity":
-        mode = "Severity proposal"
-        proposal = """<details open><summary>Proposed PR to Ready behavior</summary>
+        mode = "Review severity"
+        proposal = """<details open><summary>PR to Ready behavior</summary>
 <p>Only actionable MAJOR or BLOCKER threads enter one scoped fix batch. MINOR and NIT remain
 visible without spending a fix attempt. Required checks still apply on the exact reviewed head.</p>
 <p>All four callers use the compiled review rubric. Only Ready changes its routing policy.
-The role stays unchanged. Delegation, effective tools and trusted transfer of real thread IDs still need verification.</p></details>"""
+The fixer checks the current bot review before planning and delivery. Agents check open thread status.</p></details>"""
     return Template((TEMPLATES / "review.html").read_text()).substitute(
         proposal=proposal, revision=revision[:12], rows="".join(rows), mode=mode, evidence=evidence,
         observed=escape(artifact["observedAt"] or "unknown"), created=escape(artifact["createdAt"]),

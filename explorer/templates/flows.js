@@ -186,10 +186,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("merge", "scan-access"), edge("scan-access", "scan"), edge("marked", "verify", { type: "choice" }), edge("verify", "verified")],
   };
   const q = data.prToReady;
-  const severity = data.candidate && data.severityProposal;
-  const readyPolicy = severity
-    ? "Proposed policy · Only actionable MAJOR and BLOCKER threads enter a fix batch. MINOR and NIT remain visible without using a fix attempt. Required checks still apply. "
-    : "";
+  const readyPolicy = "Only actionable MAJOR and BLOCKER threads enter a fix batch. MINOR and NIT remain visible without using a fix attempt. Required checks still apply. ";
   const authTriggers = w[names.prAuth]?.triggers;
   const ready = {
     title: q.name,
@@ -249,7 +246,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("verifyCI", "repair", { caption: "Reproducible failure", type: "choice" }),
       edge("verifyCI", "ci-stop", { caption: "Manual approval or blocked", type: "hold" }),
       edge("repair", "pr-branch", { caption: "Deliver a scoped CI fix" }),
-      edge("review", "fix", { type: "choice", path: "pr-fix", caption: severity ? "Actionable MAJOR or BLOCKER" : "Review finds clear actionable changes" }),
+      edge("review", "fix", { type: "choice", path: "pr-fix", caption: "Actionable MAJOR or BLOCKER" }),
       edge("fix", "pr-branch", { path: "pr-fix", caption: "Fix workflow prepares commits and verifies delivery" }),
       edge("pr-branch", "deliver", { type: "choice", caption: "Fork permission denied", out: "bottom", input: "top", points: [[580, 380], [378, 380]], start: [580, 362] }),
       edge("deliver", "pr-push", { out: "bottom", input: "right", points: [[378, 628], [1100, 628], [1100, 321]], caption: "Verified push" }),
@@ -259,7 +256,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("pr-branch", "pr-patch", { start: [705, 362], points: [[705, 387], [750, 387], [750, 443]], type: "choice", path: "pr-patch", caption: "Push unavailable or maintainer edits disabled" }),
       edge("pr-patch", "pr-wait", { out: "bottom", input: "top", type: "hold", path: "pr-patch", caption: "Wait for the patch to be applied" }),
       edge("pr-branch", "pr-stale", { out: "bottom", input: "top", type: "hold", path: "pr-stale", caption: "Stop when the head is stale or unknown" }),
-      edge("review", "pr-checks", { out: "bottom", input: "top", type: "choice", path: "pr-complete", caption: severity ? "Clear or advisory only" : "Review is clear at the current head" }),
+      edge("review", "pr-checks", { out: "bottom", input: "top", type: "choice", path: "pr-complete", caption: "Clear or advisory only" }),
       edge("pr-checks", "pr-done", { out: "bottom", input: "top", path: "pr-complete", caption: "Record readiness after GitHub checks pass" }),
     ],
   };
