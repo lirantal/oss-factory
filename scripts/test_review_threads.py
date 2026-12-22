@@ -21,7 +21,9 @@ for key in (READY, MERGE):
                    "MINOR and NIT", "Never repeat a fix", "Report blocked", "Never start a sixth"):
         assert clause in text, (key, clause)
 report = docs[FIX]["workflow"]["definition"]["steps"][-1]["instruction"]
-assert "Never resolve human discussions" in report and "Only after status pushed" in report
+assert "Never resolve human discussions" in report and "For status pushed" in report
+assert "For status no-changes only" in report and "output.forkInspection" in report
+assert "fresh factory approval and green CI" in report and "with no replies" in report
 
 script = docs["verify-and-merge-pr-to-main"]["workflow"]["definition"]["steps"][0]["params"]["script"]
 prefix = script[:script.index('[[ "$PR_REPO"')]

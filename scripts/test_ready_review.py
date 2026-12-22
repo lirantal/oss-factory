@@ -132,6 +132,49 @@ class ReviewScope(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.select()
 
+    def test_fork_recheck_only_after_review_of_both_heads(self):
+        old = "b" * 40
+        self.pr["head"]["repo"] = {"full_name": "contributor/project"}
+        self.review.update(state="APPROVED", submitted_at="2026-12-21T12:04:00Z")
+        marker = sha256(("instance/" + old).encode()).hexdigest()
+        before = dict(self.review, id=6, commit_id=old, submitted_at="2026-12-21T12:01:00Z",
+                      body="<!-- fac-review " + marker + " -->")
+        prior = dict(before, id=5, state="COMMENTED", body="<!-- fac-review " + "c"*64 + " -->")
+        self.reviews[:0] = [prior, before]
+        self.comments = []
+        root = dict(self.high, pull_request_review_id=5, original_commit_id=old,
+                    body="[MINOR] Missing default-path assertions.")
+        commit = dict(sha=self.head, parents=[dict(sha=old)],
+                      files=[dict(filename="parser", status="modified", patch="+assert")])
+        path = "/repos/sample/project/pulls/110"
+        data = {path: self.pr, path + "/reviews?per_page=100": self.reviews,
+                path + "/comments?per_page=100": [root], path + "/reviews/9/comments?per_page=100": [],
+                "/repos/sample/project/commits/" + self.head: commit}
+        for label in ["pr-to-merge-authorized", "pr-to-ready-authorized"]:
+            self.pr["labels"] = [dict(name=label)]
+
+            def candidates():
+                return guard["fork_candidates"]("sample/project", "110", self.head, "instance", label, data.__getitem__)
+
+            self.assertEqual(candidates(), [7])
+            for row, field, bad in [(root, "user", dict(root["user"], type="User")), (root, "line", None),
+                                    (root, "path", "other"), (root, "updated_at", "2027"),
+                                    (root, "pull_request_review_id", 6), (root, "original_commit_id", self.head)]:
+                with patch.dict(row, {field: bad}):
+                    self.assertEqual(candidates(), [])
+            with patch.dict(data, {path + "/comments?per_page=100": [root, dict(root, id=8, in_reply_to_id=7)]}):
+                self.assertEqual(candidates(), [])
+            for row, field, bad in [(self.review, "state", "COMMENTED"), (before, "body", "wrong instance"),
+                                    (self.pr["head"], "sha", old), (commit, "parents", []),
+                                    (self.pr, "labels", []), (self.pr["head"]["repo"], "full_name", "sample/project")]:
+                with patch.dict(row, {field: bad}), self.assertRaises(ValueError):
+                    candidates()
+        # Ready may inspect historical IDs. A delivery recheck cannot use them to justify any edit.
+        args = ("sample/project", "110", self.head, "instance", "run", data.__getitem__)
+        self.assertEqual(guard["scope"](*args, inspection=True)["allowed"], [])
+        with self.assertRaises(ValueError):
+            guard["scope"](*args)
+
     def test_delivery_only_at_selected_lines(self):
         def git(*args):
             return subprocess.check_output(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
