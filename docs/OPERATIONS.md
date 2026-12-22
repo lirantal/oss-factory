@@ -123,6 +123,7 @@ Run the [Factory contract](../.github/workflows/factory-contract.yml) commands f
 | Command | What it exercises |
 | --- | --- |
 | `python3 scripts/test_onboarding.py`, `python3 scripts/test_environment.py` and `python3 scripts/test_binding_fixture.py` | Check onboarding, activation, parameter precedence, effective consumer lists, rotation failure and revocation offline. Run `python3 scripts/compile_environment.py` and repeat with `--verify` to check the local comparison. |
+| `python3 scripts/test_maintenance.py` and `python3 scripts/rehearse_maintenance.py` | Exercise [resource maintenance](FAC_MAINTENANCE.md), process loss, version pins and both disabled restores. Repeat the rehearsal with `--verify` to check local evidence. |
 | `python3 scripts/test_role.py` and `python3 scripts/test_role_inventory.py` | Check profile and agent task parity, dependencies, grant and session changes, synthetic access and model and skill drift. Run `python3 scripts/compile_role.py` and repeat with `--verify` to inspect local reports. |
 | `python3 scripts/test_rebuild.py` | Remaps role, workflow and orchestration IDs in memory. Checks the projected definitions, defaults and route overrides against the manifest. This does not provision another account. |
 | `python3 scripts/test_analysis.py` | Runs intake and exported verdict checks with synthetic requests and fixed assessor responses. Models the standalone scope pilot and stops before worker inference. |

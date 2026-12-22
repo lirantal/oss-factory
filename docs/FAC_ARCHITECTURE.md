@@ -68,6 +68,8 @@ Move observed → shadow → managed by reviewed change with an owner, baseline,
 
 [Decision 028](DECISIONS.md#028--invalidate-outstanding-approvals-when-authority-changes) binds the writer to current ownership. Freeze and release invalidate prior approvals even when the version and content stay unchanged. The [offline handback](FAC_OWNERSHIP.md) checks this before the next external edit.
 
+The [maintenance rehearsal](FAC_MAINTENANCE.md) applies these rules across replacement, retirement and recovery. A retired identity stays recorded. Restore configuration without restoring authority. Verify every caller and version dependency before reopening an entry path.
+
 ## Portable model
 
 - **[Role](../spec/roles.json)** describes reusable instructions, a base role, model selection and explicitly attached capabilities. Participants and session settings belong to [workflow definitions](../spec/workflows.json) or [task assignments](../spec/role-tasks.json), with one source per workflow. Trace model aliases and pinned skill sources through their consumers. Compare effective access separately using runtime evidence. A declared tool, a prompt mention and a capability observed in a session each convey different information.

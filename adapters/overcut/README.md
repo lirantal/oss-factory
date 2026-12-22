@@ -20,6 +20,10 @@ The project listing also included the following inactive objects outside the reb
 
 Compare activation, publication and dependency references separately before retiring a diagnostic. Preserve historical evidence. The unused DevOps Engineer and My new agent profiles are part of the recorded inventory and are optional for a rebuild.
 
+## Offline maintenance
+
+The [maintenance adapter](maintenance.py) reads the reviewed inventory and rebuilds disabled copies from Git. It remaps structured workflow, entry and agent IDs. The version checks inside Verify CI and Deliver Fork Fix remain opaque script text in those copies. The [rehearsal](../../docs/FAC_MAINTENANCE.md) models their dependency changes separately. No live pause, drain, publication, activation or restore capability is implied.
+
 ## Install in a new Overcut project
 
 1. Install GitHub, create the project with **Selected** repository access and attach the intended repositories for code and tickets. Validate access starting with the staging repo. Paperlens is the verified production attachment. Workspace presence alone does not attach Boxdown or Discoprint to this project.

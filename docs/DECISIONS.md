@@ -209,3 +209,9 @@ Permit unrelated updates when protected values remain intact. Refuse the entire 
 Freeze changes before handback, recheck independent receipts and fresh state, then return control without republishing. An old approval must fail immediately. The [reporting regression](FAC_OWNERSHIP.md) repeats the same console edit on each side of the handback. Only the new owner can import it after release.
 
 The [interruption regression](FAC_OWNERSHIP.md#interrupted-publication-and-handback) also exercises decision 024. When the target has advanced and Git is stale, reconcile only the missing repository update. Require independent evidence of the ownership change even if the document version stayed the same.
+
+## 029 · Retire identities explicitly and restore inactive
+
+**Accepted for offline lifecycle tests.** Keep a stable logical key across display changes. Before replacing its underlying identity, close the affected entry paths, account for every in-flight instance and verify all direct callers and embedded version checks. Preserve unrelated work. Require an explicit retirement decision and retain the retired identity in recovery evidence.
+
+Restore configuration into an inactive destination with new bindings. Require the current trusted checkpoint independently of the backup. Never import execution authority, replay active instances or revive an older identity just because a definition exists in Git. The [maintenance rehearsal](FAC_MAINTENANCE.md) exercises interruption during replacement, retirement, handback and restore. Provider guarantees remain unverified.

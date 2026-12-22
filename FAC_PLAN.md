@@ -8,7 +8,7 @@
 
 ## Where we are
 
-**Phase 5D · Offline comparison and recovery complete.** [Project bindings](adapters/overcut/ENVIRONMENT.md) reproduce the recorded Paperlens selection, 45 activation states, two project parameters, 12 overrides and 11 credential attachments. [Role and workflow coverage](adapters/overcut/ROLE_INVENTORY.md) remains unchanged. No production ownership transfer. The [isolation search](adapters/overcut/CANARY_QUALIFICATION.md) continues in parallel. Only production was visible at the last check. The [canary](docs/FAC_CANARY.md) remains unbound.
+**Phase 5E · Offline expansion rehearsals complete.** The [resource lifecycle](docs/FAC_MAINTENANCE.md) covers rename, replacement, draining, retirement, handback and recovery. The saved factory restores 45 disabled resources. A separate fixture retires one standalone job and restores 44. Phase 6 starts with a portability assessment. No production ownership transfer. The [isolation search](adapters/overcut/CANARY_QUALIFICATION.md) continues in parallel. Only production was visible at the last check. The [canary](docs/FAC_CANARY.md) remains unbound.
 
 | Phase | Evidence | Next decision |
 |---|---|---|
@@ -17,7 +17,7 @@
 | 3 · Planning | [Read-only plans](adapters/overcut/PLANNING.md), dependencies and Explorer previews work locally. | [Unattended reader qualification](adapters/overcut/READER.md) continues independently. |
 | 4A · Controlled deployment | [Writer](docs/FAC_SIMULATION.md) and [interruption recovery](docs/FAC_OWNERSHIP.md#interrupted-publication-and-handback) exercised offline. Target screening complete for the current workspace. | Qualify an isolated target, then seek approval for one reversible assisted change, readback, repeat and recovery. |
 | 4B · First adoption | Pending. No production ownership transfer. | Select one field only after reviewing isolated results, dependency impact and rollback. |
-| 5 · Expansion | Waves A–D exercised offline through project settings, activation and credential recovery. | Start Wave E with offline lifecycle and maintenance. Live adoption and runtime evidence remain open. |
+| 5 · Expansion | Waves A–E exercised offline. The final rehearsal recovered across 22 forced process exits and both inactive restores. | Keep staging, production adoption and runtime verification separate. Apply the same contracts to new capabilities. |
 | 6 · Portability | 30 Review and 24 Triage cases use the same comparison. No second platform selected. | Assess an independent target against the same allowed and refused requests, provenance and stale-head cases. |
 
 ## What success looks like
@@ -158,7 +158,9 @@ For each wave repeat inventory → shadow → diff review → staging → approv
 
 **Wave D exercised offline** · [Project settings](adapters/overcut/ENVIRONMENT.md) distinguish workspace membership from explicit selection. The fixture tests safe onboarding, activation, parameter precedence and credential rotation. An incomplete replacement restored the prior assignment. Retrying verified the replacement before retiring the previous generation. Repeated setup, rotation and detachment had zero extra effects. Immutable repository identity and effective runtime settings still require independent verification.
 
-**Next proof** · Rehearse Wave E offline. Use disposable copies to test rename, replacement, active-instance draining, decommission, backup restore and handback. Include shared callers and version pins. Recover interrupted work without orphaning instances or repeating effects.
+**Wave E exercised offline** · [Maintenance](docs/FAC_MAINTENANCE.md) moves four callers to a replacement, reconciles two mutually dependent version checks while isolated, and retires a standalone job only after a new instance finishes. Backup recovery reuses 22 verified files and repeats without additional writes. These are synthetic operations. The saved definitions remain authoritative.
+
+**Next proof** · Assess a second execution target for Phase 6. Start with the same standalone Review request and a refusal case. Compare event identity, exact PR head, authorization, reporting and isolated installation before choosing the supported subset.
 
 | Input | Required result | Existing evidence |
 |---|---|---|
@@ -171,6 +173,8 @@ For each wave repeat inventory → shadow → diff review → staging → approv
 | Secure Coding loses a tool or a helper uses a different revision | Show the changed grant and all callers. Detect disagreement with the imported skill revision. | [Inventory cases](scripts/test_role_inventory.py) |
 | A repository is visible but lacks opt-in, or a selected repository changes identity | Refuse fixture activation. Keep the Paperlens scan scope intact. | [Binding tests](scripts/test_binding_fixture.py) |
 | A credential replacement has incomplete readback | Retain the previous assignment, verify a retry and retire the original once. | [Rehearsal](adapters/overcut/ENVIRONMENT.md#rehearsal-and-recovery) |
+| Replacement interrupted after two of four callers move | Verify four completed effects, perform nine more and repeat with zero effects. | [Lifecycle tests](scripts/test_maintenance.py) |
+| Restore after an explicit retirement | Refuse an older checkpoint, resolve all surviving references and leave every resource disabled. | [Cold recovery](docs/FAC_MAINTENANCE.md#failure-and-recovery) |
 | Shared triage prompt changes | Show both affected callers and their routing settings even if their own exports remain unchanged. | [Triage comparison](adapters/overcut/STANDALONE.md#shared-worker) |
 | Standalone route gains a fixer | Reject the definition before publication. | [Negative compiler case](scripts/test_review.py) |
 
