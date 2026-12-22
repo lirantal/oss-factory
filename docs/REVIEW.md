@@ -22,6 +22,8 @@ For [Paperlens #110](https://github.com/lirantal/paperlens/pull/110), runtime va
 
 Match the complete, successful bot review to the authorized request, attempt and current green head. Group only actionable, unresolved, current MAJOR and BLOCKER thread IDs from that review into one fix attempt. A high finding that needs human judgment stops automatic repair. The shared five-attempt CI and review budget still applies. An advisory-only result can proceed to readiness checks even after attempt five. A new pushed head goes back to CI. Independent checks, branch protections and the no-merge rule remain in force.
 
+The proposed receipt connects the two workflows. A trusted reader reconciles the review and issues a signed batch bound to the destination run. The fixer checks the signature and compares the batch with a fresh independent read at planning and application. A changed thread list, missing proof or expired receipt stops the fix. The final claim must survive a restart. If a write might already have happened, reconcile it before retrying.
+
 See the [rebuild guide](../adapters/overcut/REVIEW_SEVERITY.md) for the exact skill version, candidate instructions, Explorer preview and outstanding runtime checks.
 
 ## Code Review as a shared workflow

@@ -55,7 +55,9 @@ def fixer_candidate(original, policy):
         "and its explicit authorized list of thread IDs for this instance and attempt. "
         "Require verified submission and posting tool receipts matched to the exact GitHub review, "
         "original bot comments and current thread state. Use the trusted verifier at planning and again "
-        "before application. A changed batch or missing verifier stops the fix. "
+        "before application. Require the verifier to authenticate the signed batch for this project, "
+        "workflow and fix run against fresh evidence each time. Before application require confirmation "
+        "of a one-time claim for the exact planned IDs. A changed batch or missing verifier stops the fix. "
         "Reconcile the list with current open, non-outdated threads belonging to the same bot review. "
         "Only actionable, scoped MAJOR or BLOCKER findings with concrete scenario, user impact and "
         "credible likelihood may be included. Exclude MINOR, NIT and unrelated threads even in mixed files. "
@@ -131,6 +133,12 @@ def build(root):
         "sourceAtObservation": trial["source"],
         "effectiveAccess": "unknown",
     }
+    comparison["receiptQualification"] = {
+        "mode": "shadow", "purpose": "ready-high-v1",
+        "requires": ["independent-receipt-reader", "authenticated-fix-run", "fresh-join",
+                     "trusted-key-pinning", "durable-one-time-claim"],
+        "writeAuthority": False,
+    }
     comparison.update(deployable=False, proposal="review-severity", policy=policy, paths=changes,
                       parameter=parameter, readySpans=sources[READY][PATH],
                       candidates={k: digest(v) for k, v in after.items()},
@@ -140,7 +148,8 @@ def build(root):
         ROLE: ["spec/roles.json"],
         REVIEW: ["spec/review-prompts.json", "scripts/fac_severity_prompts.py", "spec/review-severity.json",
                  "skills/oss-code-review/SKILL.md", "adapters/overcut/review_severity.py#compiled_skill"],
-        FIX: ["spec/review-severity.json#/autoFix", "adapters/overcut/review_severity.py#fixer_candidate"],
+        FIX: ["spec/review-severity.json#/autoFix", "adapters/overcut/review_severity.py#fixer_candidate",
+              "adapters/overcut/review_handoff.py", "adapters/overcut/review_receipt.py"],
         READY: ["spec/phases.json", "spec/review-severity.json#/autoFix", "scripts/fac_severity_prompts.py#ready_pass"],
     }
     return after, comparison

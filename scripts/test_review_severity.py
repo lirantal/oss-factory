@@ -284,7 +284,7 @@ class Routing(unittest.TestCase):
             token, payload = relay(private, target, run, step, cases)
             self.assertEqual(payload["selected"], ["A", "C", "E", "H"])
             proof = self.handoff()
-            self.assertIsNone(receive_fix(public, "sandbox", self.index, "two", token, self.batch(proof)))
+            self.assertIsNone(receive_fix(public, "sandbox", self.index, "two", bytes.fromhex(token).decode(), self.batch(proof)))
             script = receiver(public.read_bytes(), target)
             self.assertNotIn(token, script)
             self.assertNotIn("PRIVATE KEY", script)
@@ -388,6 +388,10 @@ class Proposal(unittest.TestCase):
                 self.assertIn(phrase, step["instruction"])
             self.assertIn("missing verifier stops the fix", step["instruction"])
             self.assertIn("parameter is configuration only", step["instruction"])
+        self.assertFalse(self.plan["receiptQualification"]["writeAuthority"])
+        for step in steps[2:4]:
+            self.assertIn("authenticate the signed batch", step["instruction"])
+            self.assertIn("one-time claim", step["instruction"])
         self.assertIn("before grouping", steps[2]["instruction"])
         self.assertIn("leave the checkout unchanged", steps[3]["instruction"])
 

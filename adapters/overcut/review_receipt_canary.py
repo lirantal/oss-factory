@@ -30,7 +30,8 @@ def relay(private_key, target, run, step, cases):
         raise ValueError("Unexpected calibration result")
     payload = dict(result=sha256(encode(rows)).hexdigest(),
                    selected=[m[1] for m in labels if m[2] in ("MAJOR", "BLOCKER")])
-    return issue(private_key, target, payload), payload
+    # Use an alphanumeric trigger value. Reject transport changes before checking the signature.
+    return issue(private_key, target, payload).encode("ascii").hex(), payload
 
 
 def receiver(public_key, target):
@@ -45,7 +46,11 @@ import os
 with tempfile.TemporaryDirectory() as folder:
     key = Path(folder) / "relay.pub"
     key.write_bytes({public_key!r})
-    payload = verify(key, {target!r}, os.getenv("RECEIPT"))
+    raw = os.getenv("RECEIPT", "")
+    token = None
+    if 0 < len(raw) <= LIMIT * 2 and len(raw) % 2 == 0 and all(c in "0123456789abcdef" for c in raw):
+        token = bytes.fromhex(raw).decode("ascii", errors="replace")
+    payload = verify(key, {target!r}, token)
     result = dict(accepted=payload is not None)
     if payload is not None:
         result.update(selected=payload["selected"], result=payload["result"])
