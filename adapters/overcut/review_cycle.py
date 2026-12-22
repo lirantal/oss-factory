@@ -3,7 +3,7 @@ from hashlib import sha256
 from pathlib import Path
 import re
 
-from review_receipt import issue
+from review_receipt import encode, issue
 
 ADAPTER = Path(__file__).parent
 SCRIPTS = ADAPTER.parents[1] / "scripts"
@@ -33,7 +33,7 @@ def read_step(run_id, expected, step, action):
     return step["output"]
 
 
-def attest(private, audience, pr, run, step):
+def read_review(audience, pr, run, step):
     """Authenticated connector observations plus a fixed independent Git reproduction."""
     attempt = audience["attempt"]
     expected, = completed(run, audience["producer"], attempt, ["calendar"])
@@ -41,8 +41,12 @@ def attest(private, audience, pr, run, step):
     if (message.strip().splitlines() != ["week MAJOR", "name NIT"]
             or audience["head"] != pr.original or not pr.check(pr.original, False) or pr.check(pr.original)):
         raise ValueError("Unconfirmed review")
-    payload = dict(repository="example/calendar", number=26, head=pr.original,
-                   findings={"week": "MAJOR", "name": "NIT"})
+    return dict(repository="example/calendar", number=26, head=pr.original,
+                findings={"week": "MAJOR", "name": "NIT"})
+
+
+def attest(private, audience, pr, run, step):
+    payload = read_review(audience, pr, run, step)
     return issue(private, audience, payload).encode().hex()
 
 
@@ -70,3 +74,26 @@ with tempfile.TemporaryDirectory() as tmp:
     Path(os.environ['OC_OUTPUT_FILE']).write_bytes(encode(result))
 PY
 """ for name in ("plan", "apply", "ci")}
+
+
+def confirm(audience, run_id, token_hash, run, steps):
+    """Check fresh connector observations against the intended dispatch, never a supplied run ID."""
+    names = ["plan", "apply", "ci"]
+    expected = completed(run, audience["workflow"], run_id, names)
+    if len(steps) != 3 or run_id == audience["attempt"]:
+        raise ValueError("Missing or overlapping runs")
+    results = {}
+    for meta, step in zip(expected, steps):
+        output = read_step(run_id, meta, step, "script.run")
+        if type(output["exitCode"]) is not int or output["exitCode"] != 0:
+            raise ValueError("Failed stage")
+        results[meta["stepId"]] = output["output"]
+    binding = sha256(run_id.encode()).hexdigest()
+    plan = dict(run=binding, head=audience["head"], receipt=token_hash, threads=["week"], accepted=True)
+    new = results["apply"].get("newHead")
+    if (not isinstance(new, str) or not re.fullmatch("[a-f0-9]{40}", new) or new == audience["head"]
+            or encode(results["plan"]) != encode(plan)
+            or encode(results["apply"]) != encode(dict(plan, newHead=new))
+            or encode(results["ci"]) != encode(dict(run=binding, head=new, green=True, oldGreenAccepted=False))):
+        raise ValueError("Unverified change or CI result")
+    return new

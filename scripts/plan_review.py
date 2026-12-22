@@ -25,7 +25,8 @@ def source():
              *ADAPTER.glob("agents/*.json"), *ADAPTER.glob("orchestrations/*.json"),
              *(ROOT / "scripts" / name for name in (
                  "fac_plan.py", "fac_ownership.py", "fac_standalone.py", "compile_standalone.py",
-                 "fac_severity.py", "fac_severity_prompts.py", "review_cycle_fixture.py", "compile_review_severity.py",
+                 "fac_severity.py", "fac_severity_prompts.py", "compile_review_severity.py",
+                 "review_cycle_fixture.py", "rehearse_review_cycle.py",
                  "fac_workflow.py", "fac_review_worker.py", "compile_workflow.py", "fac_role.py",
                  "compile_role.py", "fac_environment.py", "fac_binding_fixture.py", "compile_environment.py",
                  "fac_maintenance.py", "rehearse_maintenance.py", "fac_writer.py", "fac_simulation.py",
