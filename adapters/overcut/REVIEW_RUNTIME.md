@@ -28,3 +28,13 @@ A separate draft named **FaC 26 receipt probe** used one direct agent step. It r
 **Same-run structured output passed.** The two-step draft **FaC 26 receipt control** generated a new random marker at runtime, wrote it to the output file, and bound `RECEIPT` to `{{outputs.marker.output.marker}}` in the second script's environment. Both script exits were zero. Their returned markers matched exactly and the marker was absent from the definition. Both drafts ran without a repository or published version.
 
 Keep the [cross-run verifier](review_handoff.py) in shadow. Same-run transport can carry a structured result to another step, but it cannot establish who produced a review or deliver evidence to a different workflow. The present architecture still needs an independently authenticated reader or a trusted step that produces a verifiable receipt. Never use the agent message, a context parameter or access through an operator session as a substitute.
+
+## Skill activation control
+
+The new project-scoped **FaC 26 Code Reviewer** used the candidate's CodeReview base type, default model, instructions and empty explicit tool list. Before skill assignment, its profile had no skills, secrets or MCP servers. The **FaC 26 activation probe** draft asked the role to load exactly `oss-code-review` before classifying the two metadata examples, pagination regression and rare tenant disclosure. The only allowed fallback was `SKILL_UNAVAILABLE`. The agent returned that value and called only `task_completed`. A completed run did not count as successful activation.
+
+The wizard did not list `oss-factory` as a skill source. The repository registration operation activates its target and offers no inactive mode. An inactive-only approval cannot cover that operation. Keep the source out of both projects' repository selections. For a positive control, independently compare the resolved skill bytes to the pin, confirm the isolated role assignment, repeat the same draft and look for the actual activation tool result. Score the classifications separately. A correct guess without activation is insufficient.
+
+## Reading the results
+
+The first four hosted runs all completed as manual drafts. In each case the run ID, project workflow and expected step IDs were reconciled with individual step results. The marker version list was empty after the draft. No draft establishes how the service numbers publications. Compare each published version ID, history number, committed export, run version string and returned marker before drawing any conclusion about numbering. A pair of observed increments cannot reserve the next version on another workflow.
