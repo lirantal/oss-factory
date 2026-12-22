@@ -1,5 +1,6 @@
 """Portable lifecycle model for detached, non-executable copies of the factory graph."""
 from copy import deepcopy
+import re
 from uuid import uuid4
 
 from fac_plan import closure, digest
@@ -203,3 +204,52 @@ def transition(before, goal):
                         after=digest(after), expectedVersion=prior["revision"], version=after["revision"]))
         states.append(after)
     return ops, states
+
+
+def backup(state, baseline):
+    """Configuration only. Reconstruct the allowed projection independently of mutable runtime data."""
+    check(state)
+    require(type(state["revision"]) is int and re.fullmatch("[0-9a-f]{64}", state["binding"]),
+            "invalid-checkpoint")
+    require(state["phase"] in ("frozen", "observed") and state["serial"] == 0 and not state["runs"],
+            "backup-requires-quiescent-checkpoint")
+    require(state["retired"] == ["fixture/" + WORKER, "fixture/" + JOB]
+            and state["rows"].keys() == baseline.keys() - {JOB} and not state["paused"], "retirement-mismatch")
+    rows = state["rows"]
+    names = {v["object"]: k for k, v in rows.items()}
+    result = {}
+    for key, row in rows.items():
+        source = baseline[key]
+        expected = deepcopy(source)
+        if key == WORKER:
+            expected.update(object="fixture/" + NEXT, label="Review fixture", version=1)
+        if key in CALLERS:
+            expected["refs"] = [rows[WORKER]["object"] if i == baseline[WORKER]["object"] else i
+                                for i in expected["refs"]]
+        if key in (*CALLERS, *CHECKS):
+            expected["version"] += 1
+        if key in CHECKS:
+            expected["pins"] = {k: v + int(k in (*CHECKS, READY)) for k, v in source["pins"].items()}
+        require(digest(expected) == digest(row), "unreviewed-backup-content")
+        result[key] = {k: expected[k] for k in ("kind", "definition", "label", "version", "settings",
+                                               "credentials", "pins")}
+        result[key]["dependencies"] = [names[i] for i in row["refs"]]
+    return dict(formatVersion=1, kind="offline-maintenance", binding=state["binding"], revision=state["revision"],
+                phase=state["phase"], resources=result, retired=state["retired"].copy())
+
+
+def validate_backup(snapshot, checkpoint, baseline, binding):
+    """The checkpoint comes from the current verified journal, never from the supplied archive."""
+    require(digest(snapshot) == checkpoint and snapshot["binding"] == binding
+            and snapshot["resources"].keys() == baseline.keys() - {JOB}
+            and snapshot["retired"] == ["fixture/" + WORKER, "fixture/" + JOB],
+            "untrusted-or-stale-backup")
+    # Even an approved receipt cannot expand the projection or restore a retired identity.
+    expected = seed(baseline, binding)
+    for key in list(expected["runs"]):
+        expected = finish(expected, completion(expected, key))
+    for goal, _ in STAGES.values():
+        expected = transition(expected, goal)[1][-1]
+        if goal == snapshot["phase"]:
+            break
+    require(digest(backup(expected, baseline)) == checkpoint, "unreviewed-restore-content")
