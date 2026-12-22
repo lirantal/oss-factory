@@ -43,6 +43,7 @@ jobs:
           python3 scripts/test_review_worker.py
           python3 scripts/test_review_severity.py
           python3 scripts/test_review_cycle.py
+          python3 scripts/test_review_github_cycle.py
           python3 scripts/compile_review_severity.py --preview
           python3 scripts/compile_review_severity.py --verify
           python3 scripts/compile_workflow.py
