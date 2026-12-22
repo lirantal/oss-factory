@@ -1,12 +1,12 @@
 # Factory as Code architecture
 
-**Status** · Proposed design. [Thesis](../FAC_THESIS.md) · [Implementation plan](../FAC_PLAN.md) · [Current architecture](ARCHITECTURE.md)
+**Status** · Implemented in part. [Current coverage](../FAC_PLAN.md#where-we-are) · [Development guide](CONTRIBUTING.md) · [Thesis](../FAC_THESIS.md) · [Implementation plan](../FAC_PLAN.md) · [Current architecture](ARCHITECTURE.md)
 
 ## The decision
 
 A maintainer should be able to change a shared policy once, see exactly which deployed objects would change, and choose which revision to roll out. Git will own desired behavior one field at a time. The runner continues to own execution. A fresh observation tells us what is deployed. Only evidence from a particular run and its target system tells us what actually happened.
 
-The first experiment is observational. Existing publication and [snapshot synchronization](OPERATIONS.md#configuration-sync) remain in force. Merging this document, changing the spec or deploying the Explorer grants no permission to change a running factory.
+The [OSS factory](ARCHITECTURE.md) is one consumer of this system. Keep selected repositories, workflow policy and deployment records with the instance. Reusable algorithms and adapter implementations can later ship as a versioned tool under [decision 031](DECISIONS.md#031--keep-the-factory-instance-distinct-from-the-fac-system). Existing publication and [snapshot synchronization](OPERATIONS.md#configuration-sync) remain in force. Merging this document, changing the spec or deploying the Explorer grants no permission to change a running factory.
 
 ## A maintainer's workflow
 
@@ -16,7 +16,7 @@ The first experiment is observational. Existing publication and [snapshot synchr
 4. After merge, rebuild from the protected revision and recheck the target. A maintainer approves a specific plan for a specific environment. A changed plan requires a new decision.
 5. A separate writer applies only approved changes, reads back every result and records evidence. The next identical plan should be empty. An observed difference opens a reconciliation decision.
 
-Only the first two steps and read-only comparison belong in the initial implementation. All command names and interfaces below are proposals.
+Today the first two steps cover selected resources. The Review planner can compare supplied observations. Unattended reads remain unqualified and steps 4–5 run only in simulation. The interfaces below describe the target design. Use the [current commands](CONTRIBUTING.md#deliver-a-change) for actual work.
 
 ## Data flow
 

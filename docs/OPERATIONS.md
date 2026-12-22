@@ -1,5 +1,7 @@
 # Maintainer runbook
 
+For a workflow, agent or policy change, start with the [local development and verification guide](CONTRIBUTING.md). For a new repository, follow the onboarding steps below. An offline plan uses the Git snapshot. Check [publication and sync](#configuration-sync) before acting on a real target. Keep diagnostics separate from the rebuild set as described in the [adapter inventory](../adapters/overcut/README.md#deployment-inventory).
+
 ## Onboard a public repository
 
 Before registering a repository with the automation provider, run from a trusted factory checkout with Python 3 and GitHub CLI authenticated to github.com. Use the maintainer account with repository Administration write for [Actions policies](https://docs.github.com/en/rest/actions/policies), Contents and Workflows write for the branch, Pull requests write for the PR and Issues write for labels. Keep these privileges out of runtime credentials.

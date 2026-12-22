@@ -1,5 +1,15 @@
 # Working on OSS Software Factory
 
+## Start with the requested change
+
+Read [Building the OSS factory](docs/CONTRIBUTING.md) first. This checkout contains one maintainer's factory and the FaC system that helps maintain it. Default to implementing requested workflows, agents and repository support for the Overcut instance. The six-phase experiments are historical evidence. Leave other targets out of ordinary feature work.
+
+- Identify whether the change affects instance behavior, reusable tooling, or both. State each effect in the PR. Keep policy, repository choices and identity bindings explicit. See [decision 031](docs/DECISIONS.md#031--keep-the-factory-instance-distinct-from-the-fac-system).
+- Check the current branch and local edits. For new work start a `work/` branch from current `main`. Use the [change matrix](docs/CONTRIBUTING.md#deliver-a-change) to choose the owning source, compiler, fixtures and verification commands. Document any uncovered behavior.
+- Preserve the distinction between requested behavior, saved published definitions and verified live evidence. No field has moved to Git management. Keep proposals in shadow. A PR, local rehearsal or Explorer build does not authorize publication, registration, activation, cleanup or secret changes.
+
+## Operating rules
+
 Read [Architecture](docs/ARCHITECTURE.md), [Access](docs/ACCESS.md), and [Operations](docs/OPERATIONS.md) before changing policy or proposing a deployment.
 
 - Keep `docs/` and `spec/` independent of the execution vendor. Put platform IDs, template syntax, rebuild details, and exact runner behavior under `adapters/`.

@@ -1,21 +1,18 @@
-# Factory as Code · Phase 6 handoff
+# OSS factory · Working handoff
 
-**Current branch** · `work/fac-portability` starts at `73dc079ab504e59cb42671f7caed7f789f5b968c`. The complete local series starts at main `577363176e45a82143c72097a44b7ce0faf72abd`. Run `git log -1 --format=%H` for the current tip. Preserve the unrelated untracked fork-delivery experiment.
+## Continuation prompt
 
-**Phase 6 complete offline** · The [GitHub Actions adapter](adapters/github_actions/README.md) joins the Overcut snapshot comparison for standalone Review and Triage. All 54 cases agree on outcome and ordered path. The local clone needs no source adapter or service account. Interrupted installation kept one workflow, finished the other and repeated with zero writes. No live automation reads, deployments, pushes or PRs.
+Work on the next maintainer-requested workflow, agent or repository in `lirantal/oss-factory`. Start with [AGENTS.md](AGENTS.md) and [Building the OSS factory](docs/CONTRIBUTING.md). Check the checkout, current main and any local changes before branching. Keep the factory's policy and bindings separate from the reusable FaC system. Overcut is the operating target. The portability exercise is finished.
 
-**Boundaries** · Actions step bodies ran locally with synthetic inputs. Overcut used saved definitions and the portable evaluator. Hosted scheduling, actual inference, authentication, external effects and provider recovery remain unverified. The second profile cannot reproduce three project limits. Earlier ownership and rollout decisions remain in force.
+Describe who can trigger the change, which repositories and revisions it can affect, what the worker can do and when it must finish. Check existing jobs and shared callers before adding a new one. Implement the smallest complete path with synthetic success and refusal cases, affected plans, docs and Explorer checks. Report any gaps in compiler coverage. Record work in focused commits.
 
-## Next milestone
+Published versions retain execution authority. Check [the inventory](adapters/overcut/README.md#deployment-inventory) before relying on a snapshot. Keep drafts, labs and simulated output out of sync. Publication, activation and cleanup require their own authorization. The [isolation assessment](adapters/overcut/CANARY_QUALIFICATION.md) and unattended reader remain separate from everyday development.
 
-Read AGENTS.md, FAC_THESIS.md, [the roadmap](FAC_PLAN.md#where-we-are), docs/FAC_ARCHITECTURE.md and [compatibility rules](adapters/github_actions/README.md#compatibility-and-upgrades). Run `python3 scripts/check_portability.py` then `python3 scripts/check_portability.py --verify`. Keep published definitions authoritative.
+## Six-phase record
 
-- Resume practical factory development. Choose the next maintainer-requested orchestration or workflow. Define its event, authority, input identity, allowed workers, completion and refusal cases before implementation. Extend portable intent, render the target plan and check the Explorer together. Preserve the commit series for eventual PR review. No second writer is authorized.
-- Keep [Overcut isolation](adapters/overcut/CANARY_QUALIFICATION.md#recheck-when-a-target-is-available) and unattended reader verification independent. Only production was visible in the last assessment. Repeat read-only checks when a new environment is available. Provisioning and publication require separate authorization.
+[Roadmap and evidence](FAC_PLAN.md#where-we-are) · [Architecture](docs/FAC_ARCHITECTURE.md) · [Founding conversation](FAC_THESIS.md)
 
-## Local milestones for the eventual PR
-
-Each row starts after the previous tip. All earlier commits are ancestors of the current branch. Review the cumulative change with `git diff --stat 5773631..HEAD` and inspect individual milestones with `git log --reverse --oneline <previous>..<tip>`. Check the base against upstream before publication. Preserve the commit history. No push or PR has been requested yet.
+The original 79 commits run from base `5773631` (exclusive) through `8abbc8b` on `work/fac-portability`. Earlier branch tips are ancestors of that commit. Use `git log --reverse --oneline 5773631..8abbc8b` to inspect the history independently of branch names. The evidence below is historical. Live adoption remains open.
 
 | Phase | Branch under `work/` | Tip | Review focus |
 |---|---|---|---|
@@ -37,7 +34,7 @@ Each row starts after the previous tip. All earlier commits are ancestors of the
 | 5C | `fac-role-inventory` | `5070c88` | `53135e6` portable catalog, `5471a57` complete role compiler, `b0f6e52` impact tests, `f4b363d` synthetic access comparison, then documentation |
 | 5D | `fac-environment-bindings` | `83a5723` | `8c3f42c` portable settings, `3351d62` comparison, `38f4835` lifecycle rehearsal, `3ddb34c` offline contract tests, `dd84831` sync and recovery, then documentation |
 | 5E | `fac-resource-lifecycle` | `73dc079` | `fd16461` lifecycle model and writer, `f9ea194` inactive restore, `5968945` rehearsal, `cf2c9c4` process exit matrix, `97ffa95` baseline recovery, then documentation |
-| 6 | `fac-portability` | `HEAD` | `c3c9e88` selection, `28501b2` rendering and local execution, `16b34eb` reader, `960fdcf` isolated fork, `145b78e` tests, `d785b17` deterministic plans, `add6837` kit, then documentation |
+| 6 | `fac-portability` | `8abbc8b` | `c3c9e88` selection, `28501b2` rendering and local execution, `16b34eb` reader, `960fdcf` isolated fork, `145b78e` tests, `d785b17` deterministic plans, `add6837` kit, then documentation |
 
 <details>
 <summary>Prior commit evidence and recovery results</summary>
@@ -88,7 +85,7 @@ Each row starts after the previous tip. All earlier commits are ancestors of the
 </details>
 
 <details>
-<summary>Historical Phase 1–2 evidence and original assignment</summary>
+<summary>Historical Phase 1–2 evidence</summary>
 
 | Commit | Evidence |
 |---|---|
@@ -98,19 +95,5 @@ Each row starts after the previous tip. All earlier commits are ancestors of the
 | `2ba420d122cded9e46597ee8c886b3e59074f12f` | [Review packet, exact instruction diffs and reproduction](adapters/overcut/FAC_REVIEW_RESULTS.md) |
 
 All three published exports matched the snapshot before considering candidates. One changed instruction span per candidate. Indexed versions stayed stable through final reads. Existing offline suites, Explorer builds, graph checks and browser walkthrough passed. Only read operations in Overcut. No live run, snapshot update, push, PR or deployment.
-
-```text
-We are continuing lirantal/oss-factory, the OSS Maintainer Factory. We call this evolution FaC, Factory as Code. If opening the parent workspace, cd into oss-factory. Read AGENTS.md first. Check the current branch, status and history. Preserve unrelated edits and untracked experiments. Fetch origin/main and start a new local work/ branch from its latest commit for the read-only Review pilot. Record the base SHA.
-
-Read FAC_THESIS.md for the original rationale and FAC_PLAN.md for the roadmap. Read docs/FAC_ARCHITECTURE.md, docs/REVIEW.md, adapters/overcut/FAC_PILOT.md and the repository's architecture, access, security and operations guidance. Treat the transcript as history. Check actual files and current published state before trusting old counts or version claims.
-
-Your assignment is to execute Phases 1 and 2 through the first read-only Review comparison. Start with a short assessment of what already exists, the proposed ownership boundary and missing evidence. Then implement and test the smallest useful version in reviewable local commits. Do not stop after drafting another plan.
-
-Use the existing spec/phases.json, spec/factory.json, scripts/review_phase.py, adapter exports and projection code. Define one shared Review pass and bind it to Issue to PR, PR to Ready and PR to Merge. Keep each caller's entry, budget, completion, exact-head checks, CI, security, patch and merge responsibilities intact. Preserve the current single-instance chain. Standalone review must never inherit the fixer. Keep portable intent separate from Overcut-specific rendering.
-
-Generate all three complete native candidates locally, with a source map identifying generated and preserved fields. Prove real reuse with common and caller-only input mutations. Run offline regressions, validate the spec and verify Explorer impact. Use read-only Overcut MCP calls to compare against committed published versions, checking versions before and after export. Separate current drafts, activation, out-of-band settings and pin dependencies. Show baseline versus candidate, live versus baseline and live versus candidate. Keep private evidence outside Git. If live access is missing, finish the offline work and label the missing comparison explicitly.
-
-Stop after presenting the exact safe diffs, tests, risks and go/no-go recommendation. Do not change anything in Overcut, run automations, overwrite snapshots, push a branch, open a PR or deploy anything in this assignment. Do not build the writer yet. Update the plan and leave a concise handoff with commit IDs, evidence, remaining decisions and the next executable task.
-```
 
 </details>

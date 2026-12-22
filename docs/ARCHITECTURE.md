@@ -1,5 +1,7 @@
 # Architecture
 
+This is the execution model for the OSS factory instance. See [FaC architecture](FAC_ARCHITECTURE.md) for the software that maintains it and [the contributor guide](CONTRIBUTING.md) for how to change either layer.
+
 The factory accepts GitHub events, validates who requested consequential work, and hands a single tracked issue or pull request to an orchestration. A workflow does one job and produces evidence. An orchestration selects reusable workflows and decides whether to progress, retry, wait, or finish.
 
 The [security architecture](SECURITY.md) describes what can cross each boundary. Apply the [handoff contract](SECURITY.md#handoff-contract) whenever a step, workflow or supervisor consumes a result from another component.

@@ -2,11 +2,13 @@
 
 **Starting point** · OSS Factory after [PR #30](https://github.com/lirantal/oss-factory/pull/30), commit `285715d`. Review compilation, read-only planning and a simulated writer now exist. Remote deployment remains a proposal.
 
-**First milestone** · Compile one shared Review pass into three complete candidate parent configurations, compare them with the actual published versions, and review the differences together. Make zero platform changes.
+**First milestone completed** · [Compared one shared Review pass across three parents](adapters/overcut/FAC_REVIEW_RESULTS.md). Compatibility mode preserves their published wording.
 
 [Founding conversation](FAC_THESIS.md) · [Target architecture](docs/FAC_ARCHITECTURE.md) · [Review contract](docs/REVIEW.md) · [Overcut pilot](adapters/overcut/FAC_PILOT.md) · [Fresh session prompt](FAC_HANDOFF.md)
 
 ## Where we are
+
+**Current priority** · [Build the requested OSS factory capabilities](docs/CONTRIBUTING.md) for selected repositories on Overcut. Keep the system and its first instance distinct as [decision 031](docs/DECISIONS.md#031--keep-the-factory-instance-distinct-from-the-fac-system) describes. The phases below record scope and evidence. The portability study is closed.
 
 **Phase 6 · Offline portability proof complete for standalone Review and Triage.** The [second adapter](adapters/github_actions/README.md) reproduces all 54 synthetic traces independently. The clean local fork starts unbound and needs no original account. The six-phase roadmap has offline evidence for its selected slices. Hosted qualification and live adoption remain separate. No production ownership transfer. The [isolation search](adapters/overcut/CANARY_QUALIFICATION.md) continues in parallel. Only production was visible at the last check. The [canary](docs/FAC_CANARY.md) remains unbound.
 
@@ -194,6 +196,6 @@ For the next new capability, specify the event, stable keys, owner, authorized a
 
 ## Keeping the plan usable across sessions
 
-Use one branch and a reviewable commit series per milestone. Each handoff should record the exact base and head, completed checkboxes with evidence, files changed, tests run, target reads or writes, unresolved risks, next decision and next executable task. Link decisions to the relevant phase and update this plan when evidence changes the sequence. Preserve the founding conversation as a historical record.
+Use a reviewable commit series for each capability. Record changed behavior, test evidence, target reads or writes, unresolved risks and next steps in the PR. Link significant decisions and preserve the founding conversation as a historical record.
 
-For the next session, use [the continuation prompt](FAC_HANDOFF.md). Review the pilot findings before starting another milestone. No writer is authorized.
+For the next session, use [the continuation prompt](FAC_HANDOFF.md). No live writer is authorized by this roadmap.
