@@ -6,6 +6,7 @@ const output = resolve(process.argv[2] ?? "explorer/dist");
 global.window = {};
 require(resolve(output, "snapshot.js"));
 require(resolve(output, "flows.js"));
+require(resolve(output, "relationships.js"));
 
 const snapshot = window.FACTORY_SNAPSHOT;
 const views = window.makeFactoryFlows(snapshot);
@@ -25,6 +26,38 @@ for (const [id, agent] of Object.entries(snapshot.agents)) {
   const consumers = snapshot.workflows.filter(w => w.agentIds.includes(id)).map(w => w.id);
   assert.deepEqual([...agent.usedBy].sort(), consumers.sort(), id);
 }
+
+const usage = window.factoryRelationships(snapshot).agents;
+assert.deepEqual([...usage.keys()], Object.keys(snapshot.agents));
+const reviewer = usage.get("code-reviewer");
+assert.deepEqual(reviewer.assignments.map(a => a.workflow.id), ["code-review"]);
+assert.deepEqual(reviewer.assignments[0].steps, [
+  {number: 4, name: "code-review", session: true, peers: []},
+  {number: 5, name: "optimize-review-item", session: false, peers: []},
+  {number: 6, name: "submit-review", session: true, peers: ["senior-developer", "technical-writer"]}
+]);
+assert.deepEqual(reviewer.callers.map(c => c.orchestration.id).sort(),
+  ["issue-to-pr-implementation", "pr-to-merge", "pr-to-ready", "standalone-review"]);
+const senior = usage.get("senior-developer");
+const issuePaths = senior.callers.filter(c => c.orchestration.id === "issue-to-pr-implementation");
+assert.equal(issuePaths.length, 1);
+assert.deepEqual(issuePaths[0].paths.map(p => p.workflow.id).sort(),
+  ["break-down-ticket", "code-review", "generate-requirements", "generate-technical-design-proposal"]);
+assert.deepEqual(usage.get("devops-engineer").assignments, []);
+assert.deepEqual(usage.get("devops-engineer").callers, []);
+
+// Intake is currently a script. Simulate an agent on it to exercise both roles.
+const fixture = structuredClone(snapshot);
+const intake = fixture.workflows.find(w => w.id === "github-issue-intake");
+intake.steps.push({name: "check", action: "agent", agentIds: ["code-reviewer"]});
+fixture.agents["code-reviewer"].usedBy.push(intake.id);
+const simulated = window.factoryRelationships(fixture).agents.get("code-reviewer");
+const rolesFor = id => simulated.callers.find(c => c.orchestration.id === id).paths
+  .map(p => [p.workflow.id, p.role]).sort();
+assert.deepEqual(rolesFor("issue-to-pr-implementation"),
+  [["code-review", "Allowed worker"], [intake.id, "Authorization handoff"]]);
+assert.deepEqual(rolesFor("standalone-review"),
+  [["code-review", "Allowed worker"], [intake.id, "Allowed worker"]]);
 
 for (const [key, view] of Object.entries(views)) {
   const ids = new Set(view.nodes.map(node => node.id));

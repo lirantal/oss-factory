@@ -36,7 +36,7 @@ h1{font-size:1.55rem;letter-spacing:-.041em;line-height:1.18}
 .button.primary{background:var(--accent);border-color:var(--accent);color:white}
 .button.primary:hover{background:#1848b6}
 .button.icon-button{min-width:33px;padding:4px 7px;font-size:1.14rem}
-.nav-item,.workflow-item{width:100%;border:1px solid transparent;text-align:left;background:transparent;color:var(--muted);border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:37px;padding:6px 8px;font-size:.86rem;font-weight:600}
+.nav-item,:is(.workflow-item,.agent-item){width:100%;border:1px solid transparent;text-align:left;background:transparent;color:var(--muted);border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:37px;padding:6px 8px;font-size:.86rem;font-weight:600}
 summary{cursor:pointer}
 .nav-empty{padding:2px 8px 6px;color:var(--muted);font-size:.81rem;display:grid;gap:7px}
 .view-head h2{font-size:1.35rem;letter-spacing:-.026em}
@@ -125,14 +125,14 @@ summary{cursor:pointer}
 .view-list {display: grid; gap: 2px}
 .view-list h2 {margin: 0; padding: 4px 10px; font-size: 11px; color: #90a9cc}
 .view-list button + h2 {margin-top: 12px; border-top: 1px solid #2a3d57; padding-top: 14px}
-.nav-item, .workflow-item {color: #d2def1; gap: 11px; padding: 9px 11px; line-height: 1.4}
+.nav-item, :is(.workflow-item,.agent-item) {color: #d2def1; gap: 11px; padding: 9px 11px; line-height: 1.4}
 .nav-item svg {flex: none; color: #9bb9e9}
-.nav-item:hover, .workflow-item:hover {background: #213654; color: white}
+.nav-item:hover, :is(.workflow-item,.agent-item):hover {background: #213654; color: white}
 .nav-item[aria-current=true] {background: #285fe1; color: white}
 .nav-item[aria-current=true] svg {color: white}
-.workflow-item {font-size: 13px; font-weight: 450; min-height: 34px; padding-block: 7px}
-.workflow-item[aria-current=true] {background: #203e67; color: white}
-.workflow-item svg {flex: none; color: #9bb9e9}
+:is(.workflow-item,.agent-item) {font-size: 13px; font-weight: 450; min-height: 34px; padding-block: 7px}
+:is(.workflow-item,.agent-item)[aria-current=true] {background: #203e67; color: white}
+:is(.workflow-item,.agent-item) svg {flex: none; color: #9bb9e9}
 .nav-item {font-weight: 500; font-size: 13px; padding: 7px 9px; min-height: 34px; gap: 9px}
 .navigation .search {position: sticky; top: 0; z-index: 1; margin: 0 0 22px; box-shadow: 0 -12px 0 12px #112039}
 #panel-toggle {padding: 6px 8px; color: #466283}
@@ -147,7 +147,9 @@ summary{cursor:pointer}
   #panel-toggle {display: none}
   .workspace.without-inspector:not(.focused) .inspector {display: block}
 }
-.sidebar-divider {margin: 21px 6px; border-top: 1px solid #2a3d57}
+#agent-list svg {color: #c7afff}
+.assignment-count {margin-left: auto; color: #b4c8e5; font-size: 12px; font-variant-numeric: tabular-nums}
+.sidebar-divider {margin: 11px 6px; border-top: 1px solid #2a3d57}
 .count, kbd {float: right; background: #2c4361; border-radius: 5px; padding: 2px 6px; font: 12px monospace}
 .search {
   display: flex;
@@ -627,3 +629,35 @@ summary{cursor:pointer}
   #delivery-mode > .mode-switch {width:100%}
   #delivery-mode .scope-button {white-space:nowrap}
 }
+
+/* Keep the catalog headings in reach when several lists are open. */
+@supports selector(details::details-content) {
+  @media (min-width: 761px) {
+    .navigation {display: flex; flex-direction: column}
+  }
+  .navigation.open {display: flex; flex-direction: column}
+  .navigation > * {flex: none}
+  .navigation .nav-group[open] {display: flex; flex-direction: column; flex: 0 1 auto; min-height: 90px}
+  .nav-group::details-content {overflow-y: auto; scrollbar-width: thin; min-height: 0}
+}
+.detail > .roles {display: block}
+.agent-link,.agent-back,.usage-title,.usage-path {
+  border: 0; background: transparent; text-align: left; padding: 0; cursor: pointer;
+  color: var(--accent); font-weight: 550; line-height: 1.4; overflow-wrap: anywhere;
+}
+.agent-link {color: #64409d}
+.agent-link:hover,.agent-back:hover {text-decoration: underline}
+.agent-back {font-size: 12px; margin: 4px 0 6px}
+.usage-card {border: 1px solid var(--line); border-radius: 9px; margin-top: 9px}
+.usage-title,.usage-path {display: flex; gap: 7px; align-items: center; width: 100%; padding: 9px 10px; font-size: 13px}
+.usage-title {color: var(--ink); font-weight: 600; border-radius: 9px 9px 0 0; background: var(--canvas)}
+.usage-title svg {flex: none; color: var(--accent)}
+.usage-title::after {content: "→"; margin-left: auto; color: var(--accent)}
+.usage-path {border-top: 1px solid var(--line); font-size: 12px; flex-wrap: wrap; gap: 3px 6px}
+.usage-path:last-child {border-radius: 0 0 9px 9px}
+.usage-path span {font-weight: 450; color: var(--muted)}
+.usage-path:hover,.usage-title:hover {background: var(--accent-soft)}
+.detail .agent-steps {margin: 9px 12px; padding-left: 21px; gap: 9px}
+.agent-steps li {font-size: 13px; color: var(--ink); overflow-wrap: anywhere}
+.agent-steps li::marker {color: var(--subtle); font-variant-numeric: tabular-nums}
+.membership,.membership .roles {font-size: 12px; color: var(--muted)}

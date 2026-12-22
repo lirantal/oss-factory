@@ -3,6 +3,7 @@
 
   const data = window.FACTORY_SNAPSHOT;
   const el = id => document.getElementById(id);
+  const relationships = window.factoryRelationships(data);
   const guidesByView = window.makeFactoryFlows(data);
   const flows = { ...guidesByView };
   const prView = key => key === "ready" || key === "merge" || key === "journey";
@@ -171,6 +172,7 @@
   let inspectTransition = false, followedHandoff = null;
 
   const params = new URLSearchParams(location.search);
+  let selectedAgent = relationships.agents.get(params.get("agent"));
   const experimental = params.get("experimental") === "1";
   const flowIndex = new Map(Object.values(data.orchestrations).map(q => [orchestrationView(q),q]));
   const currentFlow = () => flowIndex.get(view);
@@ -653,6 +655,8 @@
     else url.searchParams.delete("highlight");
     if (expansion()) url.searchParams.set("expand","1");
     else url.searchParams.delete("expand");
+    if (selectedAgent) url.searchParams.set("agent", selectedAgent.id);
+    else url.searchParams.delete("agent");
     url.searchParams.set("view", view);
     if (pencil) url.searchParams.set("style", "pencil");
     else url.searchParams.delete("style");
@@ -722,6 +726,10 @@
     }
   }
   function toggleEdge(id) {
+    if (selectedAgent) {
+      leaveAgent();
+      syncLink();
+    }
     const previous = pinnedEdge;
     resetRoute();
     if (previous !== id) {
@@ -988,7 +996,7 @@
     if (!part) return false;
     el("node-kind").textContent = "Step " + (w.steps.indexOf(part)+1) + " · " + part.kind.replaceAll("-"," ");
     target.append(html("h2",part.name),html("p",part.note,"summary"));
-    if (part.agentIds.length) list(section(target,"Participating agents"),part.agentIds.map(id => data.agents[id].name));
+    if (part.agentIds.length) section(target,"Participating agents").append(agentLinks(part.agentIds));
     target.append(action("Back to " + w.name, () => selectNode(selected)));
     return true;
   }
@@ -1015,10 +1023,84 @@
     }
   }
 
+  function kindBadge(component) {
+    const badge = html("div", undefined, "kind-icon");
+    badge.append(icon(component, 23));
+    badge.style.background = palette[component][0];
+    badge.style.color = palette[component][2];
+    badge.style.borderColor = palette[component][1];
+    return badge;
+  }
+  function agentLinks(ids) {
+    const row = html("span", undefined, "roles");
+    for (const id of ids) {
+      if (row.childElementCount) row.append(" · ");
+      const agent = relationships.agents.get(id);
+      row.append(action(agent.name, () => selectAgent(agent), "agent-link"));
+    }
+    return row;
+  }
+  function openPath(orchestration, workflow) {
+    const key = orchestrationView(orchestration);
+    const node = guidesByView[key].nodes.find(n => !n.triggerEntry && n.workflow?.id === workflow.id);
+    if (key === "journey") layers = { analysis: true, review: true };
+    setView(key, node?.id);
+  }
+  function inspectAgent(target, agent) {
+    el("node-kind").textContent = "Agent";
+    target.append(kindBadge("agent"), html("h2", agent.name));
+    const back = action("← Back to selection", () => {
+      leaveAgent();
+      syncLink();
+      renderInspector();
+    }, "agent-back");
+    target.append(back);
+    if (!agent.assignments.length) {
+      target.append(html("p", "No workflows are assigned to this agent. No orchestrations use it in this snapshot.", "summary"));
+      return;
+    }
+    const count = (n, noun) => n + " " + noun + (n === 1 ? "" : "s");
+    const stepCount = agent.assignments.reduce((sum, a) => sum + a.steps.length, 0);
+    target.append(html("p", count(stepCount, "configured step") + " across " +
+      count(agent.assignments.length, "workflow") + " · " + count(agent.callers.length, "orchestration"), "summary"));
+    const direct = section(target, "Workflows · " + agent.assignments.length);
+    for (const {workflow, steps} of agent.assignments) {
+      const card = html("div", undefined, "usage-card");
+      const link = action(workflow.name, () => selectWorkflow(workflow), "usage-title");
+      link.prepend(icon("workflow", 16));
+      const list = html("ol", undefined, "agent-steps");
+      for (const step of steps) {
+        const row = html("li", step.name);
+        row.value = step.number;
+        const membership = html("div", undefined, "membership");
+        if (step.peers.length) membership.append("Shared with ", agentLinks(step.peers));
+        else membership.append(step.session ? "Solo session" : "Solo");
+        row.append(membership);
+        list.append(row);
+      }
+      card.append(link, list);
+      direct.append(card);
+    }
+    const indirect = section(target, "Orchestrations · " + agent.callers.length);
+    if (!agent.callers.length) indirect.append(html("p", "No orchestration uses these workflows."));
+    for (const {orchestration, paths} of agent.callers) {
+      const card = html("div", undefined, "usage-card");
+      const link = action(orchestration.name, () => setView(orchestrationView(orchestration)), "usage-title usage-parent");
+      link.prepend(icon("journey", 16));
+      card.append(link);
+      for (const {workflow, role} of paths) {
+        const path = action(undefined, () => openPath(orchestration, workflow), "usage-path");
+        path.append(html("span", role), workflow.name);
+        card.append(path);
+      }
+      indirect.append(card);
+    }
+  }
   function renderInspector() {
     const target = el("detail");
     target.parentElement.scrollTop = 0;
     target.replaceChildren();
+    if (selectedAgent) return inspectAgent(target, selectedAgent);
     if (projected() && inspectPart(target)) return;
     const pinned = pinnedTransition();
     if (pinned && inspectTransition) {
@@ -1046,15 +1128,10 @@
     const w = current.workflow, q = current.orchestration, stage = current.stage;
     const component = kind(current);
     el("node-kind").textContent = labels[component];
-    const badge = html("div", undefined, "kind-icon");
-    badge.append(icon(component, 23));
-    badge.style.background = palette[component][0];
-    badge.style.color = palette[component][2];
-    badge.style.borderColor = palette[component][1];
-    target.append(badge);
+    target.append(kindBadge(component));
     target.append(html("h2", current.triggerEntry ? current.title : w?.name ?? current.title));
     if (w && !current.triggerEntry) {
-      target.append(html("p", w.agents.length ? w.agents.join(" · ") : "Deterministic script", "roles"));
+      target.append(w.agentIds.length ? agentLinks(w.agentIds) : html("p", "Deterministic script", "roles"));
     }
     target.append(html("p", current.detail ?? w?.summary ?? current.note, "summary"));
     if (projected()) inspectWorker(target);
@@ -1144,14 +1221,12 @@
       } else {
         w.triggers.forEach(t => s.append(triggerView(t)));
       }
-      const authorizes = q => data.phaseModel.delivery[q.id]?.authorization === w.id;
-      const parents = Object.values(data.orchestrations).filter(q => q.allowedWorkflowIds.includes(w.id) || authorizes(q));
+      const parents = relationships.callers([w]);
       if (parents.length) {
         const related = html("div", undefined, "related");
-        for (const q of parents) {
-          const key = orchestrationView(q);
-          const node = guidesByView[key].nodes.find(n => n.workflow?.id === w.id);
-          related.append(action(authorizes(q) ? "Authorizes " + q.name : q.name, () => setView(key, node?.id)));
+        for (const {orchestration, paths} of parents) {
+          const prefix = paths.some(p => p.role === "Authorization handoff") ? "Authorizes " : "";
+          related.append(action(prefix + orchestration.name, () => openPath(orchestration, w)));
         }
         section(more, "Used by orchestrations").append(related);
       }
@@ -1271,6 +1346,46 @@
       reference.append(button);
     }
     renderWorkflowList();
+    renderAgentList();
+  }
+  function markAgent() {
+    for (const button of el("agent-list").querySelectorAll("button")) {
+      button.setAttribute("aria-current", String(selectedAgent?.id === button.dataset.agent));
+    }
+  }
+  function renderAgentList() {
+    const dest = el("agent-list");
+    dest.replaceChildren();
+    for (const agent of [...relationships.agents.values()].sort((a,b) => a.name.localeCompare(b.name))) {
+      if (!matchesSearch(agent.name, agent.id)) continue;
+      const button = action(undefined, () => selectAgent(agent), "agent-item");
+      button.dataset.agent = agent.id;
+      const count = agent.assignments.length;
+      button.title = agent.name + " · " + count + (count === 1 ? " workflow" : " workflows");
+      const total = html("span", count, "assignment-count");
+      total.setAttribute("aria-hidden","true");
+      button.append(icon("agent",16), html("span",agent.name), total);
+      dest.append(button);
+    }
+    el("agent-count").textContent = dest.children.length;
+    if (!dest.children.length) dest.append(html("p", "No agents match.", "nav-empty"));
+    markAgent();
+  }
+  function selectAgent(agent) {
+    selectedAgent = agent;
+    el("agent-group").open = true;
+    markAgent();
+    if (!mobile.matches) el("agent-list").querySelector('[aria-current=true]')?.scrollIntoView({block: "nearest"});
+    pushNavigation = true;
+    syncLink();
+    renderInspector();
+    if (panelToggle.getAttribute("aria-expanded") === "false") setInspector(true);
+  }
+  function leaveAgent() {
+    if (!selectedAgent) return;
+    selectedAgent = undefined;
+    pushNavigation = true;
+    markAgent();
   }
   function renderWorkflowList() {
     const dest = el("workflow-list");
@@ -1297,6 +1412,7 @@
     }
   }
   function selectNode(id, keep = false) {
+    leaveAgent();
     if (!keep) focusWorker(id);
     if (expanded !== id) expanded = null;
     if (!followsPin(id)) resetRoute();
@@ -1317,6 +1433,7 @@
   function revealNode(id, fromId = selected) {
     const node = flowNode(id), from = flowNode(fromId);
     if (!node) return;
+    leaveAgent();
     const handoff = issueGraph() && pinnedEdge && from?.type === "handoff" &&
       from.choices?.includes(id) && followsPin(from.id) && journeyRegion(node) === "delivery";
     if (handoff) followedHandoff = { from: fromId, to: id };
@@ -1529,6 +1646,7 @@
   });
   function setView(key, n) {
     pushNavigation = key !== view;
+    leaveAgent();
     if ((!prView(key) && (mode === "swim" || byActor)) ||
         (prView(key) && n && !flows[key].nodes.some(node => node.id === n))) {
       mode = "full";
@@ -1549,6 +1667,7 @@
   }
 
   el("scenario").addEventListener("change", e => {
+    leaveAgent();
     scene = e.target.value; step = 0;
     expanded = null;
     if (prView(view) && scene !== "none") {
@@ -1573,7 +1692,7 @@
   el("restart").addEventListener("click", () => moveTrace(-step));
   el("trace-prev").addEventListener("click", () => moveTrace(-1));
   el("trace-next").addEventListener("click", () => moveTrace(1));
-  const navGroups = [el("orchestration-group"), el("workflow-group")];
+  const navGroups = [el("orchestration-group"), el("workflow-group"), el("agent-group")];
   let previousGroups;
   el("finder").addEventListener("input", () => {
     if (el("finder").value.trim()) {
@@ -1754,7 +1873,7 @@
       if (compact.matches && !overview.open) setInspector(false);
     }
     if (event.target === el("finder") && event.key === "Enter") {
-      document.querySelector("#views button, #workflow-list button")?.click();
+      document.querySelector("#views button, #workflow-list button, #agent-list button")?.click();
       return;
     }
     if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey ||
@@ -1768,9 +1887,15 @@
   document.addEventListener("click", event => {
     if (!event.target.closest("#layer-menu")) el("layer-menu").open = false;
     if (event.target.closest("#menu")) return;
-    const target = event.composedPath().find(item => item instanceof Element && item.matches(".workflow-item,.nav-item,.map-node,.map-edge,.outline-row,.canvas-item:not([aria-expanded])"));
+    const usage = event.composedPath().find(item => item instanceof Element &&
+      item.matches(".agent-link,.agent-back,.usage-title,.usage-path"));
+    if (usage?.matches(".usage-parent") && compact.matches) setInspector(false);
+    if (usage && mobile.matches) {
+      document.querySelector(usage.matches(".usage-parent") ? ".center" : ".inspector").scrollIntoView();
+    }
+    const target = event.composedPath().find(item => item instanceof Element && item.matches(".workflow-item,.agent-item,.nav-item,.map-node,.map-edge,.outline-row,.canvas-item:not([aria-expanded])"));
     if (target || !event.target.closest("#navigation")) toggleMenu(false);
-    if (target?.matches(".workflow-item,.outline-row") && panelToggle.getAttribute("aria-expanded") === "false") setInspector(true);
+    if (target?.matches(".workflow-item,.agent-item,.outline-row") && panelToggle.getAttribute("aria-expanded") === "false") setInspector(true);
     if (!target || !matchMedia("(max-width: 1150px)").matches ||
         el("focus").getAttribute("aria-pressed") === "true") return;
     if (compact.matches) {
@@ -1800,7 +1925,10 @@
     requestAnimationFrame(frameGuide);
   }
   compact.addEventListener("change", () => setInspector(!compact.matches));
-  if (compact.matches) setInspector(false);
+  if (selectedAgent) {
+    el("orchestration-group").open = false;
+    el("agent-group").open = true;
+  } else if (compact.matches) setInspector(false);
   el("drawer-close").addEventListener("click", () => setInspector(false));
   panelToggle.addEventListener("click", () => setInspector(panelToggle.getAttribute("aria-expanded") !== "true"));
   byActor = experimental && mode === "full" && params.get("group") === "actor";
@@ -1858,6 +1986,10 @@
   if (!projected() && params.get("expand") === "1" && flowNode(selected)?.workflow) expanded = selected;
   setDrawingStyle(params.get("style") === "pencil");
   showList(mobile.matches);
+  if (selectedAgent) {
+    if (mobile.matches) document.querySelector(".inspector").scrollIntoView();
+    else el("agent-list").querySelector('[aria-current=true]')?.scrollIntoView({block: "nearest"});
+  }
   let lastWidth = viewport.clientWidth, lastHeight = viewport.clientHeight;
   new ResizeObserver(() => {
     const w = viewport.clientWidth, h = viewport.clientHeight;

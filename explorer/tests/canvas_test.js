@@ -116,7 +116,81 @@ async function checkPhases() {
   check(!get("[data-route]") && !get("#world").textContent.includes("Fix Review Comments"),"Standalone inherited a fix loop");
 }
 
+async function checkAgents() {
+  await openPage("index.html");
+  const snapshot = frame.contentWindow.FACTORY_SNAPSHOT;
+  const agents = Object.entries(snapshot.agents);
+  const choose = id => click('[data-agent="' + id + '"]');
+  const search = value => {
+    get("#finder").value = value;
+    get("#finder").dispatchEvent(new Event("input",{bubbles:true}));
+  };
+  check(!get("#agent-group").open && all("#agent-list button").length === agents.length,"Agent inventory");
+  click("#agent-group summary");
+  check(get("#agent-group").open,"Expand agents");
+  click("#agent-group summary");
+  search("CoDE RevieWer");
+  check(get("#agent-group").open && get("#agent-count").textContent === "1","Search agents");
+  get("#finder").dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));
+  check(param("agent") === "code-reviewer" && get("#detail h2").textContent === "Code Reviewer","Keyboard selection");
+  search("missing-agent");
+  check(get("#agent-count").textContent === "0" && get("#agent-list .nav-empty"),"No agents match");
+  search("");
+  check(!get("#agent-group").open && get("#orchestration-group").open && !get("#workflow-group").open,"Restore groups");
+  click("#agent-group summary");
+  check(all(".agent-steps").length === 1 && all(".agent-steps li").map(li => li.value).join() === "4,5,6","Step positions");
+  const membership = all(".membership").map(n => n.textContent);
+  check(membership[0] === "Solo session" && membership[1] === "Solo" && membership[2].startsWith("Shared with ") &&
+    all(".membership .agent-link").map(b => b.textContent).join() === "Senior Developer,Technical Writer","Step participants");
+  check(all(".usage-path").length === 4,"Review callers");
+  click(".usage-title");
+  check(!param("agent") && param("node") === "review" && get("#detail h2").textContent === "Code Review","Open workflow");
+  click(all(".agent-link").find(b => b.textContent === "Code Reviewer"));
+  click(all(".usage-title").find(b => b.textContent === "Standalone Code Review"));
+  check(!param("agent") && param("view") === "routes-standalone-review","Standalone link");
+  await new Promise(resolve => {
+    frame.onload = resolve;
+    frame.contentWindow.history.back();
+  });
+  check(param("agent") === "code-reviewer" && get('#agent-list [aria-current=true]').dataset.agent === "code-reviewer","Back to agent");
+  click(".membership .agent-link");
+  check(param("agent") === "senior-developer" && all(".agent-steps").length === 4,"Shared agent link");
+  const issue = all(".usage-title").filter(b => b.textContent === "Issue to PR Implementation");
+  check(issue.length === 1 && issue[0].parentElement.querySelectorAll(".usage-path").length === 4,"Grouped paths");
+  click(".agent-back");
+  check(!param("agent") && get("#detail h2").textContent === "Code Review","Restore inspector");
+
+  // Walk each configured path and verify the destination, including shared workflows.
+  for (const [id, agent] of agents) {
+    choose(id);
+    check(get("#detail h2").textContent === agent.name && all(".agent-steps").length === agent.usedBy.length,"Assignments for " + id);
+    if (!agent.usedBy.length) {
+      check(!get(".usage-card") && get("#detail").textContent.includes("No workflows are assigned"),"Unassigned " + id);
+    }
+    const paths = all(".usage-path").map(link => ({
+      parent: link.parentElement.querySelector(".usage-title").textContent,
+      workflow: link.lastChild.textContent
+    }));
+    for (const [index, path] of paths.entries()) {
+      choose(id);
+      click(all(".usage-path")[index]);
+      const parent = Object.values(snapshot.orchestrations).find(q => q.name === path.parent);
+      const key = {"issue-to-pr-implementation":"journey","pr-to-merge":"merge","pr-to-ready":"ready"}[parent.id] ?? "routes-" + parent.id;
+      check(param("view") === key && !param("agent") && get("#detail h2").textContent === path.workflow,"Path to " + path.workflow);
+    }
+  }
+  await openPage("index.html?agent=unknown");
+  check(!param("agent") && get("#node-kind").textContent !== "Agent","Unknown agent fallback");
+  frame.width = 960;
+  await openPage("index.html?agent=devops-engineer");
+  check(get("#panel-toggle").getAttribute("aria-expanded") === "true" && get("#detail h2").textContent === "DevOps Engineer","Agent drawer");
+  click("#drawer-close");
+  choose("code-reviewer");
+  check(get("#panel-toggle").getAttribute("aria-expanded") === "true","Reopen agent drawer");
+  frame.width = 1440;
+}
 async function run() {
+  await checkAgents();
   await checkPhases();
   await openPage("index.html");
   check(param("mode") === "phases" && get("#swim").hidden && get("#grouping").hidden,"Default controls");
@@ -220,6 +294,11 @@ async function run() {
     click("#"+mode);
     check(doc().documentElement.scrollWidth <= 390,"Mobile page overflow");
   }
-  report.textContent = "PASS " + count + " orchestrations, view changes, traces, exports, legacy links and mobile";
+  click("#menu");
+  click("#agent-group summary");
+  click('[data-agent="code-reviewer"]');
+  check(!get("#navigation").classList.contains("open") && get("#detail h2").textContent === "Code Reviewer","Mobile agent");
+  check(doc().documentElement.scrollWidth <= 390,"Mobile agent overflow");
+  report.textContent = "PASS " + count + " orchestrations, agent relationships, view changes, traces, exports, legacy links and mobile";
 }
 run().catch(e => { report.textContent = e.stack; });
