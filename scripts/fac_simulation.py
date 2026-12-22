@@ -7,6 +7,7 @@ import sqlite3
 from uuid import uuid4
 
 import fac_documents
+import fac_maintenance
 from fac_plan import digest, package
 
 TARGET = "local-simulation"
@@ -174,13 +175,19 @@ def transition(before, policy):
 
 def build(before, policy, revision):
     documents = before["target"] == fac_documents.KIND
+    maintenance = before["target"] == fac_maintenance.KIND
     expand = fac_documents.transition if documents else transition
+    if maintenance:
+        expand = fac_maintenance.transition
     operations, states = expand(before, policy)
     tools = ("fac_plan.py", "fac_simulation.py", "fac_writer.py", "fac_documents.py")
+    if maintenance:
+        tools += ("fac_maintenance.py",)
+    scope = fac_maintenance.SCOPE if maintenance else (fac_documents.scope(before) if documents else KEYS)
     toolchain = digest({name: Path(__file__).with_name(name).read_text() for name in tools})
     content = dict(toolchain=toolchain, kind="simulation-v1", target=before["target"], environment=before["environment"],
                    source=revision, evidence="synthetic", writable=False, policy=policy,
-                   baseline=digest(before), desired=digest(states[-1]), scope=list(fac_documents.scope(before) if documents else KEYS),
+                   baseline=digest(before), desired=digest(states[-1]), scope=list(scope),
                    operations=operations)
     return content, states
 
@@ -192,7 +199,7 @@ def propose(before, policy, revision, now):
 
 class LocalTarget:
     """Independent synthetic console. Each draft, publish or activation commits separately."""
-    def __init__(self, directory, profile="atomic", *, documents=None, binding=None):
+    def __init__(self, directory, profile="atomic", *, documents=None, binding=None, maintenance=None):
         self.path = directory / "synthetic.sqlite"
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("CREATE TABLE IF NOT EXISTS current (id INTEGER PRIMARY KEY, state TEXT)")
@@ -200,22 +207,66 @@ class LocalTarget:
                 token TEXT PRIMARY KEY, action TEXT, actor TEXT, prior TEXT, result TEXT)""")
             db.execute("""CREATE TABLE IF NOT EXISTS transfers (
                 approval TEXT PRIMARY KEY, action TEXT, prior TEXT, result TEXT)""")
-            if documents is not None:
+            if maintenance is not None:
+                if documents is not None or not binding:
+                    raise Blocked("invalid-maintenance-fixture")
+                state = fac_maintenance.seed(maintenance, binding)
+                db.execute("CREATE TABLE instances (id TEXT PRIMARY KEY, held TEXT, terminal TEXT)")
+                db.executemany("INSERT INTO instances VALUES (?,?,NULL)",
+                               [(k, digest(r)) for k, r in state["runs"].items()])
+                db.execute("INSERT INTO current VALUES (1, ?)", (json.dumps(state),))
+            elif documents is not None:
                 state = fac_documents.seed(directory, documents, binding)
                 fac_documents.check(state)
                 db.execute("INSERT INTO current VALUES (1, ?)", (json.dumps(state),))
             else:
                 db.execute("INSERT OR IGNORE INTO current VALUES (1, ?)", (json.dumps(initial(profile)),))
 
+    @staticmethod
+    def verify_instances(db, state):
+        """Check the independent runner ledger before accepting any drain or write."""
+        if state["target"] != fac_maintenance.KIND:
+            return
+        active, completed = {}, {}
+        for key, held, terminal in db.execute("SELECT * FROM instances"):
+            if terminal is None:
+                active[key] = held
+            else:
+                completed[key] = terminal
+        if active != {k: digest(r) for k, r in state["runs"].items()} or completed != state["completed"]:
+            raise Blocked("missing-runner-evidence")
+
     def observe(self):
         with closing(sqlite3.connect(self.path)) as db:
+            db.execute("BEGIN")
             state = json.loads(db.execute("SELECT state FROM current WHERE id=1").fetchone()[0])
+            self.verify_instances(db, state)
         if state["target"] == fac_documents.KIND:
             for row in state["resources"].values():
                 fac_documents.read(self.path.parent, row["config"])
                 if row["draft"]:
                     fac_documents.read(self.path.parent, row["draft"]["config"])
         return state
+
+    def runner_event(self, before, *, admission=None, completion=None):
+        """Only the independent fixture runner may start or finish a synthetic instance."""
+        if before["target"] != fac_maintenance.KIND or (admission is None) == (completion is None):
+            raise Blocked("invalid-runner-event")
+        if admission is not None:
+            after = fac_maintenance.admit(before, *admission)
+        else:
+            after = fac_maintenance.finish(before, completion)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            if digest(self.observe()) != digest(before):
+                raise Blocked("stale-runner-event")
+            if admission is not None:
+                key = admission[0]
+                db.execute("INSERT INTO instances VALUES (?,?,NULL)", (key, digest(after["runs"][key])))
+            else:
+                db.execute("UPDATE instances SET terminal=? WHERE id=?", (digest(completion), completion["run"]))
+            self.verify_instances(db, after)
+            db.execute("UPDATE current SET state=? WHERE id=1", (json.dumps(after),))
 
     def decide_transfer(self, action, approval, resolution=None):
         """Change fixture authority under the same conditional lock as simulated edits."""
@@ -251,21 +302,28 @@ class LocalTarget:
 
     def perform(self, token, op, before, after, authorize, *, actor="writer"):
         action, key = op["action"], op["resource"]
-        if actor == "operator" and before["capabilities"].get("operatorAudit") is not True:
-            raise Blocked("operator-evidence-unavailable")
-        if actor != executor(before, action) or op["executor"] != actor:
-            raise Blocked("wrong-executor")
-        row = after["resources"][key]
-        config = row["draft"]["config"] if action == "draft" else row["config"]
-        if before["target"] == fac_documents.KIND:
-            fac_documents.read(self.path.parent, config)
-        if digest(effect(before, action, key, config)) != digest(after):
+        if before["target"] == fac_maintenance.KIND:
+            if actor != "writer" or op["executor"] != actor:
+                raise Blocked("wrong-executor")
+            expected = fac_maintenance.effect(before, action, key)
+        else:
+            if actor == "operator" and before["capabilities"].get("operatorAudit") is not True:
+                raise Blocked("operator-evidence-unavailable")
+            if actor != executor(before, action) or op["executor"] != actor:
+                raise Blocked("wrong-executor")
+            row = after["resources"][key]
+            config = row["draft"]["config"] if action == "draft" else row["config"]
+            if before["target"] == fac_documents.KIND:
+                fac_documents.read(self.path.parent, config)
+            expected = effect(before, action, key, config)
+        if digest(expected) != digest(after):
             raise Blocked("unexpected-effect")
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             current = db.execute("SELECT state FROM current WHERE id=1").fetchone()[0]
             if digest(json.loads(current)) != digest(before):
                 raise Blocked("conditional-update-rejected")
+            self.verify_instances(db, after)
             authorize()
             result = json.dumps(after)
             db.execute("INSERT INTO effects VALUES (?, ?, ?, ?, ?)", (token, action, actor, current, result))
