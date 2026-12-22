@@ -100,8 +100,39 @@ The first direct Base64 transport rejected both controls. A diagnostic measured 
 
 This proves assisted, authenticated transport of a synthetic result. It does not prove automatic dispatch, access to production tool receipts, receiver-run binding before dispatch or persistent replay prevention across hosted machines. The session output is still untrusted. The [Ready verifier](review_handoff.py) uses a different purpose, an actual fix run ID, independent evidence and a durable one-use claim in offline tests. See [the remaining trust boundary](REVIEW_SEVERITY.md#signed-batch-and-recovery).
 
+## Calendar review, fix and CI rehearsal
+
+The [calendar fixture](../../scripts/review_cycle_fixture.py) builds a temporary bare Git repository with main and feature refs. Its PR identity is synthetic. It has no remote. No project repository, GitHub PR, external CI run, production secret or published automation is involved. The [isolated fixer](review_cycle_probe.py) is a script-only test harness with one fixed patch. Only that fixture can run.
+
+| Stage | Observed result |
+|---|---|
+| Initial checks | The existing smoke test passed. A new regression test reproduced missing Monday on `62f589d`. |
+| Calendar review | A hosted reviewer classified the weekly printout as MAJOR and the name as NIT using the compiled rubric and real fixture diff. The prompt identified both functions and the optional suggestion. |
+| Fixer preflight | The digest of the script's `AGENT_RUN_ID` matched the authenticated dispatch. This manual run had no orchestration instance. |
+| Corrupt input | A truncated receipt yielded false at both gates and no green CI result. The workflow itself completed. |
+| Signed input | Planning and application both verified the signed evidence, selected only `week` and returned matching receipt and run digests. The script produced `72cf55d` with the variable name unchanged. |
+| CI | The smoke and regression checks passed on that exact child commit. The old green result was rejected. |
+| Independent recheck | A fresh hosted reviewer received the corrected diff and returned CLEAR for the calendar and NIT for the name. CLEAR in this probe means no finding. It is never a severity. |
+| Ready replay | The external replay reproduced the same commit, consumed one attempt and returned to readiness checks. Reopening its ledger refused the same review on a fresh copy. |
+
+### How to reproduce
+
+Run `python3 scripts/test_review_cycle.py` for the credential-free version in CI. It executes the rendered scripts in separate processes. Tests also reject another receiver, changed receipt, changed IDs, incorrect CI head, an old green result and a second dispatch for the same review. The synthetic ref advances by compare-and-swap. A replay cannot overwrite a moved head.
+
+For another authorized hosted run, use the same empty project and manual-only drafts.
+
+1. Generate the initial prompt with `review_cycle_fixture.prompt` and the compiled Code Review candidate. Pin the project, reviewer workflow, returned run ID and fixer workflow independently. Use the [adapter](review_cycle.py) to build `target` from those values and the fixture head. Read the completed reviewer run and its `calendar` step through the authenticated connector. Use `attest` only after the independent local reproduction. It signs a synthetic result using a disposable local key.
+2. Render `scripts` with only the public key, target and policy. Set the draft to run plan, apply and ci in order. Give each step the hex receipt through `RECEIPT` as above. Read the draft back before dispatch. Run a truncated control and a valid control separately. Keep the expected digest and returned run ID outside the worker. Check each structured result.
+3. Recreate the fixed commit independently and check its ID against the CI step. Ask a fresh reviewer to check the full corrected diff, allowing CLEAR per function. Re-read both reviewer and fixer runs and their steps. Supply only projected fields to [rehearse](../../scripts/rehearse_review_cycle.py). It checks the dispatch, exact step identities, scope, hashes and CI evidence, then joins a synthetic Ready instance and synthetic GitHub review and posting records. A separate run-bound signature and durable claim guard a second temporary ref. Reopen the same ledger to check replay.
+
+### What remains unqualified
+
+The authenticated connector performed the cross-run reads outside the fixer. The hosted draft independently verified the signed producer input and bound its plan to its running ID. That input precedes dispatch. It cannot prevent another isolated run from replaying the preview. Each preview affects only its own disposable Git repository. The external verifier enforces a single application across runs in the rehearsal. The SQLite file in a run workspace is only a local guard.
+
+The hosted workflow never received the operator credential. Automatic collection of real posting records, authenticated parent lineage, a shared claim store and enforcement at the actual write boundary remain open. No general-purpose patch generation or branch delivery was tested here. Keep the candidate in shadow.
+
 ## Final inventory
 
-Eighteen manual runs completed in the isolated project. The marker remains at version 2 and the other eight workflows are drafts. This iteration added three drafts, with no publications, activations, repository selections or credential grants. The source stays inactive. No production changes were made.
+Twenty-three manual runs completed in the isolated project. The marker remains at version 2 and the other eleven workflows are drafts. This iteration added three drafts, with no publications, activations, repository selections or credential grants. The source stays inactive. No production changes were made.
 
 The [sanitized observations](review-severity-observation.json) retain the failed activation tests alongside the compiled controls. A change to the pin, calibration prompt or answer key requires fresh evidence. None of these results enables deployment.

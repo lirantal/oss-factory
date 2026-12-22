@@ -6,7 +6,7 @@ import sqlite3
 from compile_review import ROOT
 from fac_ownership import read
 from fac_severity import ready_route
-from review_cycle import confirm, read_review
+from review_cycle import completed, confirm, read_review, read_step
 from review_cycle_fixture import FIXED
 from review_handoff import claim_application, fix_batch, issue_fix, receive_fix
 from review_phase import READY, REVIEW, FIX
@@ -61,7 +61,8 @@ def fixture(target, receiver, pr):
     return policy, graph, index, release, identity, worker, receipt, state, proof
 
 
-def rehearse(pr, ledger, private, public, target, receiver, token_hash, run, steps, review_run, review_step):
+def rehearse(pr, ledger, private, public, target, receiver, token_hash, run, steps,
+             review_run, review_step, recheck):
     """The caller pins both connector run IDs and the transmitted receipt digest independently."""
     read_review(target, pr, review_run, review_step)
     new = confirm(target, receiver, token_hash, run, steps)
@@ -81,7 +82,13 @@ def rehearse(pr, ledger, private, public, target, receiver, token_hash, run, ste
     if fixed != new or pr.check(pr.original, False) or not pr.check(fixed):
         raise ValueError("Reconcile claimed change before any retry")
     # Re-enter Review with fresh identity and CI. Only the unchanged naming suggestion remains.
-    identity = dict(identity, head=fixed, attempt="fixture-second-review")
+    workflow, attempt, checked_head, second_run, second_step = recheck
+    meta, = completed(second_run, workflow, attempt, ["recheck"])
+    message = read_step(attempt, meta, second_step, "agent.run")["message"]
+    if (attempt in (target["attempt"], receiver) or checked_head != fixed
+            or message.strip().splitlines() != ["week CLEAR", "name NIT"]):
+        raise ValueError("Reconcile changed review on fixed head")
+    identity = dict(identity, head=fixed, attempt=attempt)
     worker = dict(worker, identity=identity, checkout=fixed, beforePost=fixed)
     receipt = dict(receipt, identity=identity, reviewId="second", findings=receipt["findings"][1:])
     state = dict(state, identity=identity, greenHead=fixed, liveHead=fixed, combinedAttempts=1, reviewId="second",

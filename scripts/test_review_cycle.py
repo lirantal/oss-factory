@@ -1,7 +1,6 @@
 """Hosted script replay using a bare, synthetic PR. No GitHub or Overcut client."""
 from copy import deepcopy
 from hashlib import sha256
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -60,9 +59,14 @@ class Cycle(unittest.TestCase):
         run = dict(self.run, workflowId="fix", runId="receiver", steps=deepcopy(steps))
         token_hash = sha256(self.token.encode()).hexdigest()
 
+        followup = dict(self.step, id="followup", runId="second-review", stepId="recheck",
+                        output=dict(message="week CLEAR\nname NIT"))
+        second = dict(self.run, workflowId="followup", runId="second-review", steps=[followup])
+        recheck = ("followup", "second-review", steps[2]["output"]["output"]["head"], second, followup)
+
         def check(pr, workflow, results):
             return rehearse(pr, self.root / "ledger.db", self.private, self.public, self.audience,
-                            workflow["runId"], token_hash, workflow, results, self.run, self.step)
+                            workflow["runId"], token_hash, workflow, results, self.run, self.step, recheck)
 
         for i, field, value in [(0, "receipt", "different"), (1, "threads", ["week", "name"]),
                                 (1, "newHead", self.pr.original), (2, "head", self.pr.original),
@@ -73,6 +77,12 @@ class Cycle(unittest.TestCase):
                 check(self.pr, run, damaged)
             self.assertEqual(self.pr.head(), self.pr.original)
         result = check(self.pr, run, steps)
+        trial = read(ROOT / "adapters/overcut/review-severity-observation.json")["canary"]["calendarCycle"]
+        self.assertEqual(trial["initialHead"], result["original"])
+        self.assertEqual(trial["fixedHead"], result["fixed"])
+        self.assertEqual(trial["selected"], steps[1]["output"]["output"]["threads"])
+        self.assertEqual(trial["collector"], "assisted")
+        self.assertEqual(trial["postingEvidence"], "synthetic")
         self.assertEqual(result["attempts"], 1)
         self.assertEqual(result["next"], "check-ready-evidence")
         self.assertTrue(self.pr.check(result["fixed"]))

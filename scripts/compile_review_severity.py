@@ -60,6 +60,8 @@ def report(root, check=False):
                 "Marker versions 1 and 2 returned distinct expected outputs. Future version numbers remain unreserved.",
                 "Cross-run agent lookup was unavailable. Same-run structured marker transfer passed.",
                 "A separate workflow verified a signed synthetic result via an operator relay and rejected an altered list.",
+                "Calendar fixture · one scoped fix, green CI on the new commit, naming suggestion retained.",
+                "The hosted verifier used an assisted reader. The separate local gate refused repeat application.",
                 "Real submission evidence, authenticated fixer identity and hosted replay prevention still need proof.", "",
                 "## Before rollout", "",
                 "Compiled skill · " + plan["policy"]["skill"]["revision"],

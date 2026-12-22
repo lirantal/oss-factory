@@ -75,6 +75,21 @@
       "alteredAccepted": false,
       "productionReceipts": false
     },
+    "calendarCycle": {
+      "scope": "disposable-git",
+      "initialHead": "62f589d8ac69d914d9ed8e0dcd5f8055e15b4b10",
+      "fixedHead": "72cf55da2fde8cf6ab66ff696a8b027858173f44",
+      "matchedRuntimeRun": true,
+      "truncatedAccepted": false,
+      "selected": ["week"],
+      "fixedGreen": true,
+      "oldGreenAccepted": false,
+      "recheck": ["CLEAR", "NIT"],
+      "attempts": 1,
+      "crossRunClaim": "external-rehearsal",
+      "collector": "assisted",
+      "postingEvidence": "synthetic"
+    },
     "markerPublications": [
       {
         "version": 1,
