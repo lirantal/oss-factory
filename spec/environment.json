@@ -2,6 +2,11 @@
   "formatVersion": 1,
   "repositoryMode": "selected",
   "repositories": {
+    "create-node-lib": {
+      "repository": "lirantal/create-node-lib",
+      "baseBranch": "main",
+      "optIn": true
+    },
     "paperlens": {
       "repository": "lirantal/paperlens",
       "baseBranch": "main",

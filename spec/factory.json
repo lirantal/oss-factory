@@ -4,10 +4,12 @@
   "projectName": "OSS Maintainer Factory",
   "repositories": {
     "tested": [
+      "lirantal/create-node-lib",
       "lirantal/paperlens"
     ],
     "workspaceInventory": [
       "lirantal/boxdown",
+      "lirantal/create-node-lib",
       "lirantal/discoprint",
       "lirantal/paperlens"
     ],
