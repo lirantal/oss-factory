@@ -246,7 +246,23 @@
         "code-reviewer",
         "technical-writer"
       ],
-      "credentials": []
+      "credentials": [],
+      "stepAgents": {
+        "prepare-review-plan": [
+          "senior-developer"
+        ],
+        "code-review": [
+          "code-reviewer"
+        ],
+        "optimize-review-item": [
+          "code-reviewer"
+        ],
+        "submit-review": [
+          "code-reviewer",
+          "senior-developer",
+          "technical-writer"
+        ]
+      }
     },
     "automated-ticket-triage": {
       "name": "Automated Ticket Triage",
@@ -268,7 +284,12 @@
       "agents": [
         "product-manager"
       ],
-      "credentials": []
+      "credentials": [],
+      "stepAgents": {
+        "triage-ticket": [
+          "product-manager"
+        ]
+      }
     },
     "create-pr-from-design": {
       "name": "Create PR from Design",
@@ -311,7 +332,30 @@
         "backend-developer",
         "frontend-developer"
       ],
-      "credentials": []
+      "credentials": [],
+      "stepAgents": {
+        "prep-context": [
+          "backend-developer"
+        ],
+        "planning": [
+          "backend-developer",
+          "frontend-developer"
+        ],
+        "setup-pr": [
+          "backend-developer"
+        ],
+        "implement-changes": [
+          "backend-developer",
+          "frontend-developer"
+        ],
+        "validate-implementation": [
+          "backend-developer",
+          "frontend-developer"
+        ],
+        "finalize-pr": [
+          "backend-developer"
+        ]
+      }
     },
     "generate-requirements": {
       "name": "Generate Requirements",
@@ -343,7 +387,19 @@
         "system-architect",
         "product-manager"
       ],
-      "credentials": []
+      "credentials": [],
+      "stepAgents": {
+        "analyze-ticket": [
+          "senior-developer"
+        ],
+        "requirements-session": [
+          "senior-developer",
+          "system-architect"
+        ],
+        "post-requirements": [
+          "product-manager"
+        ]
+      }
     },
     "auto-root-cause-analysis": {
       "name": "Auto Root Cause Analysis",
@@ -365,7 +421,12 @@
       "agents": [
         "root-cause-analysis-rca-expert"
       ],
-      "credentials": []
+      "credentials": [],
+      "stepAgents": {
+        "rca-session": [
+          "root-cause-analysis-rca-expert"
+        ]
+      }
     },
     "fix-review-comments": {
       "name": "Fix Review Comments",
@@ -399,7 +460,18 @@
       "agents": [
         "pr-review-fixer"
       ],
-      "credentials": []
+      "credentials": [],
+      "stepAgents": {
+        "plan-fixes": [
+          "pr-review-fixer"
+        ],
+        "apply-fixes": [
+          "pr-review-fixer"
+        ],
+        "report-fix": [
+          "pr-review-fixer"
+        ]
+      }
     },
     "generate-technical-design-proposal": {
       "name": "Generate Technical Design Proposal",
@@ -427,7 +499,16 @@
         "technical-writer",
         "product-manager"
       ],
-      "credentials": []
+      "credentials": [],
+      "stepAgents": {
+        "create-design": [
+          "senior-developer",
+          "technical-writer"
+        ],
+        "post-design": [
+          "product-manager"
+        ]
+      }
     },
     "break-down-ticket": {
       "name": "Break Down Ticket",
@@ -453,7 +534,15 @@
       "agents": [
         "senior-developer"
       ],
-      "credentials": []
+      "credentials": [],
+      "stepAgents": {
+        "evaluate-ticket": [
+          "senior-developer"
+        ],
+        "create-sub-tickets": [
+          "senior-developer"
+        ]
+      }
     },
     "snyk-evo-scan-merged-code": {
       "name": "Snyk Evo - Scan Merged Code",
@@ -481,7 +570,15 @@
       ],
       "credentials": [
         "SNYK_TOKEN"
-      ]
+      ],
+      "stepAgents": {
+        "prepare-target": [
+          "secure-coding"
+        ],
+        "report-findings": [
+          "secure-coding"
+        ]
+      }
     },
     "snyk-evo-verify-security-fix": {
       "name": "Snyk Evo - Verify Security Fix",
@@ -509,7 +606,15 @@
       ],
       "credentials": [
         "SNYK_TOKEN"
-      ]
+      ],
+      "stepAgents": {
+        "prepare-target": [
+          "secure-coding"
+        ],
+        "report-findings": [
+          "secure-coding"
+        ]
+      }
     },
     "github-issue-intake": {
       "name": "Authorize Intake",
@@ -584,7 +689,8 @@
       "agents": [],
       "credentials": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN"
-      ]
+      ],
+      "stepAgents": {}
     },
     "authorize-pr-to-ready": {
       "name": "Authorize PR to Ready",
@@ -643,7 +749,8 @@
       "agents": [],
       "credentials": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN"
-      ]
+      ],
+      "stepAgents": {}
     },
     "authorize-pr-to-merge": {
       "name": "Authorize PR to Merge",
@@ -702,7 +809,8 @@
       "agents": [],
       "credentials": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN"
-      ]
+      ],
+      "stepAgents": {}
     },
     "verify-and-merge-pr-to-main": {
       "name": "Verify and Merge PR to Main",
@@ -716,7 +824,8 @@
       "agents": [],
       "credentials": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN"
-      ]
+      ],
+      "stepAgents": {}
     },
     "assess-repository-scope": {
       "name": "Assess Repository Scope",
@@ -829,7 +938,12 @@
       ],
       "credentials": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN"
-      ]
+      ],
+      "stepAgents": {
+        "assess": [
+          "repository-scope-assessor"
+        ]
+      }
     },
     "deliver-fork-fix": {
       "name": "Deliver Fork Fix",
@@ -844,7 +958,8 @@
       "credentials": [
         "GITHUB_FORK_PUSH_TOKEN",
         "OVERCUT_FORK_DELIVERY_TOKEN"
-      ]
+      ],
+      "stepAgents": {}
     },
     "verify-ci": {
       "name": "Verify CI",
@@ -859,7 +974,8 @@
       "credentials": [
         "GITHUB_CI_AUTOMATION_TOKEN",
         "OVERCUT_FORK_DELIVERY_TOKEN"
-      ]
+      ],
+      "stepAgents": {}
     },
     "fix-ci-failures": {
       "name": "Fix CI Failures",
@@ -897,7 +1013,18 @@
       "agents": [
         "pr-review-fixer"
       ],
-      "credentials": []
+      "credentials": [],
+      "stepAgents": {
+        "plan-fixes": [
+          "pr-review-fixer"
+        ],
+        "apply-fixes": [
+          "pr-review-fixer"
+        ],
+        "report-fix": [
+          "pr-review-fixer"
+        ]
+      }
     }
   },
   "orchestrations": {

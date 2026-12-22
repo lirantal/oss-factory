@@ -52,8 +52,11 @@ def to_snapshot(spec):
             "id": key,
             "name": row["name"],
             "triggers": [adapt_trigger(trigger) for trigger in row["triggers"]],
-            "steps": [{"name": step["key"], "action": step["kind"]}
+            "steps": [{"name": step["key"], "action": step["kind"],
+                       "agentIds": row["stepAgents"][step["key"]]
+                       if step["kind"] in ("agent", "agent-session") else []}
                       for step in row["executionOrder"]],
+            "agentIds": row["agents"],
             "agents": [spec["agents"][agent]["name"] for agent in row["agents"]],
             "declaredAccess": [
                 {field: grants[key][field] for field in ("scope", "read", "readWrite")
@@ -97,6 +100,8 @@ def to_snapshot(spec):
         "lifecycle": json.loads((ROOT / "spec/pr-lifecycle.json").read_text(encoding="utf-8")),
         "projectName": spec["projectName"],
         "verifiedAt": spec["verifiedDate"],
+        "agents": {key: {"name": agent["name"], "usedBy": agent["usedBy"]}
+                   for key, agent in spec["agents"].items()},
         "workflows": published,
         "orchestrations": orchestrations,
         "repositories": {"securityScanScope": spec["repositories"]["securityScanScope"]},

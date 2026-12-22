@@ -84,6 +84,22 @@ class ExplorerBuildTest(unittest.TestCase):
             "securityScanScope": spec["repositories"]["securityScanScope"]
         })
 
+    def test_agent_inventory_and_ordered_step_assignments(self):
+        spec = json.loads(SPEC.read_text())
+        spec["agents"]["fixture"] = dict(name="Unassigned", usedBy=[], instructions="private-canary")
+        snapshot = to_snapshot(spec)
+        self.assertEqual(snapshot["agents"].keys(), spec["agents"].keys())
+        self.assertEqual(snapshot["agents"]["fixture"], {"name": "Unassigned", "usedBy": []})
+        self.assertNotIn("private-canary", json.dumps(snapshot))
+        for workflow in snapshot["workflows"]:
+            source = spec["workflows"][workflow["id"]]
+            self.assertEqual(workflow["agentIds"], source["agents"])
+            self.assertEqual({s["name"]: s["agentIds"] for s in workflow["steps"] if s["agentIds"]},
+                             source["stepAgents"])
+        review = next(w for w in snapshot["workflows"] if w["id"] == "code-review")
+        self.assertEqual(review["steps"][-1]["agentIds"],
+                         ["code-reviewer", "senior-developer", "technical-writer"])
+
     def test_spec_changes_reach_the_snapshot(self):
         spec = json.loads(SPEC.read_text(encoding="utf-8"))
         spec["orchestrations"]["standalone-review"]["entries"][0]["event"] = "fixture_event"
@@ -95,7 +111,7 @@ class ExplorerBuildTest(unittest.TestCase):
         snapshot = to_snapshot(spec)
         review = next(row for row in snapshot["workflows"] if row["id"] == "code-review")
         self.assertEqual(review["requestTriggers"][0]["event"], "fixture_event")
-        self.assertEqual(review["steps"][-1], {"name": "record-fixture-verdict", "action": "script"})
+        self.assertEqual(review["steps"][-1], {"name": "record-fixture-verdict", "action": "script", "agentIds": []})
         self.assertEqual(snapshot["prToReady"]["limits"]["steps"], 8)
         self.assertEqual(snapshot["prToReady"]["routes"][0]["when"], "fixture-finding")
 

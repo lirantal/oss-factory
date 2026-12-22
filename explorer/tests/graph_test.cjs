@@ -10,6 +10,22 @@ require(resolve(output, "flows.js"));
 const snapshot = window.FACTORY_SNAPSHOT;
 const views = window.makeFactoryFlows(snapshot);
 
+// Check the direct participants, distinct workflow members and reverse links independently.
+for (const w of snapshot.workflows) {
+  for (const step of w.steps) {
+    if (step.action === "agent") assert.equal(step.agentIds.length, 1);
+    else if (step.action === "agent-session") assert(step.agentIds.length > 0);
+    else assert.deepEqual(step.agentIds, []);
+    assert.equal(new Set(step.agentIds).size, step.agentIds.length);
+  }
+  assert.deepEqual([...new Set(w.steps.flatMap(s => s.agentIds))], w.agentIds, w.id);
+  assert.deepEqual(w.agentIds.map(id => snapshot.agents[id].name), w.agents, w.id);
+}
+for (const [id, agent] of Object.entries(snapshot.agents)) {
+  const consumers = snapshot.workflows.filter(w => w.agentIds.includes(id)).map(w => w.id);
+  assert.deepEqual([...agent.usedBy].sort(), consumers.sort(), id);
+}
+
 for (const [key, view] of Object.entries(views)) {
   const ids = new Set(view.nodes.map(node => node.id));
   assert.equal(ids.size, view.nodes.length, `Duplicate node in ${key}`);
@@ -514,7 +530,7 @@ require(resolve(output, "phase-model.js"));
   assert.deepEqual(W.slice(1).map(w => w.id).sort(), [...snapshot.orchestration.allowedWorkflowIds].sort());
   assert.deepEqual(R.map(([from, to, when]) => ({from: W[from].id, to: W[to].id, when})), snapshot.orchestration.routes);
   for (const w of W) {
-    assert.deepEqual(w.steps.map(({key, kind}) => ({name: key, action: kind})),
+    assert.deepEqual(w.steps.map(({key, kind, agentIds}) => ({name: key, action: kind, agentIds})),
       snapshot.workflows.find(row => row.id === w.id).steps);
     for (const step of w.steps) assert(step.note && step.name, w.id + "/" + step.key);
   }
@@ -526,7 +542,11 @@ require(resolve(output, "phase-model.js"));
   for (const q of Object.values(snapshot.orchestrations)) {
     const { W, groups, links, binding } = window.phasePlan(snapshot, q.id);
     const ids = W.map(w => w.id);
-    ids.forEach(id => seen.add(id));
+    for (const worker of W) {
+      seen.add(worker.id);
+      const source = snapshot.workflows.find(w => w.id === worker.id);
+      assert.deepEqual(worker.steps.map(s => s.agentIds), source.steps.map(s => s.agentIds), worker.id);
+    }
     assert.deepEqual(groups.flat(), ids.map((_,i)=>i));
     assert.deepEqual(ids.slice(binding ? 1 : 0).sort(), [...q.allowedWorkflowIds].sort(), q.id);
     assert.equal(links.length, q.routes.length + Number(Boolean(binding)));

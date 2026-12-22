@@ -38,7 +38,7 @@
   },
   "fingerprints": {
     "agent/product-manager": "a82b0e9c5d83bd09a11e2c2b1193977e8a1bd5f329cc34a9888b824bb9b58db4",
-    "automated-ticket-triage": "efe6a1c277c1e2ebb9796eb3a75a9dc15034c7773397ef59d7bbf7cec55bd920",
+    "automated-ticket-triage": "5b5c73ff1a49a6f22b2ff58162a31aa2dc3535fca81635163aff83627759233c",
     "binding/model": "e937a3a8e1e965700c00aa748a380cc8b21b71cb48296898f2ff2b53f47ce945",
     "binding/parameters": "deb56189ebc2dc5dbaf5bd492609e43a748008808b44320b1d17532b6da402b7",
     "binding/projectRepositoryMode": "69769ba635897ed47000a8e5a7b9ad91e0b6fae12e2f77d64d7d4951496b6d5d",

@@ -77,10 +77,26 @@ def project_workflow(archive, settings, agent_ids):
     workflow = archive["workflow"]
     native = workflow["definition"]
     steps = ordered_steps(native)
-    used_ids = dict.fromkeys(
-        agent for step in steps for agent in
-        [step["params"].get("agentId"), *(step["params"].get("agentIds") or [])] if agent
-    )
+    # Preserve session membership and ordering, even when two steps use the same agent.
+    assignments = {}
+    for step in steps:
+        params = step["params"]
+        if step["action"] == "agent.run":
+            if params.get("agentIds"):
+                raise ValueError("Unexpected session members on a single-agent step")
+            members = [params["agentId"]]
+        elif step["action"] == "agent.session":
+            if params.get("agentId"):
+                raise ValueError("Unexpected single agent on a session")
+            members = params["agentIds"]
+        else:
+            if params.get("agentId") or params.get("agentIds"):
+                raise ValueError("Unexpected agent assignment on a non-agent step")
+            continue
+        if not isinstance(members, list) or not members or len(members) != len(set(members)):
+            raise ValueError("Missing or duplicate step participant")
+        assignments[step["id"]] = members
+    used_ids = dict.fromkeys(agent for members in assignments.values() for agent in members)
     if set(used_ids) != {row["id"] for row in archive["refs"]["agents"]}:
         raise ValueError("Exported agent references disagree with the workflow steps")
     triggers = native["triggers"]
@@ -96,6 +112,7 @@ def project_workflow(archive, settings, agent_ids):
         "triggers": [project_trigger(trigger) for trigger in triggers],
         "executionOrder": [{"key": step["id"], "kind": STEP_KINDS[step["action"]]} for step in steps],
         "agents": [agent_ids[agent] for agent in used_ids],
+        "stepAgents": {key: [agent_ids[agent] for agent in members] for key, members in assignments.items()},
         "credentials": settings["secrets"],
     }
 

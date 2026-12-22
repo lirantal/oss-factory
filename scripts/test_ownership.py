@@ -104,6 +104,18 @@ class SnapshotOwnership(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "rebind"):
             build(self.root)
 
+    def test_sync_preserves_session_order_even_when_workflow_membership_is_unchanged(self):
+        key = "code-review"
+        before = read(self.spec)["workflows"][key]
+        steps = self.update(key, "workflows")["workflow"]["definition"]["steps"]
+        submit = next(s for s in steps if s["id"] == "submit-review")
+        submit["params"]["agentIds"].reverse()
+        self.apply()
+        after = read(self.spec)["workflows"][key]
+        self.assertEqual(after["agents"], before["agents"])
+        self.assertEqual(after["stepAgents"]["submit-review"], before["stepAgents"]["submit-review"][::-1])
+        self.assertEqual(after["stepAgents"]["code-review"], ["code-reviewer"])
+
     def test_workflow_shadow_sync_preserves_prompt_and_requires_rebind(self):
         from triage_workflow import build
         key = "automated-ticket-triage"
