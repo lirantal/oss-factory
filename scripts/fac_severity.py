@@ -1,7 +1,7 @@
 """Offline severity contract. Callers supply independently verified evidence, never raw PR text."""
 from fac_plan import digest
 from fac_review_worker import completed_review
-from review_phase import READY
+from review_phase import READY, MERGE
 
 LEVELS = ("BLOCKER", "MAJOR", "MINOR", "NIT")
 
@@ -15,7 +15,7 @@ def validate(policy):
             or policy["events"] != dict(BLOCKER="REQUEST_CHANGES", MAJOR="COMMENT", MINOR="COMMENT",
                                         NIT="COMMENT", empty="APPROVE")
             or type(policy["autoFix"]["combinedAttempts"]) is not int
-            or policy["autoFix"] != dict(caller=READY, eligible=list(LEVELS[:2]), advisory=list(LEVELS[2:]),
+            or policy["autoFix"] != dict(callers=[READY, MERGE], eligible=list(LEVELS),
                                          combinedAttempts=5)):
         raise ValueError("Unsupported severity or Ready policy")
 
@@ -83,6 +83,8 @@ def ready_route(policy, graph, identity, worker, submissions, evidence):
             continue
         levels.add(level)
         if level in policy["autoFix"]["eligible"]:
+            if current.get("actionable") is False and level in ("MINOR", "NIT"):
+                continue
             if (row.get("likelihood") not in ("ordinary", "rare")
                     or not all(text(row.get(k)) for k in ("scenario", "userImpact"))
                     or current.get("actionable") is not True or current.get("scoped") is not True

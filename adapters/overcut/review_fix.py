@@ -1,4 +1,4 @@
-"""Bind the Ready-only selection to the shared fixer's existing PR checks."""
+"""Bind the receipt selection to the shared fixer's existing PR checks."""
 from copy import deepcopy
 
 
@@ -52,8 +52,19 @@ def compile_fixer(original, script):
     apply = steps["apply-fixes"]
     apply["instruction"] = guard + (
         "On any mismatch leave the checkout unchanged.\n\n" + apply["instruction"])
+    report = steps["report-fix"]
+    marker = "\n\nReview thread reconciliation:"
+    report["instruction"] = report["instruction"].split(marker)[0] + marker + (
+        " Only after status pushed and independent confirmation of the prepared SHA on this PR, "
+        "compare the delivered diff against each addressed current thread. Use the existing GitHub "
+        "thread tool only for an unambiguously addressed factory bot thread with no human follow-up. "
+        "Recheck the head, author, open status and content first, resolve only that thread, then verify "
+        "resolution. Never resolve human discussions, deferred work, a patch, or an uncertain result. "
+        "If the capability or evidence is missing, leave it open and report the outstanding IDs. "
+        "Do not infer delivery from the plan or editor message."
+    )
     candidate["refs"]["contextParameters"] = [dict(
         key="review_fix_scope",
-        description="Review repair policy. Ready selects verified high findings only. "
+        description="Review repair policy. Ready checks bot review receipts at every severity. "
                     "Other authorized callers keep their existing scope.")]
     return candidate

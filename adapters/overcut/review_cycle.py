@@ -53,7 +53,7 @@ def attest(private, audience, pr, run, step):
 def scripts(public, audience, policy):
     """Bundle the same tested source in each isolated stage. No network loader or checkout."""
     if (not public.startswith(b"-----BEGIN PUBLIC KEY-----") or b"PRIVATE" in public
-            or audience["purpose"] != "calendar-review-v1" or policy["autoFix"]["eligible"] != ["BLOCKER", "MAJOR"]):
+            or audience["purpose"] != "calendar-review-v1" or policy["autoFix"]["eligible"] != ["BLOCKER", "MAJOR", "MINOR", "NIT"]):
         raise ValueError("Canary only")
     modules = [ADAPTER / "review_receipt.py", SCRIPTS / "review_cycle_fixture.py", ADAPTER / "review_cycle_probe.py"]
     # Import only from an isolated copy of checked-in files, never the workspace.

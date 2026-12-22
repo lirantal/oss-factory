@@ -43,32 +43,37 @@ def scope(repo, number, head, instance, run, get=github):
     review, = [r for r in rows if marker in (r.get("body") or "").splitlines()]
     require(review == rows[-1] and review["submitted_at"] and type(review["id"]) is int)
     comments = get(path + "/reviews/" + str(review["id"]) + "/comments?per_page=100")
-    high, advisory, seen = [], [], set()
+    # An empty review authenticates this pass. It does not erase prior bot threads.
+    prior = {r["id"]: r for r in rows[:-1] if r["state"] in ("COMMENTED", "CHANGES_REQUESTED")
+             and re.search(r"(?m)^<!-- fac-review [a-f0-9]{64} -->$", r.get("body") or "")}
+    earlier = [r for r in get(path + "/comments?per_page=100")
+               if r["pull_request_review_id"] in prior and not r.get("in_reply_to_id")
+               and r.get("line") is not None] if prior else []
+    allowed, seen = [], set()
     blocker = False
-    for row in comments:
-        require(bot(row) and row["pull_request_review_id"] == review["id"] and not row.get("in_reply_to_id")
+    for row in comments + earlier:
+        source = review if row in comments else prior[row["pull_request_review_id"]]
+        require(bot(row) and row["pull_request_review_id"] == source["id"] and not row.get("in_reply_to_id")
                 and row["original_commit_id"] == head and row["commit_id"] == head
-                and row["updated_at"] <= review["submitted_at"] and type(row["id"]) is int and row["id"] not in seen)
+                and row["updated_at"] <= source["submitted_at"] and type(row["id"]) is int and row["id"] not in seen)
         seen.add(row["id"])
         match = re.match(r"^\[(BLOCKER|MAJOR|MINOR|NIT)\]:?\s+\S", row["body"])
         require(match)
         level = match[1]
-        item = dict(comment=row["id"], path=row["path"], line=row["line"], level=level)
+        require(row["side"] == "RIGHT" and type(row["line"]) is int and row["line"] > 0)
         if level in ("BLOCKER", "MAJOR"):
-            require(row["side"] == "RIGHT" and type(row["line"]) is int and row["line"] > 0)
             require("[Re:" not in row["body"] and re.search(
                 r"\bScenario:\s+\S.+?\bImpact:\s+\S.+?\bLikelihood:\s+(ordinary|rare)\b", row["body"], re.I | re.S))
-            high.append(item)
-            blocker |= level == "BLOCKER"
-        else:
-            advisory.append(item)
-    require(high and review["state"] == ("CHANGES_REQUESTED" if blocker else "COMMENTED"))
-    evidence = [key, run, repo, number, review["id"], [(r["id"], r["body"], r["path"], r["line"]) for r in comments]]
-    return dict(mode="ready-high", review=review["id"], allowed=high,
-                fingerprint=sha256(json.dumps(evidence).encode()).hexdigest()), advisory
+        allowed.append(dict(comment=row["id"], review=source["id"], path=row["path"], line=row["line"], level=level))
+        blocker |= source is review and level == "BLOCKER"
+    event = "CHANGES_REQUESTED" if blocker else "COMMENTED" if comments else "APPROVED"
+    require(allowed and review["state"] == event)
+    evidence = [key, run, repo, number, review["id"], allowed, [r["body"] for r in comments + earlier]]
+    return dict(mode="ready-high", review=review["id"], allowed=allowed,
+                fingerprint=sha256(json.dumps(evidence).encode()).hexdigest())
 
 
-def check_patch(plan, advisory, head, fixed):
+def check_patch(plan, head, fixed):
     def diff(*args):
         return subprocess.check_output(["git", "diff", "--no-ext-diff", "--no-textconv", *args])
     files = {x["path"] for x in plan["allowed"]}
@@ -81,27 +86,26 @@ def check_patch(plan, advisory, head, fixed):
         for offset, count in ranges:
             left = int(offset)
             right = left + max(1, int(count or 1)) - 1
-            require(not any(x["path"] == path and x["line"] and left <= x["line"] <= right for x in advisory))
             require(any(x["path"] == path and left - 1 <= x["line"] <= right + 1 for x in plan["allowed"]))
 
 
 # Only these fixed strings may enter the instruction slot. Never interpolate PR data here.
+COMMON = (
+    "Consider every unresolved, non-outdated thread on the current head including prior reviews. "
+    "All severities are eligible, including MINOR and NIT. Severity alone never excludes a thread. "
+    "A concrete missing regression assertion is actionable when safe and in scope. "
+    "Read all pages. Deduplicate by thread ID and group overlapping fixes. "
+    "Assess each finding on its merits. Skip obsolete, already addressed or unrelated work. "
+    "Edit only clear, safe, scoped findings from the plan. Defer ambiguous requests."
+)
 POLICIES = {
-    "existing": (
-        "Policy existing. Consider every unresolved, non-outdated thread on the current head. "
-        "All severities are eligible, including MINOR and NIT. Severity alone never excludes a thread. "
-        "A concrete missing regression assertion is actionable when safe and in scope. "
-        "Assess each finding on its merits. Skip obsolete, already addressed or unrelated work. "
-        "Edit only clear, safe, scoped findings from the plan. Defer ambiguous requests."
-    ),
-    "ready-high": (
-        "Policy ready-high. Only the verified nonempty selection of MAJOR or BLOCKER findings is eligible. "
-        "Match each allowed root comment ID (GitHub database ID or comment URL), review ID, file, line and "
-        "severity to exactly one unresolved, non-outdated thread on the checked-out head. Require a "
-        "concrete failure, user impact, credible likelihood and safe actionable fix for each. "
-        "Exclude MINOR, NIT and unrelated threads even in the same file. Change only hunks at the selected "
-        "MAJOR or BLOCKER lines. Before editing require an exact match between the plan and the selected "
-        "threads. If the selection is empty or inconsistent with live threads, leave the checkout unchanged."
+    "existing": "Policy existing. " + COMMON,
+    # Keep the deployed binding name to avoid an unrelated parameter migration.
+    "ready-high": "Policy ready-high (legacy binding name). " + COMMON + (
+        " Intersect the verified candidate list with live open threads. Match each selected root comment ID "
+        "(GitHub database ID or comment URL), its own review ID, file, line and severity. "
+        "Skip resolved or outdated candidates. Change only hunks at selected lines. "
+        "If no selected thread is still open, leave the checkout unchanged."
     ),
 }
 
@@ -113,12 +117,12 @@ def main():
     if mode == "existing":
         plan = dict(mode=mode, fingerprint="existing")
     else:
-        plan, advisory = scope(os.environ["PR_REPO"], os.environ["PR_NUMBER"], sys.argv[1],
+        plan = scope(os.environ["PR_REPO"], os.environ["PR_NUMBER"], sys.argv[1],
                                os.environ["ORCHESTRATION_INSTANCE_ID"], os.environ["AGENT_RUN_ID"])
     if len(sys.argv) == 3:
         require(plan["fingerprint"] == os.environ["REVIEW_FINGERPRINT"])
         if mode == "ready-high":
-            check_patch(plan, advisory, sys.argv[1], sys.argv[2])
+            check_patch(plan, sys.argv[1], sys.argv[2])
     else:
         out.write_text(json.dumps(dict(json.loads(out.read_text()), review=plan, fixPolicy=POLICIES[mode],
                                        selection=json.dumps(plan, separators=(",", ":")))))

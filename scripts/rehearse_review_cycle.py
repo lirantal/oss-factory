@@ -42,7 +42,7 @@ def fixture(target, receiver, pr):
     for row in findings:
         key = row["threadId"]
         state["threads"][key] = dict(finding=deepcopy(row), current=True, unresolved=True, scoped=True,
-                                     actionable=True, reviewId=review, head=head)
+                                     actionable=key == "week", reviewId=review, head=head)
         body = "[" + row["importance"] + "] " + row["scenario"] + ". " + row["userImpact"]
         posted.append(dict(id=key, runStepId="submit", tool="add_pull_request_review_thread",
                            target=item, success=True, body=body))

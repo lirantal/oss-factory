@@ -85,6 +85,9 @@ class Routing(unittest.TestCase):
             self.add(level)
         self.route("hold")  # An inconsistent approval cannot conceal comments.
         self.receipt["event"] = "COMMENT"
+        self.route("hold")
+        for row in self.state["threads"].values():
+            row["actionable"] = False
         self.route("check-ready-evidence")
 
     def test_mixed_batch_uses_one_combined_round(self):
@@ -92,7 +95,7 @@ class Routing(unittest.TestCase):
             self.add(level)
         self.receipt["event"] = "REQUEST_CHANGES"
         self.state["combinedAttempts"] = 4
-        self.route("fix-review-comments", ["2", "4"])
+        self.route("fix-review-comments", ["1", "2", "3", "4"])
         self.state["combinedAttempts"] = 5
         self.route("hold")
 
@@ -125,7 +128,7 @@ class Routing(unittest.TestCase):
 
     def test_labels_in_prose_and_unmatched_threads_do_not_authorize_fixes(self):
         self.add("MINOR", scenario="The comment quotes [BLOCKER] in an example.")
-        self.route("check-ready-evidence")
+        self.route("fix-review-comments", ["1"])
         self.state["verifiedBot"] = False
         self.route("hold")
         self.state["verifiedBot"] = True
@@ -149,6 +152,7 @@ class Routing(unittest.TestCase):
 
     def handoff(self):
         self.add("MINOR")
+        self.state["threads"]["1"]["actionable"] = False
         self.add("MAJOR")
         self.index = read(ROOT / "adapters/overcut/index.json")
         self.release = {READY: 71, REVIEW: 72, FIX: 73}
@@ -322,7 +326,7 @@ class Publication(unittest.TestCase):
             self.assertEqual([row["slot"] for row in spans if
                               before[slice(*row["baseline"])] != after[slice(*row["candidate"])]], [])
             for phrase in ("MAJOR", "BLOCKER", "MINOR and NIT", "combined five-attempt", "Never merge",
-                           "Verify CI on the new head", "exact SHA", "direct successor", "never consume"):
+                           "Verify CI on the new head", "exact SHA", "direct successor", "openReviewThreads"):
                 self.assertIn(phrase, after)
         self.assertFalse(any(self.plan["paths"].values()))
         self.assertEqual(self.plan["impact"]["affected"], [])

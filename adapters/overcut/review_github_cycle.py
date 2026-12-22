@@ -56,7 +56,7 @@ def batch(policy, graph, target, repo, receipt, ci):
                        scenario="Print a full week" if line == 3 else "Read row_count",
                        userImpact="Monday is missing" if line == 3 else "Unclear name", likelihood="ordinary")
         findings.append(finding)
-        threads[thread["id"]] = dict(current=True, unresolved=True, scoped=True, actionable=True, head=head,
+        threads[thread["id"]] = dict(current=True, unresolved=True, scoped=True, actionable=line == 3, head=head,
                                      reviewId=review["id"], finding=finding)
     submission = dict(caller=READY, step="submit-review", identity=identity, success=True,
                       reviewId=review["id"], findings=findings, event="COMMENT")

@@ -17,7 +17,7 @@ def select(public, audience, token, head, eligible):
     if receipt != dict(head=head, repository="example/calendar", number=26,
                        findings={"week": "MAJOR", "name": "NIT"}):
         return None
-    return sorted(k for k, level in receipt["findings"].items() if level in eligible)
+    return sorted(k for k, level in receipt["findings"].items() if k == "week" and level in eligible)
 
 
 def stage(name, folder, run_id, public, audience, token, eligible):

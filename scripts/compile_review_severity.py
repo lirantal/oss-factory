@@ -43,9 +43,9 @@ def report(root, check=False):
     for key, paths in plan["paths"].items():
         summary.append(f"- {key} · " + (", ".join(paths) or "unchanged"))
     summary += ["", "## Ready decision", "",
-                "MINOR and NIT → report, consume zero attempts and check readiness evidence.",
-                "Eligible MAJOR and BLOCKER → one scoped batch, then CI on any new head.",
-                "Missing evidence or exhausted budget with high findings → hold.", "",
+                "Reconcile current and previous open threads. Include actionable MINOR and NIT.",
+                "All eligible severities → one scoped batch, then CI on any new head.",
+                "Missing evidence or exhausted budget with actionable findings → hold.", "",
                 "## Historical qualification · " + plan["versionQualification"]["asOf"], "",
                 "Paperlens #110 · three review receipts and four thread IDs matched GitHub.",
                 "Ready uses the current bot review and the instance marker. Agents verify open thread status.",
