@@ -5,7 +5,8 @@ import unittest
 from compile_review import ROOT
 from fac_ownership import read
 from fac_severity import calibrate, canonical, ready_route, validate
-from compile_review_severity import report
+from compile_review_severity import calibration_prompt, report
+from hashlib import sha256
 from overcut_projection import ordered_steps
 from review_handoff import fix_batch, same_batch
 from review_phase import READY, ISSUE, MERGE, FIX, REVIEW
@@ -298,6 +299,19 @@ class Proposal(unittest.TestCase):
             self.assertIn("parameter is configuration only", step["instruction"])
         self.assertIn("before grouping", steps[2]["instruction"])
         self.assertIn("leave the checkout unchanged", steps[3]["instruction"])
+
+    def test_calibration_only_sends_cases_and_compiled_rubric(self):
+        cases = read(ROOT / "spec/review-severity-holdout.json")
+        prompt = calibration_prompt(self.docs[REVIEW], cases)
+        trial = self.plan["canary"]["holdout"]
+        self.assertEqual(sha256(prompt.encode()).hexdigest(), trial["promptSha256"])
+        self.assertEqual([row["expected"] for row in cases], trial["expected"])
+        for mode in ("direct", "delegated"):
+            self.assertEqual(trial[mode], trial["expected"])
+        for row in cases:
+            self.assertEqual(prompt.count(row["change"]), 1)
+            row["expected"] = "NEVER SEND"
+        self.assertEqual(prompt, calibration_prompt(self.docs[REVIEW], cases))
 
     def test_hosted_controls_do_not_promote_the_proposal(self):
         trial = self.plan["canary"]

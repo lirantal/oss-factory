@@ -58,6 +58,12 @@
       "MAJOR",
       "BLOCKER"
     ],
+    "holdout": {
+      "promptSha256": "4349934afca30206712769571ef2e54fd935918d990c52efff161aa315c11275",
+      "expected": ["MAJOR", "NIT", "BLOCKER", "MINOR", "BLOCKER", "MINOR", "NIT", "MAJOR"],
+      "direct": ["MAJOR", "NIT", "BLOCKER", "MINOR", "BLOCKER", "MINOR", "NIT", "MAJOR"],
+      "delegated": ["MAJOR", "NIT", "BLOCKER", "MINOR", "BLOCKER", "MINOR", "NIT", "MAJOR"]
+    },
     "markerPublications": [
       {
         "version": 1,
