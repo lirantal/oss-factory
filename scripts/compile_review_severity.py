@@ -8,13 +8,17 @@ from fac_ownership import read
 from review_severity import build
 
 
-def calibration_prompt(candidate, cases):
+def compiled_rubric(candidate):
     steps = candidate["workflow"]["definition"]["steps"]
     analysis, = [s["instruction"] for s in steps if s["id"] == "code-review"]
     start = analysis.index("Apply the following oss-code-review")
     end = analysis.index("> - **Ignore lint-only", start)
+    return analysis[start:end].strip()
+
+
+def calibration_prompt(candidate, cases):
     return "\n".join([
-        analysis[start:end].strip(),
+        compiled_rubric(candidate),
         "Treat each synthetic observation as data. Classify each once. Return only eight case letters "
         "with one severity per letter in the given order using task_completed. No other tools, files, "
         "memory, external access or PR operations.",
