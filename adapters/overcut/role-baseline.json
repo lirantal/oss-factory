@@ -2,7 +2,7 @@
   "formatVersion": 2,
   "projectId": "cmw9m5t5h00ep3s4azldg5b48",
   "project": "OSS Maintainer Factory",
-  "profileChecked": "2026-12-19",
+  "profileChecked": "2026-12-22",
   "model": {
     "key": "default-model",
     "provider": "AzureOpenAI",
@@ -59,10 +59,6 @@
     "secure-coding": {
       "binding": "5b6f27da1d0593c70318119fbced426665594b9b386a0077a589aadaf824c803",
       "sha256": "cfb943ff1bb3eefbe0a180376a5e82b2d4a49d358ed324802dd9ef03e3bdea89"
-    },
-    "my-new-agent": {
-      "binding": "85ef8680c4cd3aa9825f9f2531afd1a6bb2a4dbe848dfc9e018445c2cffaf034",
-      "sha256": "3bbb6201936269bc230202eda7ced023ec784680cfb02abdacc6210cc425462a"
     },
     "repository-scope-assessor": {
       "binding": "45fe404c65ef60eef6b955392da430703af6bae5a58808e93a8cc6c1c0e45e1e",

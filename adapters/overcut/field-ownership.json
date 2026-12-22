@@ -873,69 +873,6 @@
     {
       "surface": "export",
       "section": "agents",
-      "key": "my-new-agent",
-      "path": "/name",
-      "mode": "shadow"
-    },
-    {
-      "surface": "export",
-      "section": "agents",
-      "key": "my-new-agent",
-      "path": "/description",
-      "mode": "shadow"
-    },
-    {
-      "surface": "export",
-      "section": "agents",
-      "key": "my-new-agent",
-      "path": "/baseAgentType",
-      "mode": "shadow"
-    },
-    {
-      "surface": "export",
-      "section": "agents",
-      "key": "my-new-agent",
-      "path": "/modelKey",
-      "mode": "shadow"
-    },
-    {
-      "surface": "export",
-      "section": "agents",
-      "key": "my-new-agent",
-      "path": "/additionalInstructions",
-      "mode": "shadow"
-    },
-    {
-      "surface": "export",
-      "section": "agents",
-      "key": "my-new-agent",
-      "path": "/availableTools",
-      "mode": "shadow"
-    },
-    {
-      "surface": "export",
-      "section": "agents",
-      "key": "my-new-agent",
-      "path": "/skills",
-      "mode": "shadow"
-    },
-    {
-      "surface": "export",
-      "section": "agents",
-      "key": "my-new-agent",
-      "path": "/mcpServers",
-      "mode": "shadow"
-    },
-    {
-      "surface": "export",
-      "section": "agents",
-      "key": "my-new-agent",
-      "path": "/secrets",
-      "mode": "shadow"
-    },
-    {
-      "surface": "export",
-      "section": "agents",
       "key": "repository-scope-assessor",
       "path": "/name",
       "mode": "shadow"

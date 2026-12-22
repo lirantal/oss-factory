@@ -2101,10 +2101,6 @@
         "snyk-evo-verify-security-fix"
       ]
     },
-    "my-new-agent": {
-      "name": "My new agent",
-      "usedBy": []
-    },
     "repository-scope-assessor": {
       "name": "Repository Scope Assessor",
       "usedBy": [

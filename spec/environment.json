@@ -57,7 +57,6 @@
       "system-architect": true,
       "pr-review-fixer": true,
       "secure-coding": true,
-      "my-new-agent": true,
       "repository-scope-assessor": true
     }
   },
