@@ -1,6 +1,6 @@
 # Agent roles and execution settings · Phase 5C
 
-FaC can reproduce all 13 saved role profiles and the 12 workflows that invoke them. The [snapshot](README.md) records agent checks on 2026-12-19 and published workflow and orchestration checks on 2026-12-21. This is a local comparison against those files. Published definitions still control execution.
+FaC can reproduce all 12 saved role profiles and the 12 workflows that invoke them. The [snapshot](README.md) records agent checks on 2026-12-22 and published workflow and orchestration checks on 2026-12-21. This is a local comparison against those files. Published definitions still control execution.
 
 ## Reproduce the comparison
 
@@ -20,12 +20,12 @@ Start with `fac-out/roles/summary.md`. The aggregate `plan.json` traces each mod
 
 | Source | Responsibility | Compatibility result |
 |---|---|---|
-| [Role definitions](../../spec/roles.json) | Reusable instructions, base role, model selection, explicit tools, integrations, credentials and skills | Nine fields per profile. Activation and color come from the snapshot. DevOps Engineer and My new agent remain unused. |
+| [Role definitions](../../spec/roles.json) | Reusable instructions, base role, model selection, explicit tools, integrations, credentials and skills | Nine fields per profile. Activation and color come from the snapshot. DevOps Engineer is the only unassigned profile. |
 | [Full workflows](../../spec/workflows.json) | Code Review and Automated Ticket Triage steps, prompts, scripts and participants | Reuses the Wave B compilers. See [Code Reviewer](REVIEW_ROLE.md) for prompt mentions and delegation. |
 | [Other assignments](../../spec/role-tasks.json) | Ten workflows with agent tasks. Sessions specify participants, goal, duration, signals and comment handling. | Generates agent parameters in place, preserving script bodies, prompts, triggers and native storage order. Six workflows without agents need no rendering here. |
 | [Bindings](role-bindings.json) and [baseline](role-baseline.json) | Translate stable keys into native names and pin the saved evidence | The shared baseline supersedes the Code Reviewer pilot pin. Profile bytes and index metadata identify the snapshot because role records have no published version ID. |
 
-The [ownership map](OWNERSHIP.md) covers 117 role fields. Ordered step arrays are single shadow fields. Only the agent parameters are authored for the ten additional workflows. A normal snapshot refresh can reveal drift. Review changed saved documents, bindings and usage before updating pins. Never copy a candidate over a snapshot to make the comparison pass.
+The [ownership map](OWNERSHIP.md) covers 108 role fields. Ordered step arrays are single shadow fields. Only the agent parameters are authored for the ten additional workflows. A normal snapshot refresh can reveal drift. Review changed saved documents, bindings and usage before updating pins. Never copy a candidate over a snapshot to make the comparison pass.
 
 ## Secure Coding
 

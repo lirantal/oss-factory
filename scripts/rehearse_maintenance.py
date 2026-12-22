@@ -159,9 +159,10 @@ def summary(plan):
               "Triage continued through the replacement and the retirement of the standalone Review copy.",
               "Handback preserved configuration and invalidated the earlier approval.", "",
               "## Inactive restore", "",
-              f"Saved inventory · {plan['baselineRestore']['resources']} resources",
-              f"Post-retirement copy · {recovery['resources']} resources",
-              f"Both restores resumed after {recovery['reused']} verified files.",
+              f"Saved inventory · {plan['baselineRestore']['resources']} resources, "
+              f"resumed after {plan['baselineRestore']['reused']} verified files.",
+              f"Post-retirement copy · {recovery['resources']} resources, "
+              f"resumed after {recovery['reused']} verified files.",
               "Zero activations, attached credentials or repeated writes. No running instances were replayed.",
               "Recovery requires the matching reviewed Git files. Embedded script pins still need target-specific review.",
               ""]

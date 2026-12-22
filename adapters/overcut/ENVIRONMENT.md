@@ -21,7 +21,7 @@ Start with `fac-out/environment/summary.md`. The graph lists script references, 
 | Setting | Desired source | Saved comparison |
 |---|---|---|
 | Project selection | [Environment](../../spec/environment.json) requires explicit opt-in and selected access | [Index](index.json) records SELECTED. The [install notes](README.md#install-in-a-new-overcut-project) confirm Paperlens. Boxdown and Discoprint appear in the workspace inventory only. |
-| Activation | Explicit booleans for each stable key | The [deployment inventory](README.md#deployment-inventory) records 18 active workflows and 14 active orchestrations on 2026-12-21. The [baseline](environment-baseline.json) ties these observations to published versions. All 13 agent files record active profiles, checked separately on 2026-12-19. |
+| Activation | Explicit booleans for each stable key | The [deployment inventory](README.md#deployment-inventory) records 18 active workflows and 14 active orchestrations on 2026-12-21. The [baseline](environment-baseline.json) ties these observations to published versions. The 12 agent files record active profiles. See the deployment inventory for the latest check. |
 | Project parameters | [Manifest](../../spec/factory.json) defaults and orchestration overrides | The index supplies the saved settings. The compiler translates stable parent keys to source IDs and finds parameter references in workflow steps. |
 | Workflow credential references | Environment aliases select workflow keys. The manifest describes the required grants. | The baseline maps each alias to a credential name. Index attachments, manifest references and script locations are cross-checked. Secret values remain external. |
 
