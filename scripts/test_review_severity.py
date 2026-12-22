@@ -20,6 +20,9 @@ class Routing(unittest.TestCase):
         cls.graph = build(ROOT)[2]
 
     def setUp(self):
+        self.reset_review()
+
+    def reset_review(self):
         self.identity = dict(kind="pr", repository="example/project", number=110, requester="maintainer",
                              eventId="event", requestId="request", instance="ready", attempt="one", head="a"*40)
         self.worker = dict(producer="code-review", success=True, final=True, identity=self.identity,
@@ -27,7 +30,7 @@ class Routing(unittest.TestCase):
         self.receipt = dict(caller=READY, step="submit-review", identity=self.identity, success=True,
                             reviewId="review-1", findings=[], event="COMMENT")
         self.state = dict(identity=deepcopy(self.identity), authorized=True, inScope=True, openNonDraft=True, freshAttempt=True, directReview=True,
-                          complete=True, liveHead="a"*40, greenHead="a"*40, combinedAttempts=0,
+                          verifiedBot=True, complete=True, liveHead="a"*40, greenHead="a"*40, combinedAttempts=0,
                           reviewId="review-1", threads={})
 
     def add(self, level, **changes):
@@ -85,10 +88,10 @@ class Routing(unittest.TestCase):
     def test_no_invented_impact_or_unverified_targets(self):
         for field in ("scenario", "userImpact", "likelihood"):
             with self.subTest(field=field):
-                self.setUp()
+                self.reset_review()
                 self.add("MAJOR", **{field: " "})
                 self.route("hold")
-        self.setUp()
+        self.reset_review()
         self.add("MAJOR")
         self.route("fix-review-comments", ["1"])
         for key in ("actionable", "scoped", "current", "unresolved", "reviewId", "head", "finding"):
@@ -97,6 +100,15 @@ class Routing(unittest.TestCase):
             self.route("hold")
             row[key] = original
         self.receipt["findings"].append(self.receipt["findings"][0])
+        self.route("hold")
+
+    def test_labels_in_prose_and_unmatched_threads_do_not_authorize_fixes(self):
+        self.add("MINOR", scenario="The comment quotes [BLOCKER] in an example.")
+        self.route("check-ready-evidence")
+        self.state["verifiedBot"] = False
+        self.route("hold")
+        self.state["verifiedBot"] = True
+        self.state["threads"]["extra"] = deepcopy(self.state["threads"]["1"])
         self.route("hold")
 
     def test_preserve_existing_boundaries(self):
@@ -163,6 +175,9 @@ class Proposal(unittest.TestCase):
                            "PRAISE → exclude", "concrete failure scenario", "user impact"):
                 self.assertIn(phrase, step)
         self.assertIn('"importance": "BLOCKER|MAJOR|MINOR|NIT"', analysis)
+        self.assertIn("all three fields below as its message", analysis)
+        self.assertEqual(prune.count("all four fields below as its message"), 2)
+        self.assertNotIn("Skipping optimization", prune)
         self.assertNotIn("Keep the highest", prune)
         self.assertIn("Retain distinct supported MINOR", prune)
         self.assertIn("BLOCKER → REQUEST_CHANGES", submit)

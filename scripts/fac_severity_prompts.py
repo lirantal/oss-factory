@@ -14,7 +14,7 @@ def ready_pass(policy):
     eligible = " or ".join(policy["autoFix"]["eligible"])
     advisory = " and ".join(policy["autoFix"]["advisory"])
     return (
-        "For this entire Ready request, actionable review findings means only " + eligible + ". "
+        "In this Ready request only " + eligible + " findings can be actionable for automatic review fixes. "
         + vocabulary(policy) + " Match the successful, immediately preceding Code Review submission and each "
         "thread ID to the authorized PR, instance, attempt, bot and exact live head with green CI. "
         "Require complete evidence including the concrete failure scenario, user impact and likelihood for "
@@ -61,12 +61,22 @@ def compose(bundle, policy):
             '  "scenario": "Concrete trigger and observed failure",',
             '  "userImpact": "Consequence for users or systems",',
             '  "likelihood": "ordinary|rare",')
+    replace(analysis, "Use the `",
+            ["Use the `", {"slot": "task-completed"}, "` tool with all three fields below as its message. "
+             "First reconcile every assigned file and finding count with the scratchpad. If any delegation "
+             "failed, the skill was unavailable or evidence is incomplete, report inconclusive instead."])
     optimize = prompts["optimize-review-item"]["lines"]
     replace(optimize, "2. If `review_comments_found`",
             "Stop as inconclusive on missing or contradictory results.",
             '2. If `review_comments_found` is "no" AND `total_findings` is 0:')
+    replace(optimize, "   - Use the `",
+            ["   - Use the `", {"slot": "task-completed"}, "` tool with all four fields below as its message."])
     replace(optimize, "     total_chunks: 0", "     total_chunks: 0", "     kept_findings: 0", "     chunk_names:")
-    replace(optimize, "### Deduplication", terms, *rubric, evidence,
+    replace(optimize, "## Step 4 - Return a summary", "## Step 4 - Return a summary",
+            ["Use the `", {"slot": "task-completed"}, "` tool with all four fields below as its message. "
+             "For a fully pruned set return no chunks and zero counts."], until="**Output Requirements**")
+    replace(optimize, "### Deduplication", "Reconcile the scratchpad with total_findings before pruning. "
+            "Stop as inconclusive on a missing item or count mismatch.", terms, *rubric, evidence,
             "Normalize before deduplication. Merge only identical defects with the same consequence. "
             "Keep the strongest substantiated impact with its own evidence, never the highest label by default. "
             "Do not promote repeated issues. Preserve scenario, userImpact, likelihood and canonical importance "
@@ -116,7 +126,9 @@ def compose(bundle, policy):
     for prefix in ("Return to chat only:", 'Return only: `"Review submitted:'):
         replace(submit, prefix, "Return the confirmed reviewId, event and counts from the single successful "
                 "submission. On failure return the error only.")
-    replace(submit, 'Return to chat a short status: `"Review submitted:',
+    replace(submit, "## Step 4 - Confirm to user", "## Step 4 - Confirm to user",
+            ["Use the `", {"slot": "task-completed"}, "` tool with the following complete result as its message."],
             "Return the exact reviewed head, confirmed reviewId, event and complete findings list. "
             "For each posted thread include threadId, canonical importance, scenario, userImpact and likelihood "
-            "from the corresponding chunk. Do not invent IDs or report success on missing evidence.")
+            "from the corresponding chunk. Do not invent IDs or report success on missing evidence.",
+            until="**DO NOT** use `")

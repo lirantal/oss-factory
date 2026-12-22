@@ -55,7 +55,7 @@ def ready_route(policy, graph, identity, worker, submissions, evidence):
     findings = receipt.get("findings")
     if (digest(evidence.get("identity")) != digest(identity)
             or not all(evidence.get(k) is True for k in ("authorized", "inScope", "openNonDraft",
-                                                  "freshAttempt", "directReview", "complete"))
+                                                  "freshAttempt", "directReview", "verifiedBot", "complete"))
             or identity["head"] != evidence.get("liveHead") or identity["head"] != evidence.get("greenHead")
             or type(attempts) is not int or not 0 <= attempts <= policy["autoFix"]["combinedAttempts"]
             or not isinstance(findings, list) or not isinstance(evidence.get("threads"), dict)
