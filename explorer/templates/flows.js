@@ -308,7 +308,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       }),
       workflow("scope", 786, 136, "Assess Repository Scope", "", { width: 250, height: 76, detail: "Compare the submission with the target repository’s purpose and exclusions. Only a verified in-scope result continues." }),
       node("scope-stop", 508, 136, "Stop after scope", "hold", "No downstream work", { width: 237, height: 72, detail: "On scope failure or missing decision, report the blocker and end the instance without retrying. Clear conflicts receive out-of-scope, an explanation and closure. Ambiguous or unverified results pause for a maintainer." }),
-      ...deliveryNodes("Review all actionable findings after green CI. "),
+      ...deliveryNodes("After green CI, consider actionable findings at every severity. A MINOR test gap can qualify for repair. "),
       workflow("mergeVerify", 24, 810, "Verify and Merge PR to Main", "Recheck the reviewed head and rules", {
         width: 247, detail: "This deterministic workflow verifies the current authorization label, approval from the configured reviewer on the exact current head, clear review threads, main branch policy, and mergeability. It evaluates CI on that exact head before attempting the merge.",
       }),

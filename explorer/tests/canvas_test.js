@@ -199,6 +199,7 @@ async function run() {
   check(get("#detail .summary").textContent.includes("MAJOR and BLOCKER"),"Fix selection");
   await openPage("index.html?view=merge&mode=phases&node=review");
   check(!get("#detail .summary").textContent.includes("MINOR and NIT"),"Ready policy leaked into Merge");
+  check(get("#detail .summary").textContent.includes("A MINOR test gap can qualify for repair"),"Missing Merge policy");
   await checkAgents();
   await checkPhases();
   await openPage("index.html");
