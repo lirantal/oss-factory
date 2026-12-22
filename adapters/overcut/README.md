@@ -8,17 +8,23 @@ See the [project binding comparison](ENVIRONMENT.md) for selection, activation, 
 
 On 2026-12-21, all 18 active published workflows and 14 active published orchestrations matched the version IDs in the index. Code Review also had unpublished changes. The snapshot retains its published version. On 2026-12-19, all 13 agent profiles matched the recorded role metadata and skill names. These checks do not establish effective runner permissions or credential coverage. Only Paperlens is verified.
 
-The project listing also included the following inactive objects outside the rebuild set.
+**22 December 2026 · Read-only cleanup review.** In the selected project, matching by ID accounted for the 18 indexed workflows, 14 orchestrations and 13 agents. All indexed workflows and orchestrations were active. The 14 orchestration version IDs matched. Code Review still had its indexed published version and separate unpublished edits. Preserve that draft. This inventory check did not re-export definitions or verify all workflow versions, grants, queued work or run history.
+
+The remaining 11 workflows and 8 orchestrations are outside the rebuild set. Six are from the [composition experiment](FAC_PILOT.md). The other 13 were already inactive. No lab is required for the committed offline tests.
 
 | Live state | Objects | Treatment |
 | --- | --- | --- |
+| Active flag, no published version | Review lab 01a29824 · Review pass and the Issue to PR, PR to Ready and PR to Merge inline orchestration drafts | Retire these four lab drafts first. Keep the three real delivery parents. |
+| Active flag, no published version | Review lab 01a29824 · Review fixture and Fix fixture workflows | Retire these two lab drafts after the lab parents. Keep Code Review and Fix Review Comments. |
+| Inactive workflows and orchestration | Temporary handoff producer, Temporary handoff consumer and Temporary run linkage (01a29424) | Older linkage probes. Leave disabled. |
+| Inactive workflow | Isolated Paperlens 110 fork dry run 01a29424 | Separate delivery experiment. Preserve its history and keep disabled. |
 | Retired orchestration | Standalone Review on PR Open | Keep disabled. Standalone Code Review now handles both events. |
 | Inactive workflow and orchestration | Paperlens event probe 01a29424 | Leave disabled. Binding test only. |
 | Inactive, never published | Phase 8.3 Requirements scope preview and Phase 8.4 Isolated analysis previews | Retired. Never publish or import either harness. |
 | Inactive workflows with committed versions | Intake probe 81 fixture check, Intake probe 81 count only, Phase 8.2 event binding check | Leave disabled. Exclude from the production inventory. |
 | Inactive orchestration with a committed version | Intake probe 81 isolated handoff | Leave disabled. Exclude from the production inventory. |
 
-Compare activation, publication and dependency references separately before retiring a diagnostic. Preserve historical evidence. The unused DevOps Engineer and My new agent profiles are part of the recorded inventory and are optional for a rebuild.
+**Retirement is a recommendation only.** No live changes were made. For a separately authorized cleanup, recheck the project and exact IDs against the index, draft contents, publication history, incoming references and pending instances. Stop on any new use or ambiguous identity. Preserve restricted evidence, prefer reversible deactivation and verify the production inventory afterward. Never publish a draft to clean it up. Deletion requires a separate decision about lost history. The unused DevOps Engineer and My new agent profiles are part of the recorded inventory and are optional for a rebuild.
 
 ## Offline maintenance
 
