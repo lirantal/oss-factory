@@ -32,6 +32,13 @@ class PullRequest:
         self.original = self.commit(SOURCE, "Print a weekly calendar", base)
         self.git("update-ref", "refs/heads/feature", self.original)
 
+    @classmethod
+    def open(cls, folder, original):
+        pr = cls.__new__(cls)
+        pr.repo = Path(folder) / "fixture.git"
+        pr.original = original
+        return pr
+
     def git(self, *args, data=""):
         env = dict(PATH=os.environ["PATH"], GIT_CONFIG_NOSYSTEM="1", HOME=str(self.repo.parent),
                    GIT_CONFIG_GLOBAL=os.devnull, GIT_ALLOW_PROTOCOL="")
