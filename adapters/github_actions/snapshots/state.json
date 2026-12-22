@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "kind": "detached-actions",
+  "jobs": {
+    "standalone-review": {"version": 1, "active": false, "draft": false},
+    "standalone-triage": {"version": 1, "active": false, "draft": false}
+  }
+}
