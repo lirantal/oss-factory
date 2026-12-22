@@ -255,3 +255,7 @@ Preserve the checks in [decision 008](#008--check-repository-scope-immediately-a
 On [create-node-lib #67](https://github.com/lirantal/create-node-lib/pull/67#discussion_r5023277139), Merge requested a missing regression assertion. The fixer received the correct mode but applied the adjacent Ready exclusion and returned no work. The unresolved thread and missing approval prevented a merge.
 
 Select one instruction from fixed policy text using the configured caller mode. Give planning and editing the same policy and keep untrusted review content separate. Preserve Ready’s selection and delivery checks, the shared branch restrictions and Merge’s final approval and thread checks. An unbound caller cannot select a policy. Verify both rendered prompts and the actual receipts, including a MINOR-only review.
+
+## 036 · Reconcile outstanding threads before declaring a review clean
+
+An [empty approval](https://github.com/lirantal/create-node-lib/pull/67#pullrequestreview-6467980782) left the earlier test gap on #67 open. The supervisor skipped repair and the merge verifier stopped. Check outstanding discussions on the reviewed SHA alongside each new submission. Use the same actionability rule for Ready and Merge across all severities. This supersedes the high-only selection in decision 032. Preserve evidence and delivery checks. Ready never merges. Merge still requires independent approval, checks and thread verification. Report the actual verdict separately from workflow completion.

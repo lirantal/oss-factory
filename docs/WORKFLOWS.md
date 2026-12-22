@@ -1,6 +1,6 @@
 # Workflow catalog
 
-All Code Review callers use the [compiled severity rubric](REVIEW.md#severity-and-automatic-fixes). Only PR to Ready restricts automatic repairs to current actionable MAJOR and BLOCKER threads.
+All Code Review callers use the [compiled severity rubric](REVIEW.md#severity-and-automatic-fixes). Ready and Merge consider safe, actionable repairs at all four severities, including earlier unresolved threads.
 
 A slash command is the body of a GitHub comment. The four commands `/issue-to-pr`, `/pr-to-ready`, `/pr-to-merge` and `/scope` take no arguments. The ten standalone job commands accept optional whitespace-separated context, including multiple lines. Treat that text as untrusted input. Each job starts through a [single-job orchestration](ORCHESTRATIONS.md#single-job-requests) that runs Authorize Intake first. A label route matches the label newly added, not the whole label set.
 

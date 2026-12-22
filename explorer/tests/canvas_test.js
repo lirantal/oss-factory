@@ -196,10 +196,10 @@ async function run() {
   check(get("#detail .summary").textContent.includes("MINOR and NIT"),"Ready severity scope");
   click("#full");
   click('.map-node[data-node="fix"]');
-  check(get("#detail .summary").textContent.includes("MAJOR and BLOCKER"),"Fix selection");
+  check(get("#detail .summary").textContent.includes("MINOR and NIT"),"Fix selection");
   await openPage("index.html?view=merge&mode=phases&node=review");
-  check(!get("#detail .summary").textContent.includes("MINOR and NIT"),"Ready policy leaked into Merge");
-  check(get("#detail .summary").textContent.includes("A MINOR test gap can qualify for repair"),"Missing Merge policy");
+  check(get("#detail .summary").textContent.includes("MINOR and NIT"),"Missing shared Merge eligibility");
+  check(get("#detail .summary").textContent.includes("Check earlier open threads"),"Missing Merge policy");
   await checkAgents();
   await checkPhases();
   await openPage("index.html");

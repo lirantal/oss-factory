@@ -47,11 +47,11 @@ def fragments(shared, policy, mode):
         ),
         "check-ready-evidence": (
             "Only complete as ready when there is affirmative evidence that the latest exact GitHub head "
-            "was reviewed, actionable blockers are resolved, and the applicable required checks for that "
+            "was reviewed, actionable findings from current and prior reviews are resolved, and the applicable required checks for that "
             "exact SHA have passed."
         ),
         "verify-and-merge-pr-to-main": (
-            "After a fresh zero-actionable-findings review on the current head, dispatch Verify and Merge PR to Main."
+            "Only after a fresh approval with zero actionable findings and no active review threads on the current head, dispatch Verify and Merge PR to Main."
         ),
     }[policy["clean"]]
     if policy["entry"] == "linked-implementation-pr":
@@ -76,8 +76,10 @@ def fragments(shared, policy, mode):
             "clean": clean,
             "report": report,
         }
-    decision = ("Dispatch Fix Review Comments only immediately after a successful review with a clear "
-                f"{qualifier}actionable finding.") if compatibility else common
+    from fac_severity_prompts import thread_pass
+    decision = thread_pass(qualifier)
+    if not compatibility:
+        decision = decision.replace("exact live head", "exact current head")
     return {
         "pass": "Inspect the exact reviewed head SHA and all actionable findings. " + decision
                 + " Count both fixers together, at most five combined fix attempts. Never start a sixth.",
@@ -151,14 +153,15 @@ def render(graph, spec, index, register, archives, mode="compatibility"):
             from fac_severity_prompts import ready_pass
             decision = ready_pass(graph["severity"])
             if graph["review"]["pass"]["eligibility"] == "reproduced-clear-scoped-current":
-                decision = decision.replace("actionable high thread IDs", "reproduced, actionable high thread IDs")
+                decision = decision.replace("scoped, actionable", "scoped, reproduced, actionable")
             replacement["pass"] = decision if mode == "compatibility" else decision.replace("exact live head", "exact current head")
         value, spans = splice(native["instructions"], pin["slots"], replacement, parent["source"])
-        if key == READY:
+        if key in (READY, MERGE):
             for span in spans:
                 if span["slot"] == "pass":
                     span["sources"].extend(["spec/review-severity.json#/autoFix",
-                                            "scripts/fac_severity_prompts.py#ready_pass"])
+                                            "scripts/fac_severity_prompts.py#ready_pass" if key == READY else
+                                            "scripts/fac_severity_prompts.py#thread_pass"])
         candidate["orchestration"]["definition"]["instructions"] = value
         candidates[key] = candidate
         sources[key] = {

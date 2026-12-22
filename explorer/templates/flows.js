@@ -186,7 +186,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("merge", "scan-access"), edge("scan-access", "scan"), edge("marked", "verify", { type: "choice" }), edge("verify", "verified")],
   };
   const q = data.prToReady;
-  const readyPolicy = "Only actionable MAJOR and BLOCKER threads enter a fix batch. MINOR and NIT remain visible without using a fix attempt. Required checks still apply. ";
+  const repairPolicy = "Check earlier open threads alongside the new review. Batch safe, actionable findings at every severity, including MINOR and NIT. Recheck CI after delivery. ";
   const authTriggers = w[names.prAuth]?.triggers;
   const deliveryRoutes = [
       route(names.scope, names.verifyCI, "verified-in-scope", ["scope","verifyCI"]),
@@ -200,11 +200,11 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       route(names.deliver, names.verifyCI, "verified-fork-push", ["deliver","pr-push","verifyCI"]),
   ];
   const deliveryNodes = policy => [
-      workflow("verifyCI", 24, 675, "Verify CI", "Check this head before review", { detail: "Approve pending PR runs after verifying scope and the entire diff. Changes under .github/ need manual approval. Recheck pending runs once. Only green CI reaches Code Review." }),
+      workflow("verifyCI", 24, 675, "Verify CI", "Check this head before review", { detail: "Approve pending PR runs after verifying scope and the entire diff. Changes under .github/ need manual approval. Recheck pending runs once. Collect earlier open thread IDs on green CI, then run Code Review." }),
       workflow("repair", 280, 675, "Fix CI Failures", "Diagnose failed jobs", { detail: "Use failed jobs and steps on this head to reproduce a scoped issue. Never alter workflows or bypass tests. Each fix consumes one shared round." }),
       node("ci-stop", 540, 675, "CI blocked", "hold", "Manual approval or missing evidence", { detail: "Stop if approval is manual, CI remains unavailable or a safe fix cannot be identified." }),
       workflow("review", 24, 280, "Code Review", "Check out the exact PR head", { width: 210, detail: policy + "Fetch refs/pull/<number>/head from GitHub and check out its commit. This works for branches in the upstream repo and branches in forks." }),
-      workflow("fix", 273, 280, "Fix Review Comments", "Prepare scoped fixes locally", { width: 210, detail: policy + "Starts when review finds a clear actionable issue. The workflow checks out the current PR head and prepares local commits. Delivery then checks the exact destination and reviewed commit." }),
+      workflow("fix", 273, 280, "Fix Review Comments", "Prepare scoped fixes locally", { width: 210, detail: policy + "Inspect outstanding threads even on an empty approval. The workflow checks out the current PR head and prepares local commits. Delivery then checks the exact destination and reviewed commit." }),
       node("pr-branch", 522, 280, "Branch and push access", "decision", "Verify where the fix can go", { width: 207, detail: "For an in-repo PR, push only to its eligible source branch. For a fork, GitHub maintainer edits must be enabled and the runner credential must be able to push to that specific branch. " + data.routing.patch }),
       node("pr-push", 772, 280, "Fix commit pushed", "handoff", "Existing PR branch updated", { width: 288, detail: "GitHub accepts the update to the exact PR source branch. The orchestration verifies CI and reviews the new head before proceeding.", choices: ["verifyCI"] }),
       node("pr-patch", 772, 402, "Patch or suggestions posted", "handoff", "Push unavailable · keep the PR open", { width: 288, detail: "A verified branch can still reject a push. The runner can offer suggestions or a patch on the original PR. " + data.routing.patch, choices: ["pr-wait"] }),
@@ -218,7 +218,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("verifyCI", "repair", { caption: "Reproducible failure", type: "choice" }),
       edge("verifyCI", "ci-stop", { caption: "Manual approval or blocked", type: "hold" }),
       edge("repair", "pr-branch", { caption: "Deliver a scoped CI fix" }),
-      edge("review", "fix", { type: "choice", path: "pr-fix", caption: merge ? "Actionable finding" : "Actionable MAJOR or BLOCKER" }),
+      edge("review", "fix", { type: "choice", path: "pr-fix", caption: "New or open finding" }),
       edge("fix", "pr-branch", { path: "pr-fix", caption: "Fix workflow prepares commits and verifies delivery" }),
       edge("pr-branch", "deliver", { type: "choice", caption: "Fork permission denied", out: "bottom", input: "top", points: [[580, 380], [378, 380]], start: [580, 362] }),
       edge("deliver", "pr-push", { out: "bottom", input: "right", points: [[378, 628], [1100, 628], [1100, 321]], caption: "Verified push" }),
@@ -250,7 +250,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       node("pr-ready", 774, 50, q.name, "orchestration", "Authorized review and fixes", { width: 270, orchestration: q, detail: "Check scope, then verify CI before review. The authorized request is the approval to proceed. The supervisor can run up to five combined CI and review fix rounds." }),
       workflow("scope", 774, 148, "Assess Repository Scope", "", { width: 270, height: 76, detail: "Compare the submission with the target repository’s purpose and exclusions. Only a verified in-scope result continues." }),
       node("scope-stop", 508, 148, "Stop after scope", "hold", "No downstream work", { width: 237, height: 72, detail: "On scope failure or missing decision, report the blocker and end the instance without retrying. Clear conflicts receive out-of-scope, an explanation and closure. Ambiguous or unverified results pause for a maintainer." }),
-      ...deliveryNodes(readyPolicy),
+      ...deliveryNodes(repairPolicy),
       node("pr-checks", 24, 430, "Required checks pass", "decision", "On the latest reviewed commit", { width: 210, detail: "The reviewed head has no actionable blockers and its required GitHub checks pass. Pending, failing, or unknown checks keep the PR from being marked ready." }),
       node("pr-done", 24, 551, "Ready for maintainer", "done", "Merge stays with the maintainer", { width: 210, detail: "The orchestration records the result. The maintainer controls merge and draft status." }),
     ],
@@ -263,7 +263,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("pr-ready", "scope", { out: "bottom", input: "top", path: "orchestration-entry", caption: "Check repository scope first" }),
       edge("scope", "scope-stop", { out: "left", input: "right", caption: "Stop before further work" }),
       ...deliveryEdges(false),
-      edge("review", "pr-checks", { out: "bottom", input: "top", type: "choice", path: "pr-complete", caption: "Clear or advisory only" }),
+      edge("review", "pr-checks", { out: "bottom", input: "top", type: "choice", path: "pr-complete", caption: "No outstanding work" }),
       edge("pr-checks", "pr-done", { out: "bottom", input: "top", path: "pr-complete", caption: "Record readiness after GitHub checks pass" }),
     ],
   };
@@ -308,7 +308,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       }),
       workflow("scope", 786, 136, "Assess Repository Scope", "", { width: 250, height: 76, detail: "Compare the submission with the target repository’s purpose and exclusions. Only a verified in-scope result continues." }),
       node("scope-stop", 508, 136, "Stop after scope", "hold", "No downstream work", { width: 237, height: 72, detail: "On scope failure or missing decision, report the blocker and end the instance without retrying. Clear conflicts receive out-of-scope, an explanation and closure. Ambiguous or unverified results pause for a maintainer." }),
-      ...deliveryNodes("After green CI, consider actionable findings at every severity. A MINOR test gap can qualify for repair. "),
+      ...deliveryNodes(repairPolicy),
       workflow("mergeVerify", 24, 810, "Verify and Merge PR to Main", "Recheck the reviewed head and rules", {
         width: 247, detail: "This deterministic workflow verifies the current authorization label, approval from the configured reviewer on the exact current head, clear review threads, main branch policy, and mergeability. It evaluates CI on that exact head before attempting the merge.",
       }),

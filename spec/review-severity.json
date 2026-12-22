@@ -17,9 +17,8 @@
   "legacy": {"CRITICAL": "BLOCKER", "SUGGESTION": "NIT", "PRAISE": null},
   "events": {"BLOCKER": "REQUEST_CHANGES", "MAJOR": "COMMENT", "MINOR": "COMMENT", "NIT": "COMMENT", "empty": "APPROVE"},
   "autoFix": {
-    "caller": "pr-to-ready",
-    "eligible": ["BLOCKER", "MAJOR"],
-    "advisory": ["MINOR", "NIT"],
+    "callers": ["pr-to-ready", "pr-to-merge"],
+    "eligible": ["BLOCKER", "MAJOR", "MINOR", "NIT"],
     "combinedAttempts": 5
   }
 }

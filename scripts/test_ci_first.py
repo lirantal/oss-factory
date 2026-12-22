@@ -10,7 +10,7 @@ verify, = workflow("verify-ci")
 assert verify["action"] == "script.run"
 source = verify["params"]["script"].split("<<'PY'\n")[1].rsplit("\nPY", 1)[0]
 compile(source, "verify", "exec")
-source = source[:source.index("def github(")] + source[source.index("def pr("):]
+source = source[:source.index("def github(")] + source[source.index("def open_threads("):]
 source = source.replace("reader.start()", "reader.read = read")
 assert "HTTPSConnection(\"api.github.com\"" not in source and "reader.start()" not in source
 sha = "a"*40
@@ -38,13 +38,13 @@ def test(case, expected, writes=0, *, merge=False):
             steps.insert(3, dict(id="delivered", workflowId="cmxw6456r00cr13z0jqcaemf6", runId="fork",
                                  runStatus="Completed", causedByStepIds=["fixed"]))
         current["causedByStepIds"]=[steps[-2]["id"]]
-    instance = dict(id="instance", orchestrationId="cmxre6zbf03946356bd2s9v5a", orchestrationVersionNumber=9,
+    instance = dict(id="instance", orchestrationId="cmxre6zbf03946356bd2s9v5a", orchestrationVersionNumber=10,
                     itemKey="Github:pr:lirantal/demo#2", steps=steps)
     label = "pr-to-merge-authorized" if merge else "pr-to-ready-authorized"
     if merge:
-        instance.update(orchestrationId="cmxrpnxk903s454k1tayisjst", orchestrationVersionNumber=4)
+        instance.update(orchestrationId="cmxrpnxk903s454k1tayisjst", orchestrationVersionNumber=5)
     if case == "swapped_version":
-        instance["orchestrationVersionNumber"] = 9 if merge else 4
+        instance["orchestrationVersionNumber"] = 10 if merge else 5
     if case == "child_instance":
         instance["orchestrationId"] = "review-child"
     if case == "child_result":
@@ -59,10 +59,10 @@ def test(case, expected, writes=0, *, merge=False):
         job = next(s for s in steps if s["runId"] == key)
         action, version, data = {
             "before": ("decide", "4" if case=="old_scope" else "5", decision),
-            "fixed": ("deliver-fix", {"review_fix": "8", "old_review_fix": "7"}.get(case, "2"),
+            "fixed": ("deliver-fix", {"review_fix": "9", "old_review_fix": "8"}.get(case, "2"),
                       dict(status="patch" if case.startswith("fork") else "pushed", preparedHead=sha)),
-            "first": ("verify", "4" if case=="old_retry" else "5", dict(status="pending", head=sha)),
-            "fork": ("deliver", "8", dict(stage="verified", dryRun=case=="fork_dry_run", commit=sha)),
+            "first": ("verify", "5" if case=="old_retry" else "6", dict(status="pending", head=sha)),
+            "fork": ("deliver", "9", dict(stage="verified", dryRun=case=="fork_dry_run", commit=sha)),
         }[key]
         step=dict(id=key,stepId=action,action="script.run",runId=key,status="Completed")
         if op=="get_workflow_run":
@@ -118,9 +118,26 @@ def test(case, expected, writes=0, *, merge=False):
         env=dict(PR_REPO=repo,PR_NUMBER="2",OC_OUTPUT_FILE=str(out),AGENT_RUN_ID="now",
                  ORCHESTRATION_INSTANCE_ID="instance",OVERCUT_FORK_DELIVERY_TOKEN="fake",GITHUB_CI_AUTOMATION_TOKEN="fixture")
         with patch.dict(os.environ,env,clear=True), patch("time.sleep"), patch("time.monotonic",side_effect=[0,1,999]):
-            exec(source,dict(read=read,github=github))
+            def threads(owner, name, number, cursor):
+                assert (owner, name, number) == ("lirantal", "demo", "2")
+                if case == "partial":
+                    return {"errors": [{"message": "incomplete"}]}
+                entries = [dict(id="old", isResolved=True, isOutdated=False),
+                           dict(id="stale", isResolved=False, isOutdated=True)]
+                if case == "missing":
+                    del entries[0]["isResolved"]
+                if cursor:
+                    assert cursor == "page2"
+                    entries = [dict(id="prior", isResolved=False, isOutdated=False)]
+                more = case in ("prior", "moving") and cursor is None
+                pull = dict(headRefOid="c"*40 if cursor and case == "moving" else sha,
+                            reviewThreads=dict(nodes=entries, pageInfo=dict(hasNextPage=more, endCursor="page2")))
+                return dict(data=dict(repository=dict(pullRequest=pull)))
+            exec(source,dict(read=read,github=github,read_threads=threads))
         result=json.loads(out.read_text())
         assert result["status"]==expected and len(posted)==writes,(case,result,posted)
+        if expected == "green":
+            assert result["openReviewThreads"] == (["prior"] if case == "prior" else [])
         if case=="failure":
             assert result["failures"][0]["job"]==1
             # The secret-free fixer independently checks the live label, head and failed jobs.
@@ -152,6 +169,9 @@ for merge in (False, True):
     for case in ("deny", "rename", "page2"):
         test(case, "manual", merge=merge)
     test("allow", "green", 1, merge=merge)
+    test("prior", "green", 1, merge=merge)
+    for incomplete in ("partial", "moving", "missing"):
+        test(incomplete, "blocked", 1, merge=merge)
     for case in ("after_fix", "review_fix", "fork", "retry"):
         test(case, "green", 1, merge=merge)
     for case in ("old_review_fix", "old_scope", "old_retry", "fork_dry_run"):

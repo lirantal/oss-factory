@@ -51,7 +51,7 @@ class Rehearsal(unittest.TestCase):
         self.assertEqual(packet["blockers"], ["review-version-pin/deliver-fork-fix", "review-version-pin/verify-ci"])
         self.assertEqual(set(packet["impact"]["affected"]), {*PARENTS, "deliver-fork-fix", "verify-ci"})
         for consumer in ("verify-ci", "deliver-fork-fix"):
-            self.assertEqual(packet["impact"]["pins"][consumer][READY], 9)
+            self.assertEqual(packet["impact"]["pins"][consumer][READY], 10)
         for key, row in packet["parents"].items():
             self.assertEqual(row["candidate"], digest(compiled[key]))
             self.assertEqual(row["baseline"], digest(parse(args[-1][key])))
