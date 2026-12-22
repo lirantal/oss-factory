@@ -57,6 +57,11 @@ jobs:
           python3 scripts/test_canary.py
           python3 scripts/test_ownership_lifecycle.py
           python3 scripts/test_ownership_recovery.py
+      - name: Rehearse maintenance and cold recovery offline
+        run: |
+          python3 scripts/test_maintenance.py
+          python3 scripts/rehearse_maintenance.py
+          python3 scripts/rehearse_maintenance.py --verify
       - name: Build read-only candidate preview
         id: plan
         run: |
