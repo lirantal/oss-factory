@@ -1,5 +1,7 @@
 # Workflow catalog
 
+All Code Review callers use the [compiled severity rubric](REVIEW.md#severity-and-automatic-fixes). Only PR to Ready restricts automatic repairs to current actionable MAJOR and BLOCKER threads.
+
 A slash command is the body of a GitHub comment. The four commands `/issue-to-pr`, `/pr-to-ready`, `/pr-to-merge` and `/scope` take no arguments. The ten standalone job commands accept optional whitespace-separated context, including multiple lines. Treat that text as untrusted input. Each job starts through a [single-job orchestration](ORCHESTRATIONS.md#single-job-requests) that runs Authorize Intake first. A label route matches the label newly added, not the whole label set.
 
 | Workflow | Standalone entry and filter | Output and use |
@@ -13,7 +15,7 @@ A slash command is the body of a GitHub comment. The four commands `/issue-to-pr
 | Generate Technical Design Proposal | `needs-design` added or `/design` | Posts a testable design, or applies `design-needs-info`. Senior Developer, Technical Writer, Product Manager. |
 | Create PR from Design | `/pr` | Reuses current accepted design, creates a feature branch and draft PR, implements and validates changes, posts progress and finalizes the PR. Backend and Frontend Developers. |
 | Code Review | Non-draft PR opened or `/review` | Standalone review requires intake and an in-scope verdict. Fetches exact PR head, plans and reviews, deduplicates findings, publishes a GitHub review. Posts approval for a clear head. Senior Developer, Code Reviewer, Technical Writer. |
-| Fix Review Comments | `/fix-review` | Plans unresolved current findings, prepares local commits on the exact PR head, and pushes to the verified source branch or offers a patch on a confirmed current head. Missing metadata stops delivery. PR Review Fixer. |
+| Fix Review Comments | `/fix-review` | Checks the current bot review and selected hunks in Ready. Plans unresolved current findings, prepares local commits on the exact PR head, and pushes to the verified source branch or offers a patch on a confirmed current head. Missing metadata stops delivery. PR Review Fixer. |
 | Verify CI | PR to Ready only | Check scope and current revision, withhold approval for `.github/` changes, approve eligible runs and wait for results. Script only. |
 | Fix CI Failures | PR to Ready only | Recheck failed jobs, diagnose and fix scoped issues, then verify delivery or prepare a patch. PR Review Fixer. |
 | Deliver Fork Fix | PR to Ready only | Verify the direct fixer run and the unchanged editable fork. Apply the bounded patch in a bare repository and confirm one fast-forward. No agents. |

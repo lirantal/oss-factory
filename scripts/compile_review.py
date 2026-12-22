@@ -20,6 +20,7 @@ def inputs(*, model=None, root=None):
         root / "spec/factory.json", root / "spec/phases.json",
         adapter / "index.json", adapter / "review-ownership.json")]
     graph = resolve(spec, phases if model is None else model)
+    graph["severity"] = parse((root / "spec/review-severity.json").read_bytes())
     ownership = load_ownership(adapter, spec, index)
     graph["reviewOwnership"] = {resource[2]: modes for (resource, _), modes in ownership.slot_modes.items()}
     archives = {k: (adapter / f"orchestrations/{k}.json").read_bytes() for k in graph["parents"]}

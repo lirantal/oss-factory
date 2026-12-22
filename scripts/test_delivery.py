@@ -40,6 +40,8 @@ def suite(tmp):
         GIT_COMMITTER_DATE="2026-01-01T01:00:00Z",
         PR_REPO="demo/project",
         PR_NUMBER="23",
+        REVIEW_SCOPE="existing",
+        REVIEW_FINGERPRINT="existing",
         OC_OUTPUT_FILE=str(out),
     )
 

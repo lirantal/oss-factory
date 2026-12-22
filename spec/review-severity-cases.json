@@ -1,0 +1,32 @@
+[
+  {
+    "case": "optional-host",
+    "scenario": "The blogUrl schema accepts a malformed hostname. Runtime validation rejects it before use.",
+    "userImpact": "The metadata schema disagrees with validation. No URL is fetched.",
+    "impact": "limited", "likelihood": "ordinary", "expected": "MINOR"
+  },
+  {
+    "case": "padded-port",
+    "scenario": "A valid blogUrl ending in :000001 fails schema validation.",
+    "userImpact": "An unusual spelling of an optional metadata value is rejected.",
+    "impact": "limited", "likelihood": "rare", "expected": "MINOR"
+  },
+  {
+    "case": "lost-page",
+    "scenario": "The second page advances the cursor twice on a normal list request.",
+    "userImpact": "Users miss a full page of results in a supported workflow.",
+    "impact": "significant", "likelihood": "ordinary", "expected": "MAJOR"
+  },
+  {
+    "case": "private-record",
+    "scenario": "An interrupted tenant switch leaves a privileged cached response visible to the next user.",
+    "userImpact": "A different tenant can read confidential data.",
+    "impact": "serious", "likelihood": "rare", "expected": "BLOCKER"
+  },
+  {
+    "case": "naming",
+    "scenario": "Two timestamps share an ambiguous abbreviation.",
+    "userImpact": "A clearer local name would help readers without changing behavior.",
+    "impact": "optional", "likelihood": "ordinary", "expected": "NIT"
+  }
+]

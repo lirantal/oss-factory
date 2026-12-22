@@ -56,6 +56,13 @@ class ExplorerBuildTest(unittest.TestCase):
             for _, view in CALLERS.values():
                 self.assertIn(f"index.html?view={view}&amp;mode=phases&amp;node=review", page)
 
+            self.assertNotIn("severityProposal", (folder / "snapshot.js").read_text())
+            content["proposal"] = "review-severity"
+            preview(artifact, folder)
+            self.assertIn("MAJOR or BLOCKER", (folder / "review.html").read_text())
+            self.assertNotIn("severityProposal", (folder / "snapshot.js").read_text())
+            self.assertNotIn("private-canary", (folder / "snapshot.js").read_text())
+            del content["proposal"]
             content["evidence"] = "operator-receipt"
             content["resources"]["pr-to-ready"].update(
                 observed={"issues": []}, baseline="a", observedPayload="b", baselineToObserved=None)

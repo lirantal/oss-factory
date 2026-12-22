@@ -6,4 +6,10 @@ git fetch --no-tags --depth=1 "https://github.com/$PR_REPO.git" "refs/pull/$PR_N
 head=$(git rev-parse FETCH_HEAD)
 git -c core.hooksPath=/dev/null checkout --detach "$head"
 git update-ref refs/overcut/reviewed-head "$head"
-printf '{"head":"%s"}\n' "$head" > "$OC_OUTPUT_FILE"
+python3 -I - "$head" > "$OC_OUTPUT_FILE" <<'PYTHON'
+import hashlib, json, os, sys
+head = sys.argv[1]
+instance = os.environ.get("ORCHESTRATION_INSTANCE_ID", "")
+marker = hashlib.sha256((instance + "/" + head).encode()).hexdigest() if instance else "standalone"
+print(json.dumps(dict(head=head, receipt=marker)))
+PYTHON

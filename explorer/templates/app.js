@@ -141,7 +141,7 @@
     "pr-stale": "GitHub could not confirm the current PR and checkout. Stop without pushing or posting a patch.",
     "pr-patch": "The verified head is still current. The runner can post a patch or suggestions on the original PR.",
     "pr-wait": "The contributor or maintainer needs to apply the fix before re-review.",
-    "pr-checks": "Required GitHub checks must pass on the exact head that was reviewed.",
+    "pr-checks": "Clear or advisory-only reviews continue here. Required GitHub checks must pass on the exact head that was reviewed.",
     "pr-done": "The PR is ready for maintainer action. Merge remains manual.",
     "merge-command": "GitHub sends the exact /pr-to-merge comment to authorization.",
     "merge-label": "GitHub sends the pr-to-merge label event to the same authorization workflow.",
@@ -1239,11 +1239,11 @@
       }
       if (data.prToReady.allowedWorkflowIds.includes(w.id)) {
         const o = section(more, "Inside PR to Ready");
-        o.append(html("p", w.name === "Assess Repository Scope" ? "Runs first after authorization." : w.name === "Code Review" ? "Runs after CI passes. It checks out the exact GitHub PR head, including forks." :
+        o.append(html("p", w.name === "Assess Repository Scope" ? "Runs first after authorization." : w.name === "Code Review" ? "Reviews the exact head after CI passes, including forks. MINOR and NIT stay visible without spending a fix attempt." :
           w.id === "verify-ci" ? "Check the exact head after scope and every push. A pending approval with .github/ changes needs a maintainer." :
           w.id === "fix-ci-failures" ? "Reproduce and fix a failed job before review, sharing the five-round budget." :
           w.id === "deliver-fork-fix" ? "Only an explicit fork permission failure qualifies. Verify the exact patch and destination, then recheck CI." :
-          "The fix workflow attempts delivery to the verified head branch. If a push is unavailable and the head is current, it posts a patch or suggestions."));
+          "Only actionable MAJOR and BLOCKER threads enter one batch. The fixer checks the bot review again before delivery to the verified head branch. If a push is unavailable and the head is current, it posts a patch or suggestions."));
       }
       if (data.prToMerge.allowedWorkflowIds.includes(w.id)) {
         const o = section(more, "Inside PR to Merge");

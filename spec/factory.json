@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "verifiedDate": "2026-12-21",
+  "verifiedDate": "2026-12-22",
   "projectName": "OSS Maintainer Factory",
   "repositories": {
     "tested": [
@@ -149,6 +149,16 @@
         "standalone-security-scan": "security-scan",
         "standalone-security-scan-merged": "security-scan-merged",
         "standalone-security-verify": "security-verify"
+      }
+    },
+    {
+      "key": "review_fix_scope",
+      "default": "unbound",
+      "overrides": {
+        "pr-to-ready": "ready-high",
+        "issue-to-pr-implementation": "existing",
+        "pr-to-merge": "existing",
+        "standalone-fix-review": "existing"
       }
     }
   ],

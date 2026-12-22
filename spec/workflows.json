@@ -74,7 +74,8 @@
             "event.pr.number"
           ],
           "outputs": [
-            "head"
+            "head",
+            "review-receipt"
           ],
           "timeoutSeconds": 100
         },
@@ -139,7 +140,8 @@
           "prompt": "submit-review",
           "inputs": [
             "reviewed-head",
-            "optimized-findings"
+            "optimized-findings",
+            "review-receipt"
           ],
           "effects": [
             "post-review-threads",

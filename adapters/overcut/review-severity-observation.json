@@ -1,0 +1,126 @@
+{
+  "asOf": "2026-12-22",
+  "versions": {
+    "pr-to-ready": {
+      "number": 9,
+      "publishedVersionId": "cmxypelks00aubsan5rjw15dp",
+      "sourceId": "cmxre6zbf03946356bd2s9v5a",
+      "payload": "06f2cdec6368d08b9a370e0d4aa37b40c9525b34ac88cc814ee5b7728c07ea1a"
+    },
+    "verify-ci": {
+      "number": 2,
+      "publishedVersionId": "cmxypex4e00b010nrhib0lhpu",
+      "sourceId": "cmxwxj7ze00sa13z0laruzue1",
+      "payload": "c54bc75d606bf7b1d53f38b53e1253104b60efd2987cf49b46fdead4fe95cac2"
+    },
+    "deliver-fork-fix": {
+      "number": 5,
+      "publishedVersionId": "cmxypev0500b2kvpw1dsf3u50",
+      "sourceId": "cmxw6456r00cr13z0jqcaemf6",
+      "payload": "1674d8eadd8ff477719a926743961d2d0d3bc0a01997f03ab94a532c094b5bc3"
+    },
+    "fix-review-comments": {
+      "number": 7,
+      "publishedVersionId": "cmxyper2i00axbsanyvf98g60",
+      "sourceId": "cmwi2y5jy018bi4v4f1e275w9",
+      "payload": "5e06b1eaefa4028ce42da5687d758574849d278516307cde697cca774995b4fb"
+    },
+    "code-review": {
+      "number": 4,
+      "publishedVersionId": "cmxypdi3y00ax10nrpa1ott9e",
+      "sourceId": "cmwi2gjdg017ri4v4pkkb3lra",
+      "payload": "ae83037c97c1158c3aecad72f1baa4a0fa44b7416f85386d78cb4b01485c8f5c"
+    },
+    "fix-ci-failures": {
+      "number": 1,
+      "publishedVersionId": "cmxwxn9p900se13z0abey79le",
+      "sourceId": "cmxwxja3y00shqlcyewtim03n",
+      "payload": "7cadc3e8dc5568c1d2f11697df393f2649c5055afb811becae607795565615f2"
+    },
+    "assess-repository-scope": {
+      "number": 4,
+      "publishedVersionId": "cmxw3zrcq00a0n5v71pkvhrbm",
+      "sourceId": "cmxu65g5x000l14ky0vywfa4w",
+      "payload": "749d5608b9a4d262bbdab523f29b660b7b5b713101ce1c298b9c8766aa6fa913"
+    }
+  },
+  "canary": {
+    "testedRevision": "3f1e26f033a4ef2d19b2d058e6ac36246e633bf6",
+    "source": "inactive-code-and-tickets-disabled",
+    "nativeActivation": {
+      "direct": "tool-unavailable",
+      "explicitTool": "tool-unavailable",
+      "session": "tool-unavailable"
+    },
+    "inlineControl": [
+      "MINOR",
+      "MINOR",
+      "MAJOR",
+      "BLOCKER"
+    ],
+    "holdout": {
+      "promptSha256": "4349934afca30206712769571ef2e54fd935918d990c52efff161aa315c11275",
+      "expected": ["MAJOR", "NIT", "BLOCKER", "MINOR", "BLOCKER", "MINOR", "NIT", "MAJOR"],
+      "direct": ["MAJOR", "NIT", "BLOCKER", "MINOR", "BLOCKER", "MINOR", "NIT", "MAJOR"],
+      "delegated": ["MAJOR", "NIT", "BLOCKER", "MINOR", "BLOCKER", "MINOR", "NIT", "MAJOR"]
+    },
+    "assistedTransfer": {
+      "purpose": "synthetic-calibration-v1",
+      "distinctWorkflows": true,
+      "base64": "changed-in-transit",
+      "encoding": "hex",
+      "accepted": true,
+      "digestMatched": true,
+      "selected": ["A", "C", "E", "H"],
+      "alteredAccepted": false,
+      "productionReceipts": false
+    },
+    "calendarCycle": {
+      "scope": "disposable-git",
+      "initialHead": "62f589d8ac69d914d9ed8e0dcd5f8055e15b4b10",
+      "fixedHead": "72cf55da2fde8cf6ab66ff696a8b027858173f44",
+      "matchedRuntimeRun": true,
+      "truncatedAccepted": false,
+      "selected": ["week"],
+      "fixedGreen": true,
+      "oldGreenAccepted": false,
+      "recheck": ["CLEAR", "NIT"],
+      "attempts": 1,
+      "crossRunClaim": "external-rehearsal",
+      "collector": "assisted",
+      "postingEvidence": "synthetic"
+    },
+    "privateGitHub": {
+      "fixture": "calendar",
+      "reviewer": "isolated-project",
+      "posting": "github-actions",
+      "threads": ["MAJOR", "NIT"],
+      "selected": ["MAJOR"],
+      "truncatedAccepted": false,
+      "applications": 1,
+      "changedLines": 1,
+      "regressionBefore": "failed",
+      "regressionAfter": "passed",
+      "ciTrigger": "manual",
+      "majorOutdated": true,
+      "nitCurrent": true,
+      "newInlineCommentsOnRecheck": 0,
+      "delivery": "external-expected-head",
+      "productionQualified": false
+    },
+    "markerPublications": [
+      {
+        "version": 1,
+        "runVersion": "1",
+        "exportSha256": "29c872d67483b9177d1cb5d01b5385740f491e7b9c9d8c84afd84ccae2c72365",
+        "matched": true
+      },
+      {
+        "version": 2,
+        "runVersion": "2",
+        "exportSha256": "2d567dd8b4850da75c8ef1af1816f31e352fe1a92afe2c7636e4063b8debfef6",
+        "matched": true
+      }
+    ]
+  }
+}

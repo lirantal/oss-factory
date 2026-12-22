@@ -4,9 +4,9 @@ from review_phase import READY
 
 # These script-level dependencies are absent from the native allowed-workflow lists.
 PINS = {
-    "verify-ci": {READY: 8, "assess-repository-scope": 4, "verify-ci": 1, "deliver-fork-fix": 4,
-                  "fix-review-comments": 6, "fix-ci-failures": 1},
-    "deliver-fork-fix": {READY: 8, "fix-review-comments": 6, "fix-ci-failures": 1, "verify-ci": 1},
+    "verify-ci": {READY: 9, "assess-repository-scope": 4, "verify-ci": 2, "deliver-fork-fix": 5,
+                  "fix-review-comments": 7, "fix-ci-failures": 1},
+    "deliver-fork-fix": {READY: 9, "fix-review-comments": 7, "fix-ci-failures": 1, "verify-ci": 2},
 }
 
 

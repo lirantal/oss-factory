@@ -46,6 +46,8 @@ class ProjectSettings(unittest.TestCase):
             self.assertEqual(candidate["parameters"][saved["key"]],
                              dict(default=saved["default"], overrides={
                                  self.index["orchestrations"][k]["sourceId"]: v for k, v in saved["overrides"].items()}))
+        self.assertEqual(graph["parameterSteps"]["review_fix_scope"],
+                         {"fix-review-comments": ["checkout-pr-head", "deliver-fix"]})
         self.assertEqual(len(graph["parameterSteps"][LABELS]), 5)
         self.assertEqual(graph["parameterSteps"][ROUTE], {"github-issue-intake": ["authorize", "route"],
                                                          "assess-repository-scope": ["snapshot", "decide"]})

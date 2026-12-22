@@ -46,7 +46,9 @@ class Pilot(unittest.TestCase):
         self.ready = self.index["orchestrations"][READY]["sourceId"]
 
     def compile(self, mode="compatibility"):
-        return render(resolve(self.spec, self.model), self.spec, self.index, self.reg, self.archives, mode)
+        graph = resolve(self.spec, self.model)
+        graph["severity"] = self.graph["severity"]
+        return render(graph, self.spec, self.index, self.reg, self.archives, mode)
 
     def compare(self, reader=None):
         return compare(reader or self.reader, self.index, self.archives, self.compile()[0])

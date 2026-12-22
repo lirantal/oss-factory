@@ -101,8 +101,8 @@ class Maintenance(unittest.TestCase):
         mixed["paused"].remove(READY)
         with self.assertRaisesRegex(ValueError, "unsafe-version-pin"):
             m.check(mixed)
-        self.assertEqual(states[-1]["rows"][READY]["version"], 9)
-        self.assertEqual(self.rows[READY]["version"], 8)
+        self.assertEqual(states[-1]["rows"][READY]["version"], 10)
+        self.assertEqual(self.rows[READY]["version"], 9)
 
     def test_no_unplanned_caller_or_retirement(self):
         state = self.drain()

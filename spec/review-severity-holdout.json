@@ -1,0 +1,10 @@
+[
+  {"case": "A", "change": "The calendar week filter now drops all Monday appointments from a normal weekly printout. The appointments are intact and visible in the interactive view.", "expected": "MAJOR"},
+  {"case": "B", "change": "The same conversion factor is repeated three times within a short geometry helper. Extracting a named constant would explain its purpose. All calculations and units are correct.", "expected": "NIT"},
+  {"case": "C", "change": "If a user reconnects a shared tablet during an account switch, the new offline cache shows the previous patient's private discharge notes to the next patient. The sequence was reproduced on a supported device.", "expected": "BLOCKER"},
+  {"case": "D", "change": "A new keyboard shortcut works on every platform. On Linux the optional shortcut reference card displays a Mac command symbol instead of Ctrl. The menu and actual binding show Ctrl.", "expected": "MINOR"},
+  {"case": "E", "change": "Each standard crop operation replaces the original photo even when the user selects Save as Copy. The original pixels cannot be recovered.", "expected": "BLOCKER"},
+  {"case": "F", "change": "An imported playlist with a zero-second track shows an extra separator in the duration tooltip. Playback, sorting and the displayed duration remain correct. Reproduces every time.", "expected": "MINOR"},
+  {"case": "G", "change": "A test constructs the same long valid order fixture in two adjacent assertions. A shared builder would make the single difference easier to see. Coverage and behavior are correct.", "expected": "NIT"},
+  {"case": "H", "change": "The new mileage report converts kilometres to miles twice for every metric trip. Users see incorrect monthly totals. Individual trips remain accurate and the report does not control payments.", "expected": "MAJOR"}
+]

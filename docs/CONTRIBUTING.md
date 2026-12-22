@@ -42,6 +42,7 @@ On the original baseline the compatibility plan proposes zero changes. An offlin
 
 | Change | Start here | Local comparison and tests under `scripts/` |
 |---|---|---|
+| Review severity and Ready fixes | [policy](../spec/review-severity.json), [rebuild guide](../adapters/overcut/REVIEW_SEVERITY.md) | `test_ready_review.py`, `test_review_severity.py`, `compile_review_severity.py --preview`, `compile_review_severity.py --verify` |
 | Delivery parent or shared Review | [phase](../spec/phases.json), caller rules in the manifest, [contract](REVIEW.md) | `plan_review.py --offline --preview`, `test_review.py`, `test_planning.py` |
 | Standalone Review or Triage | [jobs](../spec/standalone.json), [entry and completion rules](STANDALONE.md) | `compile_standalone.py`, `test_standalone.py` |
 | Code Review or Automated Ticket Triage worker | [workflows](../spec/workflows.json), [review prompts](../spec/review-prompts.json), [triage prompt](../spec/triage-prompt.json) | `compile_workflow.py`, `test_workflow.py`, `test_review_worker.py` |

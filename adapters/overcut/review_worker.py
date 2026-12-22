@@ -18,6 +18,7 @@ SOURCES = {
 BINDINGS = {name: name.replace("-", "_") for mentions in MENTIONS.values() for name in mentions}
 BINDINGS.update({
     "runner": "Overcut",
+    "review-receipt": "{{outputs.checkout-pr-head.output.receipt}}",
     "reviewed-head": "{{outputs.checkout-pr-head.output.head}}",
     "original-comment": "{{trigger.trigger.commentBody}}",
     "review-findings": "{{outputs.code-review.message}}",
@@ -56,6 +57,10 @@ def render(graph, prompts, script, agents, baseline):
 def build(root):
     inputs = [read(root / "spec" / name) for name in
               ("factory.json", "workflows.json", "review-prompts.json", "phases.json", "standalone.json")]
+    from fac_severity_prompts import compose
+    from review_severity import compiled_skill
+    policy = read(root / "spec/review-severity.json")
+    compose(inputs[2], policy, compiled_skill(root, policy))
     graph = resolve(*inputs)
     source = root / "adapters/overcut" / SCRIPT
     if source.is_symlink():

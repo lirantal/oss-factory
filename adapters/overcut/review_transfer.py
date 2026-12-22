@@ -31,6 +31,8 @@ class Mirror(TemporaryDirectory):
         (self.adapter / "scripts").mkdir()
         shutil.copyfile(ROOT / "adapters/overcut/scripts/checkout-pr-head.sh",
                         self.adapter / "scripts/checkout-pr-head.sh")
+        shutil.copytree(ROOT / "skills/oss-code-review", self.root / "skills/oss-code-review")
+        shutil.copyfile(ROOT / "adapters/overcut/scripts/ready-review.py", self.adapter / "scripts/ready-review.py")
         self.policy = self.adapter / "field-ownership.json"
         self.pins = self.adapter / "review-ownership.json"
         self.archive = self.adapter / f"orchestrations/{READY}.json"

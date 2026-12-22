@@ -46,8 +46,16 @@ def page(artifact):
                 "historical": "Historical replay", "unknown": "Incomplete observation"}[plan["evidence"]]
     # Only fixed labels and typed scalar values enter the public preview.
     mode = {"compatibility": "Compatibility", "composed": "Composed"}[plan["mode"]]
+    proposal = ""
+    if plan.get("proposal") == "review-severity":
+        mode = "Review severity"
+        proposal = """<details open><summary>PR to Ready behavior</summary>
+<p>Only actionable MAJOR or BLOCKER threads enter one scoped fix batch. MINOR and NIT remain
+visible without spending a fix attempt. Required checks still apply on the exact reviewed head.</p>
+<p>All four callers use the compiled review rubric. Only Ready changes its routing policy.
+The fixer checks the current bot review before planning and delivery. Agents check open thread status.</p></details>"""
     return Template((TEMPLATES / "review.html").read_text()).substitute(
-        revision=revision[:12], rows="".join(rows), mode=mode, evidence=evidence,
+        proposal=proposal, revision=revision[:12], rows="".join(rows), mode=mode, evidence=evidence,
         observed=escape(artifact["observedAt"] or "unknown"), created=escape(artifact["createdAt"]),
         message=message, blockers=len(plan["blockers"]), pin_note=pin_note)
 

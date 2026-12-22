@@ -25,7 +25,7 @@ The factory maintainer owns the proposed exercise. The only permitted difference
 + Report the evidence and outstanding checks with check links in the outcome.
 ```
 
-Construct the object from the two reviewed values. Never clone a production object. The isolated document contains no repository, account, workflow, agent, runner, credential, trigger, external tool or consumer references. The real Ready parent stays in shadow. Verify CI and Deliver Fork Fix both require Ready v8. The packet preserves both blockers. A change to the source contract, ownership, comparison scope or reviewed pin set requires reassessment.
+Construct the object from the two reviewed values. Never clone a production object. The isolated document contains no repository, account, workflow, agent, runner, credential, trigger, external tool or consumer references. The real Ready parent stays in shadow. Verify CI and Deliver Fork Fix both require Ready v9. The packet preserves both blockers. A change to the source contract, ownership, comparison scope or reviewed pin set requires reassessment.
 
 ## What the offline evidence must show
 

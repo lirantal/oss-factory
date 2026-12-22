@@ -1,5 +1,6 @@
 """Exercise the actual snapshot import against disposable copies and synthetic claims."""
 from contextlib import redirect_stdout
+from datetime import date, timedelta
 from io import StringIO
 from pathlib import Path
 import shutil
@@ -32,11 +33,13 @@ class SnapshotOwnership(unittest.TestCase):
         shutil.copytree(ROOT / "spec", self.root / "spec")
         shutil.copytree(compile_review.ADAPTER, self.adapter,
                         ignore=shutil.ignore_patterns("experiments", "__pycache__"))
+        shutil.copytree(ROOT / "skills/oss-code-review", self.root / "skills/oss-code-review")
         self.spec = self.root / "spec/factory.json"
         self.index = self.adapter / "index.json"
         self.policy = self.adapter / "field-ownership.json"
         self.pins = self.adapter / "review-ownership.json"
-        self.bundle = dict(verifiedDate="2026-12-22", workflows={}, orchestrations={})
+        refresh = date.fromisoformat(read(self.spec)["verifiedDate"]) + timedelta(days=1)
+        self.bundle = dict(verifiedDate=refresh.isoformat(), workflows={}, orchestrations={})
 
     def update(self, key=READY, section="orchestrations"):
         meta = read(self.index)[section][key]

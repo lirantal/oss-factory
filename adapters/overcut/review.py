@@ -148,7 +148,18 @@ def render(graph, spec, index, register, archives, mode="compatibility"):
             raise ValueError(f"{key}: workflow reference or projection drift")
         candidate = deepcopy(archive)
         replacement = fragments(graph["review"], parent["policy"], mode)
+        if key == READY:
+            from fac_severity_prompts import ready_pass
+            decision = ready_pass(graph["severity"])
+            if graph["review"]["pass"]["eligibility"] == "reproduced-clear-scoped-current":
+                decision = decision.replace("actionable high thread IDs", "reproduced, actionable high thread IDs")
+            replacement["pass"] = decision if mode == "compatibility" else decision.replace("exact live head", "exact current head")
         value, spans = splice(native["instructions"], pin["slots"], replacement, parent["source"])
+        if key == READY:
+            for span in spans:
+                if span["slot"] == "pass":
+                    span["sources"].extend(["spec/review-severity.json#/autoFix",
+                                            "scripts/fac_severity_prompts.py#ready_pass"])
         candidate["orchestration"]["definition"]["instructions"] = value
         candidates[key] = candidate
         sources[key] = {
