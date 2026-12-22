@@ -285,12 +285,12 @@ window.phasePlan = function (snapshot, flowId = snapshot.orchestration.id) {
   };
   const W = ids.map((id) => {
     const w = lookup(id);
-    const steps = w.steps.map(({ name: key, action: kind }) => {
+    const steps = w.steps.map(({ name: key, action: kind, agentIds }) => {
       const [name, note] = descriptions[id]?.[key] ?? [
         stepTitles[id]?.[key] ?? key.replaceAll("-", " "),
         kind.replaceAll("-", " ") + " · " + w.name,
       ];
-      return { name, note, kind, key };
+      return { name, note, kind, key, agentIds };
     });
     return { ...w, steps };
   });

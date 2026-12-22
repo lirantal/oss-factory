@@ -926,13 +926,14 @@
       } else {
         w.triggers.forEach(t => s.append(triggerView(t)));
       }
-      const parents = Object.values(data.orchestrations).filter(q => q.allowedWorkflowIds.includes(w.id));
+      const authorizes = q => data.phaseModel.delivery[q.id]?.authorization === w.id;
+      const parents = Object.values(data.orchestrations).filter(q => q.allowedWorkflowIds.includes(w.id) || authorizes(q));
       if (parents.length) {
         const related = html("div", undefined, "related");
         for (const q of parents) {
           const key = orchestrationView(q);
           const node = guidesByView[key].nodes.find(n => n.workflow?.id === w.id);
-          related.append(action(q.name, () => setView(key, node?.id)));
+          related.append(action(authorizes(q) ? "Authorizes " + q.name : q.name, () => setView(key, node?.id)));
         }
         section(more, "Used by orchestrations").append(related);
       }
@@ -971,7 +972,7 @@
       }
       const steps = html("details");
       steps.append(html("summary", `Execution steps (${w.steps.length})`));
-      list(steps, w.steps.map(s => s.name + " · " + s.action), true);
+      list(steps, w.steps.map(s => [s.name, s.action, ...s.agentIds.map(id => data.agents[id].name)].join(" · ")), true);
       target.append(steps);
       accessSummary(target,w);
       target.append(more);

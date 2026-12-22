@@ -6,25 +6,11 @@ See the [project binding comparison](ENVIRONMENT.md) for selection, activation, 
 
 ## Deployment inventory
 
-On 2026-12-21, all 18 active published workflows and 14 active published orchestrations matched the version IDs in the index. Code Review also had unpublished changes. The snapshot retains its published version. On 2026-12-19, all 13 agent profiles matched the recorded role metadata and skill names. These checks do not establish effective runner permissions or credential coverage. Only Paperlens is verified.
+**22 December 2026 · Explorer inventory check.** All 18 active workflow and 14 active orchestration exports matched the saved JSON and published version IDs. The 13 active agent profiles matched the recorded names, configuration, explicit tools, skill names and server lists. DevOps Engineer and My new agent have no workflow assignments. This comparison does not attest to inherited access, credential attachments or runtime behavior. Paperlens remains the verified attachment. The snapshot date above records the original capture.
 
-**22 December 2026 · Read-only cleanup review.** In the selected project, matching by ID accounted for the 18 indexed workflows, 14 orchestrations and 13 agents. All indexed workflows and orchestrations were active. The 14 orchestration version IDs matched. Code Review still had its indexed published version and separate unpublished edits. Preserve that draft. This inventory check did not re-export definitions or verify all workflow versions, grants, queued work or run history.
+The only inactive object is the retired **Standalone Review on PR Open** orchestration. Keep it disabled and outside the rebuild set. Standalone Code Review handles openings and explicit requests. The unrelated Code Review draft was discarded after comparison and the published version remained unchanged.
 
-The remaining 11 workflows and 8 orchestrations are outside the rebuild set. Six are from the [composition experiment](FAC_PILOT.md). The other 13 were already inactive. No lab is required for the committed offline tests.
-
-| Live state | Objects | Treatment |
-| --- | --- | --- |
-| Active flag, no published version | Review lab 01a29824 · Review pass and the Issue to PR, PR to Ready and PR to Merge inline orchestration drafts | Retire these four lab drafts first. Keep the three real delivery parents. |
-| Active flag, no published version | Review lab 01a29824 · Review fixture and Fix fixture workflows | Retire these two lab drafts after the lab parents. Keep Code Review and Fix Review Comments. |
-| Inactive workflows and orchestration | Temporary handoff producer, Temporary handoff consumer and Temporary run linkage (01a29424) | Older linkage probes. Leave disabled. |
-| Inactive workflow | Isolated Paperlens 110 fork dry run 01a29424 | Separate delivery experiment. Preserve its history and keep disabled. |
-| Retired orchestration | Standalone Review on PR Open | Keep disabled. Standalone Code Review now handles both events. |
-| Inactive workflow and orchestration | Paperlens event probe 01a29424 | Leave disabled. Binding test only. |
-| Inactive, never published | Phase 8.3 Requirements scope preview and Phase 8.4 Isolated analysis previews | Retired. Never publish or import either harness. |
-| Inactive workflows with committed versions | Intake probe 81 fixture check, Intake probe 81 count only, Phase 8.2 event binding check | Leave disabled. Exclude from the production inventory. |
-| Inactive orchestration with a committed version | Intake probe 81 isolated handoff | Leave disabled. Exclude from the production inventory. |
-
-**Retirement is a recommendation only.** No live changes were made. For a separately authorized cleanup, recheck the project and exact IDs against the index, draft contents, publication history, incoming references and pending instances. Stop on any new use or ambiguous identity. Preserve restricted evidence, prefer reversible deactivation and verify the production inventory afterward. Never publish a draft to clean it up. Deletion requires a separate decision about lost history. The unused DevOps Engineer and My new agent profiles are part of the recorded inventory and are optional for a rebuild.
+The six unpublished Review lab objects were removed. The subsequent cleanup discarded the Phase 8.3 and 8.4 previews and isolated fork dry run, then removed the inactive Intake probe 81, Phase 8.2 binding check, Paperlens event probe and temporary linkage diagnostics. No active definition depended on them. Retain the offline regression cases. Never recreate a live diagnostic during rebuild.
 
 ## Offline maintenance
 
@@ -104,7 +90,7 @@ When a workflow or orchestration is published, capture its committed export and 
 }
 ```
 
-4. Run `python3 scripts/sync_overcut.py /path/to/bundle.json`. It checks [field ownership](OWNERSHIP.md) and validates the full candidate before updating the exports, index and generated fields of `spec/factory.json` together. It projects triggers and filters, execution order, referenced agents, orchestration entries and limits. Access policy, labels used inside scripts, credential requirements, and explanatory routes stay authored and need review when relevant. Register new stable keys or agent profiles separately. Secret attachment bindings live in the index because native exports do not carry them.
+4. Run `python3 scripts/sync_overcut.py /path/to/bundle.json`. It checks [field ownership](OWNERSHIP.md) and validates the full candidate before updating the exports, index and generated fields of `spec/factory.json` together. It projects triggers and filters, execution order, ordered step participants (`stepAgents`), distinct workflow agents, orchestration entries and limits. Access policy, labels used inside scripts, credential requirements, and explanatory routes stay authored and need review when relevant. Register new stable keys or agent profiles separately. Secret attachment bindings live in the index because native exports do not carry them.
 5. Run `python3 scripts/validate.py`, `python3 scripts/test_ownership.py`, `python3 scripts/test_intake.py`, `python3 -I scripts/test_scope.py`, and `git diff --check`. Rebuild and check the [OSS Factory Explorer](../../explorer/README.md#review-explorer-changes-in-a-pull-request). Include any guided diagram and route mapping changes in the same PR. Review the diff for implementation details that require a doc or design update and for secrets or private run data. Then open a single reviewable PR for the snapshot. Use a `work/overcut-sync-<version-key>` branch and check for an existing PR for those same versions. Do not merge a sync PR automatically. If there is no published drift, no commit or PR is needed.
 
 The daily check needs Codex Desktop, the workspace checkout, Overcut MCP, and GitHub authentication on the device. GitHub Actions validates the checked-in projection and regression fixtures. It does not connect to Overcut or need the factory token.

@@ -2,6 +2,14 @@
 
 The public site at [lirantal.github.io/oss-factory](https://lirantal.github.io/oss-factory/) deploys from `main` through GitHub Pages. The build uses [the portable factory spec](../spec/factory.json) and versioned files in [templates](templates/). It takes no runtime credentials or vendor API access.
 
+## Inventory and relationships
+
+The published manifest supplies workflows, allowed orchestration members, entry points, ordered step participants and a reverse list of workflows for every agent. The snapshot retains unassigned agents with an empty `usedBy` list. Agent keys are portable identifiers. Private instructions, provider IDs, credentials and runner settings stay outside this projection.
+
+Open **Execution steps** in a workflow inspector to see the participants for each step. Under **Other entry points and uses**, a link marked **Authorizes** identifies a workflow that hands off to a delivery orchestration before its first worker. Those links come from the phase bindings and do not extend the allowed workflow list. Routes describe intended transitions, not recorded executions.
+
+For a sync, compare the committed definitions and agent profiles with the [deployment inventory](../adapters/overcut/README.md#deployment-inventory), run `python3 scripts/validate.py`, then rebuild and run both Explorer suites below. Preserve the capture date when the same published versions are rechecked.
+
 ## Navigate the Explorer
 
 Under **Orchestrations**, choose a **Delivery** path or a **Standalone** request. Expand **Workflows** to inspect individual components. Search temporarily opens both groups. The workflow inspector links back to the orchestrations that can call it. Use the panel button beside **List view** to hide or restore the inspector on desktop.
