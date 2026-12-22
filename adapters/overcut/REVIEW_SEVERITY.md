@@ -4,7 +4,9 @@
 
 ## Production release
 
-| Resource | Before → live | Change |
+This table describes the original #26 release. See [the shared CI runbook](README.md#publishing-or-recovering-the-shared-ci-path) for the subsequent Merge rollout. The current observation covers eight resources and the checker verifies twelve version operands across the two isolated scripts.
+
+| Resource | Before → #26 | Change |
 | --- | --- | --- |
 | Code Review | 3 → 4 | Compile the rubric for all four callers, preserve findings through pruning and post canonical labels and evidence. |
 | Fix Review Comments | 6 → 7 | Check the selected review and diff in Ready. Preserve existing selection for the other callers. |
@@ -12,7 +14,7 @@
 | Deliver Fork Fix | 4 → 5 | Pin Ready 9, review fixer 7 and Verify CI 2. |
 | Verify CI | 1 → 2 | Pin Ready 9, review fixer 7, fork delivery 5 and its own retry at 2. |
 
-Assess Repository Scope 4 and Fix CI Failures 1 stayed fixed. The [observation](review-severity-observation.json) records all seven IDs and payload digests. The [pin checker](review_severity_pins.py) accounts for ten comparisons, seven of which moved. Code Review has no numeric operand in the fork script.
+Assess Repository Scope 4 and Fix CI Failures 1 stayed fixed. The [observation](review-severity-observation.json) now includes Merge alongside the seven original IDs and payload digests. The [pin checker](review_severity_pins.py) originally covered ten comparisons, seven of which moved. Code Review has no numeric operand in the fork script.
 
 The release kept the selected repository, authorizers, workflow triggers, agents, model and credentials intact. No test PR or fix was initiated in Paperlens. The isolated [GitHub PR rehearsal](REVIEW_RUNTIME.md#private-github-pr-canary) tested a real review, scoped patch and CI with assisted delivery. The deployed path still needs observation on its first normal request.
 
@@ -62,13 +64,13 @@ The active Code Reviewer profile matched the saved fields, including empty expli
 
 ## Rollout and recovery
 
-1. Confirm the target, all seven committed exports, drafts, active instances and effective scope bindings. Compare candidate paths with the intended change and preserve unrelated edits. Test the [calibration cases](../../spec/review-severity-cases.json) and both delivery paths. Keep owner credentials confined to the existing isolated scripts.
-2. Stage full definitions, check validation and compare exported drafts. Publish Code Review. Drain Ready and pause its entry trigger for the coordinated fixer, Ready and two script publications. Check for an instance that started during the pause. Reconcile any authorization event that occurred while paused before considering a retry.
-3. Verify the **assigned** versions against the committed exports and every pin before resuming. If a version differs, keep Ready paused and recompute both scripts with `rebind`, including their future self and mutual checks. Verify again. Never remove a comparison to make the release fit.
+1. Confirm the target, all eight committed exports, drafts, active instances and effective scope bindings. Compare candidate paths with the intended change and preserve unrelated edits. Test the [calibration cases](../../spec/review-severity-cases.json) and both delivery paths. Keep owner credentials confined to the existing isolated scripts.
+2. Stage full definitions, check validation and compare exported drafts. Publish Code Review. Drain Ready and Merge and pause both entry triggers for the coordinated fixer, Ready and two script publications. Check for an instance that started during the pause. Reconcile any authorization event that occurred while paused before considering a retry.
+3. Verify the **assigned** versions against the committed exports and every pin before resuming. If a version differs, keep both parents paused and recompute both scripts with `rebind`, including their future self and mutual checks. Verify again. Never remove a comparison to make the release fit.
 4. Restore activation, repeat the reads and [sync the published snapshots](README.md#sync-a-published-change). Check the Explorer and the zero-change FaC comparison. For this release all five exports matched the staged definitions and all seven resources were active without drafts after rollout.
 5. On the first natural request compare the bot review, marker and root comment IDs with the current open threads. Verify zero fixes for advisory-only reviews, one attempt for an eligible mixed batch and CI on the new head before another review. Check for missing fields, rate limits or unexpected edits. Record only public-safe evidence.
 
-If the gate rejects valid work or scope broadens, pause Ready, inspect in-flight instances and compare the actual PR head, patches and CI before retrying. Pause other affected callers if the shared review itself regresses. Recover the prior definitions from Git revision `92120a7` or Overcut version history. Republish changed resources as **new** versions and rebind both consumers to the resulting numbers. Restore the previous parameter inventory only after no definition references it. Verify committed exports, active flags, exact pins and zero outstanding drafts before reopening. Reverting Git alone cannot roll back Overcut. Never replay a push or patch with an uncertain outcome.
+If the gate rejects valid work or scope broadens, pause Ready and Merge, inspect in-flight instances and compare the actual PR head, patches and CI before retrying. Pause other affected callers if the shared review itself regresses. Recover the prior definitions from Git revision `92120a7` or Overcut version history. Republish changed resources as **new** versions and rebind both consumers to the resulting numbers. Restore the previous parameter inventory only after no definition references it. Verify committed exports, active flags, exact pins and zero outstanding drafts before reopening. Reverting Git alone cannot roll back Overcut. Never replay a push or patch with an uncertain outcome.
 
 ## What reached the fixer on Paperlens #110
 

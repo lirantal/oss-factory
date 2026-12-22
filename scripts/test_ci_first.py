@@ -25,10 +25,15 @@ def test(case, expected, writes=0, *, merge=False):
     scope_step = dict(id="scope", workflowId=scope, runId="before", runStatus="Completed", causedByStepIds=[])
     current = dict(id="current", workflowId=gate, runId="now", causedByStepIds=["scope"])
     steps = [scope_step, current]
-    if case == "after_fix":
+    if case in ("after_fix", "fork", "fork_dry_run", "retry", "old_retry"):
         steps.insert(1,dict(id="initial",workflowId=gate,runId="first",runStatus="Completed",causedByStepIds=["scope"]))
         steps.insert(2,dict(id="fixed",workflowId=repair,runId="fixed",runStatus="Completed",causedByStepIds=["initial"]))
-        current["causedByStepIds"]=["fixed"]
+        if case in ("retry", "old_retry"):
+            steps.pop(2)
+        if case in ("fork", "fork_dry_run"):
+            steps.insert(3, dict(id="delivered", workflowId="cmxw6456r00cr13z0jqcaemf6", runId="fork",
+                                 runStatus="Completed", causedByStepIds=["fixed"]))
+        current["causedByStepIds"]=[steps[-2]["id"]]
     instance = dict(id="instance", orchestrationId="cmxre6zbf03946356bd2s9v5a", orchestrationVersionNumber=9,
                     itemKey="Github:pr:lirantal/demo#2", steps=steps)
     label = "pr-to-merge-authorized" if merge else "pr-to-ready-authorized"
@@ -43,15 +48,20 @@ def test(case, expected, writes=0, *, merge=False):
     if case=="wrong_parent":
         current["causedByStepIds"]=["other"]
     decision = dict(verdict="in_scope", proceed=case!="no_scope", kind="pr", repository=repo,
-                    number="2", head="b"*40 if case in ("stale","after_fix") else sha)
+                    number="2", head="b"*40 if case in ("stale","after_fix","fork","fork_dry_run") else sha)
     def read(op,key):
         if op=="get_orchestration_instance":
             return instance
-        fix = key=="fixed"
-        step=dict(id=key,stepId="deliver-fix" if fix else "decide",action="script.run",runId=key,status="Completed")
+        job = next(s for s in steps if s["runId"] == key)
+        action, version, data = {
+            "before": ("decide", "4", decision),
+            "fixed": ("deliver-fix", "2", dict(status="pushed" if case=="after_fix" else "patch", preparedHead=sha)),
+            "first": ("verify", "2" if case=="old_retry" else "3", dict(status="pending", head=sha)),
+            "fork": ("deliver", "6", dict(stage="verified", dryRun=case=="fork_dry_run", commit=sha)),
+        }[key]
+        step=dict(id=key,stepId=action,action="script.run",runId=key,status="Completed")
         if op=="get_workflow_run":
-            return dict(runId=key,workflowId=repair if fix else scope,steps=[step],version="2" if fix else "4",status="Completed")
-        data=dict(status="pushed",preparedHead=sha) if fix else decision
+            return dict(runId=key,workflowId=job["workflowId"],steps=[step],version=version,status="Completed")
         return dict(step,output=dict(exitCode=0,output=data))
     pr=dict(number=2,id=10,state="open",draft=False,merged=False,changed_files=1,
             base=dict(repo=dict(full_name=repo),ref="main",sha="c"*40),head=dict(repo=fork,ref="topic",sha=sha),
@@ -137,7 +147,10 @@ for merge in (False, True):
     for case in ("deny", "rename", "page2"):
         test(case, "manual", merge=merge)
     test("allow", "green", 1, merge=merge)
-    test("after_fix", "green", 1, merge=merge)
+    for case in ("after_fix", "fork", "retry"):
+        test(case, "green", 1, merge=merge)
+    for case in ("old_retry", "fork_dry_run"):
+        test(case, "blocked", merge=merge)
     test("success", "green", merge=merge)
     test("pending", "pending", merge=merge)
     test("failure", "failed", merge=merge)
