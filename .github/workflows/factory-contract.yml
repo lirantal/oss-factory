@@ -62,6 +62,11 @@ jobs:
           python3 scripts/test_maintenance.py
           python3 scripts/rehearse_maintenance.py
           python3 scripts/rehearse_maintenance.py --verify
+      - name: Compare standalone jobs on two offline targets
+        run: |
+          python3 scripts/test_portability.py
+          python3 scripts/check_portability.py
+          python3 scripts/check_portability.py --verify
       - name: Build read-only candidate preview
         id: plan
         run: |
