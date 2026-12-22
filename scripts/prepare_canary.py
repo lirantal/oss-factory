@@ -96,7 +96,7 @@ def report(packet):
     for key, row in origin["assessment"].items():
         pins = ", ".join(row["reversePins"]) or "None recorded"
         lines.append(f"| {key} | {row['event']} | {row['allowedJobs']} | {pins} | {row['ownership']} |")
-    lines.extend(["", "The real Ready v8 checks still block a parent rollout. The isolated object borrows only the report text.",
+    lines.extend(["", "The real Ready v9 checks require rebinding on a parent rollout. The isolated object borrows only the report text.",
                   "", *["- `" + code + "`" for code in origin["blockers"]], "",
                   "## Verification and recovery", "",
                   "| Lost reply | Previously verified | Reconciled | Remaining | Repeat writes |",

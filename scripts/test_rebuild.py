@@ -64,6 +64,10 @@ for parameter in spec["parameters"]:
             assert actual == (
                 "true" if key == "issue-to-pr-implementation" else "false"
             )
+        elif parameter["key"] == "review_fix_scope":
+            callers = ("standalone-fix-review", "pr-to-merge", "issue-to-pr-implementation")
+            expected = "ready-high" if key == "pr-to-ready" else "existing" if key in callers else "unbound"
+            assert actual == expected, key
         else:
             raise AssertionError(
                 "Add expected override behavior for " + parameter["key"]

@@ -63,7 +63,7 @@ class Canary(unittest.TestCase):
         for path, value in [
                 (("change", "dependencyChanges"), {"verify-ci": ["checks"]}),
                 (("change", "blockers"), []), (("change", "writable"), True),
-                (("change", "impact", "pins", "verify-ci", READY), 9),
+                (("change", "impact", "pins", "verify-ci", READY), 8),
                 (("parents", READY, "ownership"), "managed"),
                 (("parents", READY, "edits", 0, "after"), "Other text"),
                 (("parents", ISSUE, "edits"), [{}])]:

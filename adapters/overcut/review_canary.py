@@ -32,7 +32,7 @@ def assess(args, baseline, change, parents):
                                allowedJobs=len(spec["orchestrations"][key]["workflows"]),
                                affected=impact["affected"])
         if key == READY and (impact != change["impact"] or impact["pinnedConsumers"] != CONSUMERS
-                             or any(impact["pins"][k].get(READY) != 8 for k in CONSUMERS)):
+                             or any(impact["pins"][k].get(READY) != 9 for k in CONSUMERS)):
             raise ValueError("Review the real pin graph before changing the drill")
     edits = parents[READY]["edits"]
     if (len(edits) != 1 or edits[0]["slot"] != "report"

@@ -45,7 +45,7 @@ class GitMirror(Mirror):
              "-c", "core.hooksPath=" + os.devnull, *args], cwd=self.root, env=env, text=True).strip()
 
     def commit(self, label):
-        self.git("add", "--", "spec", "adapters")
+        self.git("add", "--", "spec", "adapters", "skills")
         self.git("commit", "--no-gpg-sign", "-qm", label)
 
     def head(self):

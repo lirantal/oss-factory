@@ -38,7 +38,7 @@ def catalog(spec, graph, pins, fingerprints):
                              pins=pins.get(key, {}), definition=fingerprints[section][key],
                              settings=graph["effectiveParameters"].get(key, {}),
                              credentials=sorted(k for k, row in graph["credentials"].items() if key in row["workflows"]))
-    require(set(pins) == set(CHECKS) and all(pins[k][READY] == 8 for k in CHECKS)
+    require(set(pins) == set(CHECKS) and all(pins[k][READY] == 9 for k in CHECKS)
             and all(k in pins[other] for k, other in zip(CHECKS, reversed(CHECKS)))
             and all(set(row["pins"]) <= rows.keys() for row in rows.values()), "incomplete-pin-closure")
     require(callers(rows, WORKER) == sorted(CALLERS) and all(callers(rows, k) == [READY] for k in CHECKS)

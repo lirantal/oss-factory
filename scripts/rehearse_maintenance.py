@@ -155,7 +155,7 @@ def summary(plan):
     lines += ["", "## Cutover", "",
               "Code Review kept its stable key. The replacement received a fresh identity.",
               "Callers · " + ", ".join(result["callers"]),
-              "Ready moved from fixture version 8 to 9. Both cyclic version checks agreed before reopening.",
+              "Ready moved from fixture version 9 to 10. Both cyclic version checks agreed before reopening.",
               "Triage continued through the replacement and the retirement of the standalone Review copy.",
               "Handback preserved configuration and invalidated the earlier approval.", "",
               "## Inactive restore", "",
