@@ -33,7 +33,11 @@ Keep the [cross-run verifier](review_handoff.py) in shadow. Same-run transport c
 
 The new project-scoped **FaC 26 Code Reviewer** used the candidate's CodeReview base type, default model, instructions and empty explicit tool list. Before skill assignment, its profile had no skills, secrets or MCP servers. The **FaC 26 activation probe** draft asked the role to load exactly `oss-code-review` before classifying the two metadata examples, pagination regression and rare tenant disclosure. The only allowed fallback was `SKILL_UNAVAILABLE`. The agent returned that value and called only `task_completed`. A completed run did not count as successful activation.
 
-The wizard did not list `oss-factory` as a skill source. The repository registration operation activates its target and offers no inactive mode. An inactive-only approval cannot cover that operation. Keep the source out of both projects' repository selections. For a positive control, independently compare the resolved skill bytes to the pin, confirm the isolated role assignment, repeat the same draft and look for the actual activation tool result. Score the classifications separately. A correct guess without activation is insufficient.
+### Inactive source registration
+
+The maintainer approved temporary activation for registration. Both projects were in selected-repository mode and the source was absent from the workspace inventory. Registration activated only `lirantal/oss-factory`. The next operation deactivated it. Both `useForCode` and `useForTickets` were then disabled and read back as false alongside `active=false`. Neither project selected the repository. The read-only onboarding check reported labeler template differences. No templates, labels or Actions policies were changed. This source is ineligible as an automation target without separate onboarding.
+
+GitHub returned the same bytes as the [pinned skill](../../spec/review-severity.json). With the repository inactive, Overcut's repository scan, path-specific scan and content preview returned server errors. Direct project registration using the verified frontmatter succeeded. Readback confirmed the exact project, repository, path, revision and active skill record. The content operation still returned a server error. Only the canary Code Reviewer received the skill. Profile readback confirmed a single matching assignment, unchanged empty explicit tools, no MCP servers and no attached secrets. Registration and assignment alone do not prove content availability.
 
 ## Reading the results
 

@@ -1,6 +1,6 @@
 # Rebuild the review severity proposal
 
-[Issue #26](https://github.com/lirantal/oss-factory/issues/26) changes the [review policy](../../docs/REVIEW.md#severity-and-automatic-fixes). This is an offline comparison against the indexed exports. No skill has been imported, no assignment or parameter has been applied and no field has transferred to Git.
+[Issue #26](https://github.com/lirantal/oss-factory/issues/26) changes the [review policy](../../docs/REVIEW.md#severity-and-automatic-fixes). This is an offline comparison against the indexed exports. Production has no new skill, assignment or parameter. No field has transferred to Git.
 
 See [isolated runtime checks](REVIEW_RUNTIME.md) for the separate canary project and the limits of the hosted evidence.
 
@@ -42,7 +42,7 @@ Expect `1f59409f7e5eb636d2cddb80c9782df87ccbf8fd16b2b36eac9a26eadbbf01a1`. Prese
 
 ## Skill qualification on 2026-12-22
 
-GitHub returned the exact pinned bytes. The installed integration can see `lirantal/oss-factory` in its remote repository search. The workspace repository list and a targeted search returned no connected source ID for it. Skill discovery and preview require that ID. No new installation grant appears necessary. With separate authorization, register it as a skill source only, verify the repository remains outside the factory's execution targets, then preview by commit and compare the bytes before import. If source-only registration is unavailable, use an approved connected skill repository with identical reviewed bytes and a new source pin.
+GitHub returned the exact pinned bytes. The installed integration can see `lirantal/oss-factory` in its remote repository search. The initial workspace repository list and a targeted search returned no connected source ID for it. Skill discovery and preview require that ID. The [subsequent hosted canary](REVIEW_RUNTIME.md#inactive-source-registration) registered an inactive source and tested direct skill assignment without changing production. Check the resolved bytes before any rollout.
 
 The active Code Reviewer profile matched the saved fields, including empty explicit tools, skills, secrets and MCP servers. The project listed one existing skill and no `oss-code-review`. Assignment replaces the full skill set, so preserve any additions discovered on re-read. The CodeReview base role already used tools with empty explicit grants. In Paperlens #110, analysis included file reads and terminal calls and submission produced review threads and a final review. The candidate preserves the empty list because setting it to just `activate_skill` could displace those capabilities. The plan's `skillQualification.probes` lists minimum checks for each context. Probe names are requirements, never grants or evidence of access.
 
