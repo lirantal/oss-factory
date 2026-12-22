@@ -51,10 +51,10 @@ class ExplorerBuildTest(unittest.TestCase):
             self.assertEqual(page.count("Matches baseline"), 3)
             self.assertIn("Unknown", page)
             self.assertIn("Candidate plan", (folder / "index.html").read_text())
-            self.assertIn("Candidate plan", (folder / "phases.html").read_text())
+            self.assertIn('new URL("index.html",location.href)', (folder / "phases.html").read_text())
             self.assertIn('"candidate":true', (folder / "snapshot.js").read_text())
-            for key in CALLERS:
-                self.assertIn(f"phases.html?flow={key}&amp;review=1", page)
+            for _, view in CALLERS.values():
+                self.assertIn(f"index.html?view={view}&amp;mode=phases&amp;node=review", page)
 
             content["evidence"] = "operator-receipt"
             content["resources"]["pr-to-ready"].update(

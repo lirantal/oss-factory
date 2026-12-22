@@ -163,16 +163,10 @@ def build(spec_path, destination, *, review=None):
     if review is not None:
         snapshot["candidate"] = True
         (destination / "review.html").write_text(review, encoding="utf-8")
-        for name in ("index.html", "phases.html"):
-            path = destination / name
-            markup = path.read_text()
-            link = '<a href="review.html">Candidate plan</a>'
-            if name == "index.html":
-                markup = markup.replace("<h1>OSS Factory Explorer</h1>", f"<h1>{link}</h1>")
-                markup = markup.replace("Published configuration", "Candidate")
-            else:
-                markup = markup.replace("← Explorer", "← Candidate").replace("<nav>", "<nav>" + link)
-            path.write_text(markup)
+        path = destination / "index.html"
+        link = '<a href="review.html">Candidate plan</a>'
+        markup = path.read_text().replace("<h1>OSS Factory Explorer</h1>", f"<h1>{link}</h1>")
+        path.write_text(markup.replace("Published configuration", "Candidate"))
     data = json.dumps(snapshot, ensure_ascii=True, separators=(",", ":"))
     (destination / "snapshot.js").write_text(f"window.FACTORY_SNAPSHOT = {data};\n", encoding="utf-8")
     # Deploy this directory as static files, without Jekyll processing.
