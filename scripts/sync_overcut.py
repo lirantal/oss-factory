@@ -16,7 +16,7 @@ from review_ownership import load as load_ownership, resources
 
 # A new projection field needs review before sync can write it into authored policy.
 GENERATED = {
-    "workflows": {"name", "triggers", "executionOrder", "agents"},
+    "workflows": {"name", "triggers", "executionOrder", "agents", "stepAgents"},
     "orchestrations": {"name", "entries", "workflows", "limits", "autoApproveThreshold", "gates"},
 }
 
