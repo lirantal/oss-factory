@@ -4,25 +4,23 @@
 
 ## Severity and automatic fixes
 
-**Published on 2026-12-22 for [#26](https://github.com/lirantal/oss-factory/issues/26).** The [severity policy](../spec/review-severity.json) compiles the pinned [oss-code-review](../skills/oss-code-review/SKILL.md) rubric into each delegated analysis instruction. The reviewer profile and permissions stay unchanged. The skill teaches judgment. Workflow steps still own analysis, pruning, posting and the final submission. All four callers see the shared review changes. Only PR to Ready changes its rule for choosing fixes.
+**Published on 2026-12-22 for [#26](https://github.com/lirantal/oss-factory/issues/26).** The [severity policy](../spec/review-severity.json) compiles the pinned [oss-code-review](../skills/oss-code-review/SKILL.md) rubric into each delegated analysis instruction. The reviewer profile and permissions stay unchanged. The skill teaches judgment. Workflow steps still own analysis, pruning, posting and the final submission. All four callers see the shared review changes. Ready and Merge share eligibility. Only Merge can land the change.
 
 A reliable reproduction answers “does this happen?” Severity answers “who is affected, how badly and how likely is it?” A MAJOR or BLOCKER finding needs a concrete failure scenario, a credible path and user impact. Preserve those details through deduplication. Repetition alone cannot raise severity.
 
-| Highest retained finding | Example | Review event | PR to Ready |
+| Highest retained finding | Example | Review event | Ready and Merge |
 |---|---|---|---|
 | BLOCKER | Rare cross-tenant disclosure | REQUEST_CHANGES | Include if actionable |
 | MAJOR | Pagination skips a page in normal use | COMMENT | Include if actionable |
-| MINOR | Optional metadata validation mismatch | COMMENT | Report only |
-| NIT | Clearer name for a timestamp | COMMENT | Report only |
-| Verified empty | Complete review with no retained findings | APPROVE | Check readiness evidence |
+| MINOR | Optional metadata validation mismatch | COMMENT | Include if actionable |
+| NIT | Clearer name for a timestamp | COMMENT | Include if actionable |
+| Verified empty | Complete review with no retained findings | APPROVE | Check prior threads and remaining gates |
 
 Normalize input case. Map CRITICAL to BLOCKER with the same evidence requirement, SUGGESTION to NIT and exclude PRAISE. Unknown labels, missing evidence and incomplete submissions are inconclusive. The review event alone never selects a fix.
 
-For [Paperlens #110](https://github.com/lirantal/paperlens/pull/110), runtime validation already rejects malformed hosts and the optional URL is never fetched. Rejecting a valid but unusual `:000001` port also has limited impact. Both are MINOR. Together they consume **zero** fix attempts. If the review also identifies the pagination regression, only that thread goes to the fixer. Reassess the risk if the URL ever controls a network request.
+Verify CI collects unresolved, current thread IDs on the green head. Reconcile them with the fresh review even if the bot posts an empty approval. Deduplicate overlapping concerns. A MINOR test gap like [create-node-lib #67](https://github.com/lirantal/create-node-lib/pull/67#discussion_r5023277139) can justify a repair. A speculative style preference can be left for discussion. Severity alone never obliges the fixer to edit.
 
-Match the complete, successful bot review to the authorized request, attempt and current green head. Group only actionable, unresolved, current MAJOR and BLOCKER thread IDs from that review into one fix attempt. A high finding that needs human judgment stops automatic repair. The shared five-attempt CI and review budget still applies. An advisory-only result can proceed to readiness checks even after attempt five. A new pushed head goes back to CI. Independent checks, branch protections and the no-merge rule remain in force.
-
-The fixer gets one policy at checkout, used by both the planner and the editor. Ready limits repairs to the verified high findings. Merge, Issue to PR and standalone Fix Review consider all actionable, unresolved, current findings. A MINOR finding can justify a narrow fix, such as a missing regression assertion. Severity alone never obliges the fixer to make an unsafe or speculative edit.
+Both callers share one policy across planning and editing and a limit of five attempts across CI and review fixes per request. After a push or verified fork delivery, run CI and review again. Leave human discussions and uncertain fixes open. The fixer can resolve a factory discussion only after independently checking a direct push and the corresponding change. An unapplied patch, a successful script exit or a fresh approval alone proves nothing about resolution.
 
 A review comment does not count as an approval. If Merge dispatches a repair and the fixer defers the thread, the unchanged head still lacks a clean review. The final verifier also requires no unresolved current threads. A successful workflow exit cannot satisfy either requirement.
 

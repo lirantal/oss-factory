@@ -50,8 +50,8 @@ def page(artifact):
     if plan.get("proposal") == "review-severity":
         mode = "Review severity"
         proposal = """<details open><summary>PR to Ready behavior</summary>
-<p>Only actionable MAJOR or BLOCKER threads enter one scoped fix batch. MINOR and NIT remain
-visible without spending a fix attempt. Required checks still apply on the exact reviewed head.</p>
+<p>Check prior open threads and new findings together. Actionable MINOR and NIT findings can join
+MAJOR or BLOCKER fixes in one scoped batch. Required checks still apply on the exact reviewed head.</p>
 <p>All four callers use the compiled review rubric. Only Ready changes its routing policy.
 The fixer checks the current bot review before planning and delivery. Agents check open thread status.</p></details>"""
     return Template((TEMPLATES / "review.html").read_text()).substitute(
