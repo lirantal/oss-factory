@@ -118,7 +118,7 @@
       "file": "workflows/fix-review-comments.json",
       "exportedName": "Fix Review Comments",
       "sourceId": "cmwi2y5jy018bi4v4f1e275w9",
-      "publishedVersionId": "cmxz5n39u00evsyvmjhzfmt1k",
+      "publishedVersionId": "cmxz6tcom00h8a7r2ymy978fw",
       "agents": [
         "pr-review-fixer"
       ],
@@ -209,7 +209,7 @@
       "file": "workflows/verify-and-merge-pr-to-main.json",
       "exportedName": "Verify and Merge PR to Main",
       "sourceId": "cmxrpnee203rv54k18k01ksp8",
-      "publishedVersionId": "cmxrseon403ytcuwwv15yg5kj",
+      "publishedVersionId": "cmxz6trte00fzsyvmsro8s6u3",
       "agents": [],
       "secrets": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN"
@@ -232,7 +232,7 @@
       "file": "workflows/deliver-fork-fix.json",
       "exportedName": "Deliver Fork Fix",
       "sourceId": "cmxw6456r00cr13z0jqcaemf6",
-      "publishedVersionId": "cmxz5nj8t00gx24jvnjm8v09w",
+      "publishedVersionId": "cmxz6ty9d00g2syvm7tdqq07g",
       "agents": [],
       "secrets": [
         "GITHUB_FORK_PUSH_TOKEN",
@@ -244,7 +244,7 @@
       "file": "workflows/verify-ci.json",
       "exportedName": "Verify CI",
       "sourceId": "cmxwxj7ze00sa13z0laruzue1",
-      "publishedVersionId": "cmxz5nv8800g9a7r24i6hz32m",
+      "publishedVersionId": "cmxz6uapk00hea7r2kcl5h6iu",
       "agents": [],
       "secrets": [
         "GITHUB_CI_AUTOMATION_TOKEN",
@@ -268,7 +268,7 @@
     "pr-to-merge": {
       "file": "orchestrations/pr-to-merge.json",
       "sourceId": "cmxrpnxk903s454k1tayisjst",
-      "publishedVersionId": "cmxz0bfrw00b5syvmgv0fovi2",
+      "publishedVersionId": "cmxz6tn0k00hba7r2cptos3vy",
       "defaultModelKey": null
     },
     "issue-to-pr-implementation": {
@@ -280,7 +280,7 @@
     "pr-to-ready": {
       "file": "orchestrations/pr-to-ready.json",
       "sourceId": "cmxre6zbf03946356bd2s9v5a",
-      "publishedVersionId": "cmxypelks00aubsan5rjw15dp",
+      "publishedVersionId": "cmxz6tj8500fwsyvmt1tfbprq",
       "defaultModelKey": null
     },
     "standalone-requirements": {

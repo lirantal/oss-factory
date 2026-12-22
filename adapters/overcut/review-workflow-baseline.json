@@ -39,19 +39,19 @@
       "binding": {
         "file": "orchestrations/pr-to-ready.json",
         "sourceId": "cmxre6zbf03946356bd2s9v5a",
-        "publishedVersionId": "cmxypelks00aubsan5rjw15dp",
+        "publishedVersionId": "cmxz6tj8500fwsyvmt1tfbprq",
         "defaultModelKey": null
       },
-      "sha256": "b7d51f05a89b40fc9507af3ed22b6dbb8420f9505283a4ac3f519afc0784a8f8"
+      "sha256": "aa7602b4b284290e929b9f85d4f67a81ce26493cdd60bd85dca89524fc63e531"
     },
     "pr-to-merge": {
       "binding": {
         "file": "orchestrations/pr-to-merge.json",
         "sourceId": "cmxrpnxk903s454k1tayisjst",
-        "publishedVersionId": "cmxz0bfrw00b5syvmgv0fovi2",
+        "publishedVersionId": "cmxz6tn0k00hba7r2cptos3vy",
         "defaultModelKey": null
       },
-      "sha256": "5c907a40216619b0a9e7355b86e37ac32f3cf595676f1d3d4f4992829a062b26"
+      "sha256": "412378995edcde9af3b038f9ccf3f10dbed212bd009c0ce02e3cf50caea5821b"
     }
   },
   "fingerprints": {

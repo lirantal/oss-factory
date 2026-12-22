@@ -22,9 +22,9 @@
     "break-down-ticket": "b6c57577ef1e291441b08adff2fd144f56cfd7d7060e35eec1e25b8570705424",
     "code-review": "ea87002172a7caa992168e62335aa688b6ca632e23ee485925e249e749e157fb",
     "create-pr-from-design": "a612eee45a39ed66f1ca27f195863c263d1b2bda5e1f9b064c06a6f8ac20e245",
-    "deliver-fork-fix": "def0232c0856377b1448060c6b2262e1dd77358131cf89311c5232e5fc7f2b2a",
+    "deliver-fork-fix": "f6d1b57478c200123f25a50a23d307a15c8a6b8efc73bd89567bc5a916131d06",
     "fix-ci-failures": "ef55e00e556e8d9c28b6b11a3b94d99fbbb7e88ce245c6131262f3d8efa79753",
-    "fix-review-comments": "d1584e24fcfcfd1d8556655461af77a3e77a60de029de9c6b12ec881999c499c",
+    "fix-review-comments": "fdd6fe25909b9b55b7ecde28aea2185851787f8e715f54f95d4874e53bc3de16",
     "generate-requirements": "5831f5bffc7d81482ce9aee414c1a77d65e5d980897783d9a295fbf67056e060",
     "generate-technical-design-proposal": "19d6ead75b7d5a8952247a896e3a1b9f7944b080b8623168a50fc440ea8eafeb",
     "github-issue-intake": "3943c277dac7805065e45d057756497ce8f1352713c5050cdd0ba3698b276a88",
@@ -34,8 +34,8 @@
     "policy/parameters": "a2d740d7f9a58cb67ef2baf5dbc73737b1f7a8bfeff65a3f2df61105f0e7a2cc",
     "policy/repositories": "3ea0fbd5b840900de7f45119104e6cd69a76747b8bc77be58a639f32bfed1264",
     "snyk-evo-verify-security-fix": "d5479a7487bf60e2e1a510c5a73079d698602854276ab9609130abcf3545e9f2",
-    "verify-and-merge-pr-to-main": "17dc74ed1780eb79c1d05a8c5172a09673f1eb9135fb9bd6acb13e64f2b74ef4",
-    "verify-ci": "9db1409dd023bb2d4df6f093c622ec1675fba0fab79e01a8830613f0f5c3bc5b"
+    "verify-and-merge-pr-to-main": "e71260dddfe370540f0925f06bac497a2c411fab094846ae3ced2b4b0d8014a9",
+    "verify-ci": "6fd6282a096f7c3362280b44c5cb7ef466187fb7e38feb1bcf44a98744e9423e"
   },
   "formatVersion": 1
 }
