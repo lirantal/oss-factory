@@ -26,7 +26,7 @@ review = dict(id="review", workflowId="cmwi2gjdg017ri4v4pkkb3lra", runId="review
 instance = dict(id="instance", orchestrationId="cmxre6zbf03946356bd2s9v5a", orchestrationVersionNumber=9,
                 itemKey="Github:pr:lirantal/demo#2", steps=[review, parent_step, consumer])
 delivery = dict(id="output", stepId="deliver-fix", runId="producer", action="script.run", status="Completed")
-run = dict(runId="producer", workflowId=parent_step["workflowId"], status="Completed", version="7", steps=[delivery])
+run = dict(runId="producer", workflowId=parent_step["workflowId"], status="Completed", version="8", steps=[delivery])
 
 def git(*args):
     return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
@@ -64,7 +64,7 @@ with tempfile.TemporaryDirectory() as directory:
         data = dict(status="patch", reviewedHead=parent, forkDelivery=ticket | changes)
         reads = {("get_orchestration_instance","instance"): instance, ("get_workflow_run","producer"): run,
                  ("get_run_step","output"): dict(delivery, output=dict(exitCode=0, output=data))}
-        reads["get_workflow_run","reviewed"] = dict(workflowId=review["workflowId"],version="4",
+        reads["get_workflow_run","reviewed"] = dict(workflowId=review["workflowId"],version="5",
             runId="reviewed",status="Completed",steps=[dict(id="verify-id",stepId="verify")])
         reads["get_run_step","verify-id"] = dict(id="verify-id",runId="reviewed",stepId="verify",
             action="script.run",status="Completed",output=dict(exitCode=0,output=dict(head=parent,status=gate_status)))
@@ -85,7 +85,7 @@ with tempfile.TemporaryDirectory() as directory:
     for obj, key, bad in [(instance, "orchestrationId", "review-child"),
                           (instance, "steps", [review, consumer]),
                           (parent_step, "causedByStepIds", ["child-review"]),
-                          (instance,"orchestrationVersionNumber",7), (instance,"itemKey","Github:pr:lirantal/demo#3"), (run,"version","5"),
+                          (instance,"orchestrationVersionNumber",7), (instance,"itemKey","Github:pr:lirantal/demo#3"), (run,"version","7"),
                           (consumer,"causedByStepIds",["fix","review"]), (delivery,"runId","another"),
                           (review,"runStatus","Failed"), (instance,"steps",instance["steps"]+[dict(consumer,runId="replay")])]:
         saved = obj[key]
