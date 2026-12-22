@@ -17,6 +17,8 @@ The first command is read-only. Exit 0 means verified, 2 means changes or review
 - With both files matched, apply creates missing labels and the exact labeler policy. Existing label colors and descriptions are preserved. Inspect conflicting same-name policies manually. Other policies remain untouched and may affect execution. After partial failure, inspect and rerun.
 - The policy trusts the path across future revisions. Protect both files in review. To revoke, disable the named policy under Actions policies and review the workflow before another apply.
 
+After onboarding, update the factory inventory and explicit repository opt-in. Regenerate the [GitHub token checklist](ACCESS.md#provision-github-tokens) and check both fine-grained PATs against it before triggering a workflow. For Merge, confirm the verifier can [read classic branch protection](ACCESS.md#diagnose-a-blocked-merge-without-rerunning-the-pr) using its own Administration read grant. Keep onboarding Administration write with the maintainer.
+
 ## Command shortcuts
 
 Create personal GitHub [saved replies](https://github.com/settings/replies) named **Factory · PR to Ready**, **Factory · PR to Merge** and, if useful, **Factory · Issue to PR**. Put only the literal command in each reply body.

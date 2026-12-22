@@ -1,0 +1,66 @@
+"""Resolve GitHub PAT requirements offline. Inputs contain names and policy only."""
+import re
+from urllib.parse import urlencode
+
+from fac_ownership import read
+
+
+def check_schema(value, rule, path="github-tokens"):
+    """Enforce the closed object, literal and string subset used by this schema."""
+    fields = rule.keys() - {"$schema", "title"}
+    if fields == {"const"}:
+        if type(value) is type(rule["const"]) and value == rule["const"]:
+            return
+    elif fields == {"type", "pattern"} and rule["type"] == "string":
+        if isinstance(value, str) and re.fullmatch(rule["pattern"], value):
+            return
+    elif (fields == {"type", "properties", "required", "additionalProperties"}
+          and rule["type"] == "object" and rule["additionalProperties"] is False
+          and set(rule["required"]) == rule["properties"].keys()):
+        if isinstance(value, dict) and value.keys() == rule["properties"].keys():
+            for key, child in rule["properties"].items():
+                check_schema(value[key], child, f"{path}.{key}")
+            return
+    else:
+        raise ValueError(f"Unsupported token schema at {path}")
+    raise ValueError(f"Invalid token requirements at {path}")
+
+
+def resolve(root, spec, graph, names):
+    policy = read(root / "spec/github-tokens.json")
+    check_schema(policy, read(root / "spec/github-tokens.schema.json"))
+    owner = policy["resourceOwner"]
+    repos = graph["selected"]
+    if any(not re.fullmatch(re.escape(owner) + r"/[A-Za-z0-9_.-]+", repo) for repo in repos):
+        raise ValueError("Selected repository outside the GitHub token resource owner")
+    inventory = {row["key"]: row for row in spec["credentials"] if row["key"].startswith("GITHUB_")}
+    if set(inventory) != {p["key"] for p in policy["tokens"].values()}:
+        raise ValueError("GitHub credential inventory differs from token profiles")
+
+    profiles = {}
+    for alias, token in policy["tokens"].items():
+        key = token["key"]
+        consumers = graph["credentials"][alias]["workflows"]
+        attached = sorted(k for k, row in spec["workflows"].items() if key in row["credentials"])
+        if names[alias] != key or consumers != attached:
+            raise ValueError(f"GitHub token binding drift for {alias}")
+        profile = profiles[alias] = dict(token, workflows=consumers)
+        if token["type"] == "classic":
+            if consumers != ["deliver-fork-fix"]:
+                raise ValueError("Classic token must stay isolated to fork delivery")
+            continue
+        if alias == "ci-approval" and consumers != ["verify-ci"]:
+            raise ValueError("CI approval must stay isolated to Verify CI")
+        # The saved inventory can describe more access than new tokens require.
+        # Never copy those additional grants into the creation form.
+        row = inventory[key]
+        if set(row["readWrite"]) & set(row["read"]):
+            raise ValueError(f"Ambiguous GitHub access levels for {alias}")
+        for name, level in token["permissions"].items():
+            if name not in row["readWrite" if level == "write" else "read"]:
+                raise ValueError(f"Credential inventory lacks {name} {level} for {alias}")
+        profile["selectedRepositories"] = repos
+        if repos:
+            params = {"name": key, "target_name": owner, **token["permissions"]}
+            profile["form"] = "https://github.com/settings/personal-access-tokens/new?" + urlencode(params)
+    return dict(deployable=False, resourceOwner=owner, selectedRepositories=repos, tokens=profiles)

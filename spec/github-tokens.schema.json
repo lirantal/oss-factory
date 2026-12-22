@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OSS Factory GitHub personal access token requirements",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "formatVersion", "resourceOwner", "tokens"],
+  "properties": {
+    "$schema": {"const": "./github-tokens.schema.json"},
+    "formatVersion": {"const": 1},
+    "resourceOwner": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}$"},
+    "tokens": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["issue-automation", "ci-approval", "fork-push"],
+      "properties": {
+        "issue-automation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "type", "repositories", "permissions"],
+          "properties": {
+            "key": {"const": "GITHUB_ISSUE_AUTOMATION_TOKEN"},
+            "type": {"const": "fine-grained"},
+            "repositories": {"const": "environment.optIn"},
+            "permissions": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["administration", "contents", "issues", "metadata", "pull_requests", "statuses"],
+              "properties": {
+                "administration": {"const": "read"},
+                "contents": {"const": "write"},
+                "issues": {"const": "write"},
+                "metadata": {"const": "read"},
+                "pull_requests": {"const": "write"},
+                "statuses": {"const": "read"}
+              }
+            }
+          }
+        },
+        "ci-approval": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "type", "repositories", "permissions"],
+          "properties": {
+            "key": {"const": "GITHUB_CI_AUTOMATION_TOKEN"},
+            "type": {"const": "fine-grained"},
+            "repositories": {"const": "environment.optIn"},
+            "permissions": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["actions", "metadata", "pull_requests"],
+              "properties": {
+                "actions": {"const": "write"},
+                "metadata": {"const": "read"},
+                "pull_requests": {"const": "read"}
+              }
+            }
+          }
+        },
+        "fork-push": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "type", "repositories", "scopes"],
+          "properties": {
+            "key": {"const": "GITHUB_FORK_PUSH_TOKEN"},
+            "type": {"const": "classic"},
+            "repositories": {"const": "accessible-public"},
+            "scopes": {"const": ["public_repo"]}
+          }
+        }
+      }
+    }
+  }
+}
