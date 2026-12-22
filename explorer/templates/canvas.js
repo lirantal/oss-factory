@@ -43,7 +43,9 @@ window.drawFactoryCanvas = function (ctx) {
   }
   const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
   const layout = { width:680, height:0, boxes, anchors };
-  if (mode === "map") return window.drawRouteMap(ctx, { layout, button, label, numbers, route, selectedIndex });
+  if (mode === "map") return window.drawRouteMap(ctx, {
+    layout, button, label, numbers, route, selectedIndex:external ? null : selectedIndex,
+  });
   const selectedPhase = state.phase ?? owner(selectedIndex);
   const hits = ctx.nodes.filter(match);
   let y = 12;

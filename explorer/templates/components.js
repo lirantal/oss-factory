@@ -113,6 +113,7 @@ window.factoryComponents = (() => {
       case "all": return true;
       case "agent": case "script": case "agent-session": case "repository":
         return !n.triggerEntry && !!n.workflow?.steps.some(s => stepMatches(s.action,filter));
+      case "trigger": return k === "trigger" || (!!n.trigger && k !== "label");
       case "event": return ["event","label"].includes(k);
       case "decision": return ["decision","orchestration"].includes(k);
       case "writes": return !!contracts[n.workflow?.id] && !n.triggerEntry;

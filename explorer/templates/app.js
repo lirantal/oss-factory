@@ -241,7 +241,7 @@
         const workers = group.map(i => ({ ...plan.workers[i], lane:plan.names[phase] }));
         if (mode === "map") return workers;
         const related = nodes.filter(n => !plan.direct.has(n.id) && plan.owner(plan.station(n.id)) === phase);
-        const entries = related.filter(n => n.trigger && kind(n) === "trigger");
+        const entries = related.filter(n => n.trigger && kind(n) !== "label");
         const context = related.filter(n => !entries.includes(n) &&
           (n.context || n.id === selected || (highlight !== "all" && matchesHighlight(n))));
         return [...entries,...workers,...context].map(n => ({...n,lane:plan.names[phase]}));
@@ -1255,7 +1255,8 @@
     hoveredEdge = null; inspectTransition = false;
     selected = id;
     const sequence = examplesForView()[scene]?.nodes;
-    if (!(keep && canvas().state.phase !== null) && sequence && sequence[step] !== id && sequence.includes(id)) {
+    const inspectingPhase = keep && canvas().state.phase !== null;
+    if (!inspectingPhase && sequence && sequence[step] !== id && sequence.includes(id)) {
       const next = sequence.indexOf(id, step);
       step = next < 0 ? sequence.indexOf(id) : next;
     }

@@ -1,14 +1,14 @@
 // Route map is a schematic of workflow visits. Detailed decisions, parallel
 // systems and stop reasons remain in the shared inspector and Full graph.
 window.drawRouteMap = function (ctx, {layout,button,label,numbers,route,selectedIndex}) {
-  const { root, svg, plan, pencil, pick, sequence } = ctx;
+  const { root, svg, plan, pencil, pick } = ctx;
   const { W, workers, owner, names, links, issue } = plan;
   const palette = ["#55d7bd","#6eb3ff","#caa0ff","#ffba78","#92adff"];
   const paper = pencil ? "#fffdf6" : "#101d2c";
   const ink = pencil ? "#343434" : "#f4f8ff";
   const faded = pencil ? "#b7b5ac" : "#43566e";
   const tone = i => pencil ? ink : palette[owner(i)];
-  const tracing = sequence.length > 0;
+  const tracing = route.length > 0;
   const visited = (a,b) => route.some((n,j) => a === n && b === route[j+1]);
   layout.width = issue ? 1420 : 700;
   layout.height = issue ? 575 : W.length * 90 + 48;
@@ -56,8 +56,8 @@ window.drawRouteMap = function (ctx, {layout,button,label,numbers,route,selected
     track("M357 228H817",2,6);
     track("M357 228L534 405H754L931 228",2,7);
     track("M357 228L598 469H842L1083 228",2,8);
-    track("M817 228H931",7,7,via(7) && via(6));
-    track("M931 228H1083",8,8,via(7) && via(8));
+    track("M817 228H931",6,7);
+    track("M931 228H1083",7,8);
     track("M1083 228L1216 95H1322",8,9);
     track("M1322 95V228H1083",9,8);
     track("M1083 228L1229 374H1322",8,10);
