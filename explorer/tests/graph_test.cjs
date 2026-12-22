@@ -555,3 +555,31 @@ require(resolve(output, "phase-model.js"));
   }
   assert.deepEqual(seen, new Set(snapshot.workflows.map(w => w.id)));
 }
+
+require(resolve(output, "canvas-model.js"));
+{
+  const { initialMode, model, expansion } = window.factoryCanvas;
+  for (const [query, expected] of [
+    ["", "phases"], ["view=merge", "phases"], ["section=routing", "full"],
+    ["mode=map&node=review", "map"], ["mode=swim&path=stale", "full"],
+    ["mode=swim&experimental=1", "swim"], ["mode=phases&layers=ci", "phases"]
+  ]) assert.equal(initialMode(new URLSearchParams(query)), expected);
+  for (const q of Object.values(snapshot.orchestrations)) {
+    const view = ({ "issue-to-pr-implementation":"journey", "pr-to-ready":"ready",
+      "pr-to-merge":"merge" })[q.id] ?? "routes-" + q.id;
+    const graph = views[view].standalone ? views[view] :
+      window.makeFullLanes(view, window.makePRLayers(snapshot, views[view], ["factory"]));
+    const plan = model(snapshot, q.id, graph);
+    plan.workers.forEach((node, i) => {
+      assert.equal(plan.station(node.id), i);
+      assert.equal(node.workflow.id, plan.W[i].id);
+    });
+    const state = expansion(plan, new URLSearchParams("open=1,99&workers=0,99"));
+    assert.deepEqual([...state.phases], [1]);
+    assert.deepEqual([...state.workers], [0]);
+    if (plan.binding) {
+      const { numbers } = plan.visits(window.deliveryExamples(view).fix.nodes);
+      assert.equal(numbers[plan.direct.get("review")].length, 2);
+    }
+  }
+}
