@@ -43,5 +43,34 @@
       "sourceId": "cmxu65g5x000l14ky0vywfa4w",
       "payload": "749d5608b9a4d262bbdab523f29b660b7b5b713101ce1c298b9c8766aa6fa913"
     }
+  },
+  "canary": {
+    "testedRevision": "3f1e26f033a4ef2d19b2d058e6ac36246e633bf6",
+    "source": "inactive-code-and-tickets-disabled",
+    "nativeActivation": {
+      "direct": "tool-unavailable",
+      "explicitTool": "tool-unavailable",
+      "session": "tool-unavailable"
+    },
+    "inlineControl": [
+      "MINOR",
+      "MINOR",
+      "MAJOR",
+      "BLOCKER"
+    ],
+    "markerPublications": [
+      {
+        "version": 1,
+        "runVersion": "1",
+        "exportSha256": "29c872d67483b9177d1cb5d01b5385740f491e7b9c9d8c84afd84ccae2c72365",
+        "matched": true
+      },
+      {
+        "version": 2,
+        "runVersion": "2",
+        "exportSha256": "2d567dd8b4850da75c8ef1af1816f31e352fe1a92afe2c7636e4063b8debfef6",
+        "matched": true
+      }
+    ]
   }
 }

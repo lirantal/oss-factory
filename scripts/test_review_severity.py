@@ -290,6 +290,22 @@ class Proposal(unittest.TestCase):
         self.assertIn("before grouping", steps[2]["instruction"])
         self.assertIn("leave the checkout unchanged", steps[3]["instruction"])
 
+    def test_hosted_controls_do_not_promote_the_proposal(self):
+        trial = self.plan["canary"]
+        self.assertEqual(trial["evidence"], "historical")
+        self.assertFalse(trial["deployable"])
+        self.assertTrue(trial["sameRevision"])
+        self.assertEqual(trial["nativeActivation"], dict.fromkeys(
+            ["direct", "explicitTool", "session"], "tool-unavailable"))
+        self.assertEqual(trial["inlineControl"], ["MINOR", "MINOR", "MAJOR", "BLOCKER"])
+        self.assertIn("skill-import-and-effective-tools", self.plan["unverified"])
+        markers = trial["markerPublications"]
+        self.assertEqual([(m["version"], m["runVersion"]) for m in markers], [(1, "1"), (2, "2")])
+        self.assertTrue(all(m["matched"] is True for m in markers))
+        self.assertEqual(len({m["exportSha256"] for m in markers}), 2)
+        for consumer in (FORK, VERIFY):
+            self.assertIn("review-version-pin/" + consumer, self.plan["blockers"])
+
     def test_rebind_real_operands_with_disjoint_synthetic_versions(self):
         report = self.plan["versionQualification"]
         self.assertEqual(report["evidence"], "historical")

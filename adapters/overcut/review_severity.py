@@ -120,6 +120,10 @@ def build(root):
                       local_changes=dependency_edits)
     parameter = dict(key=PARAMETER, default="unbound", overrides=SCOPES)
     comparison["versionQualification"] = qualify(root, index)
+    # Keep the hosted control tied to its input. A later skill revision needs fresh evidence.
+    trial = read(root / "adapters/overcut/review-severity-observation.json")["canary"]
+    comparison["canary"] = dict(trial, evidence="historical", deployable=False,
+                                sameRevision=trial["testedRevision"] == policy["skill"]["revision"])
     comparison["skillQualification"] = {
         "preserveBaseTools": reviewer["availableTools"] == baseline["availableTools"],
         "probes": {
@@ -128,7 +132,7 @@ def build(root):
             "submit-review": ["read_scratchpad", "get_pull_request_diff_line_numbers",
                               "add_pull_request_review_thread", "submit_review"],
         },
-        "sourceAtObservation": "remote-visible-registration-required",
+        "sourceAtObservation": trial["source"],
         "effectiveAccess": "unknown",
     }
     comparison.update(deployable=False, proposal="review-severity", policy=policy, paths=changes,

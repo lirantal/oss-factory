@@ -52,6 +52,26 @@ The maintainer approved temporary activation for registration. Both projects wer
 
 GitHub returned the same bytes as the [pinned skill](../../spec/review-severity.json). With the repository inactive, Overcut's repository scan, path-specific scan and content preview returned server errors. Direct project registration using the verified frontmatter succeeded. Readback confirmed the exact project, repository, path, revision and active skill record. The content operation still returned a server error. Only the canary Code Reviewer received the skill. Profile readback confirmed a single matching assignment, unchanged empty explicit tools, no MCP servers and no attached secrets. Registration and assignment alone do not prove content availability.
 
-## Reading the results
+### Activation with a registered skill
 
-The first four hosted runs all completed as manual drafts. In each case the run ID, project workflow and expected step IDs were reconciled with individual step results. The marker version list was empty after the draft. No draft establishes how the service numbers publications. Compare each published version ID, history number, committed export, run version string and returned marker before drawing any conclusion about numbering. A pair of observed increments cannot reserve the next version on another workflow.
+Each attempt below used the same four synthetic cases. The manual workflows completed, but the reviewer returned `SKILL_UNAVAILABLE` in all three. The tool receipts each showed a request for `oss-code-review` and the error `Tool not found or invalid: activate_skill`.
+
+| Canary context | Explicit tools | Result |
+|---|---|---|
+| Direct agent step | Empty list, same as the proposed role | Activation failed |
+| Same direct draft | Only `activate_skill`, confirmed by readback | Activation failed |
+| Reviewer delegated in an agent session, comment listening disabled | Empty list restored and verified | Activation failed |
+
+The content lookup also failed on repeat. The test did not establish whether source inactivity, repository visibility or runner tool binding caused the failures. Do not enable the repository or broaden grants based on these observations.
+
+### Direct rubric control
+
+A separate, unpublished **FaC 26 rubric probe** used a CodeReview role with only `task_completed` explicitly selected, no skill and no attached credentials. The instruction included the verified pinned `SKILL.md` text directly. One run returned MINOR for the malformed host, MINOR for the zero-padded port, MAJOR for skipped results and BLOCKER for cross-tenant exposure. This is one synthetic calibration run with examples close to the skill's own guidance. It does not demonstrate native loading, general model accuracy or real PR handling.
+
+The next candidate can compile the pinned rubric directly into analysis from the same source. Test that as a deliberate binding choice with unseen examples, without silently switching policies on a tool failure. The current proposal still requires activation and is ineligible for rollout.
+
+## Final inventory
+
+Ten manual runs completed. The marker is at version 2 and the other five workflows remain unpublished. The canary has zero selected repositories. Production still selects Paperlens alone. The production reviewer profile and skill inventory matched the prior readback. The inactive source has both purposes disabled. The canary reviewer retains the pinned assignment and the original empty explicit tool list.
+
+The [sanitized observations](review-severity-observation.json) distinguish the registered skill from the inline control. The severity compiler labels them as historical and compares the tested revision with the current policy. The marker results cannot satisfy production version dependencies. The cross-workflow handoff remains unqualified.
