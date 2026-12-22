@@ -62,7 +62,7 @@ def fragments(shared, policy, mode):
             "pass": "After a PR exists, run Code Review. " + decision,
             "clean": clean,
         }
-    if policy["pushed"] == "verify-ci":
+    if policy["clean"] == "check-ready-evidence":
         report = {
             "evidence-and-outstanding-checks": "Report the evidence and outstanding checks in the outcome.",
             "include-check-links": "Report the evidence and outstanding checks with check links in the outcome.",
@@ -79,11 +79,10 @@ def fragments(shared, policy, mode):
     decision = ("Dispatch Fix Review Comments only immediately after a successful review with a clear "
                 f"{qualifier}actionable finding.") if compatibility else common
     return {
-        "pass": "After scope passes, run Code Review and inspect the output for the exact reviewed head SHA "
-                "and actionable findings. After each successful fix push or change in the current head, "
-                "run Code Review again. " + decision + " Use at most two fix passes.",
-        "patch": "If the fixer posts a patch or suggestions and cannot push, wait for a contributor or maintainer "
-                 "to apply them before reviewing the resulting head. Never merge while a proposed fix is unapplied.",
+        "pass": "Inspect the exact reviewed head SHA and all actionable findings. " + decision
+                + " Count both fixers together, at most five combined fix attempts. Never start a sixth.",
+        "patch": "After a confirmed push run Verify CI on the new head before any further review. "
+                 "Never merge while a proposed fix is unapplied. For a patch, follow the fork delivery rule below.",
         "clean": clean,
     }
 

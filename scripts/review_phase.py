@@ -14,17 +14,10 @@ BOUNDARIES = {
         (FIX, "head-changed", REVIEW),
         (REVIEW, "marked-paperlens-remediation", "snyk-evo-verify-security-fix"),
     },
-    READY: {
-        ("verify-ci", "ci-green", REVIEW),
-        (FIX, "confirmed-push", "verify-ci"),
-        (FIX, "fork-permission-denied", "deliver-fork-fix"),
-    },
+    READY: set(),
     MERGE: {
-        ("assess-repository-scope", "verified-in-scope", REVIEW),
-        (FIX, "fix-pushed-or-contributor-applied-patch", REVIEW),
         (REVIEW, "fresh-approval-on-current-head-with-zero-actionable-findings",
          "verify-and-merge-pr-to-main"),
-        ("verify-and-merge-pr-to-main", "head-changed", REVIEW),
     },
 }
 
@@ -33,22 +26,31 @@ BOUNDARIES = {
 CALLER = {
     ISSUE: {"entry": "linked-implementation-pr", "security": "verify-marked-current-head"},
     READY: {"entry": "green-current-head"},
-    MERGE: {"entry": "in-scope-main", "extraWaitWindows": 1},
+    MERGE: {"entry": "green-current-main", "extraWaitWindows": 1},
 }
 EVIDENCE = "event actor authorization repository item scope head instance attempt producer".split()
-LIMITS = {ISSUE: (16, 3), READY: (29, 12), MERGE: (10, 3)}
+LIMITS = {ISSUE: (16, 3), READY: (29, 12), MERGE: (31, 12)}
 ADJACENT = {
     ISSUE: {("assess-repository-scope", "verified-in-scope", "automated-ticket-triage")},
-    READY: {
+    READY: set(),
+    MERGE: {("verify-and-merge-pr-to-main", "checks-still-pending-and-additional-window-available",
+             "verify-and-merge-pr-to-main")},
+}
+
+
+for caller in (READY, MERGE):
+    BOUNDARIES[caller].update({
+        ("verify-ci", "ci-green", REVIEW),
+        (FIX, "confirmed-push", "verify-ci"),
+        (FIX, "fork-permission-denied", "deliver-fork-fix"),
+    })
+    ADJACENT[caller].update({
         ("assess-repository-scope", "verified-in-scope", "verify-ci"),
         ("verify-ci", "failed-ci-jobs", "fix-ci-failures"),
         ("fix-ci-failures", "fork-permission-denied", "deliver-fork-fix"),
         ("fix-ci-failures", "confirmed-push", "verify-ci"),
         ("deliver-fork-fix", "verified-fork-push", "verify-ci"),
-    },
-    MERGE: {("verify-and-merge-pr-to-main", "checks-still-pending-and-additional-window-available",
-             "verify-and-merge-pr-to-main")},
-}
+    })
 
 
 def check_phases(spec, model):
@@ -112,14 +114,14 @@ def check_phases(spec, model):
                     "Missing Ready evidence")
         require(set(policy) == fields and all(type(policy[k]) is type(v) and policy[k] == v
                                               for k, v in CALLER[key].items()), f"{key}: caller drift")
-        require(policy["pushed"] == ("verify-ci" if key == READY else REVIEW),
+        require(policy["pushed"] == ("verify-ci" if key in (READY, MERGE) else REVIEW),
                 f"{key}: incorrect post-push route")
         require(policy["clean"] == {ISSUE: "check-issue-completion", READY: "check-ready-evidence",
                                     MERGE: "verify-and-merge-pr-to-main"}[key],
                 f"{key}: incorrect completion authority")
         require(policy["fixBudget"] == {ISSUE: "remaining-instance-limits", READY: "five-combined-ci-and-review",
-                                        MERGE: "two-review-fixes"}[key], f"{key}: fix budget drift")
-        require(policy["patch"] == ("block-unless-eligible-for-fork-delivery" if key == READY
+                                        MERGE: "five-combined-ci-and-review"}[key], f"{key}: fix budget drift")
+        require(policy["patch"] == ("block-unless-eligible-for-fork-delivery" if key in (READY, MERGE)
                                     else "await-application"), f"{key}: invalid patch policy")
 
 
@@ -139,15 +141,16 @@ def resolve(spec, model):
             "manifest": f"spec/factory.json#/orchestrations/{key}",
             "authorization": binding["authorization"], "entry": parent["entries"],
             "policy": binding["review"], "limits": parent["limits"],
-            "fixers": [FIX, "fix-ci-failures"] if key == READY else [FIX],
-            "fixLimit": {"five-combined-ci-and-review": 5, "two-review-fixes": 2,
+            "fixers": [FIX, "fix-ci-failures"] if key in (READY, MERGE) else [FIX],
+            "fixLimit": {"five-combined-ci-and-review": 5,
                          "remaining-instance-limits": None}[binding["review"]["fixBudget"]],
             "transitions": parent["routes"], "routing": "supervisor guidance",
             "constraints": ["first workflow", "allowed workflows", "instance limits"],
             "checks": ["authorization", "scope"] + {
                 ISSUE: ["security verification for marked issues"],
                 READY: ["CI on exact head", "direct producer for fork delivery"],
-                MERGE: ["approval, checks, branch rules and expected-SHA merge"],
+                MERGE: ["CI on exact head", "direct producer for fork delivery",
+                        "approval, checks, branch rules and expected-SHA merge"],
             }[key],
         }
     return {

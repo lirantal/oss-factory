@@ -1081,11 +1081,14 @@
         "code-review",
         "fix-review-comments",
         "verify-and-merge-pr-to-main",
-        "assess-repository-scope"
+        "assess-repository-scope",
+        "deliver-fork-fix",
+        "verify-ci",
+        "fix-ci-failures"
       ],
       "limits": {
-        "maxSteps": 10,
-        "maxRepeatsPerWorkflow": 3,
+        "maxSteps": 31,
+        "maxRepeatsPerWorkflow": 12,
         "maxActiveInstances": 5,
         "idleTimeoutHours": 24,
         "maxParallelSteps": 1,
@@ -1096,8 +1099,18 @@
       "routes": [
         {
           "from": "assess-repository-scope",
-          "to": "code-review",
+          "to": "verify-ci",
           "when": "verified-in-scope"
+        },
+        {
+          "from": "verify-ci",
+          "to": "code-review",
+          "when": "ci-green"
+        },
+        {
+          "from": "verify-ci",
+          "to": "fix-ci-failures",
+          "when": "failed-ci-jobs"
         },
         {
           "from": "code-review",
@@ -1106,18 +1119,33 @@
         },
         {
           "from": "fix-review-comments",
-          "to": "code-review",
-          "when": "fix-pushed-or-contributor-applied-patch"
+          "to": "deliver-fork-fix",
+          "when": "fork-permission-denied"
+        },
+        {
+          "from": "fix-review-comments",
+          "to": "verify-ci",
+          "when": "confirmed-push"
+        },
+        {
+          "from": "fix-ci-failures",
+          "to": "deliver-fork-fix",
+          "when": "fork-permission-denied"
+        },
+        {
+          "from": "fix-ci-failures",
+          "to": "verify-ci",
+          "when": "confirmed-push"
+        },
+        {
+          "from": "deliver-fork-fix",
+          "to": "verify-ci",
+          "when": "verified-fork-push"
         },
         {
           "from": "code-review",
           "to": "verify-and-merge-pr-to-main",
           "when": "fresh-approval-on-current-head-with-zero-actionable-findings"
-        },
-        {
-          "from": "verify-and-merge-pr-to-main",
-          "to": "code-review",
-          "when": "head-changed"
         },
         {
           "from": "verify-and-merge-pr-to-main",
