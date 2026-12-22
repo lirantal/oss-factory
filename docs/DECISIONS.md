@@ -249,3 +249,9 @@ Bind privileged actions to the exact caller and current PR. Keep five attempts a
 [create-node-lib PR 67](https://github.com/lirantal/create-node-lib/pull/67#issuecomment-7963189818) stopped after a correct in-scope assessment. The anti-link check treated the period in Node.js as evidence of a domain. Its failure discarded the entire result before CI.
 
 Preserve the checks in [decision 008](#008--check-repository-scope-immediately-after-authorization) for authority, revision, repository guidance, case identity and evidence. Validate the verdict separately. If the proposed wording is unsuitable, substitute a fixed sentence specific to that verdict. This keeps links and mentions from untrusted proposals out of automated closure comments without making the phrasing a prerequisite for CI. Incomplete evidence still leads to uncertainty. A missing or invalid decision still stops the run.
+
+## 035 · Supply one repair policy to both fixer steps
+
+On [create-node-lib #67](https://github.com/lirantal/create-node-lib/pull/67#discussion_r5023277139), Merge requested a missing regression assertion. The fixer received the correct mode but applied the adjacent Ready exclusion and returned no work. The unresolved thread and missing approval prevented a merge.
+
+Select one instruction from fixed policy text using the configured caller mode. Give planning and editing the same policy and keep untrusted review content separate. Preserve Ready’s selection and delivery checks, the shared branch restrictions and Merge’s final approval and thread checks. An unbound caller cannot select a policy. Verify both rendered prompts and the actual receipts, including a MINOR-only review.

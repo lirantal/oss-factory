@@ -2,7 +2,11 @@
 from contextlib import chdir
 from hashlib import sha256
 from pathlib import Path
+import json
+import os
 import runpy
+import sys
+from unittest.mock import patch
 import subprocess
 import tempfile
 import unittest
@@ -31,6 +35,52 @@ class ReviewScope(unittest.TestCase):
                      "/reviews/9/comments?per_page=100": self.comments}
         return guard["scope"]("sample/project", "110", self.head, "instance", run,
                               lambda path: responses[path.removeprefix("/repos/sample/project/pulls/110")])
+
+    def checkout(self, mode):
+        # Execute the real checkout policy boundary, replacing only GitHub reads.
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "receipt"
+            out.write_text(json.dumps(dict(head=self.head)))
+            env = dict(OC_OUTPUT_FILE=str(out), REVIEW_SCOPE=mode, PR_REPO="sample/project",
+                       PR_NUMBER="110", ORCHESTRATION_INSTANCE_ID="instance", AGENT_RUN_ID="fix")
+            with patch.dict(os.environ, env, clear=True), patch.object(sys, "argv", ["guard", self.head]), \
+                    patch.dict(guard["main"].__globals__, scope=lambda *args: self.select()):
+                guard["main"]()
+            return json.loads(out.read_text())
+
+    def test_caller_specific_prompts(self):
+        workflow = json.loads((ADAPTER / "workflows/fix-review-comments.json").read_text())
+        steps = {s["id"]: s for s in workflow["workflow"]["definition"]["steps"]}
+        params = json.loads((ADAPTER / "index.json").read_text())["parameters"]
+        binding, = [p for p in params if p["key"] == "review_fix_scope"]
+        # PR 67 had only a MINOR test gap. Ready must never select it on its own.
+        self.comments = [dict(self.high, id=8, line=34, path="__tests__/generator.test.js",
+                              body="[MINOR] Assert npm files are absent on the default pnpm path.")]
+        with self.assertRaises(ValueError):
+            self.checkout(binding["overrides"]["pr-to-ready"])
+        with self.assertRaises(ValueError):
+            self.checkout(binding["default"])
+        merge = self.checkout(binding["overrides"]["pr-to-merge"])
+        self.comments.append(self.high)
+        ready = self.checkout(binding["overrides"]["pr-to-ready"])
+        self.assertEqual([x["comment"] for x in ready["review"]["allowed"]], [7])
+        for step in ("plan-fixes", "apply-fixes"):
+            def render(receipt):
+                template = steps[step]["instruction"]
+                for key in ("fixPolicy", "selection"):
+                    template = template.replace("{{outputs.checkout-pr-head.output." + key + "}}", receipt[key])
+                return template
+            broad, high = render(merge), render(ready)
+            self.assertIn("All severities are eligible, including MINOR and NIT", broad)
+            self.assertIn("missing regression assertion", broad)
+            self.assertNotIn("Exclude MINOR", broad)
+            self.assertNotIn("ready-high", broad)
+            self.assertIn("Exclude MINOR, NIT", high)
+            self.assertIn("root comment ID", high)
+            self.assertNotIn("All severities", high)
+            self.assertNotIn(self.comments[0]["body"], high)
+        for caller in ("issue-to-pr-implementation", "standalone-fix-review"):
+            self.assertEqual(self.checkout(binding["overrides"][caller]), merge)
 
     def test_mixed_and_changed_review(self):
         plan, advisory = self.select()

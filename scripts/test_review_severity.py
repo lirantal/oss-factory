@@ -389,9 +389,12 @@ class Publication(unittest.TestCase):
             self.assertEqual(step["params"]["env"]["REVIEW_SCOPE"], "{{params.review_fix_scope}}")
         self.assertIn("{{outputs.checkout-pr-head.output.review.fingerprint}}", steps[4]["params"]["env"].values())
         for step in steps[2:4]:
-            for phrase in ("{{outputs.checkout-pr-head.output.selection}}", "ready-high", "root comment ID",
-                           "Exclude MINOR, NIT", "stop without edits", "existing mode"):
+            for phrase in ("{{outputs.checkout-pr-head.output.selection}}", "{{outputs.checkout-pr-head.output.fixPolicy}}",
+                           "stop without edits", "mismatched"):
                 self.assertIn(phrase, step["instruction"])
+            self.assertEqual(step["instruction"].count("{{outputs.checkout-pr-head.output.fixPolicy}}"), 1)
+            for phrase in ("ready-high", "MINOR", "NIT", "MAJOR", "BLOCKER"):
+                self.assertNotIn(phrase, step["instruction"])
         self.assertEqual(self.plan["receiptQualification"]["mode"], "github-bot-review")
         self.assertFalse(self.plan["receiptQualification"]["writeAuthority"])
         self.assertIn("before grouping", steps[2]["instruction"])

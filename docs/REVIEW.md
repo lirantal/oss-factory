@@ -22,6 +22,10 @@ For [Paperlens #110](https://github.com/lirantal/paperlens/pull/110), runtime va
 
 Match the complete, successful bot review to the authorized request, attempt and current green head. Group only actionable, unresolved, current MAJOR and BLOCKER thread IDs from that review into one fix attempt. A high finding that needs human judgment stops automatic repair. The shared five-attempt CI and review budget still applies. An advisory-only result can proceed to readiness checks even after attempt five. A new pushed head goes back to CI. Independent checks, branch protections and the no-merge rule remain in force.
 
+The fixer gets one policy at checkout, used by both the planner and the editor. Ready limits repairs to the verified high findings. Merge, Issue to PR and standalone Fix Review consider all actionable, unresolved, current findings. A MINOR finding can justify a narrow fix, such as a missing regression assertion. Severity alone never obliges the fixer to make an unsafe or speculative edit.
+
+A review comment does not count as an approval. If Merge dispatches a repair and the fixer defers the thread, the unchanged head still lacks a clean review. The final verifier also requires no unresolved current threads. A successful workflow exit cannot satisfy either requirement.
+
 Code Review puts an instance and head marker in the GitHub review summary. The Ready fixer reads the latest matching bot review at checkout and again before delivery. Its scripts check review membership, the current head, severity, evidence fields and changed lines. The agents match the original comment IDs to open threads and assess actionability. The supervisor checks successful submission, sequencing, green CI and remaining attempts. The signed handoff in the isolated canary remains an experiment.
 
 See the [rebuild guide](../adapters/overcut/REVIEW_SEVERITY.md) for the exact skill version, published versions, rollout, recovery and first-use checks.
