@@ -3,9 +3,12 @@
 The caller supplies normalized trusted observations, never supervisor text or model JSON
 as provenance. This module neither fetches logs nor grants authority to write.
 """
+import sqlite3
+
 from fac_plan import digest
 from fac_severity import ready_route, text
 from review_phase import READY, REVIEW, FIX
+from review_receipt import issue, verify
 
 EVENTS = {"COMMENT": "COMMENTED", "REQUEST_CHANGES": "CHANGES_REQUESTED", "APPROVE": "APPROVED"}
 
@@ -103,3 +106,42 @@ def same_batch(planned, fresh, plan_threads):
     return (isinstance(planned, dict) and isinstance(fresh, dict) and bool(fresh.get("threads"))
             and digest(planned) == digest(fresh) and isinstance(plan_threads, list)
             and all(text(key) for key in plan_threads) and sorted(plan_threads) == fresh["threads"])
+
+
+def fix_audience(project, index, fix_run):
+    """Pin project and actual consumer run from the trusted dispatcher."""
+    if not text(project) or not text(fix_run):
+        raise ValueError("Missing receiver identity")
+    return dict(purpose="ready-high-v1", project=project,
+                workflow=index["workflows"][FIX]["sourceId"], run=fix_run)
+
+
+def issue_fix(private_key, project, policy, graph, index, release, identity, worker, receipt, state, proof):
+    batch = fix_batch(policy, graph, index, release, identity, worker, receipt, state, proof)
+    if batch is None:
+        return None
+    # The fingerprint binds all release versions, target, request, head, producer run and posting evidence.
+    return issue(private_key, fix_audience(project, index, batch["fixRun"]), batch)
+
+
+def receive_fix(public_key, project, index, fix_run, token, fresh):
+    """At planning and application, fresh must be an independent fix_batch result."""
+    batch = verify(public_key, fix_audience(project, index, fix_run), token)
+    if (batch is None or batch.get("fixRun") != fix_run
+            or not same_batch(batch, fresh, batch.get("threads"))):
+        return None
+    return batch
+
+
+def claim_application(ledger, public_key, project, index, fix_run, token, fresh, planned, plan_threads):
+    """Shadow one-use gate. Use a separate trusted SQLite connection and persist across retries."""
+    verified = receive_fix(public_key, project, index, fix_run, token, fresh)
+    if not same_batch(planned, verified, plan_threads):
+        return False
+    try:
+        with ledger:
+            ledger.execute("CREATE TABLE IF NOT EXISTS applied (fix_run TEXT PRIMARY KEY, review TEXT UNIQUE)")
+            ledger.execute("INSERT INTO applied VALUES (?, ?)", (verified["fixRun"], verified["reviewId"]))
+        return True
+    except sqlite3.Error:
+        return False

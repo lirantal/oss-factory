@@ -1,19 +1,37 @@
 """Synthetic judgments and independently matched receipts. No models or service calls."""
+import base64
+from contextlib import closing
 from copy import deepcopy
+from hashlib import sha256
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import tempfile
+from unittest.mock import patch
 import unittest
 
 from compile_review import ROOT
 from fac_ownership import read
 from fac_severity import calibrate, canonical, ready_route, validate
 from compile_review_severity import calibration_prompt, report
-from hashlib import sha256
 from overcut_projection import ordered_steps
-from review_handoff import fix_batch, same_batch
+from review_handoff import claim_application, fix_batch, issue_fix, receive_fix, same_batch
+from review_receipt_canary import audience, receiver, relay
 from review_phase import READY, ISSUE, MERGE, FIX, REVIEW
 from review_severity import build as compile_candidates
 from review_severity_pins import FORK, VERIFY, rebind
 from review_transfer import Mirror
 from review_worker import build
+
+
+def keys(folder, name="test"):
+    private = Path(folder) / name
+    public = private.with_suffix(".pub")
+    subprocess.run(["openssl", "genrsa", "-out", str(private), "2048"], capture_output=True, check=True)
+    subprocess.run(["openssl", "rsa", "-in", str(private), "-pubout", "-out", str(public)],
+                   capture_output=True, check=True)
+    return private, public
 
 
 class Routing(unittest.TestCase):
@@ -202,6 +220,79 @@ class Routing(unittest.TestCase):
                 self.assertIsNone(self.batch(proof))
                 obj[key] = old
         self.assertIsNotNone(self.batch(proof))
+
+    def test_signed_handoff_requires_current_proof_and_durable_one_time_claim(self):
+        proof = self.handoff()
+        with tempfile.TemporaryDirectory() as folder:
+            private, public = keys(folder)
+            _, wrong = keys(folder, "wrong")
+
+            def sign():
+                return issue_fix(private, "sandbox", self.policy, self.graph, self.index, self.release,
+                                 self.identity, self.worker, self.receipt, self.state, proof)
+
+            proof["allThreadPages"] = False
+            self.assertIsNone(sign())
+            proof["allThreadPages"] = True
+            with patch("review_receipt.time.time", return_value=1000):
+                token = sign()
+            with patch("review_receipt.time.time", return_value=1010):
+                planned = receive_fix(public, "sandbox", self.index, "two", token, self.batch(proof))
+                self.assertEqual(planned["threads"], ["2"])
+                for key, project, run in [(wrong, "sandbox", "two"), (public, "other", "two"),
+                                          (public, "sandbox", "three")]:
+                    self.assertIsNone(receive_fix(key, project, self.index, run, token, self.batch(proof)))
+                body, signature = token.split(".")
+                changed = base64.b64decode(body).replace(b'["2"]', b'["1","2"]')
+                self.assertNotEqual(changed, base64.b64decode(body))
+                tampered = base64.b64encode(changed).decode() + "." + signature
+                for invalid in [None, "", "a.b", token + ".extra", "A" * 20000, tampered]:
+                    self.assertIsNone(receive_fix(public, "sandbox", self.index, "two", invalid, planned))
+                self.assertIsNone(receive_fix(public, "sandbox", self.index, "two", token,
+                                              dict(planned, fingerprint="other")))
+
+                def claim(threads, sent=token):
+                    with closing(sqlite3.connect(Path(folder) / "claims.db")) as db:
+                        return claim_application(db, public, "sandbox", self.index, "two", sent,
+                                                 self.batch(proof), planned, threads)
+
+                self.state["liveHead"] = "b" * 40
+                self.assertFalse(claim(["2"]))
+                self.state["liveHead"] = "a" * 40
+                self.assertFalse(claim(["1", "2"]))
+                self.assertFalse(claim(["2"], tampered))
+                self.assertTrue(claim(["2"]))
+                self.assertFalse(claim(["2"]))
+                self.assertFalse(claim(["2"], sign()))
+            for clock in (999, 1300):
+                with patch("review_receipt.time.time", return_value=clock):
+                    self.assertIsNone(receive_fix(public, "sandbox", self.index, "two", token, planned))
+
+    def test_isolated_receiver_rejects_wrong_source_and_cannot_issue_a_fix(self):
+        cases = read(ROOT / "spec/review-severity-holdout.json")
+        target = audience("sandbox", "producer", "one", "receiver")
+        step = dict(id="step", stepId="delegated", runId="one", action="agent.session", status="Completed",
+                    output=dict(message="\n".join(row["case"] + ": " + row["expected"] for row in cases)))
+        run = dict(runId="one", workflowId="producer", status="Completed", version="", eventType="manual",
+                   steps=[dict(id="step", stepId="delegated", status="Completed")])
+        with tempfile.TemporaryDirectory() as folder:
+            private, public = keys(folder)
+            for damaged in (dict(step, runId="other"), dict(step, status="Failed"),
+                            dict(step, output=dict(message="A: MAJOR"))):
+                with self.assertRaises(ValueError):
+                    relay(private, target, run, damaged, cases)
+            token, payload = relay(private, target, run, step, cases)
+            self.assertEqual(payload["selected"], ["A", "C", "E", "H"])
+            proof = self.handoff()
+            self.assertIsNone(receive_fix(public, "sandbox", self.index, "two", token, self.batch(proof)))
+            script = receiver(public.read_bytes(), target)
+            self.assertNotIn(token, script)
+            self.assertNotIn("PRIVATE KEY", script)
+            for sent in [token, token[:-8]]:
+                out = Path(folder) / "output"
+                subprocess.run(["bash", "-c", script], check=True,
+                               env=dict(PATH=os.environ["PATH"], OC_OUTPUT_FILE=str(out), RECEIPT=sent))
+                self.assertEqual(read(out), dict(accepted=True, **payload) if sent == token else dict(accepted=False))
 
     def test_no_broader_authority(self):
         for k, v in [("eligible", ["MAJOR", "MINOR"]), ("caller", "pr-to-merge"), ("combinedAttempts", 6)]:
