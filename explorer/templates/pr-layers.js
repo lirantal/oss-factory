@@ -10,11 +10,13 @@ window.makePRLayers = function makePRLayers(data, guide, tracks) {
   const scenes = {};
   let y = factory ? guide.height : 0;
 
-  function band(text) {
+  let track;
+  function band(key, text) {
+    track = key;
     bands.push({ text, at: [24, y + 27], region: "delivery" });
   }
   function card(id, x, top, type, kicker, fields = {}) {
-    nodes.push({ id, x, y: top, type, kicker, width: 246, height: 82, context: true,
+    nodes.push({ id, x, y: top, type, kicker, width: 246, height: 82, context: true, track,
       ...data.lifecycle.activities[id], ...fields });
   }
   function connect(from, to, caption, options = {}) {
@@ -22,7 +24,7 @@ window.makePRLayers = function makePRLayers(data, guide, tracks) {
   }
   if (tracks.includes("ci")) {
     if (factory && !issue) y += 24;
-    band("REPOSITORY AUTOMATION");
+    band("ci", "REPOSITORY AUTOMATION");
     card("head", 24, y + 93, "event", "GITHUB EVENT", {
       title: issue ? "Draft opened or updated" : "PR opened or updated", note: "Check the new revision",
       detail: "Opening a PR or pushing a fix can start CI independently of review. A push and a pull request event can both produce runs."
@@ -65,7 +67,7 @@ window.makePRLayers = function makePRLayers(data, guide, tracks) {
     y += 248;
   }
   if (tracks.includes("governance")) {
-    band("GITHUB GOVERNANCE");
+    band("governance", "GITHUB GOVERNANCE");
     card("owners", 24, y + 48, "event", "REVIEW");
     card("rules", 427, y + 48, "decision", "POLICY");
     card("policy", 830, y + 48, "decision", "GITHUB");
@@ -75,7 +77,7 @@ window.makePRLayers = function makePRLayers(data, guide, tracks) {
     y += 150;
   }
   if (tracks.includes("post")) {
-    band(merge ? "AFTER MERGE" : "AFTER A LATER MERGE");
+    band("post", merge ? "AFTER MERGE" : "AFTER A LATER MERGE");
     card("landed", 24, y + 48, "event", "GITHUB EVENT", {
       title: "Merged into main", note: "Actual merge SHA",
       detail: "A main push and a merged PR event have different consumers. Opening a PR or reporting readiness triggers neither."

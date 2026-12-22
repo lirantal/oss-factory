@@ -9,6 +9,7 @@ window.drawFactoryCanvas = function (ctx) {
   const ink = "#182f50", muted = "#526681", line = "#cbd7e6";
   const boxes = [], anchors = new Map();
   const selectedIndex = station(selected);
+  const external = plan.layers.some(l => l.ids.includes(selected));
   const color = c => pencil ? (c === "white" || pale.includes(c) || c === "#f8faff" ? "#fffdf6" :
     c === line ? "#b7b5ac" : "#343434") : c;
   const rect = (parent, x, y, width, height, fill, stroke = "none", radius = 9, weight = 1) => {
@@ -48,7 +49,8 @@ window.drawFactoryCanvas = function (ctx) {
   let y = 12;
   groups.forEach((group, phase) => {
     const tone = tones[phase], tint = pale[phase], open = state.phases.has(phase);
-    const focused = phase === selectedPhase, onRoute = group.some(i => numbers[i].length);
+    const focused = phase === selectedPhase;
+    const onRoute = sequence.some(id => owner(station(id)) === phase);
     const count = hits.filter(n => owner(station(n.id)) === phase).length;
     const top = y, container = svg("g");
     root.append(container);
@@ -89,7 +91,7 @@ window.drawFactoryCanvas = function (ctx) {
       y += 44;
     }
     for (const i of group) {
-      const w = W[i], node = workers[i], active = i === selectedIndex && state.phase === null;
+      const w = W[i], node = workers[i], active = !external && i === selectedIndex && state.phase === null;
       anchors.set(node.id, head);
       if (!open) continue;
       const expanded = state.workers.has(i);
@@ -147,10 +149,14 @@ window.drawFactoryCanvas = function (ctx) {
     if (open) y += 4;
     for (const layer of ctx.layers.filter(l => l.phase === phase)) {
       const track = button(container, layer.label, "layer-" + layer.id, () => pick("layer", layer.id));
-      rect(track, 44, y, 592, 32, tint, "none", 6);
+      const active = layer.ids.includes(selected);
+      const traced = sequence.some(id => layer.ids.includes(id));
+      const matched = hits.some(n => layer.ids.includes(n.id));
+      if (!active && (highlight === "all" ? sequence.length && !traced : !matched)) track.setAttribute("opacity",".5");
+      rect(track, 44, y, 592, 32, tint, active || traced ? tone : "none", 6, active ? 2 : 1);
       label(track, 58, y+21, "↗  " + layer.label, tone, 13, 600);
       label(track, 619, y+21, "Full graph →", tone, 12, 550, "end");
-      anchors.set(layer.id,{x:44,y,width:592,height:32});
+      for (const id of layer.ids) anchors.set(id,{x:44,y,width:592,height:32});
       y += 42;
     }
     band.setAttribute("height", y-top);

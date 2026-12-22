@@ -19,6 +19,16 @@ window.factoryCanvas = (() => {
     // Prefer the producing workflow for evidence, stop and decision nodes.
     // Entry events precede intake. Parallel tracks are summarized separately.
     const nearest = new Map(direct);
+    const layers = [
+      ["ci", "ci", "Repository CI", plan.issue ? "create" : direct.has("verifyCI") ? "verifyCI" : "mergeVerify"],
+      ["governance", "rules", "GitHub governance", "review"],
+      ["post", "landed", "After merge", workers.at(-1).id],
+    ].map(([key,id,label,anchor]) => {
+      const ids = graph.nodes.filter(n => n.track === key).map(n => n.id);
+      const index = direct.get(anchor);
+      for (const node of ids) nearest.set(node,index);
+      return { id, label, ids, phase:owner(index) };
+    }).filter(layer => layer.ids.length);
     for (const n of graph.nodes) {
       if (n.trigger || n.triggerEntry) nearest.set(n.id, 0);
     }
@@ -41,7 +51,7 @@ window.factoryCanvas = (() => {
       });
       return { numbers, route };
     };
-    return { ...plan, owner, workers, direct, station, visits };
+    return { ...plan, owner, workers, direct, station, visits, layers };
   }
 
   function expansion(plan, params) {

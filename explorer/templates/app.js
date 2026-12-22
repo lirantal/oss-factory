@@ -223,17 +223,11 @@
   function drawProjection() {
     const { plan, state, details } = canvas();
     const nodes = activeNodes();
-    const context = [
-      ["ci", "Repository CI", plan.issue ? "create" : view === "ready" ? "verifyCI" : "mergeVerify"],
-      ["rules", "GitHub governance", "review"],
-      ["landed", "After merge", plan.workers.at(-1).id],
-    ].filter(([id]) => flowNode(id)?.context)
-      .map(([id,label,anchor]) => ({id,label,phase:plan.owner(plan.station(anchor))}));
     const sequence = examplesForView()[scene]?.nodes ?? [];
     layout = window.drawFactoryCanvas({ root:world, svg, plan, state, details, selected, sequence,
-      pencil, mode, nodes, highlight, match:matchesHighlight, pick, layers:context,
+      pencil, mode, nodes, highlight, match:matchesHighlight, pick, layers:plan.layers,
       suppressed:() => Date.now() < clickSuppressed,
-      stepMatch:s => highlight === "agent" ? s.agentIds.length > 0 : highlight === "script" && s.kind === "script",
+      stepMatch:s => window.factoryComponents.stepMatches(s.kind,highlight),
     });
     visibleEdges = [];
     el("route-tip").hidden = true;
@@ -781,7 +775,7 @@
     updateTransform();
   }
   function frameGuide() {
-    if (!prView(view) && !projected() || mode === "map") return fit();
+    if ((!prView(view) && !projected()) || mode === "map") return fit();
     if (!viewport.clientWidth) return;
     fitWidth();
     // The six-column overview needs a little more room than wrapping paths.
@@ -1423,6 +1417,10 @@
     const visible = activeNodes();
     selected = visible.find(n => n.id === id)?.id ?? visible.find(n => n.id === sequence?.[step])?.id
       ?? visible.find(n => n.id === flows[view].initial)?.id ?? visible[0].id;
+    if (mode === "phases") {
+      const {plan,state} = canvas();
+      if (state.phase === null) state.phases.add(plan.owner(plan.station(selected)));
+    }
     resetRoute();
     render(true);
   }
@@ -1430,16 +1428,13 @@
     if (mode === next) return;
     pushNavigation = true;
     if (inLanes()) id = flowNode(id)?.ref ?? id;
+    if (id !== selected && projected()) focusWorker(id);
     mode = next;
     full = mode !== "swim";
     byActor = false;
     expanded = null;
     scope = "all";
     layers = {analysis:true, review:true};
-    if (mode === "phases") {
-      const {plan,state} = canvas();
-      if (state.phase === null) state.phases.add(plan.owner(plan.station(id)));
-    }
     rebuildDelivery(tracks,id);
   }
   for (const key of ["phases","full","swim","map"]) el(key).addEventListener("click", () => setMode(key));
@@ -1449,7 +1444,17 @@
     layers = {analysis:true,review:true};
     rebuildDelivery(tracks,selected);
   });
-  function changeLayers(next) { rebuildDelivery(next, selected); }
+  function changeLayers(next) {
+    const previous = scene;
+    rebuildDelivery(next, selected);
+    if (scene !== previous) {
+      const toast = el("toast");
+      toast.textContent = "Scenario cleared because its layer is hidden";
+      toast.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.hidden = true; }, 3000);
+    }
+  }
   for (const button of trackButtons) {
     button.addEventListener("click", () => {
       const name = button.dataset.track;
@@ -1627,7 +1632,9 @@
     if (pencil) exported.append(sketchDefs.cloneNode(true));
     exported.append(svg("rect", { x, y, width, height, fill: pencil ? sketch.paper : "#f8fafe" }));
     const content = world.cloneNode(true); content.removeAttribute("transform");
-    content.querySelectorAll("[tabindex]").forEach(n => { n.removeAttribute("tabindex"); n.removeAttribute("role"); n.removeAttribute("aria-pressed"); });
+    for (const n of content.querySelectorAll("[tabindex]")) {
+      for (const attr of ["tabindex","role","aria-pressed","aria-expanded","cursor"]) n.removeAttribute(attr);
+    }
     exported.append(content);
     const blob = new Blob([new XMLSerializer().serializeToString(exported)], { type: "image/svg+xml;charset=utf-8" });
     const url = URL.createObjectURL(blob), a = html("a");
@@ -1768,7 +1775,7 @@
   if (sequence) {
     if (prView(view)) paths[view] = scene;
     const index = Number(params.get("step")) - 1;
-    step = sequence[index] ? index : Math.max(0, sequence.indexOf(selected));
+    step = sequence[index] ? index : linkedNode ? Math.max(0, sequence.indexOf(selected)) : 0;
     if (!linkedNode && activeNodes().some(n => n.id === sequence[step])) selected = sequence[step];
   }
   if ([...el("highlight").options].some(o => o.value === params.get("highlight"))) {

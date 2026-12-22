@@ -102,12 +102,17 @@ window.factoryComponents = (() => {
     }
     return null;
   }
+  function stepMatches(action, filter) {
+    if (filter === "agent") return action === "agent" || action === "agent-session";
+    if (filter === "repository") return action === "clone-repository" || action === "identify-repository";
+    return (filter === "script" || filter === "agent-session") && action === filter;
+  }
   function matches(n, filter) {
     const k = kind(n);
     switch (filter) {
       case "all": return true;
-      case "agent": return ["agent","mixed"].includes(k);
-      case "script": return ["script","mixed"].includes(k);
+      case "agent": case "script": case "agent-session": case "repository":
+        return !n.triggerEntry && !!n.workflow?.steps.some(s => stepMatches(s.action,filter));
       case "event": return ["event","label"].includes(k);
       case "decision": return ["decision","orchestration"].includes(k);
       case "writes": return !!contracts[n.workflow?.id] && !n.triggerEntry;
@@ -116,7 +121,7 @@ window.factoryComponents = (() => {
       default: return k === filter;
     }
   }
-  return { kind, labels, contracts, matches, transition, relations, stepHeight, stepExpansion, edgePoints, edgeCaption };
+  return { kind, labels, contracts, matches, stepMatches, transition, relations, stepHeight, stepExpansion, edgePoints, edgeCaption };
 })();
 
 // A responsibility view groups workflows by who does the work. Mixed workers

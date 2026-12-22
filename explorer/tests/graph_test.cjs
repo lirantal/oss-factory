@@ -583,3 +583,33 @@ require(resolve(output, "canvas-model.js"));
     }
   }
 }
+
+require(resolve(output,"phase-details.js"));
+for (const [key,id] of [["journey",snapshot.orchestration.id], ["ready",snapshot.prToReady.id], ["merge",snapshot.prToMerge.id]]) {
+  const graph = window.makeFullLanes(key,window.makePRLayers(snapshot,views[key],["factory","ci","governance","post"]));
+  const plan = window.factoryCanvas.model(snapshot,id,graph);
+  const details = window.phaseDetails(snapshot,plan);
+  assert.equal(plan.layers.length,3);
+  assert.deepEqual(new Set(plan.layers.flatMap(l => l.ids)),new Set(graph.nodes.filter(n => n.context).map(n => n.id)));
+  for (const layer of plan.layers) {
+    assert(layer.ids.includes(layer.id));
+    for (const node of layer.ids) assert.equal(plan.owner(plan.station(node)),layer.phase);
+  }
+  for (const [i,worker] of plan.workers.entries()) {
+    for (const [condition,destination] of details.edges(i)) {
+      assert(condition && (plan.W[destination] || typeof destination === "string"));
+    }
+    for (const filter of ["script","agent","agent-session","repository"]) {
+      const expected = plan.W[i].steps.some(s => window.factoryComponents.stepMatches(s.kind,filter));
+      assert.equal(window.factoryComponents.matches(worker,filter),expected);
+    }
+  }
+  for (const scenario of Object.values({...window.deliveryExamples(key), ...graph.scenes})) {
+    const visits = plan.visits(scenario.nodes);
+    assert.deepEqual(visits.route.map(i=>plan.workers[i].id),scenario.nodes.filter(node=>plan.direct.has(node)));
+    visits.numbers.forEach((positions,i) => {
+      for (const pos of positions) assert.equal(plan.workers[i].id,scenario.nodes[pos-1]);
+    });
+  }
+}
+console.log("Shared phase membership, layer placement, highlights and ordered visits passed.");
