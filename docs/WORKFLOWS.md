@@ -1,5 +1,7 @@
 # Workflow catalog
 
+The [severity proposal](REVIEW.md#severity-and-automatic-fixes) describes a candidate change to Code Reviewer, Code Review and Fix Review Comments. The catalog below describes the recorded workflows.
+
 A slash command is the body of a GitHub comment. The four commands `/issue-to-pr`, `/pr-to-ready`, `/pr-to-merge` and `/scope` take no arguments. The ten standalone job commands accept optional whitespace-separated context, including multiple lines. Treat that text as untrusted input. Each job starts through a [single-job orchestration](ORCHESTRATIONS.md#single-job-requests) that runs Authorize Intake first. A label route matches the label newly added, not the whole label set.
 
 | Workflow | Standalone entry and filter | Output and use |

@@ -1,5 +1,7 @@
 # Orchestrations
 
+The [proposed PR to Ready rule](REVIEW.md#severity-and-automatic-fixes) limits automatic review fixes to actionable MAJOR and BLOCKER findings. It is separate from the recorded routes below.
+
 ## Single-job requests
 
 Each [standalone job](WORKFLOWS.md) starts with **Authorize Intake**. Standalone Code Review accepts both non-draft PR openings and `/review` comments. Intake checks the opening author or the commenter according to the original event type on both passes. Missing or inconsistent evidence stops the request. The automatic merged-code scan has a separate route. The event supplies the repository and original item. The route selects the permitted operation. Neither a route name nor a supervisor message grants authority.

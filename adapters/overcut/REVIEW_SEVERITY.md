@@ -1,0 +1,49 @@
+# Rebuild the review severity proposal
+
+[Issue #26](https://github.com/lirantal/oss-factory/issues/26) changes the [review policy](../../docs/REVIEW.md#severity-and-automatic-fixes). This is an offline comparison against the indexed exports. No skill has been imported, no assignment or parameter has been applied and no field has transferred to Git.
+
+## Reproduce the candidate
+
+Run from the repository root with Python 3 and Git. No service credentials are needed.
+
+```sh
+python3 scripts/test_review_severity.py
+python3 scripts/compile_review_severity.py --preview
+python3 scripts/compile_review_severity.py --verify
+python3 scripts/plan_review.py --offline --preview
+python3 scripts/plan_review.py --offline --verify fac-out/plan.json
+```
+
+Read `fac-out/review-severity/summary.md` and open `fac-out/review-severity/explorer/review.html`. Compare the Ready review and fix steps with `fac-out/explorer/review.html`. The PR artifact `fac-review-preview` includes both projected guides and summaries. Keep the raw plans and definitions local. Rebuild after any input or revision change or after one hour.
+
+The ordinary compatibility comparison should show zero edits on the original baseline. The separate severity plan is deliberately non-deployable. Verification checks reproducibility, including expected dependency warnings. It does not clear them.
+
+| Local candidate under `fac-out/review-severity/` | What to compare |
+|---|---|
+| `code-reviewer.json` | Skill assignment, activation tool and analysis instructions |
+| `code-review.json` | Analysis, optimization and submission instructions. Check returned counts, canonical labels and thread mapping. |
+| `fix-review-comments.json` | Planning and application must use the same restricted thread list. Checkout and delivery stay unchanged. |
+| `pr-to-ready.json` | Only the Review pass changes. Check the exact-head CI loop, shared limit and no-merge rule around it. |
+| `issue-to-pr-implementation.json`, `pr-to-merge.json` | Parent instructions must match the saved exports. Shared worker changes still reach both. |
+| `plan.json` | Inspect `content.paths`, `sources`, `readySpans`, `parameter`, `impact`, `blockers` and `unverified`. |
+
+## Skill source and assignment
+
+Use [lirantal/oss-factory at 3f1e26f](https://github.com/lirantal/oss-factory/tree/3f1e26f033a4ef2d19b2d058e6ac36246e633bf6/skills/oss-code-review), directory `skills/oss-code-review`. The [binding](../../spec/review-severity.json) pins the full Git revision and SHA-256 of `SKILL.md`. The compiler checks the local bytes. In a full checkout, verify the source independently before import.
+
+```sh
+git show 3f1e26f033a4ef2d19b2d058e6ac36246e633bf6:skills/oss-code-review/SKILL.md | shasum -a 256
+git diff --exit-code 3f1e26f033a4ef2d19b2d058e6ac36246e633bf6 -- skills/oss-code-review
+```
+
+Expect `1f59409f7e5eb636d2cddb80c9782df87ccbf8fd16b2b36eac9a26eadbbf01a1`. Preserve the source commit when merging. For a revision, commit the reviewed skill first, then update the binding and examples in a later commit. Rebuild and review the affected callers again.
+
+## Before a separately authorized rollout
+
+1. Re-read published versions, drafts, effective grants and active instances. Resolve the embedded Ready v8 and Fix Review Comments v6 checks in **Verify CI** and **Deliver Fork Fix** as a coordinated dependency change. Recheck their mutual version references against actual assigned versions. Never guess future version numbers or replace the indexed exports with these candidates.
+2. In an isolated environment, import the pinned skill as `oss-code-review`, assign it only to Code Reviewer and compare the resulting role to the candidate. Check whether explicitly adding `activate_skill` changes inherited capabilities. Verify analysis can load this exact skill and read the intended files. Confirm optimization and posting retain their restricted tools. Check effective shell, filesystem, network, memory, credentials and posting permissions for each context. No new secrets or repository grants are requested.
+3. Qualify the proposed `review_fix_scope` parameter with default `unbound`. Only PR to Ready gets `ready-high`. Issue to PR, PR to Merge and Standalone Fix Review get `existing`. Verify the runner resolves these overrides from the authenticated caller. An absent or inconsistent binding must leave the checkout unchanged.
+4. Independently verify the successful submission, bot identity, PR, instance, attempt, current head, green CI and complete mapping of findings to current threads. [The routing function](../../scripts/fac_severity.py) consumes normalized evidence in tests. Its booleans are assumptions supplied by a trusted verifier. A prompt, review body or agent response cannot establish them. Prove that the exact allowed IDs reach both fix steps without substitution or replay. If the runner lacks that transport, implement a deterministic verifier and handoff before enabling automatic writes. Never fall back to all open threads for Ready.
+5. Replay the [calibration cases](../../spec/review-severity-cases.json) with the actual reviewer in isolation. The offline suite tests labeled consequences and routing. It cannot establish model quality. Check a mixed batch, an advisory-only pass after five attempts, a stale head, an interrupted submission and a new push followed by CI. Verify the other callers still work, including standalone review without repair. Follow the [sync procedure](README.md#sync-a-published-change) only after separately approved publication and verification.
+
+To discard this proposal, leave the published definitions untouched and revert the proposal commits in Git. For a future interrupted rollout, stop new dispatches, account for in-flight attempts and compare actual versions and grants before restoring the previous role, workflows, parent and bindings together. Reconcile embedded checks again and verify activation. Never replay a submission or push solely because a receipt is missing.

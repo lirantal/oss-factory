@@ -2,6 +2,28 @@
 
 **Design proposal.** Keep one supervisor per delivery request. Share one review pass, including at most one scoped fix. The parent chooses whether and when to start another pass. The existing standalone review and standalone fix commands remain independent requests with their own authorization.
 
+## Severity and automatic fixes
+
+**Offline proposal for [#26](https://github.com/lirantal/oss-factory/issues/26).** The recorded factory still runs the earlier instructions. The [candidate policy](../spec/review-severity.json) assigns [oss-code-review](../skills/oss-code-review/SKILL.md) to Code Reviewer. The skill teaches judgment. Workflow steps still own analysis, pruning, posting and the final submission. All four callers see the shared review changes. Only PR to Ready changes its rule for choosing fixes.
+
+A reliable reproduction answers “does this happen?” Severity answers “who is affected, how badly and how likely is it?” A MAJOR or BLOCKER finding needs a concrete failure scenario, a credible path and user impact. Preserve those details through deduplication. Repetition alone cannot raise severity.
+
+| Highest retained finding | Example | Review event | PR to Ready |
+|---|---|---|---|
+| BLOCKER | Rare cross-tenant disclosure | REQUEST_CHANGES | Include if actionable |
+| MAJOR | Pagination skips a page in normal use | COMMENT | Include if actionable |
+| MINOR | Optional metadata validation mismatch | COMMENT | Report only |
+| NIT | Clearer name for a timestamp | COMMENT | Report only |
+| Verified empty | Complete review with no retained findings | APPROVE | Check readiness evidence |
+
+Normalize input case. Map CRITICAL to BLOCKER with the same evidence requirement, SUGGESTION to NIT and exclude PRAISE. Unknown labels, missing evidence and incomplete submissions are inconclusive. The review event alone never selects a fix.
+
+For [Paperlens #110](https://github.com/lirantal/paperlens/pull/110), runtime validation already rejects malformed hosts and the optional URL is never fetched. Rejecting a valid but unusual `:000001` port also has limited impact. Both are MINOR. Together they consume **zero** fix attempts. If the review also identifies the pagination regression, only that thread goes to the fixer. Reassess the risk if the URL ever controls a network request.
+
+Match the complete, successful bot review to the authorized request, attempt and current green head. Group only actionable, unresolved, current MAJOR and BLOCKER thread IDs from that review into one fix attempt. A high finding that needs human judgment stops automatic repair. The shared five-attempt CI and review budget still applies. An advisory-only result can proceed to readiness checks even after attempt five. A new pushed head goes back to CI. Independent checks, branch protections and the no-merge rule remain in force.
+
+See the [rebuild guide](../adapters/overcut/REVIEW_SEVERITY.md) for the exact skill version, candidate instructions, Explorer preview and outstanding runtime checks.
+
 ## Code Review as a shared workflow
 
 The [authored worker](../spec/workflows.json) runs six steps in order. It clones the event repository, checks out the PR head, prepares a plan, analyzes the change, organizes findings and submits the review. The [prompt source](../spec/review-prompts.json) defines the head instruction once for planning, analysis and submission. The optimizer receives the analysis result. Only the submission step is intended to post threads and a final review.

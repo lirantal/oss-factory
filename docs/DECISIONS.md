@@ -229,3 +229,9 @@ A portable limit can change while native output remains identical. Record change
 Use [the contribution guide](CONTRIBUTING.md) to identify ownership. When changing shared machinery, pass policy and bindings as data, preserve source attribution and test changes with synthetic inputs. Separate a compiler refactor with unchanged output from a deliberate change in behavior. Neither a merge nor a new tool release transfers production authority.
 
 A future CLI or SDK can ship the reusable engine, schemas and adapter code. Keep this repository as a consumer with a pinned tool version, explicit instance root, target bindings, baselines and behavior tests. Extract when an independent consumer or release cycle warrants it. First prove a clean checkout can run with just that version and declared inputs, reproduce equivalent plans and diagnostics, and reject missing bindings without inheriting any account, repository or grant. Review upgrades against the same fixtures and compare the generated effects before adopting a new version. Packaging and distribution remain open.
+
+## 032 · Separate review severity from permission to repair
+
+**Proposed offline for [#26](https://github.com/lirantal/oss-factory/issues/26).** A reproducible low-impact defect can consume the same fix budget as a serious regression. Judge impact and likelihood in a shared [skill](../skills/oss-code-review/SKILL.md). Keep useful findings visible. Let the caller decide which ones justify a write.
+
+For [PR to Ready](REVIEW.md#severity-and-automatic-fixes), pass only verified, actionable MAJOR and BLOCKER thread IDs to both fix planning and application. Filtering only the dispatch decision would still let the shared fixer pick up every open thread in a mixed review. This adds a dependency on trusted submission and thread evidence. Until it can be verified, keep this change in shadow. Other callers retain their existing selection rules.
