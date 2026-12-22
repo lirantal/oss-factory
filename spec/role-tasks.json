@@ -1,0 +1,262 @@
+{
+  "formatVersion": 1,
+  "workflows": {
+    "create-pr-from-design": [
+      {
+        "key": "prep-context",
+        "kind": "agent",
+        "role": "backend-developer"
+      },
+      {
+        "key": "planning",
+        "kind": "agent-session",
+        "roles": [
+          "backend-developer",
+          "frontend-developer"
+        ],
+        "goal": "Create a plan for a new PR",
+        "maxMinutes": 120,
+        "stopSignals": [
+          "/done",
+          "thanks"
+        ],
+        "listenToComments": false,
+        "keepOpen": false
+      },
+      {
+        "key": "setup-pr",
+        "kind": "agent",
+        "role": "backend-developer"
+      },
+      {
+        "key": "implement-changes",
+        "kind": "agent-session",
+        "roles": [
+          "backend-developer",
+          "frontend-developer"
+        ],
+        "goal": "Implement code changes based on the plan",
+        "maxMinutes": 180,
+        "stopSignals": [
+          "/done",
+          "thanks"
+        ],
+        "listenToComments": false,
+        "keepOpen": false
+      },
+      {
+        "key": "validate-implementation",
+        "kind": "agent-session",
+        "roles": [
+          "backend-developer",
+          "frontend-developer"
+        ],
+        "goal": "Write tests and validate implementation",
+        "maxMinutes": 60,
+        "stopSignals": [
+          "/done",
+          "thanks"
+        ],
+        "listenToComments": false,
+        "keepOpen": false
+      },
+      {
+        "key": "finalize-pr",
+        "kind": "agent",
+        "role": "backend-developer"
+      }
+    ],
+    "generate-requirements": [
+      {
+        "key": "analyze-ticket",
+        "kind": "agent",
+        "role": "senior-developer"
+      },
+      {
+        "key": "requirements-session",
+        "kind": "agent-session",
+        "roles": [
+          "senior-developer",
+          "system-architect"
+        ],
+        "goal": "Creation of a complete requirements package",
+        "maxMinutes": 15,
+        "stopSignals": [
+          "/done",
+          "/approve"
+        ],
+        "listenToComments": false,
+        "keepOpen": false
+      },
+      {
+        "key": "post-requirements",
+        "kind": "agent-session",
+        "roles": [
+          "product-manager"
+        ],
+        "goal": "Help the user with their questions",
+        "maxMinutes": 30,
+        "stopSignals": [
+          "/done"
+        ],
+        "listenToComments": false,
+        "keepOpen": false
+      }
+    ],
+    "auto-root-cause-analysis": [
+      {
+        "key": "rca-session",
+        "kind": "agent-session",
+        "roles": [
+          "root-cause-analysis-rca-expert"
+        ],
+        "goal": "Generate a structured Root Cause Analysis for the reported bug. ",
+        "maxMinutes": 30,
+        "stopSignals": [
+          "/done",
+          "thanks"
+        ],
+        "listenToComments": false,
+        "keepOpen": false
+      }
+    ],
+    "fix-review-comments": [
+      {
+        "key": "plan-fixes",
+        "kind": "agent",
+        "role": "pr-review-fixer"
+      },
+      {
+        "key": "apply-fixes",
+        "kind": "agent-session",
+        "roles": [
+          "pr-review-fixer"
+        ],
+        "goal": "Implement clear actionable review fixes in local commits for controlled delivery.",
+        "maxMinutes": 30,
+        "stopSignals": [
+          "/done",
+          "thanks"
+        ],
+        "listenToComments": false,
+        "keepOpen": false
+      },
+      {
+        "key": "report-fix",
+        "kind": "agent",
+        "role": "pr-review-fixer"
+      }
+    ],
+    "generate-technical-design-proposal": [
+      {
+        "key": "create-design",
+        "kind": "agent-session",
+        "roles": [
+          "senior-developer",
+          "technical-writer"
+        ],
+        "goal": "Create a detailed technical design proposal",
+        "maxMinutes": 15,
+        "stopSignals": [
+          "/done",
+          "/approve"
+        ],
+        "listenToComments": false,
+        "keepOpen": false
+      },
+      {
+        "key": "post-design",
+        "kind": "agent-session",
+        "roles": [
+          "product-manager"
+        ],
+        "goal": "Help the user with their questions",
+        "maxMinutes": 30,
+        "stopSignals": [
+          "/done"
+        ],
+        "listenToComments": false,
+        "keepOpen": false
+      }
+    ],
+    "break-down-ticket": [
+      {
+        "key": "evaluate-ticket",
+        "kind": "agent",
+        "role": "senior-developer"
+      },
+      {
+        "key": "create-sub-tickets",
+        "kind": "agent-session",
+        "roles": [
+          "senior-developer"
+        ],
+        "goal": "Decompose ticket into sub-tickets and create them",
+        "maxMinutes": 30,
+        "stopSignals": [
+          "/done"
+        ],
+        "listenToComments": false,
+        "keepOpen": false
+      }
+    ],
+    "snyk-evo-scan-merged-code": [
+      {
+        "key": "prepare-target",
+        "kind": "agent",
+        "role": "secure-coding"
+      },
+      {
+        "key": "report-findings",
+        "kind": "agent",
+        "role": "secure-coding"
+      }
+    ],
+    "snyk-evo-verify-security-fix": [
+      {
+        "key": "prepare-target",
+        "kind": "agent",
+        "role": "secure-coding"
+      },
+      {
+        "key": "report-findings",
+        "kind": "agent",
+        "role": "secure-coding"
+      }
+    ],
+    "assess-repository-scope": [
+      {
+        "key": "assess",
+        "kind": "agent",
+        "role": "repository-scope-assessor"
+      }
+    ],
+    "fix-ci-failures": [
+      {
+        "key": "plan-fixes",
+        "kind": "agent",
+        "role": "pr-review-fixer"
+      },
+      {
+        "key": "apply-fixes",
+        "kind": "agent-session",
+        "roles": [
+          "pr-review-fixer"
+        ],
+        "goal": "Repair reproducible CI failures in local commits for controlled delivery.",
+        "maxMinutes": 30,
+        "stopSignals": [
+          "/done",
+          "thanks"
+        ],
+        "listenToComments": false,
+        "keepOpen": false
+      },
+      {
+        "key": "report-fix",
+        "kind": "agent",
+        "role": "pr-review-fixer"
+      }
+    ]
+  }
+}

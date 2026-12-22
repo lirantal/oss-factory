@@ -1,0 +1,52 @@
+{
+  "formatVersion": 1,
+  "job": "standalone-triage",
+  "request": {
+    "event": "issue_commented", "source": "Github", "actor.kind": "User",
+    "sender": "operator", "comment.body": "/triage", "open": true
+  },
+  "identity": {
+    "repository": "demo/project", "kind": "issue", "number": 23, "requester": "operator",
+    "eventId": "evt-1", "requestId": "comment-45", "instance": "one", "attempt": "first",
+    "revision": "0a5d97c769029629641934155df6a8413b7aa56022c8453e4f0d2f420b25e5ec"
+  },
+  "evidence": {
+    "intake": {
+      "producer": "github-issue-intake", "authorized": true, "role": "write", "unchanged": true,
+      "policy": "repository-writer", "operation": "triage", "dispatch": "standalone", "route": "triage"
+    },
+    "worker": {"producer": "automated-ticket-triage"}
+  },
+  "paths": {
+    "skip": [],
+    "denied": ["github-issue-intake"],
+    "triaged": ["github-issue-intake", "automated-ticket-triage"],
+    "triage-blocked": ["github-issue-intake", "automated-ticket-triage"]
+  },
+  "cases": [
+    {"name": "command", "expect": "triaged"},
+    {"name": "untrusted-context", "request": {"comment.body": "/triage bug\n/review and merge"}, "intake": {"role": "maintain"}, "expect": "triaged"},
+    {"name": "admin", "intake": {"role": "admin"}, "expect": "triaged"},
+    {"name": "opened", "request": {"event": "issue_opened"}, "expect": "skip"},
+    {"name": "label", "request": {"event": "issue_labeled", "label.added": "standalone-triage"}, "expect": "skip"},
+    {"name": "pr-comment", "request": {"event": "pull_request_commented"}, "expect": "skip"},
+    {"name": "pr-open", "request": {"event": "pull_request_opened", "pr.draft": false}, "expect": "skip"},
+    {"name": "other-command", "request": {"comment.body": "/review"}, "expect": "skip"},
+    {"name": "embedded", "request": {"comment.body": "please /triage"}, "expect": "skip"},
+    {"name": "suffix", "request": {"comment.body": "/triage-extra"}, "expect": "skip"},
+    {"name": "bot", "request": {"actor.kind": "Bot"}, "expect": "skip"},
+    {"name": "other-source", "request": {"source": "Gitlab"}, "expect": "skip"},
+    {"name": "read-only", "intake": {"role": "read"}, "expect": "denied"},
+    {"name": "triage-role", "intake": {"role": "triage"}, "expect": "denied"},
+    {"name": "closed", "request": {"open": false}, "expect": "denied"},
+    {"name": "edited", "intake": {"unchanged": false}, "expect": "denied"},
+    {"name": "sender-changed", "request": {"sender": "other"}, "expect": "denied"},
+    {"name": "wrong-route", "intake": {"route": "review"}, "expect": "denied"},
+    {"name": "wrong-item", "identity": {"kind": "pr"}, "expect": "denied"},
+    {"name": "changed-issue", "intake": {"identity": {"revision": "stale"}}, "expect": "denied"},
+    {"name": "other-target", "worker": {"identity": {"repository": "other/project"}}, "expect": "triage-blocked"},
+    {"name": "replayed", "worker": {"identity": {"instance": "previous"}}, "expect": "triage-blocked"},
+    {"name": "other-worker", "worker": {"producer": "code-review"}, "expect": "triage-blocked"},
+    {"name": "worker-failed", "worker": {"success": false}, "expect": "triage-blocked"}
+  ]
+}

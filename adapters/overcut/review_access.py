@@ -1,0 +1,66 @@
+"""Application policy for a trusted collector. It cannot restrict the underlying credential."""
+from fac_plan import digest
+from review import PROJECT
+from review_phase import ISSUE, READY, MERGE
+
+PARENTS = (ISSUE, READY, MERGE)
+STATE = ("id", "currentVersionId", "active", "hasUnpublishedChanges")
+# Reviewed project and stable key -> detail ID bindings. Independent of received inventory.
+APPROVED = "e975ffa05aa86650b703ff99f3e9683be2cf5e4b6c643472421ad4fdb3e29e27"
+
+
+def bindings(index):
+    scope = dict(project=PROJECT, workflows={k: v["sourceId"] for k, v in index["workflows"].items()},
+                 parents={k: index["orchestrations"][k]["sourceId"] for k in PARENTS})
+    if digest(scope) != APPROVED:
+        raise ValueError("Unreviewed reader scope")
+    return scope
+
+
+def restricted_reader(transport, index):
+    scope = bindings(index)
+    workflows = set(scope["workflows"].values())
+    parents = set(scope["parents"].values())
+
+    def allowed(method, args):
+        if method in ("list_workflows", "list_orchestrations"):
+            skip = args.get("skip")
+            return (type(skip) is int and 0 <= skip < 1000 and type(args.get("take")) is int
+                    and args == dict(skip=skip, take=10, orderBy=[{"id": "Asc"}]))
+        if method == "get_workflow":
+            return set(args) == {"workflowId"} and args["workflowId"] in workflows
+        if method == "get_orchestration":
+            return set(args) == {"orchestrationId"} and args["orchestrationId"] in parents
+        if method == "export_orchestration":
+            return (set(args) == {"orchestrationId", "committed"} and args["committed"] is True
+                    and args["orchestrationId"] in parents)
+        return False
+
+    def project_row(row, fields):
+        if row["projectId"] != PROJECT:
+            raise ValueError("Unexpected project")
+        return dict(projectId=PROJECT, **{key: row[key] for key in fields})
+
+    def read(method, project, **args):
+        if project != PROJECT or not allowed(method, args):
+            raise ValueError("Outside reader scope")
+        try:
+            result = transport(method, PROJECT, **args)
+            if method == "export_orchestration":
+                data = result["json"]
+                if (result.get("committed", True) is not True or not isinstance(data, (str, bytes))
+                        or len(data) > 1024 * 1024):
+                    raise ValueError("Invalid committed export")
+                return {"json": data}
+            if method in ("list_workflows", "list_orchestrations"):
+                key, fields = ("result", ("id",)) if method == "list_workflows" else ("orchestrations", STATE)
+                rows = result[key]
+                if not isinstance(rows, list) or len(rows) > args["take"]:
+                    raise ValueError("Invalid page")
+                return {key: [project_row(row, fields) for row in rows]}
+            return project_row(result, STATE)
+        except Exception:
+            # A connector exception can include request headers or a response body.
+            raise ValueError("Reader request failed") from None
+
+    return read

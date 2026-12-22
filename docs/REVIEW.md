@@ -2,6 +2,25 @@
 
 **Design proposal.** Keep one supervisor per delivery request. Share one review pass, including at most one scoped fix. The parent chooses whether and when to start another pass. The existing standalone review and standalone fix commands remain independent requests with their own authorization.
 
+## Code Review as a shared workflow
+
+The [authored worker](../spec/workflows.json) runs six steps in order. It clones the event repository, checks out the PR head, prepares a plan, analyzes the change, organizes findings and submits the review. The [prompt source](../spec/review-prompts.json) defines the head instruction once for planning, analysis and submission. The optimizer receives the analysis result. Only the submission step is intended to post threads and a final review.
+
+| Caller | Entry evidence | What a clean review means |
+|---|---|---|
+| Standalone Review | Authorized request and current in-scope PR | End this request. No fixer. |
+| Issue to PR | Linked implementation PR | Check issue completion and any required security verification. |
+| PR to Ready | Green CI on this head | Check readiness evidence. Keep the PR open. |
+| PR to Merge | In-scope PR targeting main | Send the current head to the dedicated merge verifier. |
+
+A worker result alone cannot authorize a fix or merge. The caller owns those decisions. The [offline checks](../scripts/test_review_worker.py) compare the requested head with checkout and pre-submission evidence and require one matching successful submission. The saved checkout can fetch a newer head than the caller intended. A successful offline comparison preserves this behavior. Runtime enforcement at the point of posting remains unverified.
+
+## Code Reviewer role
+
+The [role](../spec/roles.json) participates in review analysis, runs optimization directly and joins the final submission session. Planning belongs to the Senior Developer. A change to the role can affect all four callers even when the workflow itself is unchanged.
+
+Run `python3 scripts/compile_role.py` followed by `python3 scripts/compile_role.py --verify`. The [role contract](../scripts/fac_role.py) keeps explicit grants, participants, prompt references and task effects separate. For example, analysis mentions submission because the prompt prohibits it at that step. Empty explicit lists leave inherited permissions unknown. Check each execution context independently before claiming that a role can or cannot perform a particular action.
+
 ## Where the phase ends
 
 ```mermaid
@@ -59,3 +78,13 @@ Run `python3 scripts/validate.py`, `python3 scripts/test_rebuild.py`, `python3 s
 3. If supported, use a disposable read-only PR with no credentials for a review-only experiment. Compare the call and return records with the current path. Exercise duplicate completion, timeout, cancellation, changed head, wrong item and stale attempt. Reject any ambiguous transfer.
 4. Before enabling fixes, prove that a new head in Ready goes through CI, a patch cannot cause a second push, and exhausted budgets survive re-entry. Exercise the marked issue exception separately. Test Merge last with writes disabled. A real merge requires a separately selected PR.
 5. Stop on any missing evidence. Drain or cancel the experiment, reconcile writes and resume the existing single supervisor only on a fresh authorized request. Do not run two writers in parallel.
+
+## Shadow contract v1
+
+[Phase format 1](../spec/phases.json) adds a pass to the existing Review definition. The checked-in file lists the required keys. [Validation and resolution](../scripts/review_phase.py) reject other versions, extra policy fields, missing evidence, unresolved workflow keys and inconsistent routes. Migrate the former unversioned file by adding the pass and all three caller extensions together. Change interpretation or retire keys only with a new format, explicit key mapping and a reviewed migration diff. Phase order is presentation order. Workflow order within Review identifies the reviewer then the optional fixer. Routes describe runtime edges, including bounded returns. Expansion itself is flat.
+
+The only variable rules in v1 are eligibility (clear, scoped, current actionable findings, optionally requiring reproduction) and Ready reporting (evidence and outstanding checks, optionally with check links). Other outcomes, entry conditions, limits and evidence are safety assertions. Changing them requires contract review. Evidence names refer to the full [handoff checks](SECURITY.md#handoff-contract), never to model-supplied authority. The resolver records source pointers, named consumers, effects, credentials and checks. It cannot validate a live execution.
+
+## Compatibility during migration
+
+[Decision 021](DECISIONS.md#021--separate-migration-from-policy-changes) keeps existing instructions byte-for-byte for the current inputs. The shared contract remains a design and validation boundary. A historical parent may express fewer guarantees in its text. Neither a blocked outcome in the design nor a planner warning adds a runtime gate. Shared eligibility edits and caller-only reporting edits still propagate in either rendering mode. Review the [planner](../adapters/overcut/PLANNING.md) before treating a wording change as a migration.

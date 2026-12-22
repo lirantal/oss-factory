@@ -1,5 +1,7 @@
 # Maintainer runbook
 
+For a workflow, agent or policy change, start with the [local development and verification guide](CONTRIBUTING.md). For a new repository, follow the onboarding steps below. An offline plan uses the Git snapshot. Check [publication and sync](#configuration-sync) before acting on a real target. Keep diagnostics separate from the rebuild set as described in the [adapter inventory](../adapters/overcut/README.md#deployment-inventory).
+
 ## Onboard a public repository
 
 Before registering a repository with the automation provider, run from a trusted factory checkout with Python 3 and GitHub CLI authenticated to github.com. Use the maintainer account with repository Administration write for [Actions policies](https://docs.github.com/en/rest/actions/policies), Contents and Workflows write for the branch, Pull requests write for the PR and Issues write for labels. Keep these privileges out of runtime credentials.
@@ -122,6 +124,10 @@ Run the [Factory contract](../.github/workflows/factory-contract.yml) commands f
 
 | Command | What it exercises |
 | --- | --- |
+| `python3 scripts/test_onboarding.py`, `python3 scripts/test_environment.py` and `python3 scripts/test_binding_fixture.py` | Check onboarding, activation, parameter precedence, effective consumer lists, rotation failure and revocation offline. Run `python3 scripts/compile_environment.py` and repeat with `--verify` to check the local comparison. |
+| `python3 scripts/test_portability.py` and `python3 scripts/check_portability.py` | Compare [two standalone targets](STANDALONE.md#portability-results) and recover an interrupted local installation. Requires Ruby with JSON and Psych. Repeat with `--verify` for artifact and kit readback. |
+| `python3 scripts/test_maintenance.py` and `python3 scripts/rehearse_maintenance.py` | Exercise [resource maintenance](FAC_MAINTENANCE.md), process loss, version pins and both disabled restores. Repeat the rehearsal with `--verify` to check local evidence. |
+| `python3 scripts/test_role.py` and `python3 scripts/test_role_inventory.py` | Check profile and agent task parity, dependencies, grant and session changes, synthetic access and model and skill drift. Run `python3 scripts/compile_role.py` and repeat with `--verify` to inspect local reports. |
 | `python3 scripts/test_rebuild.py` | Remaps role, workflow and orchestration IDs in memory. Checks the projected definitions, defaults and route overrides against the manifest. This does not provision another account. |
 | `python3 scripts/test_analysis.py` | Runs intake and exported verdict checks with synthetic requests and fixed assessor responses. Models the standalone scope pilot and stops before worker inference. |
 | `python3 scripts/test_boundaries.py` | Models the evidence required for patching, targeting and post-merge reconciliation. A successful simulation does not establish a deployed receipt store. |

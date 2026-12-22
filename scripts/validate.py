@@ -1,24 +1,27 @@
 """Validate the portable factory manifest against the published adapter snapshot."""
 
-import json
 import re
 import subprocess
 import sys
 from pathlib import Path
 
-from review_phase import check_phases
+from fac_ownership import read
+from fac_environment import resolve as resolve_environment
+from fac_standalone import JOBS, resolve as resolve_standalone
+from fac_workflow import resolve as resolve_workflow
+from fac_review_worker import resolve as resolve_review_worker
+from fac_role import resolve_all as resolve_roles
 from overcut_projection import id_map, ordered_steps, project_orchestration, project_workflow
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "adapters/overcut"))
+from review_ownership import load as load_ownership
+
 SECRET_PATTERN = re.compile(
     r"github_pat_[A-Za-z0-9_]{25,}|gh[pousr]_[A-Za-z0-9]{25,}"
     r"|-----BEGIN [A-Z ]*PRIVATE KEY-----|https://[^/\s]+:[^/\s]+@"
 )
-
-
-def read(path):
-    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def require(condition, message):
@@ -30,6 +33,8 @@ def check(root=ROOT):
     adapter = root / "adapters" / "overcut"
     spec = read(root / "spec" / "factory.json")
     index = read(adapter / "index.json")
+    load_ownership(adapter, spec, index)
+    resolve_environment(spec, read(root / "spec/environment.json"))
     for section in ("workflows", "orchestrations", "agents"):
         require(spec[section].keys() == index[section].keys(), f"{section} inventory drift")
         paths = {row["file"] for row in index[section].values()}
@@ -61,7 +66,17 @@ def check(root=ROOT):
         for entry in item["entries"]:
             require(entry["first"] in allowed, f"{key}: invalid first workflow")
 
-    check_phases(spec, read(root / "spec/phases.json"))
+    phases = read(root / "spec/phases.json")
+    workflows = read(root / "spec/workflows.json")
+    standalone = read(root / "spec/standalone.json")
+    triage_prompt = read(root / "spec/triage-prompt.json")
+    triage = resolve_workflow(spec, workflows, triage_prompt)
+    prompts = read(root / "spec/review-prompts.json")
+    worker = resolve_review_worker(spec, workflows, prompts, phases, standalone)
+    resolve_roles(spec, read(root / "spec/roles.json"), read(root / "spec/role-tasks.json"),
+                  {w["key"]: w for w in (worker, triage)}, prompts["prompts"] | {triage_prompt["key"]: triage_prompt})
+    for key in JOBS:
+        resolve_standalone(spec, standalone, key)
     routes = {k: v for k, v in spec["orchestrations"].items() if k.startswith("standalone-")}
     parameter = next(p for p in spec["parameters"] if p["key"] == "standalone_intake_route")
     require(parameter["default"] == "issue-to-pr", "Direct issue intake must retain its own route")
@@ -114,5 +129,5 @@ def check(root=ROOT):
 if __name__ == "__main__":
     try:
         check()
-    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
         sys.exit(str(exc))

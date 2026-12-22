@@ -1,0 +1,16 @@
+{
+  "formatVersion": 1,
+  "kind": "detached-actions",
+  "jobs": {
+    "standalone-review": {
+      "version": 1,
+      "sha256": "b77b98a472f7f438c77cf483115267aa2f2198bb5577c8a6e711d5827cb2b025",
+      "graph": "102d0778875cd6768abfe743c2d7c331b2dc5875d1920c1fb8279a14f289f91b"
+    },
+    "standalone-triage": {
+      "version": 1,
+      "sha256": "06a3a7fc6b03a1c605ecca04fa70cb2b94549612428bc6d1b3e6dc8b3d435b5f",
+      "graph": "13af44ad0cc74cbd48836a56575354d9c6d5009e0bb00e6369d60c975e97d20d"
+    }
+  }
+}

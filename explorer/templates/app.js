@@ -1570,7 +1570,7 @@
     navToggle.setAttribute("aria-expanded", String(open));
   }
   navToggle.addEventListener("click", () => setNavigation(navToggle.getAttribute("aria-expanded") !== "true"));
-  el("verification").textContent = "Spec verified " + data.verifiedAt;
+  el("verification").textContent = (data.candidate ? "Baseline " : "Spec verified ") + data.verifiedAt;
   const panelToggle = el("panel-toggle");
   panelToggle.append(icon("panel", 17));
   function setInspector(open) {

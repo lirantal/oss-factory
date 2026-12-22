@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FaC · Review plan</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f8fb;color:#152842;font:16px/1.5 system-ui,sans-serif}
+main{width:min(1080px,94%);margin:4vh auto}
+nav,header{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+nav{border-bottom:1px solid #cfdaea;padding-bottom:1rem;font-weight:650}
+header{margin:2rem 0 1rem}
+h1{font-size:clamp(1.8rem,5vw,2.6rem);letter-spacing:-.045em;margin:0}
+p,small{color:#455c76}p{margin:.45rem 0}
+a{color:#184fb8;text-decoration:none;font-weight:600}a:hover{text-decoration:underline}
+section,details{border:1px solid #d4deeb;background:white;border-radius:14px;margin-top:1rem}
+section{overflow:auto}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left;font-size:.95rem}
+td,th{padding:1.2rem 1rem;border-bottom:1px solid #e5ebf2}
+thead{background:#eef3fa;color:#435a74;font-size:.83rem}tr:last-child td,tbody tr:last-child th{border:none}
+details{padding:1rem}summary{cursor:pointer;font-weight:650}
+strong{background:#e5edff;color:#1847a3;padding:.35rem .75rem;border-radius:9px}
+footer{margin-top:1.5rem;overflow-wrap:anywhere}
+</style>
+</head>
+<body><main>
+<nav>OSS Factory Explorer <a href="index.html">Open candidate guide →</a></nav>
+<header><h1>Review plan</h1><strong>$message</strong></header>
+<p>$mode · $evidence · Read-only candidate</p>
+<p>Open a parent to trace its delivery path, or follow Review to compare what happens after a fix.</p>
+<section aria-label="Review comparison"><table>
+<thead><tr><th>Parent</th><th>Last verified</th><th>Desired</th><th>Observed</th><th>Dependencies</th></tr></thead>
+<tbody>$rows</tbody></table></section>
+<details open><summary>Ready version dependencies</summary>
+<p>Verify CI and Deliver Fork Fix both require PR to Ready v8. Publishing Ready alone would break their checks. $pin_note</p></details>
+<details><summary>Evidence and limits · $blockers planning flags</summary>
+<p>Observation time · $observed</p>
+<p>Unknown means no usable observation was supplied. The guide shows the proposed design. Runtime behavior, grants and external settings remain unverified. See the companion summary for planning flags.</p></details>
+<footer><small>Source <code>$revision</code> · Built $created</small></footer>
+</main></body></html>

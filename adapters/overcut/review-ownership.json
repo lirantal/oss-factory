@@ -1,0 +1,87 @@
+{
+  "formatVersion": 1,
+  "projectId": "cmw9m5t5h00ep3s4azldg5b48",
+  "parents": {
+    "issue-to-pr-implementation": {
+      "sourceId": "cmwi35oyp018gluxpyp1d99gc",
+      "publishedVersionId": "cmxw4gg3q00bsqlcy9lgfrdnf",
+      "sha256": "67b217b99689c0d34e1749dde65dfa53e1295611fe56bf338ec04b6f268882cd",
+      "slots": [
+        {
+          "slot": "pass",
+          "start": 2182,
+          "end": 2317,
+          "sha256": "bba2b3d21f08bc7fc447ed72d50636c47b4e3a57807a9bc1b0d5fa5f3b4101cb"
+        },
+        {
+          "slot": "clean",
+          "start": 3578,
+          "end": 3829,
+          "sha256": "632e4de59e9a052b2f0a4fb672689d18f2e75665a9b30961ae7ba915b4cc5441"
+        }
+      ]
+    },
+    "pr-to-ready": {
+      "sourceId": "cmxre6zbf03946356bd2s9v5a",
+      "publishedVersionId": "cmxwxoktt00skqlcykvhgx8nh",
+      "sha256": "4f7b7ffc62b308f687433ccca0c647859345519b770061af016854fa4b91b8ed",
+      "slots": [
+        {
+          "slot": "pass",
+          "start": 2906,
+          "end": 3036,
+          "sha256": "ea9b3670738fbe85359102f5ca5c7dc533918b5de3bbe739e18bae56271dab31"
+        },
+        {
+          "slot": "pushed",
+          "start": 3260,
+          "end": 3339,
+          "sha256": "d66ce7cc1583357d7f88b44c210f8571ee2bb222f3bcf72e1fc2ff5cd039c042"
+        },
+        {
+          "slot": "patch",
+          "start": 3340,
+          "end": 3469,
+          "sha256": "b9a4121b35cc396636a8db3c51f05c88c4093ae6ebd67af38a009470af268fea"
+        },
+        {
+          "slot": "clean",
+          "start": 3742,
+          "end": 3948,
+          "sha256": "193e1d07d698fa86e85be3fd1caba2f970fefe2f0879397528134c662e420fab"
+        },
+        {
+          "slot": "report",
+          "start": 4157,
+          "end": 4215,
+          "sha256": "927893a4f947bc4c5c52c43226883adf770568084856eb0c8f23922a462a2d28"
+        }
+      ]
+    },
+    "pr-to-merge": {
+      "sourceId": "cmxrpnxk903s454k1tayisjst",
+      "publishedVersionId": "cmxw4gm9d00awn5v7syubkr28",
+      "sha256": "159de0b8ff7cccbf310ed65e4e9ee547676d067274ba1691c8ceb14841acb081",
+      "slots": [
+        {
+          "slot": "pass",
+          "start": 1317,
+          "end": 1650,
+          "sha256": "ba1d5f0f6af59aacac3248b0b50c1554654fddee8967ea14c0ea4b6fcb9fb649"
+        },
+        {
+          "slot": "patch",
+          "start": 1651,
+          "end": 1844,
+          "sha256": "393c8712a58fc83da89725c388a69da3b99c30464c88753c265e45692db765ca"
+        },
+        {
+          "slot": "clean",
+          "start": 1846,
+          "end": 1950,
+          "sha256": "e680a2b30b9d508ad6131c079e251b9014d2eec8e8513b4c24e20ce85ac1bbb3"
+        }
+      ]
+    }
+  }
+}

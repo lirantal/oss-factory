@@ -1,0 +1,205 @@
+"name": "FaC synthetic standalone-review"
+"on":
+  "workflow_call":
+    "inputs":
+      "fixture":
+        "type": "string"
+        "required": true
+    "outputs":
+      "result":
+        "value": "${{ jobs.check.outputs.result }}"
+"permissions": {}
+"jobs":
+  "check":
+    "runs-on": "ubuntu-latest"
+    "timeout-minutes": 5
+    "env":
+      "FAC_CASE": "${{ inputs.fixture }}"
+    "outputs":
+      "result": "${{ steps.worker.outputs.result || steps.scope.outputs.result || steps.intake.outputs.result || steps.entry.outputs.result }}"
+    "steps":
+      -
+        "id": "entry"
+        "name": "Select synthetic event"
+        "env":
+          "FAC_POLICY": "{\"entries\":[{\"event\":\"pull_request_commented\",\"filter\":{\"and\":[{\"field\":\"source\",\"operator\":\"equals\",\"value\":\"Github\"},{\"field\":\"actor.kind\",\"operator\":\"equals\",\"value\":\"User\"},{\"field\":\"comment.body\",\"operator\":\"matches\",\"value\":\"^\\\\s*/review(?:\\\\s+[\\\\s\\\\S]*)?$\"}]},\"first\":\"github-issue-intake\"},{\"event\":\"pull_request_opened\",\"filter\":{\"and\":[{\"field\":\"source\",\"operator\":\"equals\",\"value\":\"Github\"},{\"field\":\"actor.kind\",\"operator\":\"equals\",\"value\":\"User\"},{\"field\":\"pr.draft\",\"operator\":\"equals\",\"value\":false}]},\"first\":\"github-issue-intake\"}]}"
+        "shell": "python3 -I -S {0}"
+        "run": |
+          def select(case, policy):
+              import re
+              request = case.get("request")
+              if not isinstance(request, dict):
+                  return "skip"
+              for entry in policy["entries"]:
+                  if request.get("event") != entry["event"]:
+                      continue
+                  for rule in entry["filter"]["and"]:
+                      actual = request.get(rule["field"])
+                      value = rule["value"]
+                      if rule["operator"] == "equals":
+                          if type(actual) is not type(value) or actual != value:
+                              break
+                      elif not isinstance(actual, str) or not re.fullmatch(value, actual):
+                          break
+                  else:
+                      return "continue"
+              return "skip"
+
+          def execute(decide):
+              import json
+              import os
+
+              def unique(pairs):
+                  if len(dict(pairs)) != len(pairs):
+                      raise ValueError("duplicate input")
+                  return dict(pairs)
+
+              try:
+                  data = json.loads(os.environ["FAC_CASE"], object_pairs_hook=unique)
+                  policy = json.loads(os.environ["FAC_POLICY"])
+                  outcome = decide(data, policy)
+              except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+                  raise SystemExit("Invalid synthetic input") from None
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  output.write("result=" + outcome + "\n")
+
+          execute(select)
+      -
+        "id": "intake"
+        "name": "github-issue-intake"
+        "if": "steps.entry.outputs.result == 'continue'"
+        "env":
+          "FAC_POLICY": "{\"operation\":\"review\",\"policy\":\"repository-writer\",\"producer\":\"github-issue-intake\",\"repository\":\"demo/project\",\"roles\":[\"write\",\"maintain\",\"admin\"]}"
+        "shell": "python3 -I -S {0}"
+        "run": |
+          def final(result, producer, identity):
+              import json
+              return (isinstance(result, dict) and result.get("producer") == producer
+                      and result.get("success") is True and result.get("final") is True
+                      and json.dumps(identity, sort_keys=True) == json.dumps(result.get("identity"), sort_keys=True))
+
+          def intake(case, policy):
+              import re
+              request, result = case["request"], case.get("intake")
+              identity = request.get("identity")
+              review = policy["operation"] == "review"
+              revision = "head" if review else "revision"
+              required = ("requester", "eventId", "requestId", "instance", "attempt", revision)
+              if (not isinstance(identity, dict) or identity.get("repository") != policy["repository"]
+                      or identity.get("kind") != ("pr" if review else "issue")
+                      or type(identity.get("number")) is not int or identity["number"] < 1
+                      or any(not isinstance(identity.get(k), str) or not identity[k].strip() for k in required)
+                      or not re.fullmatch("[0-9a-f]{40}" if review else "[0-9a-f]{64}", identity[revision])
+                      or request.get("sender") != identity["requester"] or request.get("open") is not True
+                      or not final(result, policy["producer"], identity)
+                      or result.get("role") not in policy["roles"] or result.get("policy") != policy["policy"]
+                      or result.get("authorized") is not True or result.get("unchanged") is not True
+                      or result.get("dispatch") != "standalone" or result.get("route") != policy["operation"]
+                      or result.get("operation") != policy["operation"]):
+                  return "denied"
+              return "continue"
+
+          def execute(decide):
+              import json
+              import os
+
+              def unique(pairs):
+                  if len(dict(pairs)) != len(pairs):
+                      raise ValueError("duplicate input")
+                  return dict(pairs)
+
+              try:
+                  data = json.loads(os.environ["FAC_CASE"], object_pairs_hook=unique)
+                  policy = json.loads(os.environ["FAC_POLICY"])
+                  outcome = decide(data, policy)
+              except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+                  raise SystemExit("Invalid synthetic input") from None
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  output.write("result=" + outcome + "\n")
+
+          execute(intake)
+      -
+        "id": "scope"
+        "name": "assess-repository-scope"
+        "if": "steps.intake.outputs.result == 'continue'"
+        "env":
+          "FAC_POLICY": "{\"producer\":\"assess-repository-scope\"}"
+        "shell": "python3 -I -S {0}"
+        "run": |
+          def final(result, producer, identity):
+              import json
+              return (isinstance(result, dict) and result.get("producer") == producer
+                      and result.get("success") is True and result.get("final") is True
+                      and json.dumps(identity, sort_keys=True) == json.dumps(result.get("identity"), sort_keys=True))
+
+          def scope(case, policy):
+              result = case.get("scope")
+              if final(result, policy["producer"], case["request"]["identity"]) and result.get("current") is True:
+                  if result.get("verdict") == "out_of_scope" and result.get("closed") is True and result.get("proceed") is False:
+                      return "closed"
+                  if result.get("verdict") == "in_scope" and result.get("closed") is False and result.get("proceed") is True:
+                      return "continue"
+              return "scope-blocked"
+
+          def execute(decide):
+              import json
+              import os
+
+              def unique(pairs):
+                  if len(dict(pairs)) != len(pairs):
+                      raise ValueError("duplicate input")
+                  return dict(pairs)
+
+              try:
+                  data = json.loads(os.environ["FAC_CASE"], object_pairs_hook=unique)
+                  policy = json.loads(os.environ["FAC_POLICY"])
+                  outcome = decide(data, policy)
+              except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+                  raise SystemExit("Invalid synthetic input") from None
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  output.write("result=" + outcome + "\n")
+
+          execute(scope)
+      -
+        "id": "worker"
+        "name": "code-review"
+        "if": "steps.scope.outputs.result == 'continue'"
+        "env":
+          "FAC_POLICY": "{\"operation\":\"review\",\"producer\":\"code-review\"}"
+        "shell": "python3 -I -S {0}"
+        "run": |
+          def final(result, producer, identity):
+              import json
+              return (isinstance(result, dict) and result.get("producer") == producer
+                      and result.get("success") is True and result.get("final") is True
+                      and json.dumps(identity, sort_keys=True) == json.dumps(result.get("identity"), sort_keys=True))
+
+          def worker(case, policy):
+              identity = case["request"]["identity"]
+              result = case.get("worker")
+              verified = final(result, policy["producer"], identity)
+              if policy["operation"] == "triage":
+                  return "triaged" if verified else "triage-blocked"
+              if verified and result.get("checkout") == identity["head"] and result.get("beforePost") == identity["head"]:
+                  return "reviewed"
+              return "review-blocked"
+
+          def execute(decide):
+              import json
+              import os
+
+              def unique(pairs):
+                  if len(dict(pairs)) != len(pairs):
+                      raise ValueError("duplicate input")
+                  return dict(pairs)
+
+              try:
+                  data = json.loads(os.environ["FAC_CASE"], object_pairs_hook=unique)
+                  policy = json.loads(os.environ["FAC_POLICY"])
+                  outcome = decide(data, policy)
+              except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+                  raise SystemExit("Invalid synthetic input") from None
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  output.write("result=" + outcome + "\n")
+
+          execute(worker)

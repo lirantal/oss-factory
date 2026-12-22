@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 
 import onboard_repository as setup
+from fac_binding_fixture import TARGET, check_onboarding
 
 
 class Onboarding(unittest.TestCase):
@@ -35,7 +36,7 @@ class Onboarding(unittest.TestCase):
         return {
             "": dict(full_name=self.repo, visibility="public", archived=False, default_branch="main"),
             "/git/ref/heads/main": dict(object=dict(sha=self.head)),
-            "/git/trees/abc": dict(tree=self.entries, truncated=False, sha="tree"),
+            "/git/trees/" + self.head: dict(tree=self.entries, truncated=False, sha="tree"),
             "/labels": self.labels, "/pulls": self.prs,
             "/actions/policies": dict(policies=self.policies),
             "/actions/policies/1": next(iter(self.policies), None),
@@ -55,6 +56,27 @@ class Onboarding(unittest.TestCase):
         for _ in range(2):
             self.assertFalse(setup.onboard(self.repo, True))
         self.assertEqual(self.writes, ["/git/trees", "/git/commits", "/git/refs", "/pulls"])
+
+    def test_registration_requires_successful_onboarding_readback(self):
+        self.head = TARGET["head"]
+        decision = dict(target=TARGET, mode="selected", optIn=True)
+
+        def check():
+            result = setup.onboard(self.repo, False)
+            receipt = dict(target=dict(TARGET, repository=self.repo, head=self.head),
+                           exitCode=0 if result else 2, pendingPR=bool(self.prs))
+            check_onboarding(TARGET, decision, receipt)
+
+        with self.assertRaises(ValueError):
+            check()
+        self.assertTrue(setup.onboard(self.repo, True))
+        check()
+        self.prs.append(dict(html_url="pending"))
+        with self.assertRaises(ValueError):
+            check()
+        self.entries[0]["sha"] = "unreviewed"
+        with self.assertRaises(ValueError):
+            check()
 
     def test_drift(self):
         setup.onboard(self.repo, True)

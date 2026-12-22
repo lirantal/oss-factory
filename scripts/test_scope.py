@@ -230,4 +230,24 @@ check("", "pr", fail="Stale or edited review", UPDATED="2026-01-03", **review_co
 check("", "pr", fail="Invalid review command", **(review_comment | {"COMMAND": "/review-extra"}))
 check("", "pr", fail="Comment no longer matches", COMMAND="/review")
 
+# Reuse the portable decisions against the actual scope scripts. The fake API
+# retains its own comment and item IDs, which check() verifies on readback.
+suite = json.loads((source.parents[3] / "spec/standalone-review-cases.json").read_text())
+def replay_review_case(case):
+    if case["name"] not in {"command", "opening", "draft-command", "untrusted-context",
+                             "out-of-scope", "ambiguous", "scope-stale"}:
+        return
+    request = suite["request"] | case.get("request", {})
+    event = opening if request["event"] == "pull_request_opened" else review_comment
+    proof = suite["evidence"]["scope"] | case.get("scope", {})
+    check("", "pr", proof["verdict"], fail="" if proof["current"] else "Stale",
+          DRAFT=request["pr.draft"], **(event | {"COMMAND": request["comment.body"]}))
+    if proof["current"]:
+        assert output["proceed"] is (case["expect"] == "reviewed")
+        assert output.get("closed", False) is (case["expect"] == "closed")
+
+
+for example in suite["cases"]:
+    replay_review_case(example)
+
 print(f"{checks} scope checks passed")

@@ -1,12 +1,12 @@
 # Factory as Code architecture
 
-**Status** · Proposed design. [Thesis](../FAC_THESIS.md) · [Implementation plan](../FAC_PLAN.md) · [Current architecture](ARCHITECTURE.md)
+**Status** · Implemented in part. [Current coverage](../FAC_PLAN.md#where-we-are) · [Development guide](CONTRIBUTING.md) · [Thesis](../FAC_THESIS.md) · [Implementation plan](../FAC_PLAN.md) · [Current architecture](ARCHITECTURE.md)
 
 ## The decision
 
 A maintainer should be able to change a shared policy once, see exactly which deployed objects would change, and choose which revision to roll out. Git will own desired behavior one field at a time. The runner continues to own execution. A fresh observation tells us what is deployed. Only evidence from a particular run and its target system tells us what actually happened.
 
-The first experiment is observational. Existing publication and [snapshot synchronization](OPERATIONS.md#configuration-sync) remain in force. Merging this document, changing the spec or deploying the Explorer grants no permission to change a running factory.
+The [OSS factory](ARCHITECTURE.md) is one consumer of this system. Keep selected repositories, workflow policy and deployment records with the instance. Reusable algorithms and adapter implementations can later ship as a versioned tool under [decision 031](DECISIONS.md#031--keep-the-factory-instance-distinct-from-the-fac-system). Existing publication and [snapshot synchronization](OPERATIONS.md#configuration-sync) remain in force. Merging this document, changing the spec or deploying the Explorer grants no permission to change a running factory.
 
 ## A maintainer's workflow
 
@@ -16,7 +16,7 @@ The first experiment is observational. Existing publication and [snapshot synchr
 4. After merge, rebuild from the protected revision and recheck the target. A maintainer approves a specific plan for a specific environment. A changed plan requires a new decision.
 5. A separate writer applies only approved changes, reads back every result and records evidence. The next identical plan should be empty. An observed difference opens a reconciliation decision.
 
-Only the first two steps and read-only comparison belong in the initial implementation. All command names and interfaces below are proposals.
+Today the first two steps cover selected resources. The Review planner can compare supplied observations. Unattended reads remain unqualified and steps 4–5 run only in simulation. The interfaces below describe the target design. Use the [current commands](CONTRIBUTING.md#deliver-a-change) for actual work.
 
 ## Data flow
 
@@ -64,15 +64,20 @@ Use a machine-readable ownership map per target, resource kind, stable key and f
 | Managed | Reviewed Git intent for named fields | Plan and explicitly apply with preconditions |
 | External | Another owner, such as a vault | Verify required references or report unknown |
 
-Move observed → shadow → managed by reviewed change with an owner, baseline, test evidence and recovery procedure. A failed experiment can leave shadow without a remote write. To relinquish managed ownership, freeze writes, capture current state, reconcile outstanding changes and approve the handback. Mark derived files read-only for humans. Update sync to refuse overwriting managed intent before promoting any field.
+Move observed → shadow → managed by reviewed change with an owner, baseline, test evidence and recovery procedure. A failed experiment can leave shadow without a remote write. To relinquish managed ownership, freeze writes, capture current state, reconcile outstanding changes and approve the handback. Mark derived files read-only for humans. [Decision 027](DECISIONS.md#027--protect-git-intent-during-snapshot-import) applies to every import path. Resolve claims from the reviewed repository before processing updates. Compare the complete proposed batch with the existing protected values, including generated projections and indirect dependencies. Preserve unchanged values and allow unrelated refreshes. Refuse a conflict before replacing any repository file. Keep the observation separate for reconciliation.
+
+[Decision 028](DECISIONS.md#028--invalidate-outstanding-approvals-when-authority-changes) binds the writer to current ownership. Freeze and release invalidate prior approvals even when the version and content stay unchanged. The [offline handback](FAC_OWNERSHIP.md) checks this before the next external edit.
+
+The [maintenance rehearsal](FAC_MAINTENANCE.md) applies these rules across replacement, retirement and recovery. A retired identity stays recorded. Restore configuration without restoring authority. Verify every caller and version dependency before reopening an entry path.
 
 ## Portable model
 
+- **[Role](../spec/roles.json)** describes reusable instructions, a base role, model selection and explicitly attached capabilities. Participants and session settings belong to [workflow definitions](../spec/workflows.json) or [task assignments](../spec/role-tasks.json), with one source per workflow. Trace model aliases and pinned skill sources through their consumers. Compare effective access separately using runtime evidence. A declared tool, a prompt mention and a capability observed in a session each convey different information.
 - **Workflow** identifies a job, ordered steps, roles, side effects, required permissions and evidence. Preserve native scripts and prompts where translation would be lossy.
 - **Phase** names a reusable set of workflows, admissible entries, exits and caller obligations. It carries no implicit trigger, permission, independent retry allowance or execution instance.
 - **Orchestration** owns item identity, authorization, allowed jobs, control flow, budgets and completion. It binds phase exits to its next decisions. Display order never authorizes dispatch.
 - **Policy** states constraints and evidence requirements. Identify how each is enforced, by a platform constraint, a deterministic check, supervisor instructions or a human. A model recommendation cannot satisfy a mandatory technical check.
-- **Target** binds the portable keys to a particular environment, repository scope and adapter. A target can require additional constraints. Unsupported mandatory behavior blocks deployment.
+- **Target** binds the portable keys to a particular environment, repository scope and adapter. The [environment definition](../spec/environment.json) separates explicit opt-in, activation and credential consumers. Resolve project defaults and overrides from the manifest per caller. Treat repository visibility, project selection and actual credential coverage as separate observations. A target can require additional constraints. Unsupported mandatory behavior blocks deployment.
 
 Start with [phases.json](../spec/phases.json) and the existing route vocabulary. Introduce format versions, a validator and explicit migrations when adding fields. Use stable keys for identity, human names for display and explicit remaps for renames. Treat missing, null and default values separately. Require a migration diff for changed interpretations. Reject cycles in phase expansion and resource dependencies. Permit intentional bounded execution loops such as review after a new head.
 
@@ -116,6 +121,10 @@ A plan binds the source revision, schema and tool versions, environment identity
 
 ## Safe deployment and recovery
 
+**Recovery invariant** · After any interruption, establish which approved effects occurred from independent evidence and fresh state. Verify every dependency at each intermediate step. Perform only the remaining work. A repeated submission and a new plan for the same desired state must both cause zero additional effects. If the evidence is ambiguous, preserve the last verified state and reconcile before continuing.
+
+The [offline writer drill](FAC_SIMULATION.md) exercises this protocol with a synthetic target. It keeps the planning envelope portable while the fixture owns its versioning, pin compatibility and conditional update semantics. Real runner capabilities still need independent evidence.
+
 - Serialize writers per environment. Locking our own process cannot exclude a simultaneous console edit. Require version-conditional updates or a verified alternative giving equivalent exclusion. If neither exists, keep that operation manual. A read followed by an unconditional write is vulnerable to races.
 - Treat create, edit draft, publish, activate, deactivate, bind credentials and delete as distinct actions. Initially support updates to explicitly adopted resources only. Never take over an existing human draft or silently publish unrelated changes.
 - Compute the dependency closure including reverse references and embedded version pins. A scope selection cannot omit required companions. Block incompatible intermediate states, including circular version dependencies, unless an isolated staged transition is demonstrated.
@@ -131,5 +140,7 @@ Follow [Access](ACCESS.md), [Security](SECURITY.md) and [Operations](OPERATIONS.
 Plans and logs may contain confidential data even without tokens. Keep raw exports, private findings, prompts containing private context, role grants and run evidence subject to explicit projection and retention rules. Store secret references, never values. Permit only allowlisted fields in public summaries and the Explorer. Test redaction on validation errors, partial failures and debug output. Credential changes, broader repository scope and weakened enforcement require a separate human decision.
 
 ## Portability test
+
+[The first two-target exercise](STANDALONE.md#portability-results) distinguishes three claims. The renderer can express a rule, the local execution of a generated step can match the expected trace, and an independent runtime can establish that the observation is trustworthy. The first two have offline evidence for the selected jobs. Runtime authority remains open. [Decision 030](DECISIONS.md#030--measure-portability-per-guarantee) requires an explicit account of any losses.
 
 A second adapter must prove the same contract on synthetic inputs, including denials and recovery. Report losses explicitly. If a platform can only express a mandatory gate as supervisor prose, stop. Keep target-specific extensions namespaced and test what happens when another adapter encounters them. A fork must start with unbound identities, no credentials, no active triggers and a deliberate destination mapping. Never inherit the original maintainer's authority.

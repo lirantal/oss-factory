@@ -155,3 +155,77 @@ Approval covers all matching pull request workflows, including non-test automati
 ## 019 · Provision fork labels before repository registration
 
 **Accepted.** A maintainer runs [onboarding](OPERATIONS.md#onboard-a-public-repository) from the trusted factory checkout. Keep GitHub administration access outside the runtime. Require reviewed default-branch files before creating a path-specific event exception. The exception follows the path across revisions, so future changes to either labeler file require careful review.
+
+## 020 · Compile one Review pass in shadow (proposed, FaC phases 1–2)
+
+Keep published configuration authoritative. Maintainers author the shared pass and caller outcomes by stable key. Only named instruction spans have a second, shadow representation. Pin the whole reviewed export and keep ownership disjoint down to the character. Preserve one instance. Never infer permission from membership, a diagram or generated guidance. Standalone review has no fixer.
+
+Treat a future plan as untrusted until rebuilt from a protected revision and checked against fresh target identity, versions, drafts and dependencies. Unknown capabilities or stale evidence block adoption. Keep the current manual publication and verified sync process. After a manual edit, review the new baseline and explicitly rebind spans before compiling again. No ownership transfer, automated reconciliation or deployment is approved.
+
+## 021 · Separate migration from policy changes
+
+**Accepted for read-only planning.** Preserve the three existing supervisor texts by default, including their discretion to resolve findings within the existing limits. Generate each original phrasing independently and compare complete output bytes with the pinned baseline. Keep common wording opt-in for impact experiments. Retire the pilot's additional blanket stop. No change to runtime authority, ownership, security exceptions, branch checks or merge enforcement follows from this decision.
+
+The planner handles review work only. Unknown observations, draft conflicts and incompatible dependency pins concern reconciliation. They introduce no new stops in a running factory. A clean offline comparison makes a statement about reviewed Git inputs only.
+
+## 022 · Separate observation authority from planning
+
+**Accepted for local comparison.** Keep contributor checks offline. Only a reviewed collector may handle private service responses. Pin its scope independently of proposed changes. Send a separate planner only the identifiers, versions, draft and activation flags, counts, formats and fingerprints needed for comparison. Keep detailed investigation inside the trusted environment. A supplied file can show a difference. It cannot prove who made the observation or authorize a change.
+
+For unattended checks, verify the identity's effective permissions independently of the collector's request restrictions. Account for inherited grants, execution isolation, data exposure and revocation. Until those checks pass, use operator-assisted evidence. This decision leaves running workflows unchanged and allows offline planning and simulation to continue.
+
+## 023 · Prove recovery with an isolated synthetic writer
+
+**Accepted for offline simulation.** Reuse the plan envelope with a distinct simulation type. Bind an ordered transition to one environment and revision. Require durable intent, conditional updates, independent readback and evidence of which attempt produced each result. Reconcile before retrying. Treat rollback as a fresh compatible transition. See the [recovery drill](FAC_SIMULATION.md).
+
+A provider's credential granularity is an operational concern that can evolve independently of this work. Prefer a narrowly scoped observer. If only broader credentials are available, evaluate isolation, exposure, revocation and a time-limited exception with the maintainer before enabling unattended use. Keep the observer's request contract narrow. No new credential use, ownership transfer, production publication or automatic deployment is authorized here.
+
+## 024 · Reconcile completed work before retrying
+
+**Accepted as a FaC design principle.** A missing response leaves the outcome unknown. Resume from the longest contiguous sequence of attributable, verified effects that agrees with current target state. Apply only what remains. Require compatibility at every intermediate state and zero additional effects on repeat. This applies individually to draft saves, publications and activations, including those performed by an operator.
+
+The [Ready regression](../scripts/test_writer.py) loses the third publication reply in a five-publication transition. Recover three, publish two, then repeat with zero writes. Five is specific to this example. Every adapter must demonstrate the recovery invariant or identify the steps that require assisted reconciliation.
+
+## 025 · Separate document verification from rollout eligibility
+
+**Accepted for offline rehearsal.** Test compiled content and recovery using disabled, detached copies. Bind the comparison fingerprint and both document identities to the fixture. A rehearsal may verify changed content even when version pins prevent rollout. Keep every pin and blocker in the decision packet. Unreviewed dependencies or an incomplete selection prevent the drill.
+
+A successful readback establishes what the local copy contains. Actor attribution requires independent evidence. Keep provider activation, real dependencies, runtime effects and live approval outside this result. Never accept a shadow plan as a writer input.
+
+## 026 · Use one isolated reporting field for the first canary
+
+**Accepted for offline preparation.** Borrow only the caller-specific reporting text from the compiled Review comparison. Construct a new inert fixture with no parent identity, dependencies, event sources or delivery authority. Preserve the parent rollout blockers. Test one reversible change, a zero-write repeat and recovery with independent evidence. Keep configuration integrity, observed runtime behavior and acceptance for a real target as separate decisions. See the [canary protocol](FAC_CANARY.md).
+
+## 027 · Protect Git intent during snapshot import
+
+**Accepted for local snapshot sync.** A verified observation establishes what was published. Only reviewed ownership determines which fields import may update. Compare each protected field with its current repository value, including changes generated indirectly from another resource. An unchanged native document at a new version can still overwrite an authored projection.
+
+Permit unrelated updates when protected values remain intact. Refuse the entire batch on a managed or externally owned difference, deletion or ambiguous binding. A mixed snapshot would misrepresent a published version. Preserve the observation for explicit reconciliation. Keep adoption and handback separate from routine refreshes. The [offline tests](../scripts/test_ownership.py) use disposable copies and transfer no real authority.
+
+## 028 · Invalidate outstanding approvals when authority changes
+
+**Accepted for the offline ownership rehearsal.** A field can change hands while its content and version stay identical. Include ownership in the state checked by a writer. Bind each transfer to an exact field, environment, verified baseline and reviewed decision. Keep conflicting observations separate until reconciliation has been explicitly chosen and verified.
+
+Freeze changes before handback, recheck independent receipts and fresh state, then return control without republishing. An old approval must fail immediately. The [reporting regression](FAC_OWNERSHIP.md) repeats the same console edit on each side of the handback. Only the new owner can import it after release.
+
+The [interruption regression](FAC_OWNERSHIP.md#interrupted-publication-and-handback) also exercises decision 024. When the target has advanced and Git is stale, reconcile only the missing repository update. Require independent evidence of the ownership change even if the document version stayed the same.
+
+## 029 · Retire identities explicitly and restore inactive
+
+**Accepted for offline lifecycle tests.** Keep a stable logical key across display changes. Before replacing its underlying identity, close the affected entry paths, account for every in-flight instance and verify all direct callers and embedded version checks. Preserve unrelated work. Require an explicit retirement decision and retain the retired identity in recovery evidence.
+
+Restore configuration into an inactive destination with new bindings. Require the current trusted checkpoint independently of the backup. Never import execution authority, replay active instances or revive an older identity just because a definition exists in Git. The [maintenance rehearsal](FAC_MAINTENANCE.md) exercises interruption during replacement, retirement, handback and restore. Provider guarantees remain unverified.
+
+## 030 · Measure portability per guarantee
+
+**Accepted for the two standalone profiles.** Compare the same input identities, ordered workflow visits and terminal outcomes. Use an independently implemented execution path for the second target. Keep expected results unavailable to the step programs. Distinguish comparison against a saved definition, execution on synthetic evidence and verification in a hosted environment.
+
+A portable limit can change while native output remains identical. Record changed intent separately and expose unsupported settings. Require trusted provenance and exact revision enforcement before claiming live support. The [portability regression](../scripts/test_portability.py) also requires an unbound fork and recovery without inherited authority. No second writer is authorized.
+
+## 031 · Keep the factory instance distinct from the FaC system
+
+**Accepted.** Keep one repository during development. Liran's OSS factory is one instance with its own selected repositories, workflows, agents, permissions, evidence and deployment history. Factory as Code is the software that validates, renders, reads, compares and rehearses changes to an instance. Colocation lets us review actual effects and tooling changes together. Treating instance choices as system defaults would silently give the next factory our policies and assumptions.
+
+Use [the contribution guide](CONTRIBUTING.md) to identify ownership. When changing shared machinery, pass policy and bindings as data, preserve source attribution and test changes with synthetic inputs. Separate a compiler refactor with unchanged output from a deliberate change in behavior. Neither a merge nor a new tool release transfers production authority.
+
+A future CLI or SDK can ship the reusable engine, schemas and adapter code. Keep this repository as a consumer with a pinned tool version, explicit instance root, target bindings, baselines and behavior tests. Extract when an independent consumer or release cycle warrants it. First prove a clean checkout can run with just that version and declared inputs, reproduce equivalent plans and diagnostics, and reject missing bindings without inheriting any account, repository or grant. Review upgrades against the same fixtures and compare the generated effects before adopting a new version. Packaging and distribution remain open.

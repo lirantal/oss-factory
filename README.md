@@ -1,16 +1,24 @@
 # OSS Software Factory
 
-This repository is the canonical design and rebuild record for the maintainer automations used on Paperlens. It separates repository policy from the software that executes it. The same factory can be rebuilt in a new account or ported to another runner.
+This repository describes **Liran's OSS factory** and houses the **Factory as Code (FaC) system** used to maintain it. The factory automates work on selected repositories, from issue intake and triage through code review, delivery and merge. Paperlens is the verified deployment. FaC validates the definitions, compiles proposed changes, traces dependencies and rehearses recovery.
+
+**[Start here to build a workflow or agent](docs/CONTRIBUTING.md)** · [Instructions for agents](AGENTS.md) · [Current scope and handoff](FAC_HANDOFF.md)
+
+Overcut executes published versions. The compilers run in shadow and produce local comparisons. Merging a PR here updates the repository and rebuilds the Explorer. It does not enable workflows, transfer ownership or enroll another repository. [Decision 031](docs/DECISIONS.md#031--keep-the-factory-instance-distinct-from-the-fac-system) explains why the instance and tooling live together and how they can separate later.
 
 | Start here | What it covers |
 | --- | --- |
 | [Factory as Code thesis](FAC_THESIS.md) | Why the factory is moving toward declarative ownership |
-| [FaC implementation plan](FAC_PLAN.md) | Proposed architecture, read-only pilot, adoption milestones and decision points |
+| [FaC implementation plan](FAC_PLAN.md) | Six phases of evidence, limits and outstanding adoption decisions |
 | [Architecture](docs/ARCHITECTURE.md) | Events, identities, state, ownership, portability |
 | [Security architecture](docs/SECURITY.md) | Threat model, agent isolation, privileged operations and secure handoffs |
 | [Workflow catalog](docs/WORKFLOWS.md) | Entry filters, agents, steps, labels, outputs |
 | [Orchestrations](docs/ORCHESTRATIONS.md) | Single-job requests, Issue to PR, PR to Ready, PR to Merge |
-| [Reusable Review phase](docs/REVIEW.md) | Shared review pass, caller responsibilities and extraction plan |
+| [Standalone Review and Triage](docs/STANDALONE.md) | Single-job contracts, shared triage workflow, offline comparison and portable cases |
+| [Reusable Review phase](docs/REVIEW.md) | Shared review pass, six-step worker, Code Reviewer role and caller responsibilities |
+| [Agent inventory](adapters/overcut/ROLE_INVENTORY.md) | Compare role instructions, tools, skills, models, session settings and affected callers offline |
+| [Project bindings](adapters/overcut/ENVIRONMENT.md) | Repository opt-in, activation, routing defaults, credential impact and recovery |
+| [Resource lifecycle](docs/FAC_MAINTENANCE.md) | Rehearse a shared worker replacement, drain active runs and restore disabled copies |
 | [Access and credentials](docs/ACCESS.md) | Trust rules, token scopes, rotation |
 | [Maintainer runbook](docs/OPERATIONS.md) | Commands, saved replies, rebuild and test plan |
 | [Decision log](docs/DECISIONS.md) | Why the factory works this way, evidence, known gaps |
