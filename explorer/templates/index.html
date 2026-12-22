@@ -51,7 +51,7 @@
   <main class="workspace">
     <aside class="navigation" id="navigation" aria-label="Explorer navigation">
       <label class="search">
-        <span class="sr-only">Search by name, command, label or event</span>
+        <span class="sr-only">Search orchestrations, workflows and agents by name, command, label or event</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
         <input type="search" id="finder" placeholder="Search factory"><kbd>/</kbd>
       </label>
@@ -63,6 +63,11 @@
       <details class="nav-group" id="workflow-group">
         <summary>Workflows <span id="workflow-count" class="count"></span></summary>
         <div id="workflow-list" class="workflow-list"></div>
+      </details>
+      <div class="sidebar-divider"></div>
+      <details class="nav-group" id="agent-group">
+        <summary>Agents <span id="agent-count" class="count"></span></summary>
+        <nav id="agent-list" aria-label="Agents"></nav>
       </details>
       <div class="sidebar-divider"></div>
       <nav id="reference" aria-label="Reference views"></nav>
