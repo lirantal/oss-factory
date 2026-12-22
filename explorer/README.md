@@ -12,7 +12,11 @@ For a sync, compare the committed definitions and agent profiles with the [deplo
 
 ## Navigate the Explorer
 
-Choose a delivery or standalone orchestration in the sidebar. Expand **Workflows** to find individual components. Press `/` to search both groups by name, command, label or event. Press Enter to open the first match. The inspector links a workflow to each orchestration that uses it.
+Choose a delivery or standalone orchestration in the sidebar. Expand **Workflows** or **Agents** to browse the other two catalogs. Press `/` to search all three groups by name, command, label or event. Press Enter to open the first match. Clear the search to restore the groups you had open.
+
+The number beside each agent counts its assigned workflows. Select [Code Reviewer](https://lirantal.github.io/oss-factory/?agent=code-reviewer) to see its steps in Code Review. Step numbers follow the workflow order. Select a teammate in a shared session to inspect their assignments. Agents with zero workflows stay visible.
+
+Under **Orchestrations**, select a heading to open that orchestration or a workflow beneath it to go straight to that step in the route. [Senior Developer](https://lirantal.github.io/oss-factory/?agent=senior-developer) has several paths into Issue to PR. An **Allowed worker** can run inside the orchestration. An **Authorization handoff** checks the request before delivery begins. Use **Back to selection** to return to the canvas inspector. Share the URL to reopen an agent with that canvas context.
 
 All 14 orchestrations open in **Phases**. The three canvas views share the sidebar, inspector, selected workflow and scenario position. Switch views to ask different questions about the same selection.
 
@@ -91,6 +95,7 @@ The build itself needs Python 3 and uses the standard library. Node is for check
 ## Spec and templates
 
 - `build.py` projects the public spec into browser data. It exposes workflow names and steps, trigger predicates, agent role names, orchestration entries and route rules, and selected display policies.
+- `templates/relationships.js` joins direct step assignments to allowed workers and authorization handoffs using portable IDs. The agent and workflow inspectors share this lookup.
 - `templates/flows.js` lays out the guided Issue to PR, PR to Ready, PR to Merge and security views. The catalog and the **View declared routes** graphs are generated from the spec. The three orchestration guides use authored layouts with paths tied to the spec.
 - `templates/swimlanes.js` defines shared scenario visits and responsive layout. It projects cards and transitions from `templates/full-lanes.js`. Keep lifecycle examples in `templates/pr-layers.js` so parallel jobs retain independent edges.
 - `templates/canvas-model.js` maps workflow identities to graph nodes, scenario visits and phase groups. Keep grouping and step descriptions in `templates/phase-model.js` and explanations of conditions, shortcuts and stops in `templates/phase-details.js`.
