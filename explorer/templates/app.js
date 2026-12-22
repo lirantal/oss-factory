@@ -158,6 +158,8 @@
   let expanded = null, highlight = "all";
   let view = "journey", scope = "routing", selected = flows.journey.initial, scene = "none", step = 0;
   let layers = { analysis: true, review: true };
+  const phaseStartScale = .85;
+  let phaseView;
   let scale = 1, pan = { x: 0, y: 0 }, minScale = 0.16;
   let drag = null;
   const pointers = new Map();
@@ -222,8 +224,7 @@
       // Opening every step can create a very tall drawing. Keep it legible
       // and let Fit remain an explicit way to see the entire expanded tree.
       render(false);
-      if (key === "collapse") fit();
-      else { clampScroll(); updateTransform(); revealSelection(); }
+      clampScroll(); updateTransform(); revealSelection();
     });
   }
   function drawProjection() {
@@ -556,6 +557,11 @@
     if (current) list.scrollTop = Math.max(0, current.offsetTop - list.clientHeight / 3);
   }
   function renderGraph() {
+    // Only entering Phases or changing orchestration resets the zoom.
+    // Short diagrams should never enlarge automatically.
+    const nextPhaseView = mode === "phases" && currentFlow() ? view : null;
+    if (nextPhaseView && phaseView !== nextPhaseView) scale = phaseStartScale;
+    phaseView = nextPhaseView;
     world.replaceChildren();
     world.setAttribute("font-family", pencil ? "FactoryHand, cursive" : uiFont);
     viewport.classList.toggle("route-view", projected() && mode === "map" && !pencil);
@@ -804,8 +810,14 @@
     updateTransform();
   }
   function frameGuide() {
-    if (projected() || !prView(view)) return fit();
     if (!viewport.clientWidth) return;
+    if (phaseView) {
+      pan = {x:(viewport.clientWidth-layout.width*scale)/2, y:14};
+      updateTransform();
+      revealSelection();
+      return;
+    }
+    if (projected() || !prView(view)) return fit();
     fitWidth();
     // The six-column overview needs a little more room than wrapping paths.
     const min = mode === "full" && !byActor ? .84 : laneMinScale;

@@ -22,7 +22,7 @@ All 14 orchestrations open in **Phases**. The three canvas views share the sideb
 | [Full graph](https://lirantal.github.io/oss-factory/?view=journey&mode=full) | What caused this handoff, wait or retry? | Follow branches by phase. Select a line to pin a transition and inspect its conditions. Use **+** on delivery workflows to see the ordered steps. |
 | [Route map](https://lirantal.github.io/oss-factory/?view=journey&mode=map) | Which workflows does this route visit? | Select a station for its inspector. **Open in Phases** takes you to that workflow. The schematic omits intermediate decisions, external jobs and some stops and retries. |
 
-Phases opens at **Fit**. Select an expanded phase’s heading to collapse it, or open a collapsed phase and choose **Fit this phase** in the inspector to read its details. Use **Fit** to return to the whole orchestration. Expanding a workflow keeps the current zoom.
+Phases opens at **85%** for each orchestration. Select an expanded phase’s heading to collapse it, or open a collapsed phase and choose **Fit this phase** in the inspector to read its details. Use **Fit** to return to the whole orchestration. Expanding a workflow keeps the current zoom.
 
 Lightning marks the GitHub event, slash command or label that starts intake. Dashed badges identify GitHub labels, including the trusted handoff. Follow the labeled arrows between workflows. A dashed path shows an alternative such as an existing plan going straight to Implement or an existing PR going straight to Review. Select a gray shortcut to jump to a workflow or an amber chip to inspect a wait or stop. Green boxes show outcomes.
 

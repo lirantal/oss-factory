@@ -44,13 +44,17 @@ async function exported() {
     !svg.querySelector("script,[tabindex]") && !xml.includes("NaN"),"Invalid SVG");
   return svg;
 }
+function checkStartZoom() {
+  check(get("#zoom-level").textContent === "85%" &&
+    get("#world").getAttribute("transform").includes("scale(0.85)"),"Unexpected Phases zoom");
+}
 async function checkPhases() {
   await openPage("index.html?view=journey&mode=phases&open=0,1,3,4&node=review&workers=9");
-  // Let initial framing and the resize observer finish before comparing Fit.
+  // A deep link with a tall diagram starts at the same zoom as a short one.
   await new Promise(resolve => setTimeout(resolve,100));
-  const initial = get("#world").getAttribute("transform");
+  checkStartZoom();
   click("#fit");
-  check(initial === get("#world").getAttribute("transform"),"Phases did not start at Fit");
+  check(parseInt(get("#zoom-level").textContent,10) < 85,"Manual Fit did not shrink a tall diagram");
   check(all(".legend span").length === 7 && get(".legend").textContent.includes("Conditional path"),"Legend");
   check(all("[data-trigger]").map(n => n.dataset.trigger).join() === "event,command,label","Intake triggers");
   check(get('[data-trigger="label"] [stroke-dasharray]') && get('[data-trigger="command"]').textContent.includes("/issue-to-pr"),"Intake badges");
@@ -88,7 +92,9 @@ async function checkPhases() {
   check(param("node") === "create","Existing plan jump");
   click('[data-part="choice-2-1"]');
   check(param("node") === "review","Existing PR jump");
+  const beforeCollapse = get("#zoom-level").textContent;
   click("#collapse");
+  check(get("#zoom-level").textContent === beforeCollapse,"Collapse changed the zoom");
   click('[data-part="phase-4"]');
   await new Promise(resolve => setTimeout(resolve,100));
   click(all("#detail button").find(n => n.textContent === "Fit this phase"));
@@ -118,6 +124,7 @@ async function run() {
   check(count === 14,"Missing orchestrations");
   for (let i = 0; i < count; i++) {
     click(all("#views button")[i]);
+    checkStartZoom();
     click("#open-steps");
     const workflows = all('[data-part^="worker-"]').length;
     check(workflows && all('[data-part^="step-"]').length >= workflows,"Missing steps");
@@ -130,6 +137,7 @@ async function run() {
     check(all('[data-part^="station-"]').length === workflows && get(".tools-row").hidden,"Station membership");
     click('[data-part="station-0"]');
     click("#phases");
+    checkStartZoom();
     check(get('[data-part="worker-0"]').dataset.node === param("node"),"Station selection");
   }
   await openPage("index.html?view=journey");
@@ -206,6 +214,7 @@ async function run() {
   await openPage("index.html?view=ready");
   check(!get("#outline").hidden,"Mobile outline");
   click("#layout");
+  checkStartZoom();
   change("#scenario","ciFix");
   for (const mode of ["phases","full","map"]) {
     click("#"+mode);
