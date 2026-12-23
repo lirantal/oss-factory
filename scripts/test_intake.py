@@ -414,7 +414,9 @@ def matrix():
                             PRIOR_BINDING=first["binding"],
                             PRIOR_DECISION=first["decision"],
                         )
+                        assert not f.item["assignees"]
                         out = dispatch(f.e, f.api, f.api)
+                        assert bool(f.item["assignees"]) == (route != "review")
                         assert (
                             out["dispatch"] == "standalone"
                             and out["intakeRoute"] == route
@@ -431,6 +433,7 @@ def matrix():
                         else:
                             f.role = "read"
                         expect_stop(lambda: dispatch(f.e, f.api, f.api))
+                    assert f.calls.count(f.issue + "/assignees") == int(bool(f.item["assignees"]))
                     assert not f.posts
     assert count == 102
     for via in ("open", "comment"):
