@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "projectId": "cmw9m5t5h00ep3s4azldg5b48",
-  "captured": "2026-12-22",
+  "captured": "2026-12-23",
   "verifiedSelections": [
     "lirantal/create-node-lib",
     "lirantal/paperlens"
@@ -13,7 +13,7 @@
       "create-pr-from-design": "cmxuf2vs3003h14kymj0s04nz",
       "generate-requirements": "cmxueq8z400354ghajmafl8pf",
       "auto-root-cause-analysis": "cmxuf2zqq003bukqmaav9wlee",
-      "fix-review-comments": "cmxz6tcom00h8a7r2ymy978fw",
+      "fix-review-comments": "cmy0gg6j800sjtmiwvaotmjdh",
       "generate-technical-design-proposal": "cmxuf32m7003d4ghallloy06d",
       "break-down-ticket": "cmxuf370o003t14kyeao0g972",
       "snyk-evo-scan-merged-code": "cmxupd8q9008i14kyc4qxueen",
@@ -23,8 +23,8 @@
       "authorize-pr-to-merge": "cmxrsesmi03w754k1zlm26903",
       "verify-and-merge-pr-to-main": "cmxz6trte00fzsyvmsro8s6u3",
       "assess-repository-scope": "cmxz4rdo100dvsyvmimnmqezw",
-      "deliver-fork-fix": "cmxz6ty9d00g2syvm7tdqq07g",
-      "verify-ci": "cmxz6uapk00hea7r2kcl5h6iu",
+      "deliver-fork-fix": "cmy0ggkht00smtmiwoz1yy4mo",
+      "verify-ci": "cmy0ggpbp00u1cmef6p0gxz91",
       "fix-ci-failures": "cmxz0bsyj00d224jvxjqokqj8"
     },
     "orchestrations": {
@@ -56,6 +56,6 @@
     "credentials": "5ca0bdb64eba982a24cfab350776de5d35e2a57450d0cbf648f059f4c096464a",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },
-  "indexDigest": "a452cf74219ce62aacd413f36d5ecc17a30fef9995c11020db89ee1d02eb4e13",
-  "roleBaselineDigest": "5729f1ab30a36c63bd0ebf7c5967cac7a7afa0a6b3d5a726f21a694b319ec049"
+  "indexDigest": "dbdcbc8a6b184d9b5a3404f985251c5576c9489c0f236feec09a2205c6e98716",
+  "roleBaselineDigest": "ded3231fa2b92c477b2edab9dd0d2c416497673c0a56a5d3c92fda3c844ada96"
 }

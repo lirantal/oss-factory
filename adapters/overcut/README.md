@@ -6,6 +6,8 @@ See the [project binding comparison](ENVIRONMENT.md) for selection, activation, 
 
 ## Deployment inventory
 
+**23 December 2026 · Fork inspection.** [Fix Review Comments 10, Deliver Fork Fix 10 and Verify CI 7](REVIEW_RUNTIME.md#fork-inspection-release--2026-12-23) are active. Ready 10 and Merge 5 resumed with their original bindings. The release changed no credential assignments.
+
 **22 December 2026 · Agent cleanup and inventory check.** Removed the blank, unassigned agent after checking all workflow and orchestration definitions and pending runs. Overcut now lists 12 active profiles. The saved names, model selections, instructions, explicit tools, skills, servers and agent secret lists agree. DevOps Engineer is the only unassigned profile. Keep it for future infrastructure work.
 
 All 18 active workflows and 14 active orchestrations match their indexed published versions with no outstanding drafts. Both routing defaults and the overrides for every active orchestration match the index. For current repository coverage see the [project selection record](ENVIRONMENT.md#repository-onboarding). The five required project credentials are present and the workflow attachment counts agree. Counts alone cannot establish the exact consumers, inherited permissions or runtime behavior. The snapshot date above records the original capture.

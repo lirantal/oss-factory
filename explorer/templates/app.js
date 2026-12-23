@@ -1242,14 +1242,14 @@
           w.id === "verify-ci" ? "Check the exact head after scope and every push. A pending approval with .github/ changes needs a maintainer." :
           w.id === "fix-ci-failures" ? "Reproduce and fix a failed job before review, sharing the five-round budget." :
           w.id === "deliver-fork-fix" ? "Only an explicit fork permission failure qualifies. Verify the exact patch and destination, then recheck CI." :
-          "Batch actionable MAJOR and BLOCKER findings with safe MINOR and NIT fixes. The fixer checks the bot review again before delivery to the verified head branch. If a push is unavailable and the head is current, it posts a patch or suggestions."));
+          "Batch actionable MAJOR and BLOCKER findings with safe MINOR and NIT fixes. After fork delivery, recheck bot-only threads against the approved change and green CI. If a push is unavailable and the head is current, it posts a patch or suggestions."));
       }
       if (data.prToMerge.allowedWorkflowIds.includes(w.id)) {
         const o = section(more, "Inside PR to Merge");
         const role = {
           "Assess Repository Scope": "Runs first after authorization.",
           "Code Review": "Reused after scope passes and after any pushed fix. The merge workflow requires a fresh approval on the current head.",
-          "Fix Review Comments": "Check both new and earlier open threads at all severities. Verified delivery returns to CI and review.",
+          "Fix Review Comments": "Check both new and earlier open threads at all severities. Verified delivery returns to CI and review. A no-change pass can resolve a fully addressed bot-only thread after a fork push.",
           "Verify and Merge PR to Main": "Verify authorization, approval, open threads, CI and mergeability. Report the merge SHA or the reason the PR remains open.",
         };
         o.append(html("p", role[w.name]));

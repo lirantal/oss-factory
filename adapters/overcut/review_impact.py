@@ -4,9 +4,9 @@ from review_phase import MERGE, READY
 
 # These script-level dependencies are absent from the native allowed-workflow lists.
 PINS = {
-    "verify-ci": {READY: 10, MERGE: 5, "assess-repository-scope": 5, "verify-ci": 6, "deliver-fork-fix": 9,
-                  "fix-review-comments": 9, "fix-ci-failures": 2},
-    "deliver-fork-fix": {READY: 10, MERGE: 5, "fix-review-comments": 9, "fix-ci-failures": 2, "verify-ci": 6},
+    "verify-ci": {READY: 10, MERGE: 5, "assess-repository-scope": 5, "verify-ci": 7, "deliver-fork-fix": 10,
+                  "fix-review-comments": 10, "fix-ci-failures": 2},
+    "deliver-fork-fix": {READY: 10, MERGE: 5, "fix-review-comments": 10, "fix-ci-failures": 2, "verify-ci": 7},
 }
 
 
