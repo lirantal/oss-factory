@@ -41,6 +41,7 @@ jobs:
       - name: Test Review compilation and planning offline
         run: |
           python3 scripts/test_review.py
+          python3 scripts/test_task_assigner.py
           python3 scripts/test_standalone.py
           python3 scripts/compile_standalone.py
           python3 scripts/compile_standalone.py --verify

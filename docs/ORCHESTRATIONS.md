@@ -1,5 +1,7 @@
 # Orchestrations
 
+> **Proposed [Task Assigner](DECISIONS.md#037--assign-the-authorized-item-before-assessment)** runs after authorization and before scope or standalone work. The published routes below remain unchanged.
+
 The [PR to Ready rule](REVIEW.md#severity-and-automatic-fixes) limits automatic review fixes to actionable MAJOR and BLOCKER findings. Other callers keep their own repair policies.
 
 ## Single-job requests

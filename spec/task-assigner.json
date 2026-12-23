@@ -1,0 +1,13 @@
+{
+  "key": "task-assigner",
+  "name": "Task Assigner",
+  "maintainer": "lirantal",
+  "issue": "maintainer",
+  "pr": "opener",
+  "fallback": "maintainer",
+  "mode": "add",
+  "afterAuthorization": {
+    "scope": ["issue-to-pr-implementation", "pr-to-ready", "pr-to-merge", "standalone-review"],
+    "intake": ["standalone-triage", "standalone-pr", "standalone-requirements", "standalone-bug-rca", "standalone-fix-review", "standalone-design", "standalone-breakdown", "standalone-security-scan", "standalone-security-verify", "standalone-security-scan-merged"]
+  }
+}

@@ -88,6 +88,7 @@ class Fixture:
             id=660,
             number=23,
             html_url=url,
+            assignees=[],
             user=user if route == "open" else dict(login="outsider", type="User"),
             title="Example",
             body="Untrusted",
@@ -138,6 +139,11 @@ class Fixture:
     def api(self, p, data=None):
         self.calls.append(p)
         if data is not None:
+            if p == self.issue + "/assignees":
+                expected = self.item["user"]["login"] if self.e["PR"] else "lirantal"
+                assert data == {"assignees": [expected]}
+                self.item["assignees"] = [dict(login=expected)]
+                return self.item
             self.posts.append((p, data))
             check(p == self.issue + "/labels", "Unexpected write")
             return [dict(name=n) for n in data["labels"]]
