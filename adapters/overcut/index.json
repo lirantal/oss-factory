@@ -1,5 +1,5 @@
 {
-  "captured": "2026-12-22",
+  "captured": "2026-12-23",
   "project": "OSS Maintainer Factory",
   "projectRepositoryMode": "SELECTED",
   "model": {
@@ -118,7 +118,7 @@
       "file": "workflows/fix-review-comments.json",
       "exportedName": "Fix Review Comments",
       "sourceId": "cmwi2y5jy018bi4v4f1e275w9",
-      "publishedVersionId": "cmxz6tcom00h8a7r2ymy978fw",
+      "publishedVersionId": "cmy0gg6j800sjtmiwvaotmjdh",
       "agents": [
         "pr-review-fixer"
       ],
@@ -232,7 +232,7 @@
       "file": "workflows/deliver-fork-fix.json",
       "exportedName": "Deliver Fork Fix",
       "sourceId": "cmxw6456r00cr13z0jqcaemf6",
-      "publishedVersionId": "cmxz6ty9d00g2syvm7tdqq07g",
+      "publishedVersionId": "cmy0ggkht00smtmiwoz1yy4mo",
       "agents": [],
       "secrets": [
         "GITHUB_FORK_PUSH_TOKEN",
@@ -244,7 +244,7 @@
       "file": "workflows/verify-ci.json",
       "exportedName": "Verify CI",
       "sourceId": "cmxwxj7ze00sa13z0laruzue1",
-      "publishedVersionId": "cmxz6uapk00hea7r2kcl5h6iu",
+      "publishedVersionId": "cmy0ggpbp00u1cmef6p0gxz91",
       "agents": [],
       "secrets": [
         "GITHUB_CI_AUTOMATION_TOKEN",

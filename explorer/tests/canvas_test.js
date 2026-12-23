@@ -197,9 +197,13 @@ async function run() {
   click("#full");
   click('.map-node[data-node="fix"]');
   check(get("#detail .summary").textContent.includes("MINOR and NIT"),"Fix selection");
+  check(get("#detail .summary").textContent.includes("without another edit"),"Ready fork inspection");
   await openPage("index.html?view=merge&mode=phases&node=review");
   check(get("#detail .summary").textContent.includes("MINOR and NIT"),"Missing shared Merge eligibility");
   check(get("#detail .summary").textContent.includes("Check earlier open threads"),"Missing Merge policy");
+  click("#full");
+  click('.map-node[data-node="fix"]');
+  check(get("#detail .summary").textContent.includes("without another edit"),"Merge fork inspection");
   await checkAgents();
   await checkPhases();
   await openPage("index.html");
