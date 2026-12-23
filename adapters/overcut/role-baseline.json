@@ -107,8 +107,8 @@
       "sha256": "c16ca2ccbc348284361c0428c7722cece053c4fc5ca45e3a2108cf99e2fea3f7"
     },
     "github-issue-intake": {
-      "binding": "b087afa6503d0e3bcd888d42c68109a8a8e0412c921b29da7c3fcea0843e8a74",
-      "sha256": "349aa5b8b77af615d754a41dfc3268746bedeab68cbb47b31a0724bd7aa3ef8e"
+      "binding": "97c12e68aeee3068860ac3d0a39852d59c8542c3b15f817c68d4f97f2365e872",
+      "sha256": "bef8be1b7854c154e242821c4e50e84b0cd398e3887114c4707ae95752547b0a"
     },
     "authorize-pr-to-ready": {
       "binding": "91cfee68cb8586203d556dcd1e68af4edc18a65c4907a0296f545c1d5eba0be2",
@@ -123,16 +123,16 @@
       "sha256": "925b41e36fd74acbc8d4d46767d43523039b6d2b7aee8e6ebc761a46e93de7e5"
     },
     "assess-repository-scope": {
-      "binding": "604da1eca642b59af50d1ac27a8bdedaa2d975e1ed2827b8cdd4f9214a8f5824",
-      "sha256": "30e13af59019cae6a949c0883db9b924718a2b5f8a37dc792abfda14087a9194"
+      "binding": "c48d6b50d51bdf9aaf9569cbdaad05103e52fccbbe41b1e0e996998412fe8175",
+      "sha256": "db3c30529e8cd66d11b3099a6f844cfcce6fd08e3aea9b23e35600648734edb0"
     },
     "deliver-fork-fix": {
-      "binding": "24128ba1b98d421ce74424f2d4b5fff5a39ce28c2f9c63d6d1a9914d8cf75d76",
-      "sha256": "73d33ace7510b1b599d3d577e76a64d6933002050c1b729147f5ebc9530d960e"
+      "binding": "7b91ae24421fb6cdda32f2c3a72527e300d9da52da244dcf56eb3411d6d99054",
+      "sha256": "d7aee8a5b6b629e93f72cca3f5e71bf39846a43d12771f0c0d6d8a4bfe620bdb"
     },
     "verify-ci": {
-      "binding": "8b1e6c7ea020b20380ea5f4ab47da6e30ea42e2ae7cee37fce345f6820cb532f",
-      "sha256": "c2094d541b5de2cd9ab32d144754fcb28e1c3dfd3d73e6491a997de789425691"
+      "binding": "8431a8bf17106d4b4c620dd5a22612dcced6d7539237edb2ec42779c2d37f5a8",
+      "sha256": "ee2bb9858189748f40883b7f9abe1f157d82d986e4a0e33f0c3da0ba1738411e"
     },
     "fix-ci-failures": {
       "binding": "97ab5fb1a4bd17d09468a3ee23363f29c6392b2ad30fea554f6699e3f5f237b0",

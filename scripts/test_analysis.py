@@ -69,7 +69,11 @@ def snapshot(E, recheck):
             f.events[0]["id"] += 1
     first = intake(f.e, f.api)
     f.e.update(PRIOR_BINDING=first["binding"], PRIOR_DECISION=first["decision"])
-    d = dispatch(f.e, f.api, lambda *_: check(False, "No writes"))
+    def assign(path, body):
+        check(path == f.issue + "/assignees", "Unexpected write")
+        return f.api(path, body)
+
+    d = dispatch(f.e, f.api, assign)
     check(
         d["authorized"]
         and d["dispatch"] == "standalone"

@@ -259,3 +259,9 @@ Select one instruction from fixed policy text using the configured caller mode. 
 ## 036 · Reconcile outstanding threads before declaring a review clean
 
 An [empty approval](https://github.com/lirantal/create-node-lib/pull/67#pullrequestreview-6467980782) left the earlier test gap on #67 open. The supervisor skipped repair and the merge verifier stopped. Check outstanding discussions on the reviewed SHA alongside each new submission. Use the same actionability rule for Ready and Merge across all severities. This supersedes the high-only selection in decision 032. Preserve evidence and delivery checks. Ready never merges. Merge still requires independent approval, checks and thread verification. Report the actual verdict separately from workflow completion.
+
+## 037 · Assign the authorized item before assessment
+
+[Task Assigner](../spec/task-assigner.json) adds lirantal to issues and the original opener to PRs. The requester, reviewer and fork owner have no influence on selection. An issue with an open fixing PR falls through to lirantal, so querying closing references would never change the result. Preserve other assignees and skip a confirmed assignment on replay.
+
+Run this deterministic operation inside the existing authorization boundary. For Issue to PR, PR to Ready, PR to Merge, standalone Review and direct scope requests, verify the request and target before assigning, then read repository guidance. Other standalone requests assign after the second intake check and before dispatch, including merged scans. Assignment grants no authority. Stop on failed or unconfirmed writes. A later scope rejection or worker failure leaves the assignment in place.

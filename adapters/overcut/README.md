@@ -150,3 +150,11 @@ The gate matches pull_request runs on the base repository, head SHA, fork and re
 Drain both entry points before changing either parent or the pinned workers. Check for queued, active and waiting instances. Verify every committed export and assigned version against the proposed release. The [pin map](review_impact.py) includes Verify CI's retry, both parents and the mutual dependency with Deliver Fork Fix. Keep both parents paused if a check fails. Rebuild the affected operands against observed versions. To roll back, republish the prior definitions with new version bindings and verify again. Resume only after an exact match. Reconcile any GitHub effects separately and require fresh authorization for a changed head. [Sync the committed versions](#sync-a-published-change) and refresh the observation and ownership evidence together.
 
 Use failed job and step metadata instead of sending raw logs to agents. The fixer uses public reads, so private data or rate limits can block diagnosis. The supervisor enforces routing and the shared fix count by instruction. Test approval, polling and a real repair on an explicitly selected PR before claiming live verification. The offline suite uses mocked API responses and local Git remotes.
+
+### Task Assigner
+
+On 23 December 2026, Assess Repository Scope 6 and Authorize Intake 13 added assignment to the existing privileged scripts. Verify CI 8 and Deliver Fork Fix 11 check the matching producer versions. All four were active on readback. No new trigger, supervisor choice, step budget or credential binding is required.
+
+The scope snapshot assigns the verified original item before reading repository guidance. Standalone jobs without scope assign in the final intake dispatch. Both scripts use GITHUB_ISSUE_AUTOMATION_TOKEN with Issues and Pull requests write on selected repositories. No agent receives the token or chooses a login.
+
+Run `python3 scripts/compile_task_assigner.py` and `python3 scripts/test_task_assigner.py`. Compare the two exports under `fac-out/task-assigner/` with their published counterparts. GitHub may omit an ineligible opener. Inspect the assignees before retrying a failed request. A rollback needs a matched set of all four workflow versions with updated receipt checks. Existing assignments remain. No live assignment was exercised during publication.
