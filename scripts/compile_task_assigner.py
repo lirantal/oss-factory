@@ -7,12 +7,6 @@ ADAPTER = ROOT / "adapters/overcut"
 OUT = ROOT / "fac-out/task-assigner"
 
 
-def replace(script, anchor, replacement):
-    if script.count(anchor) != 1:
-        raise ValueError("Unexpected gate structure: " + anchor)
-    return script.replace(anchor, replacement)
-
-
 def candidates():
     policy = json.loads((ROOT / "spec/task-assigner.json").read_text())
     owner = policy.pop("maintainer")
@@ -20,8 +14,8 @@ def candidates():
     parents = {p.stem: json.loads(p.read_text())["orchestration"]["definition"]
                for p in (ADAPTER / "orchestrations").glob("*.json")}
     jobs = {key for key in parents if key.startswith("standalone-")}
-    if owner != json.loads((ROOT / "spec/environment.json").read_text())["repositories"]["paperlens"]["repository"].split("/")[0]:
-        raise ValueError("Check maintainer binding")
+    if not isinstance(owner, str) or not owner:
+        raise ValueError("Missing maintainer")
     if policy != dict(key="task-assigner", name="Task Assigner", issue="maintainer",
                       pr="opener", fallback="maintainer", mode="add"):
         raise ValueError("Unsupported assignment policy")
@@ -36,36 +30,20 @@ def candidates():
     worker = (ADAPTER / "scripts/task_assigner.py").read_text()
     for key, step in [("github-issue-intake", "route"), ("assess-repository-scope", "snapshot")]:
         export = json.loads((ADAPTER / "workflows" / (key + ".json")).read_text())
-        params, = [s["params"] for s in export["workflow"]["definition"]["steps"] if s["id"] == step]
-        script = params["script"]
-        if "def assign_task(" in script:
-            if worker not in script or repr(owner) not in script:
-                raise ValueError("Published assignment differs from policy")
-            yield key, export
-            continue
-        if step == "snapshot":
-            script = replace(script, "bind()\nauthorize()", worker + "\nbind()\nauthorize()")
-            script = replace(script, "doc=docs()", f"""assign_task(kind, v, {owner!r}, lambda body: api(path+'/assignees','POST',body))
-doc=docs()""")
-        else:
-            script = replace(script, "def authorize(e, allowed, api, policies=OVERRIDES):",
-                             worker + "\ndef authorize(e, allowed, api, policies=OVERRIDES, snapshot=None):")
-            script = replace(script, '    result["binding"] = digest(result)',
-                             '    if snapshot is not None:\n        snapshot.update(item)\n    result["binding"] = digest(result)')
-            script = replace(script, "    decision = authorize(e, allowed, api, policies)",
-                             "    decision = authorize(e, allowed, api, policies, snapshot)")
-            script = replace(script, "expected, policies=OVERRIDES):", "expected, policies=OVERRIDES, snapshot=None):")
-            script = replace(script, "def intake(e, api, prior=None):", "def intake(e, api, prior=None, snapshot=None):")
-            script = replace(script, "consume(e,{route},api,*prior)", "consume(e,{route},api,*prior,snapshot=snapshot)")
-            script = replace(script, "    d = intake(e, api, (e[\"PRIOR_BINDING\"],e[\"PRIOR_DECISION\"]))",
-                             '    snapshot = {}\n    d = intake(e, api, (e["PRIOR_BINDING"],e["PRIOR_DECISION"]), snapshot)')
-            script = replace(script, '    return dict(d,dispatch="standalone")', f"""    if d["operation"] != "review":
-        path = "repos/" + d["repository"] + "/issues/" + d["number"] + "/assignees"
-        assign_task(d["itemType"], snapshot, {owner!r}, lambda body: write(path, body))
-    return dict(d,dispatch="standalone")""")
-            first, = [s["params"] for s in export["workflow"]["definition"]["steps"] if s["id"] == "authorize"]
-            first["script"] = replace(script, "emit(dispatch(os.environ,read_only,github))", "emit(intake(os.environ,read_only))")
-        params["script"] = script
+        steps = export["workflow"]["definition"]["steps"]
+        required = {"authorize", "route"} if step == "route" else {"snapshot"}
+        for target in required:
+            params, = [s["params"] for s in steps if s["id"] == target]
+            script = params["script"]
+            start = script.index('"""Run only with the target snapshot')
+            end = script.index("def authorize(" if step == "route" else "bind()\nauthorize()", start)
+            script = script[:start] + worker + "\n" + script[end:]
+            prefix = 'assign_task(d["itemType"], snapshot, ' if step == "route" else "assign_task(kind, v, "
+            if script.count(prefix) != 1:
+                raise ValueError("Unexpected assignment call")
+            start = script.index(prefix) + len(prefix)
+            end = script.index(", lambda body:", start)
+            params["script"] = script[:start] + repr(owner) + script[end:]
         yield key, export
 
 

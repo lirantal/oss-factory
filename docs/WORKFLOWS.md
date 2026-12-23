@@ -1,6 +1,6 @@
 # Workflow catalog
 
-> **Proposed [Task Assigner](DECISIONS.md#037--assign-the-authorized-item-before-assessment)** runs after authorization and before scope or standalone work. The published routes below remain unchanged.
+> **[Task Assigner](DECISIONS.md#037--assign-the-authorized-item-before-assessment)** runs after authorization and before scope or standalone work.
 
 All Code Review callers use the [compiled severity rubric](REVIEW.md#severity-and-automatic-fixes). Ready and Merge consider safe, actionable repairs at all four severities, including earlier unresolved threads.
 

@@ -151,8 +151,10 @@ Drain both entry points before changing either parent or the pinned workers. Che
 
 Use failed job and step metadata instead of sending raw logs to agents. The fixer uses public reads, so private data or rate limits can block diagnosis. The supervisor enforces routing and the shared fix count by instruction. Test approval, polling and a real repair on an explicitly selected PR before claiming live verification. The offline suite uses mocked API responses and local Git remotes.
 
-### Task Assigner candidate
+### Task Assigner
 
-Run `python3 scripts/compile_task_assigner.py` and `python3 scripts/test_task_assigner.py`. Compare the two exports under `fac-out/task-assigner/` with their published counterparts. The compiler inlines one script in Assess Repository Scope (snapshot) and Authorize Intake (route). No supervisor choice, new trigger, step budget or credential binding is required. Only the original item is assigned. Both scripts use GITHUB_ISSUE_AUTOMATION_TOKEN with Issues and Pull requests write on selected repositories. No agent receives the token or chooses a login.
+On 23 December 2026, Assess Repository Scope 6 and Authorize Intake 13 added assignment to the existing privileged scripts. Verify CI 8 and Deliver Fork Fix 11 check the matching producer versions. All four were active on readback. No new trigger, supervisor choice, step budget or credential binding is required.
 
-Before rollout verify runner timeouts, the selected repositories, token grants and assignment eligibility with disposable items. GitHub can silently omit an ineligible opener. Inspect the assignees before retrying a failed request. Restore both previous workflow versions to roll back. Existing assignments remain. The two candidates have no live verification.
+The scope snapshot assigns the verified original item before reading repository guidance. Standalone jobs without scope assign in the final intake dispatch. Both scripts use GITHUB_ISSUE_AUTOMATION_TOKEN with Issues and Pull requests write on selected repositories. No agent receives the token or chooses a login.
+
+Run `python3 scripts/compile_task_assigner.py` and `python3 scripts/test_task_assigner.py`. Compare the two exports under `fac-out/task-assigner/` with their published counterparts. GitHub may omit an ineligible opener. Inspect the assignees before retrying a failed request. A rollback needs a matched set of all four workflow versions with updated receipt checks. Existing assignments remain. No live assignment was exercised during publication.

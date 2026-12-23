@@ -65,7 +65,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       workflow("intake", 252, 106, "Authorize Intake", "Write, maintain or admin", { width: 226, height: 67, detail: "New issues check the author. The command and label check the requester. Each path uses the same repository writer policy." }),
       node("pass", 515, 45, gate, "event", "Internal GitHub handoff", { width: 220, requiresTrigger: true, trigger: data.orchestration.entryTriggers[0], detail: "Only the configured automation identity may fire this orchestration entry. On automatic intake, the script also records intake-passed on the issue." }),
       node("orchestrate", 766, 45, data.orchestration.name, "orchestration", "Starts with scope", { width: 196, orchestration: data.orchestration, detail: "The verified label event starts this tracked instance. Scope assessment precedes triage." }),
-      workflow("scope", 985, 45, "Assess Repository Scope", "", { width: 160, height: 76, detail: "Proposed Task Assigner runs after authorization, before this check. Compare the submission with the target repository’s purpose and exclusions. Only a verified in-scope result continues." }),
+      workflow("scope", 985, 45, "Assess Repository Scope", "", { width: 160, height: 76, detail: "Task Assigner runs after authorization, before this check. Compare the submission with the target repository’s purpose and exclusions. Only a verified in-scope result continues." }),
       node("scope-stop", 766, 165, "Stop after scope", "hold", "No downstream work", { width: 196, height: 72, detail: "On scope failure or missing decision, report the blocker and end the instance without retrying. Clear conflicts receive out-of-scope, an explanation and closure. Ambiguous or unverified results pause for a maintainer." }),
       workflow("triage", 985, 163, "Ticket Triage", "", { width: 160, height: 74, detail: "Classifies the issue, checks for duplicates, and reads the issue and comments for reusable requirements, RCA or design. Its result guides the supervisor.", choices: ["decide"] }),
       node("reopen-stop", 252, 191, "Reopened issue", "hold", "Await a fresh request", {
@@ -248,7 +248,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       node("pr-denied", 249, 152, "Request stopped", "hold", "Unauthorized or ineligible PR", { width: 230, detail: "The automation stops before review if the actor fails the permission check or the PR is ineligible." }),
       node("pr-handoff", 508, 50, q.handoffLabel, "event", "Internal label · automation identity", { width: 237, requiresTrigger: true, trigger: q.entryTriggers[0], detail: "The authorization workflow applies this label. Only the configured GitHub identity can start the orchestration with it." }),
       node("pr-ready", 774, 50, q.name, "orchestration", "Authorized review and fixes", { width: 270, orchestration: q, detail: "Check scope, then verify CI before review. The authorized request is the approval to proceed. The supervisor can run up to five combined CI and review fix rounds." }),
-      workflow("scope", 774, 148, "Assess Repository Scope", "", { width: 270, height: 76, detail: "Proposed Task Assigner runs after authorization, before this check. Compare the submission with the target repository’s purpose and exclusions. Only a verified in-scope result continues." }),
+      workflow("scope", 774, 148, "Assess Repository Scope", "", { width: 270, height: 76, detail: "Task Assigner runs after authorization, before this check. Compare the submission with the target repository’s purpose and exclusions. Only a verified in-scope result continues." }),
       node("scope-stop", 508, 148, "Stop after scope", "hold", "No downstream work", { width: 237, height: 72, detail: "On scope failure or missing decision, report the blocker and end the instance without retrying. Clear conflicts receive out-of-scope, an explanation and closure. Ambiguous or unverified results pause for a maintainer." }),
       ...deliveryNodes(repairPolicy),
       node("pr-checks", 24, 430, "Required checks pass", "decision", "On the latest reviewed commit", { width: 210, detail: "The reviewed head has no actionable blockers and its required GitHub checks pass. Pending, failing, or unknown checks keep the PR from being marked ready." }),
@@ -306,7 +306,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
         width: 250, height: 72, orchestration: m,
         detail: "The authorized request is the approval to proceed. Scope and green CI precede review. CI failures and actionable findings share five attempts.",
       }),
-      workflow("scope", 786, 136, "Assess Repository Scope", "", { width: 250, height: 76, detail: "Proposed Task Assigner runs after authorization, before this check. Compare the submission with the target repository’s purpose and exclusions. Only a verified in-scope result continues." }),
+      workflow("scope", 786, 136, "Assess Repository Scope", "", { width: 250, height: 76, detail: "Task Assigner runs after authorization, before this check. Compare the submission with the target repository’s purpose and exclusions. Only a verified in-scope result continues." }),
       node("scope-stop", 508, 136, "Stop after scope", "hold", "No downstream work", { width: 237, height: 72, detail: "On scope failure or missing decision, report the blocker and end the instance without retrying. Clear conflicts receive out-of-scope, an explanation and closure. Ambiguous or unverified results pause for a maintainer." }),
       ...deliveryNodes(repairPolicy),
       workflow("mergeVerify", 24, 810, "Verify and Merge PR to Main", "Recheck the reviewed head and rules", {
@@ -393,7 +393,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
           ...(scoped ? [{ at: [656, 26], text: "REPOSITORY SCOPE" }] : []),
           { at: [workerX, 26], text: "WORKER & OUTCOME" }],
         nodes: [...triggerNodes,
-          node("from-0", 335, 48, w[from].name, "workflow", gate, { width: 262, workflow: w[from], detail: gate + ". Stop if evidence is missing, stale or inconsistent. Proposed Task Assigner runs after authorization, before " + (scoped ? "scope." : "the worker.") }),
+          node("from-0", 335, 48, w[from].name, "workflow", gate, { width: 262, workflow: w[from], detail: gate + ". Stop if evidence is missing, stale or inconsistent. Task Assigner runs after authorization, before " + (scoped ? "scope." : "the worker.") }),
           ...(scoped ? [
             node("to-0", 656, 48, w[item.routes[0].to].name, "workflow", "Check this PR revision", { width: 264, workflow: w[item.routes[0].to], detail: "Review only after an in-scope decision for the authorized PR and head." }),
             node("scope-stop", 656, 160, "Stop after scope", "hold", "No code review", { width: 264, detail: "On scope failure or missing decision, report the blocker and end the instance without retrying. A clear conflict can close the PR. Uncertainty or stale evidence stops review for a maintainer." }),
