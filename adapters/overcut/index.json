@@ -107,9 +107,10 @@
       "file": "workflows/auto-root-cause-analysis.json",
       "exportedName": "Auto Root Cause Analysis",
       "sourceId": "cmwi2xrpy018jmgp1a5rm3krb",
-      "publishedVersionId": "cmxuf2zqq003bukqmaav9wlee",
+      "publishedVersionId": "cmy19n3is0038vagvyxypnv7u",
       "agents": [
-        "root-cause-analysis-rca-expert"
+        "root-cause-analysis-rca-expert",
+        "issue-resolution-reporter"
       ],
       "secrets": [],
       "standaloneFilterIntentionallyImpossible": true
@@ -265,11 +266,12 @@
     },
     "bug-verification": {
       "sourceId": "cmy181zxf0014vagv5ng8lyr0",
-      "publishedVersionId": "cmy183jw9001qf33gmi4djdr0",
+      "publishedVersionId": "cmy19mry30048f33g00wgpoub",
       "file": "workflows/bug-verification.json",
       "exportedName": "Bug Verification",
       "agents": [
-        "senior-developer"
+        "senior-developer",
+        "issue-resolution-reporter"
       ],
       "secrets": [],
       "standaloneFilterIntentionallyImpossible": true
@@ -285,7 +287,7 @@
     "issue-to-pr-implementation": {
       "file": "orchestrations/issue-to-pr-implementation.json",
       "sourceId": "cmwi35oyp018gluxpyp1d99gc",
-      "publishedVersionId": "cmy184p8a001tf33gqrb398hq",
+      "publishedVersionId": "cmy19na9m003bvagvbzjry3cf",
       "defaultModelKey": null
     },
     "pr-to-ready": {
@@ -321,7 +323,7 @@
     "standalone-bug-rca": {
       "file": "orchestrations/standalone-bug-rca.json",
       "sourceId": "cmxudec290022ukqmpw5k8s46",
-      "publishedVersionId": "cmxuf34hd003eukqmofzb5h3x",
+      "publishedVersionId": "cmy19ndpo003evagvye37brvr",
       "defaultModelKey": null
     },
     "standalone-fix-review": {
@@ -462,6 +464,15 @@
       "sourceId": "cmxu8nr77000p4ghaif2ncazi",
       "usedBy": [
         "assess-repository-scope"
+      ],
+      "requiredForRebuild": true
+    },
+    "issue-resolution-reporter": {
+      "file": "agents/issue-resolution-reporter.json",
+      "sourceId": "cmy19id8s002wvagv62pdtw4d",
+      "usedBy": [
+        "auto-root-cause-analysis",
+        "bug-verification"
       ],
       "requiredForRebuild": true
     }

@@ -1,6 +1,6 @@
 # Agent roles and execution settings · Phase 5C
 
-FaC can reproduce all 12 saved role profiles and the 13 workflows that invoke them. The [snapshot](README.md) records agent checks on 2026-12-22 and published workflow and orchestration checks on 2026-12-24. This is a local comparison against those files. Published definitions still control execution.
+FaC can reproduce all 13 saved role profiles and the 13 workflows that invoke them. The [snapshot](README.md) records agent checks on 2026-12-22 and the Issue Resolution Reporter check on 2026-12-24 and published workflow and orchestration checks on 2026-12-24. This is a local comparison against those files. Published definitions still control execution.
 
 ## Reproduce the comparison
 
@@ -42,7 +42,7 @@ The skill source is `lirantal/evo-skills` at `skills/snyk-evo-code-scan`, revisi
 
 ## Shared model and effective access
 
-All profiles select `project-default`, recorded as Azure OpenAI `default-model`. Eleven assigned roles reach 13 workflows and all 14 orchestrations through 18 direct tasks and 13 sessions. An alias can keep its name when the underlying model changes. The snapshot cannot identify the served version.
+All profiles select `project-default`, recorded as Azure OpenAI `default-model`. Twelve assigned roles reach 13 workflows and all 14 orchestrations through 20 direct tasks and 13 sessions. An alias can keep its name when the underlying model changes. The snapshot cannot identify the served version.
 
 The [portable comparison](../../scripts/fac_role.py) exercises a synthetic task with extra and missing tools, model and skill differences, and boolean presence checks for shell, files, network, environment, memory, scratchpads and credentials. Missing observations remain unknown. A tool mentioned in a prohibition, a workflow credential or an empty explicit list cannot attest to effective permissions.
 

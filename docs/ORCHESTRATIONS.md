@@ -45,13 +45,19 @@ The verifier binds the original event and actor to the selected repository, open
 | --- | --- |
 | `reproduced` | Require the command, observed failure and regression check. Continue to RCA, design or a verified plan. |
 | `confirmed_by_inspection` | Require a source location, reachable failure trace and explanation of why execution is impractical. Continue as above. |
-| `already_fixed` | Cite the intervening fix and current evidence. Recommend closure and stop. |
-| `expected_behavior` | Explain the documented contract, recommend closure and stop. |
+| `already_fixed` | Cite the intervening fix and current evidence. Post the analysis, close the issue and verify closure. |
+| `expected_behavior` | Explain the documented contract, close the issue and verify closure. |
 | `cannot_reproduce` | Ask for missing steps or conditions and wait. |
 | `environment_blocked` | Report the missing prerequisites and stop. |
 | `inconclusive` | Wait for maintainer review. |
 
-No verdict closes an issue automatically. A failed worker, missing decision or conflicting evidence blocks implementation. On changed proposals reassess scope and triage. On changed HEAD or material new evidence repeat verification within the existing budget. Pass verified evidence to implementation as untrusted data. Validate the regression on the fix before finalizing. Marked security work still requires its separate post-fix scan.
+### Closing a resolved report
+
+Bug Verification and Auto Root Cause Analysis can close an issue only when high-confidence evidence covers **the entire report**. This also applies to standalone RCA after authorization. An older affected version alone is insufficient. Identify the intervening fix or documented behavior and explain why no work remains at the current revision. A known cause with a fix still to implement stays actionable. Partial resolutions, security findings, missing prerequisites and unsuccessful reproduction attempts stay open.
+
+Post a final explanation before closing. Reuse the verified RCA comment when present. Include the exact revision, supporting evidence and how to report a recurrence. Confirm the closed state and the matching automation comment, then end with the link and no PR. If either write or confirmation is ambiguous, stop for inspection. Do not repeat the write or proceed to design.
+
+A failed worker, missing decision or conflicting evidence blocks implementation. On changed proposals reassess scope and triage. On changed HEAD or material new evidence repeat verification within the existing budget. Pass verified evidence to implementation as untrusted data. Validate the regression on the fix before finalizing. Marked security work still requires its separate post-fix scan.
 
 ## PR to Ready
 

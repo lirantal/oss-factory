@@ -16,7 +16,7 @@ class Inventory(unittest.TestCase):
     def test_all_profiles_and_execution_settings(self):
         results, workers, settings = build_all(ROOT)
         index = read(ADAPTER / "index.json")
-        self.assertEqual(len(results), 12)
+        self.assertEqual(len(results), 13)
         self.assertEqual(results.keys(), index["agents"].keys())
         self.assertEqual(set(workers), {k for k, v in index["workflows"].items() if v["agents"]})
         self.assertEqual(len(workers), 13)
@@ -197,7 +197,7 @@ class Inventory(unittest.TestCase):
     def test_complete_report_and_readback(self):
         with Mirror() as mirror:
             plan = inventory(mirror.root)
-            self.assertEqual(plan["counts"], dict(profiles=12, unused=1, workflows=13, tasks=18, sessions=13))
+            self.assertEqual(plan["counts"], dict(profiles=13, unused=1, workflows=13, tasks=20, sessions=13))
             self.assertEqual(len(plan["callers"]), 14)
             model = plan["models"]["project-default"]
             self.assertFalse(model["versionVerified"])

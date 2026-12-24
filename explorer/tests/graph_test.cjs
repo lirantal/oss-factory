@@ -375,6 +375,10 @@ for (const key of ["journey", "ready", "merge"]) {
         if (name === "verified") assert(has("bug", "reuse") && ids.has("create"));
         if (name === "unverified") assert(has("bug", "wait") && !ids.has("create") && !ids.has("rca"));
       }
+      if (key === "journey" && ["alreadyFixed", "resolvedRca"].includes(name)) {
+        assert(has(name === "alreadyFixed" ? "bug" : "rca", "resolved"));
+        assert(!ids.has("create") && !ids.has("design") && !ids.has("review"));
+      }
       if (name === "security") assert(has("review", "verify") && has("verify", "done"));
       if (name === "existing") assert(!ids.has("create"));
       if (key === "ready") assert(!ids.has("merge-done"));

@@ -16,6 +16,8 @@ window.deliveryExamples = function deliveryExamples(key) {
     add("bug", "Investigate a bug", "opened " + start + " bug rca rca-handoff " + plan + " review done");
     add("verified", "Verified bug · reuse design", "opened " + start + " bug reuse reuse-handoff create review done");
     add("unverified", "Bug needs more evidence", "opened " + start + " bug wait");
+    add("alreadyFixed", "Already fixed · close issue", "opened " + start + " bug resolved");
+    add("resolvedRca", "RCA confirms resolution", "command " + start + " bug rca resolved");
     add("large", "Break down the issue", "opened " + start + " breakdown breakdown-handoff");
     add("existing", "PR already exists", "command " + start + " existing-pr review done");
     add("fix", "Review requests fixes", reuse + " review fix review done");

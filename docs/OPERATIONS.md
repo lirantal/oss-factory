@@ -132,7 +132,7 @@ Run the [Factory contract](../.github/workflows/factory-contract.yml) commands f
 | `python3 scripts/test_maintenance.py` and `python3 scripts/rehearse_maintenance.py` | Exercise [resource maintenance](FAC_MAINTENANCE.md), process loss, version pins and both disabled restores. Repeat the rehearsal with `--verify` to check local evidence. |
 | `python3 scripts/test_role.py` and `python3 scripts/test_role_inventory.py` | Check profile and agent task parity, dependencies, grant and session changes, synthetic access and model and skill drift. Run `python3 scripts/compile_role.py` and repeat with `--verify` to inspect local reports. |
 | `python3 scripts/test_rebuild.py` | Remaps role, workflow and orchestration IDs in memory. Checks the projected definitions, defaults and route overrides against the manifest. This does not provision another account. |
-| `python3 scripts/test_bug_verification.py` | Exercises the seven verdicts and rejects invalid or stale evidence using simulated repository responses. |
+| `python3 scripts/test_bug_verification.py` | Exercises the seven verdicts, RCA, stale inputs, partial resolutions and GitHub confirmation using synthetic responses. |
 | `python3 scripts/test_analysis.py` | Runs intake and exported verdict checks with synthetic requests and fixed assessor responses. Models the standalone scope pilot and stops before worker inference. |
 | `python3 scripts/test_boundaries.py` | Models the evidence required for patching, targeting and post-merge reconciliation. A successful simulation does not establish a deployed receipt store. |
 | `python3 scripts/test_ci_first.py` | Check CI approval, stale and ambiguous requests, pagination, denied renames, missing scope and post-fix verification with synthetic responses. |
