@@ -52,7 +52,7 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
       ],
     ],
     [
-      ["Already fixed or intended", "Explain a fully resolved report and confirm closure with the analysis link. Stop on an unverified write."],
+      ["Already fixed or intended", "Post the analysis, confirm closure and add no-action-needed. Verify the comment and all labels."],
       ["Cannot reproduce", "Ask for steps and environment details. Verify again after clarification."],
       ["Environment blocked", "Report missing prerequisites and stop."],
       ["Inconclusive or stale", "Wait for review or repeat verification on the current revision."],
@@ -62,7 +62,7 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
       ["Several deliverables", 6],
     ],
     [
-      ["No remaining work", "Explain a fully resolved report and confirm closure with the analysis link. Stop on an unverified write."],
+      ["No remaining work", "Post the analysis, confirm closure and add no-action-needed. Verify the comment and all labels."],
       ["Needs a design", 7],
       ["Current plan available", 8],
       ["Evidence missing", "Wait for input."],
@@ -131,7 +131,7 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
         b,
       ]);
     const id = W[i].id;
-    if (id === "auto-root-cause-analysis") paths.push(["No remaining work", "Explain a fully resolved report and confirm closure with the analysis link. Stop on an unverified write."]);
+    if (id === "auto-root-cause-analysis") paths.push(["No remaining work", "Post the analysis, confirm closure and add no-action-needed. Verify the comment and all labels."]);
     if (id === "assess-repository-scope")
       paths.push(
         ["Verified conflict", "End after confirmed closure."],

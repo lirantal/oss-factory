@@ -74,7 +74,7 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
     put("bug", 0, 1, 1, "Check unchanged HEAD");
     wire("decide", "bug", () => ({ out: "bottom", input: "top" }));
     wire("bug", "rca", () => ({}));
-    put("resolved", 0, 2, 1, "Analysis confirmed");
+    put("resolved", 0, 2, 1, "no-action-needed");
     wire("bug", "resolved", () => ({ out: "bottom", input: "top" }));
     wire("rca", "resolved", (a,b) => ({ out: "bottom", input: "right",
       points: [[cx(a), below(a)], [b.x + b.width + 6, below(a)], [b.x + b.width + 6, cy(b)]] }));

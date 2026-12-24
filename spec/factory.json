@@ -91,7 +91,8 @@
     "issue": {
       "request": "intake-passed",
       "review": "intake-needs-review",
-      "authorized": "issue-to-pr-authorized"
+      "authorized": "issue-to-pr-authorized",
+      "resolved": "no-action-needed"
     },
     "ready": {
       "request": "pr-to-ready",

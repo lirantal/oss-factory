@@ -276,4 +276,6 @@ A script binds the issue and revision and checks structured evidence again after
 
 An investigation can find that a dependency warning affected older releases and has already been fixed. Leaving the issue open after a conclusive analysis makes it look actionable. Both Bug Verification and RCA now use the [same closure policy](ORCHESTRATIONS.md#closing-a-resolved-report). Confidence in the cause alone cannot establish that no work remains.
 
+Record the outcome with `no-action-needed` after confirmed closure. This distinguishes resolved reports from active bugs with the same confidence and authorization labels.
+
 Keep the issue operation separate from reproduction. A narrow reporting role uses issue tools and a script checks the externally visible result. The earlier RCA on [create-node-lib #42](https://github.com/lirantal/create-node-lib/issues/42) illustrates the decision. It predates this change and is not evidence of a successful automatic close.

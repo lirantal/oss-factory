@@ -78,9 +78,9 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       node("decide", 24, 298, "Choose the next step", "decision", "Based on ticket triage", { width: 211, height: 82, detail: "Verify every actionable bug or regression before using any plan. Other issues can go directly to an appropriate row. After that job reports back, reevaluate the issue state. The rows are alternatives, not a queue." }),
       workflow("bug", 24, 396, "Bug Verification", "Check unchanged HEAD", {
         width: 211, height: 82, layer: "analysis", choices: ["rca", "design", "reuse", "wait"],
-        detail: "Reproduce on the current default branch or confirm by inspection with a specific code trace. Only verified bugs can enter RCA, design or plan reuse. Explain a fully resolved report and confirm closure with the analysis link. Stop on an unverified write. Request details for failed reproduction, report environment blockers and seek review for uncertain evidence.",
+        detail: "Reproduce on the current default branch or confirm by inspection with a specific code trace. Only verified bugs can enter RCA, design or plan reuse. Post the analysis, confirm closure and add no-action-needed. Verify the comment and all labels. Request details for failed reproduction, report environment blockers and seek review for uncertain evidence.",
       }),
-      node("resolved", 24, 551, "Issue closed", "done", "Analysis confirmed", { width: 170, layer: "analysis", detail: "The full report was already fixed or describes intended behavior. GitHub confirms the explanation and closure. No PR is needed." }),
+      node("resolved", 24, 551, "Issue closed", "done", "no-action-needed", { width: 170, layer: "analysis", detail: "The full report was already fixed or describes intended behavior. GitHub confirms the explanation, closure and no-action-needed label. No PR is needed." }),
       ...laneNodes.flatMap(lane => [
         lane.id === "reuse"
           ? node(lane.id, 341, lane.y, lane.title, "decision", lane.when, { width: 342, layer: "analysis", detail: lane.detail })

@@ -143,15 +143,45 @@ class Verification(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.run_step(VERDICT="already_fixed")
 
+    def test_existing_outcome_label_is_not_authorization(self):
+        manifest = json.loads((ROOT / "spec/factory.json").read_text())
+        label = manifest["labels"]["issue"]["resolved"]
+        self.assertIn(label, json.loads((ROOT / "templates/labels.json").read_text()))
+        self.issue["labels"].append(dict(name=label))
+        for verdict in ("reproduced", "cannot_reproduce", "environment_blocked", "inconclusive"):
+            decision = self.run_step(VERDICT=verdict)
+            self.assertNotEqual(decision["route"], "close")
+            self.assertNotIn("resolutionLabel", decision)
+        self.events.clear()
+        with self.assertRaises(SystemExit):
+            self.run_step(VERDICT="already_fixed")
+
     def test_confirm_requires_closed_issue_and_matching_comment(self):
         self.assertFalse(self.run_step("confirm", ROUTE="proceed")["closed"])
+        self.issue["labels"].extend([dict(name="bug"), dict(name="conf-high")])
         decision = self.run_step(VERDICT="already_fixed")
-        args = dict(ROUTE="close", LINK=self.comment["html_url"], MARKER=decision["marker"])
+        self.assertEqual(decision["resolutionLabel"], "no-action-needed")
+        args = dict(ROUTE="close", LINK=self.comment["html_url"], MARKER=decision["marker"],
+                    PRIOR_LABELS=decision["priorLabels"])
         self.comment["body"] = decision["marker"] + self.sha + " fixed" * 30
         with self.assertRaises(SystemExit):
             self.run_step("confirm", **args)
         self.issue.update(state="closed", closed_by=self.bot, closed_at="3")
-        self.assertTrue(self.run_step("confirm", **args)["closed"])
+        with self.assertRaises(SystemExit):
+            self.run_step("confirm", **args)  # Closed without the outcome label.
+        self.issue["labels"].append(dict(name="no-action-needed"))
+        for label in self.issue["labels"][:-1]:
+            remaining = [item for item in self.issue["labels"] if item != label]
+            with patch.dict(self.issue, labels=remaining), self.assertRaises(SystemExit):
+                self.run_step("confirm", **args)
+        self.issue["labels"].append(dict(name="concurrent-update"))
+        original = self.steps
+        for worker in ("bug-verification", "auto-root-cause-analysis"):
+            self.steps = {s["id"]: s for s in definition(worker)["steps"]}
+            verified = self.run_step("confirm", **args)
+            self.assertTrue(verified["closed"])
+            self.assertEqual(verified["resolutionLabel"], "no-action-needed")
+        self.steps = original
         for change in [dict(user=dict(login="other")), dict(body="copied"), dict(updated_at="4")]:
             with patch.dict(self.comment, change), self.assertRaises(SystemExit):
                 self.run_step("confirm", **args)
@@ -195,7 +225,9 @@ class Verification(unittest.TestCase):
 
     def test_rca(self):
         summary = self.rca_summary()
-        self.assertEqual(self.run_step(MESSAGE=json.dumps(summary))["route"], "close")
+        decision = self.run_step(MESSAGE=json.dumps(summary))
+        self.assertEqual(decision["route"], "close")
+        self.assertEqual(decision["resolutionLabel"], "no-action-needed")
         for change in [dict(confidence="low"), dict(scope="partial"), dict(verdict="cannot_reproduce"),
                        dict(case="different"), dict(comment="https://example.org/")]:
             with self.subTest(change=change), self.assertRaises(SystemExit):

@@ -107,7 +107,7 @@
       "file": "workflows/auto-root-cause-analysis.json",
       "exportedName": "Auto Root Cause Analysis",
       "sourceId": "cmwi2xrpy018jmgp1a5rm3krb",
-      "publishedVersionId": "cmy19n3is0038vagvyxypnv7u",
+      "publishedVersionId": "cmy19srhh004hf33gcfm9egxn",
       "agents": [
         "root-cause-analysis-rca-expert",
         "issue-resolution-reporter"
@@ -266,7 +266,7 @@
     },
     "bug-verification": {
       "sourceId": "cmy181zxf0014vagv5ng8lyr0",
-      "publishedVersionId": "cmy19mry30048f33g00wgpoub",
+      "publishedVersionId": "cmy19suku004kf33gccsx6uq5",
       "file": "workflows/bug-verification.json",
       "exportedName": "Bug Verification",
       "agents": [

@@ -66,7 +66,7 @@
     },
     "issue-resolution-reporter": {
       "binding": "4ceded9bda9c24967a6f93425ac22b4b10950fff1ca8033969a89ccc2e9e3905",
-      "sha256": "f5f82e6ac7df1cc4ed92d0cd2386b029fe8b2aabe808b9d4c5660c339d4a2e10"
+      "sha256": "f89f71f639ce9e6643e61bc492a81b5442a46aea765a185bd91df82909ecb3bd"
     }
   },
   "workflows": {
@@ -87,8 +87,8 @@
       "sha256": "b6b93678595341d5d409f760531c9ef2e76aaef713f4a2e0d562a0d775e7da4b"
     },
     "auto-root-cause-analysis": {
-      "binding": "c853c5366e49e58a039fd3c3dc648c3542c4b82cb9208a422b788a081f7e4cf3",
-      "sha256": "b85c2f2cce9f2c73a25a1798263508494bdc81c5932cf5be0f367aaf6af098f8"
+      "binding": "39fccbd2325fbd19fa3f2a0749015a03bfc9616c0510a5fc40a0df89787a5380",
+      "sha256": "ea77a7caef7429369b14b83f26a603184222006d1c65b158dc7f7606daef4f9c"
     },
     "fix-review-comments": {
       "binding": "160fc0612d9a9da1ba35ddd2196cdc108390e7f1f8873356f91ad24973b975fd",
@@ -143,8 +143,8 @@
       "sha256": "22d40d13dcc99b739ece12154f213dcc8c5d901719772a607ce377e6b0a2192c"
     },
     "bug-verification": {
-      "binding": "d85532b2e285f8503c40f3b993afc67e06a9a4765ca6990e6f804874dc6506f4",
-      "sha256": "dea864288b7ee8958f76b52972af0d4b36a8db0203305feaa8deb4edc0edeef9"
+      "binding": "802e6cc02782a5470648417cb0fd37a993fecfe4387a4d307abe1e2da9c6e7ae",
+      "sha256": "1119d1ccdf7b3e98ad7c17182b77aee947c0fcdf0e690160b9d153c520518d70"
     }
   },
   "orchestrations": {
