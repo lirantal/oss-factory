@@ -58,7 +58,7 @@
       "standalone-security-scan": "cmxuf3n9q003z14kyriali3lk",
       "standalone-security-scan-merged": "cmxuf3upj003p4gha2g10jout",
       "standalone-security-verify": "cmxuf3p58004214kyovg9gko7",
-      "advisory-intake": "cmy23uaih00ha13babtf5k9re"
+      "advisory-intake": "cmy257mz100hdce682m166029"
     }
   },
   "credentialNames": {
@@ -73,6 +73,6 @@
     "credentials": "027b1d8ad924cec11b0b70925a7c7179c67fba7c8221d49290a38844ada0348e",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },
-  "indexDigest": "b6d12d49a574e3be44480baed474565b8bedc595e89d828aff0987c9dfccbce3",
-  "roleBaselineDigest": "3d66d420ddc92eb265739061fe77e76336aa6373fb73499f738ae679d466fdca"
+  "indexDigest": "a641e12a5cf487fa7e767cd5a1c1c3be1bc463456a32846f0914cfdd516e371d",
+  "roleBaselineDigest": "350dc8ed4cb8d250486d69cea6165468c6118895a207ed032f91b7b8035fe683"
 }

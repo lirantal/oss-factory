@@ -53,3 +53,7 @@ Instance `cmy22trsd30xq4eptlor8wob2` completed on version `cmy22thkc00fxn0amhd2a
 5. [Close Declined Advisory](https://app.overcut.ai/r/727502c2-3beb-4c33-aa7e-d379398478e7) returned closed.
 
 Independent GitHub readback confirmed one explanation, closed state, no CVE, no publication and only the tracking label. The test issue was closed after verification. Temporary credential checks were removed. See also the [earlier isolated routing check](routing-836/README.md).
+
+## Missing prerequisites
+
+A successful script run can return a hold. No verification job is queued. The supervisor now requests completion with a blocked outcome and lists both prerequisites for the fix path. Existing waiting instances are unchanged. In the live #838 check, ordinary authorization skipped dispatch and one advisory instance stopped at verification. The blank-body regression test checks both that hold and the subsequent design check without making writes. The new completion behavior still needs a live run.

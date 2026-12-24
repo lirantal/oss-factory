@@ -156,10 +156,28 @@ class Case(unittest.TestCase):
         with self.assertRaisesRegex(w.Hold, "unverified-head"):
             self.call("merge")
 
+    def test_blank_tracking_issue(self):
+        self.proof = {}
+        def blank(path, *args):
+            row = self.request(path, *args)
+            if path == "/issues/1":
+                row["body"] = None
+            return row
+        with self.assertRaisesRegex(w.Hold, "await-independent-verification"):
+            w.run("verification", TARGET, self.env, blank)
+        self.item.update(state="draft", submission={"accepted": True})
+        self.assertEqual(w.run("verification", TARGET, self.env, blank), "confirmed")
+        with self.assertRaisesRegex(w.Hold, "missing-public-design"):
+            w.run("metadata", TARGET, self.env, blank)
+        self.assertFalse(self.writes)
+
     def test_compilation(self):
         index = json.loads((HERE / "index.json").read_text())
         ids = {k:index["workflows"]["advisory-"+k]["sourceId"] for k in CONFIG["workers"]}
         parent = supervisor(CONFIG, PLAN, ids)
+        self.assertIn("hold-await-independent-verification", parent["instructions"])
+        self.assertIn("hold-missing-public-design", parent["instructions"])
+        self.assertIn("Complete with outcome blocked", parent["instructions"])
         self.assertEqual(parent["entryTriggers"][0]["firstWorkflowId"], ids["bind"])
         for key, worker in definitions(CONFIG):
             code = worker["steps"][0]["params"]["script"].split("\n", 2)[2].rsplit("\nWORKER", 1)[0]
