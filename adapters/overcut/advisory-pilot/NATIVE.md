@@ -21,13 +21,15 @@ Each worker checks the selected repository, numeric repository and owner IDs, ba
 
 All eight had the label and returned the advisory list through the issue PAT. A successful list response alone does not prove unpublished record access. Disabled reporting prevents unsolicited private submissions. Review public reporting settings independently. Only daloradius was exercised with a private record.
 
-## Public design and private disposition
+## Private remediation and disposition
 
 The owner command authorizes the full lifecycle, including public PR creation, merge and publication. No separate approval prompts remain. Do not use confirmed synthetic records in production.
 
 GitHub draft reports with an accepted submission need no separate confirmation. For triage, the owner can record a private advisory comment such as `/advisory-evidence {"command":71,"verification":"confirmed"}` using the actual command comment ID. Use `disproved` for a negative finding. Missing findings stop triage. Optional metadata, scope citations, release tag and package overrides stay private. A retry with a new command needs fresh command-specific evidence unless GitHub already records acceptance.
 
-Before the positive path, include a public design in the owner-created issue body. For example
+Keep the issue body empty. An unedited owner comment in the private advisory can record the plan from a reporter or a defensive review. A separate implementation must supply the ready prbuilder/ PR with the full issue URL. The verification worker checks the linked change and returns remediation-prepared when the report still lacks a disposition. This only records readiness. No private text passes to the shared builder, and the private path cannot start it. The worker does not generate a missing plan or patch.
+
+For backward compatibility only, a public design on the issue can still invoke the shared builder when no private plan exists. Both formats use the same headings. For example
 
 ```md
 ## Remediation
@@ -56,4 +58,4 @@ Independent GitHub readback confirmed one explanation, closed state, no CVE, no 
 
 ## Missing prerequisites
 
-A successful script run can return a hold. No verification job is queued. The supervisor now requests completion with a blocked outcome and lists both prerequisites for the fix path. Existing waiting instances are unchanged. In the live #838 check, ordinary authorization skipped dispatch and one advisory instance stopped at verification. The blank-body regression test checks both that hold and the subsequent design check without making writes. The new completion behavior still needs a live run.
+A successful script run can return a hold. No verification job is queued. The advisory supervisor requests completion with a blocked outcome on missing prerequisites. Existing waiting instances are unchanged. In the live #838 check, ordinary authorization skipped dispatch and one advisory instance stopped at verification. The blank-body regression test checks both that hold and the subsequent design check without making writes. The new completion behavior still needs a live run.

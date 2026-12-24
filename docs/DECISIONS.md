@@ -287,3 +287,7 @@ Keep the issue operation separate from reproduction. A narrow reporting role use
 ## 041 · Give the advisory lifecycle to one native supervisor
 
 **Accepted.** Use a separate authorization worker, single-operation workers and explicit approval gates. Keep lifecycle decisions and waiting in the supervisor. The proposed tracking issue must not contain confidential findings. An identifier can itself disclose a report. The owner accepts public identifiers. Require the tracking label at issue creation and the original unedited owner command. Recheck the target against the shared repository inventory in every worker. Keep scheduled discovery and synthetic tests outside this supervisor.
+
+## 042 · Separate private remediation from the advisory disposition
+
+**Accepted.** Allow an empty tracking issue. Check private owner design comments and a linked, ready regression PR inside the advisory workers. A prepared remediation may be recorded while disposition is pending. It grants no authority to request a CVE, merge, publish or decline. Never forward private text or the advisory credential to the public issue builder. Keep blocked-case behavior scoped to the advisory supervisor.

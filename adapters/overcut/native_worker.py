@@ -124,6 +124,10 @@ def metadata_matches(item, edits):
     return True
 
 
+def has_design(body):
+    return bool(re.search(r"(?ms)^## Remediation\s+\S.+?^## Acceptance criteria\s+\S", body or ""))
+
+
 def linked(get, target, issue):
     url = "https://github.com/" + target["repo"] + "/issues/" + issue
     return [row for row in pages(get, "/pulls?state=all&base=" + target["base"])
@@ -219,14 +223,21 @@ def run(stage, target, env, get):
         require(excluded == (stage == "scope-comment"), "wrong-disposition")
         return post(reason)
     require(verdict != "excluded", "outside-scope")
+    private_design = any(owner(c, target) and has_design(c["body"]) for c in comments)
     if stage == "verification":
+        if verification is None and private_design:
+            fix(get, target, env["ISSUE"], "public-fix", posted)
+            return "remediation-prepared"
         require(verification in ("confirmed", "disproved"), "await-independent-verification")
         return verification
     require(verification == "confirmed", "missing-confirmation")
-    issue = get("/issues/" + env["ISSUE"])
-    require(issue["user"]["id"] == target["owner"] and re.search(
-        r"(?ms)^## Remediation\s+\S.+?^## Acceptance criteria\s+\S", issue.get("body") or ""),
-        "missing-public-design")
+    if private_design:
+        # Never dispatch the ordinary public builder for a private advisory design.
+        fix(get, target, env["ISSUE"], "public-fix", posted)
+    else:
+        issue = get("/issues/" + env["ISSUE"])
+        require(issue["user"]["id"] == target["owner"] and has_design(issue.get("body")),
+                "missing-private-design")
     edits = proof.get("metadata", {})
     require(isinstance(edits, dict) and set(edits) <= {"cvss_vector_string", "cwe_ids", "vulnerabilities"},
             "invalid-metadata")
@@ -244,15 +255,15 @@ def run(stage, target, env, get):
         return "draft"
     require(state == "draft", "await-draft")
     if stage == "request-cve":
-        if linked(get, target, env["ISSUE"]):
-            return "existing"
+        existing = linked(get, target, env["ISSUE"])
+        require(existing or not private_design, "missing-private-fix")
         if item.get("cve_id"):
-            return "assigned"
+            return "existing" if existing else "assigned"
         marker = "CVE request submitted for " + item["ghsa_id"] + "."
         if not posted(marker) and proof.get("cve_pending") is not True:
             get(path + "/cve", "POST", {})
             post(marker)
-        return "requested"
+        return "existing" if existing else "requested"
     require(item.get("cve_id") or posted("CVE request submitted for " + item["ghsa_id"] + ".") or proof.get("cve_pending") is True, "await-cve-status")
     pr = fix(get, target, env["ISSUE"], stage, posted)
     if stage == "public-fix":

@@ -167,16 +167,33 @@ class Case(unittest.TestCase):
             w.run("verification", TARGET, self.env, blank)
         self.item.update(state="draft", submission={"accepted": True})
         self.assertEqual(w.run("verification", TARGET, self.env, blank), "confirmed")
-        with self.assertRaisesRegex(w.Hold, "missing-public-design"):
+        with self.assertRaisesRegex(w.Hold, "missing-private-design"):
             w.run("metadata", TARGET, self.env, blank)
         self.assertFalse(self.writes)
+
+    def test_private_design(self):
+        self.proof = {}
+        self.created = True
+        self.comments = [dict(self.user, body="## Remediation\nRounding\n## Acceptance criteria\nRound totals")]
+        def blank(path, *args):
+            row = self.request(path, *args)
+            if path == "/issues/1":
+                row["body"] = None
+            return row
+        self.assertEqual(w.run("verification", TARGET, self.env, blank), "remediation-prepared")
+        with self.assertRaises(w.Hold):
+            w.run("accept", TARGET, self.env, blank)
+        self.assertFalse(self.writes)
+        self.item.update(state="draft", submission={"accepted":True}, cve_id="CVE-2026-0000")
+        self.assertEqual(w.run("metadata", TARGET, self.env, blank), "current")
+        self.assertEqual(w.run("request-cve", TARGET, self.env, blank), "existing")
 
     def test_compilation(self):
         index = json.loads((HERE / "index.json").read_text())
         ids = {k:index["workflows"]["advisory-"+k]["sourceId"] for k in CONFIG["workers"]}
         parent = supervisor(CONFIG, PLAN, ids)
-        self.assertIn("hold-await-independent-verification", parent["instructions"])
-        self.assertIn("hold-missing-public-design", parent["instructions"])
+        self.assertIn("result=remediation-prepared", parent["instructions"])
+        self.assertIn("Never request", parent["instructions"])
         self.assertIn("Complete with outcome blocked", parent["instructions"])
         self.assertEqual(parent["entryTriggers"][0]["firstWorkflowId"], ids["bind"])
         for key, worker in definitions(CONFIG):
