@@ -160,6 +160,14 @@ def build(spec_path, destination, *, review=None):
     pencil = pencil.replace('/* FONT_LICENSE */ ""', json.dumps(license_text))
     (destination / "pencil.js").write_text(pencil, encoding="utf-8")
     snapshot = to_snapshot(spec)
+    snapshot["advisoryPreview"] = json.loads((ROOT / "spec/advisory-intake.json").read_text())
+    native = json.loads((ROOT / "spec/advisory-native.json").read_text())
+    preview = snapshot["advisoryPreview"]
+    preview["workers"] = native["workers"]
+    preview["gates"] = {key: label for label, keys in native["gates"].items() for key in keys}
+    preview["steps"]["bind"] = {"bound": "scope"}
+    if all(t["release"] for t in native["targets"].values()):
+        preview["steps"]["release"].pop("exempt")
     if review is not None:
         snapshot["candidate"] = True
         (destination / "review.html").write_text(review, encoding="utf-8")

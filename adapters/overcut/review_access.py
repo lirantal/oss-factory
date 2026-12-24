@@ -6,7 +6,7 @@ from review_phase import ISSUE, READY, MERGE
 PARENTS = (ISSUE, READY, MERGE)
 STATE = ("id", "currentVersionId", "active", "hasUnpublishedChanges")
 # Reviewed project and stable key -> detail ID bindings. Independent of received inventory.
-APPROVED = "2c0110ca1eb25688b21e379ebf0e2873e7b2d5524e49a3cdc9e42be10ab46ca2"
+APPROVED = "8d27082675840d3368b82e53f912dcf52fcecb76042302ee5c23f3d9e038a35d"
 
 
 def bindings(index):

@@ -111,8 +111,8 @@
       "sha256": "c16ca2ccbc348284361c0428c7722cece053c4fc5ca45e3a2108cf99e2fea3f7"
     },
     "github-issue-intake": {
-      "binding": "97c12e68aeee3068860ac3d0a39852d59c8542c3b15f817c68d4f97f2365e872",
-      "sha256": "bef8be1b7854c154e242821c4e50e84b0cd398e3887114c4707ae95752547b0a"
+      "binding": "3bf44ed3cd7924735a38624e26030dd7526d431071ce0f0f452566b1cebccb3c",
+      "sha256": "47c2cb0659f130eab1e0c12c81b03879f60eb9a1f446c47aa37f31bdaf05152a"
     },
     "authorize-pr-to-ready": {
       "binding": "91cfee68cb8586203d556dcd1e68af4edc18a65c4907a0296f545c1d5eba0be2",
@@ -145,6 +145,66 @@
     "bug-verification": {
       "binding": "802e6cc02782a5470648417cb0fd37a993fecfe4387a4d307abe1e2da9c6e7ae",
       "sha256": "1119d1ccdf7b3e98ad7c17182b77aee947c0fcdf0e690160b9d153c520518d70"
+    },
+    "advisory-bind": {
+      "binding": "082421a24f935df4b82c53abdd6544076299c602612c456e2c0a7cc152161160",
+      "sha256": "16e8d46cbb1b9c37f7fd00e4de0331b69d740f3cadff1acb6cfee8e8c3f1b12e"
+    },
+    "advisory-scope": {
+      "binding": "7a93b7a73865fcb63292601ef4b46524cc236f2a1a2dd32598638fc51ea6d6d1",
+      "sha256": "93a2b87f9602ed7ed0b818879d9c2d7f08d9742b768cf4417b0cd32ae35e2bd1"
+    },
+    "advisory-scope-comment": {
+      "binding": "6cb9986f50e6d9162d160171ebfc18f908a7a9567d4b21695e884dd08e651b7a",
+      "sha256": "4b538efb54b4d0d57e9cf20053a47987dbb5038abcead751d180c9d7c75ce8f1"
+    },
+    "advisory-verification": {
+      "binding": "d84ff114e7f4af0f113bee25928e84f40f87f224ab2b5203e8d1697d489ad71a",
+      "sha256": "dc01162cfb8ea325c7cee0f8a80d77d6430e5ad38a9447a641029f490f99c697"
+    },
+    "advisory-invalid-comment": {
+      "binding": "593cab6ee614d8cb2be51ccf8137391ba41262f920c4ba8072b6986562ddfc2a",
+      "sha256": "a8c1fc4dcd00b508ceb724eb9cde09d157e975e26f8aafde0706c4e9069f3b1a"
+    },
+    "advisory-close": {
+      "binding": "6603afd6d0fdd3c44dd54408a00e3702b6f28d550e928a8a5b4505d3dba02474",
+      "sha256": "6a1b3c0a40820b1fff42ef242bb605bc47971aba9fd6c1f81866d17506b4314b"
+    },
+    "advisory-metadata": {
+      "binding": "ba5485dee2e3f5bcfac82f3ddd5732216f37a78b68d499ef5c9d348a37b6153a",
+      "sha256": "47f67b163ba2bf8e074971cb8a4bd21a1d117dbdce2543b18b019e3cf87aff90"
+    },
+    "advisory-accept": {
+      "binding": "ab94ac42d7cebe2003f882d166a16598e99d540293acb6f959607ef98db0b651",
+      "sha256": "2ca3257e3301dd47fb8afd378fb57557871d5d210973f042b312953e23e5e8b1"
+    },
+    "advisory-request-cve": {
+      "binding": "98341a1372d3e857691ab099f98cffde8f632e9fb5dfa7a6a30945ef84e6f0e9",
+      "sha256": "b574d8d7af9e39e4031376920d0d729fb5847574b6bf9f71b7e64a6298191e28"
+    },
+    "advisory-public-fix": {
+      "binding": "9d5906542d4df12b2d1b68992e30612d768da2571aef30530feab8d734cac4af",
+      "sha256": "fb57f152ccb71f603ad212695a20b353d5c541de5ee5c131c6ac23be6de0fa77"
+    },
+    "advisory-merge": {
+      "binding": "c8087844f4a1337af802693f63794ededefd8507336b77c994edb92c9f13e75c",
+      "sha256": "dbc8e369d285fad463900f4b320a9856153d7a0b826e8b6ccfbcea163c3b0edc"
+    },
+    "advisory-release": {
+      "binding": "a37f6d05b05024434d61a988f178c5d22f35ce4c6f60bb33f937d4335ba737f5",
+      "sha256": "e75954a5fa4438ad2dd2d1fd9aeda257f8869fdfa5a6aedc0cb150833e636c21"
+    },
+    "advisory-fixed-version": {
+      "binding": "6faa16e99a5684a7eee04ae568391f79c597d0b1982e5e4ff1ea119b99320d8a",
+      "sha256": "b354a2c11f3f6a07fcde94a814ed07bc0b61db8e4b00bc62df6e4bfbedeac719"
+    },
+    "advisory-publish": {
+      "binding": "d577273f64d5b5aac74246c2bc35f133afdc7bb3d5ca3f3251b9e4458835a939",
+      "sha256": "e573ad70f0ca8518c80c790a43c59dfb6ad1e06abb38c2961b52230eeca25010"
+    },
+    "advisory-thank": {
+      "binding": "21dd53b4138eb37e8bca2afa6cb4b09ed915c9de57cb13dd6eafe84a7bb7e860",
+      "sha256": "78499c6501d9c8b13d3638db66681756005093774eee43fc85b904c1369d44db"
     }
   },
   "orchestrations": {
@@ -203,6 +263,10 @@
     "standalone-security-verify": {
       "binding": "be139bdc4efa8905b1d84ce09e689261b302c2dcf4a196d648a4d97dce98a9d7",
       "sha256": "d54b3cab43426e1b716d9ff27e1843cde3c6de6e0b3d1d7c43678137467a1d34"
+    },
+    "advisory-intake": {
+      "binding": "53ec751b31a71480637fd0efdfde89d51ace82826acdb09baf55aee609db7b4a",
+      "sha256": "f54b1e0be488493f96f4520116d58a4c0df41d9fbc0087da313e85f7f4fd858a"
     }
   }
 }

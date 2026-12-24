@@ -2,7 +2,22 @@
 // here explain the public effects of each workflow (docs/WORKFLOWS.md).
 window.factoryComponents = (() => {
   const contracts = {
-    "github-issue-intake": ["Event sender, request and issue history", "Check writer access. Apply a trusted label only on a verified Issue to PR request."],
+    "advisory-bind": ["Owner command and labeled issue", "Verify repository ID and re-read the command and advisory."],
+    "advisory-scope": ["Policy excerpts and current repository revision", "Require both policy citations to exclude a report."],
+    "advisory-scope-comment": ["Confirmed scope exclusion and decline authorization", "Explain the scope decision privately."],
+    "advisory-verification": ["Independent assessment", "Require a confirmed or disproved result."],
+    "advisory-invalid-comment": ["Disproved report and decline authorization", "Explain the negative result privately."],
+    "advisory-close": ["Verified explanation and owner authorization", "Close the advisory."],
+    "advisory-metadata": ["Reviewed metadata", "Reconcile package, versions, CWE and CVSS."],
+    "advisory-accept": ["Reviewed report", "Confirm draft state."],
+    "advisory-request-cve": ["Accepted draft", "Check assignment or request a CVE."],
+    "advisory-public-fix": ["Approved branch with regression evidence", "Open or reuse the matching PR."],
+    "advisory-merge": ["Approved SHA and protected branch", "Check merge status and merge the approved revision."],
+    "advisory-release": ["Merge commit and release tag", "Verify the stable release contains the merge."],
+    "advisory-fixed-version": ["Affected package and verified release", "Record its patched version."],
+    "advisory-publish": ["CVE, release and disclosure approval", "Publish the approved advisory."],
+    "advisory-thank": ["Published advisory and merged PR", "Thank the reporter with the PR link."],
+    "github-issue-intake": ["Event sender, request and issue history", "Skip security-advisory-tracking issues. Check writer access. Apply a trusted label only on a verified Issue to PR request."],
     "authorize-pr-to-ready": ["PR, event sender and target access", "Apply the Ready handoff label if eligible. This grants no merge authority."],
     "authorize-pr-to-merge": ["PR, sender, target access and base branch", "Apply the Merge handoff label only for an eligible request targeting main."],
     "assess-repository-scope": ["Verified request, proposal and repository guidance", "A script checks the verdict and evidence separately from the wording. Only a verified conflict permits closure. Unsafe prose is replaced with a fixed explanation."],

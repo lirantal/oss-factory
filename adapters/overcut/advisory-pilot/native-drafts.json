@@ -1,0 +1,21 @@
+{
+  "project": "cmw9m5t5h00ep3s4azldg5b48",
+  "orchestration": "cmy1yzpnn00ekce68wqzy75fj",
+  "workers": {
+    "bind": "cmy210vfr00fw13banxijc9wq",
+    "scope": "cmy210wp900fx13bamt5ezzur",
+    "scope-comment": "cmy210xqn00f3n0am9cqs7c8y",
+    "verification": "cmy210yo300fy13ba1ndd0uz6",
+    "invalid-comment": "cmy210zpg00f6ce68leiwc7l8",
+    "close": "cmy2110kx00f7ce68l0fpb7p8",
+    "metadata": "cmy2111kj00fz13ba0n6larg3",
+    "accept": "cmy2112cz00f4n0amwyigk7xl",
+    "request-cve": "cmy21135k00f5n0am8xirsy0j",
+    "public-fix": "cmy2113ys00f6n0amb5ogyn8o",
+    "merge": "cmy21153m00f8ce686i9ygn8x",
+    "release": "cmy2115uw00f7n0amovpngtnl",
+    "fixed-version": "cmy2116nd00f8n0amqza5lqvd",
+    "publish": "cmy2117fr00f9ce68mrl0zj0t",
+    "thank": "cmy21189f00g013bapqjua1go"
+  }
+}

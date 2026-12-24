@@ -5,6 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from fac_events import load as load_advisory
 from fac_ownership import read
 from fac_environment import resolve as resolve_environment
 from fac_github_tokens import resolve as resolve_github_tokens
@@ -18,6 +19,7 @@ from overcut_projection import id_map, ordered_steps, project_orchestration, pro
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "adapters/overcut"))
 from review_ownership import load as load_ownership
+from native_advisory import load_native, supervisor, definitions
 
 SECRET_PATTERN = re.compile(
     r"github_pat_[A-Za-z0-9_]{25,}|gh[pousr]_[A-Za-z0-9]{25,}"
@@ -31,9 +33,21 @@ def require(condition, message):
 
 
 def check(root=ROOT):
+    load_advisory(root)
     adapter = root / "adapters" / "overcut"
+    native, plan = load_native(root)
     spec = read(root / "spec" / "factory.json")
     index = read(adapter / "index.json")
+    bindings = {k: index["workflows"]["advisory-" + k]["sourceId"] for k in native["workers"]}
+    parent = supervisor(native, plan, bindings)
+    require(sorted(native["targets"]) == sorted(spec["repositories"]["advisoryIntake"]),
+            "Advisory inventory drift")
+    saved = read(adapter / index["orchestrations"]["advisory-intake"]["file"])["orchestration"]["definition"]
+    require(all(saved[key] == parent[key] for key in parent),
+            "Advisory supervisor drift")
+    for key, worker in definitions(native):
+        published = read(adapter / index["workflows"]["advisory-"+key]["file"])["workflow"]["definition"]
+        require(worker["steps"][0]["params"] == published["steps"][0]["params"], "Advisory worker drift")
     load_ownership(adapter, spec, index)
     graph = resolve_environment(spec, read(root / "spec/environment.json"))
     resolve_github_tokens(root, spec, graph, read(adapter / "environment-baseline.json")["credentialNames"])

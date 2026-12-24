@@ -279,3 +279,11 @@ An investigation can find that a dependency warning affected older releases and 
 Record the outcome with `no-action-needed` after confirmed closure. This distinguishes resolved reports from active bugs with the same confidence and authorization labels.
 
 Keep the issue operation separate from reproduction. A narrow reporting role uses issue tools and a script checks the externally visible result. The earlier RCA on [create-node-lib #42](https://github.com/lirantal/create-node-lib/issues/42) illustrates the decision. It predates this change and is not evidence of a successful automatic close.
+
+## 040 · Treat direct private report deliveries as untrusted
+
+**Shadow.** A repository subscription identifies a possible private report. Require independent repository and report readback, a durable case claim and trusted evidence for each consequential action. Preserve native notifications. A public fix can disclose the problem before publication. Keep this route separate from public ticket processing and qualify confidentiality before activation.
+
+## 041 · Give the advisory lifecycle to one native supervisor
+
+**Accepted.** Use a separate authorization worker, single-operation workers and explicit approval gates. Keep lifecycle decisions and waiting in the supervisor. The proposed tracking issue must not contain confidential findings. An identifier can itself disclose a report. The owner accepts public identifiers. Require the tracking label at issue creation and the original unedited owner command. Recheck the target against the shared repository inventory in every worker. Keep scheduled discovery and synthetic tests outside this supervisor.

@@ -1,5 +1,6 @@
 // Project the complete guide onto lanes. Keep every trigger, inspector and trace ID.
 window.makeFullLanes = function makeFullLanes(key, guide) {
+  if (guide.routeDetail) return guide;
   const issue = key === "journey", merge = key === "merge";
   const nodes = [], bands = [], routes = new Map(), connections = [...guide.edges];
   function branch(from, to, caption, type = "choice") {

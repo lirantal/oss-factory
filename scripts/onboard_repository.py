@@ -1,5 +1,7 @@
 """Provision the metadata-only labeler from a trusted factory checkout."""
 import argparse
+import os
+import sys
 import hashlib
 import json
 from pathlib import Path
@@ -21,7 +23,7 @@ def api(path, body=None):
     if body is not None:
         args.extend(["--method", "POST", "--input", "-"])
     return json.loads(subprocess.check_output(
-        args, input=None if body is None else json.dumps(body), text=True))
+        args, stderr=subprocess.DEVNULL if "/hooks" in path else None, input=None if body is None else json.dumps(body), text=True))
 
 
 def blob(text):
@@ -29,7 +31,7 @@ def blob(text):
     return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
 
 
-def onboard(repo, apply):
+def onboard(repo, apply, advisories=False, *, hook_apply=None):
     if not re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9_][A-Za-z0-9_.-]*", repo):
         raise ValueError("Expected OWNER/REPO")
 
@@ -98,6 +100,14 @@ def onboard(repo, apply):
     missing = LABELS.keys() - labels.keys()
     if not missing and policies:
         print("Verified both files, all labels and policy", current["id"], "— no changes")
+        if advisories:
+            # The shell wrapper runs Python in isolated mode.
+            sys.path[:0] = [str(ROOT.parent / "scripts"), str(ROOT.parent / "adapters/overcut")]
+            from fac_events import load
+            from custom_events import provision
+            print("Bind advisory trigger to repository ID", info["id"])
+            return provision(request, pages, load()["trigger"], os.getenv("FAC_ADVISORY_URL", ""),
+                             apply if hook_apply is None else hook_apply)
         return True
     print("Missing labels:", sorted(missing), "Create policy:", not policies)
     if apply:
@@ -107,7 +117,7 @@ def onboard(repo, apply):
             if head() != sha:
                 raise ValueError("Default branch moved. Run again.")
             request("/actions/policies", POLICY)
-        return onboard(repo, False)
+        return onboard(repo, False, advisories, hook_apply=apply)
     return False
 
 
@@ -115,8 +125,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repo")
     parser.add_argument("--apply", action="store_true", help="create missing resources")
+    parser.add_argument("--advisories", action="store_true", help="check or stage direct advisory hook")
     args = parser.parse_args()
     try:
-        raise SystemExit(0 if onboard(args.repo, args.apply) else 2)
+        raise SystemExit(0 if onboard(args.repo, args.apply, args.advisories) else 2)
     except (ValueError, KeyError, subprocess.CalledProcessError) as error:
         raise SystemExit(str(error))

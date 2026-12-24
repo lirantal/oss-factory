@@ -10,14 +10,28 @@
     "workspaceInventory": [
       "lirantal/boxdown",
       "lirantal/create-node-lib",
+      "lirantal/daloradius",
+      "lirantal/daloradius-web",
       "lirantal/discoprint",
+      "lirantal/lockfile-lint",
+      "lirantal/npq",
       "lirantal/paperlens"
     ],
     "projectAccess": "selected",
     "securityScanScope": {
       "repository": "lirantal/paperlens",
       "baseBranch": "main"
-    }
+    },
+    "advisoryIntake": [
+      "lirantal/boxdown",
+      "lirantal/create-node-lib",
+      "lirantal/daloradius",
+      "lirantal/daloradius-web",
+      "lirantal/discoprint",
+      "lirantal/lockfile-lint",
+      "lirantal/npq",
+      "lirantal/paperlens"
+    ]
   },
   "identities": {
     "handoffSigner": {
@@ -173,13 +187,13 @@
         "issues",
         "pull_requests",
         "contents",
-        "actions"
+        "actions",
+        "repository_advisories"
       ],
       "read": [
         "metadata",
         "administration",
         "statuses",
-        "repository_advisories",
         "security_events",
         "vulnerability_alerts"
       ]
@@ -1101,6 +1115,231 @@
         ]
       },
       "credentials": []
+    },
+    "advisory-bind": {
+      "name": "Authorize Advisory",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-scope": {
+      "name": "Assess Advisory Scope",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-scope-comment": {
+      "name": "Explain Scope Exclusion",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-verification": {
+      "name": "Check Advisory Evidence",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-invalid-comment": {
+      "name": "Explain Unconfirmed Report",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-close": {
+      "name": "Close Declined Advisory",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-metadata": {
+      "name": "Reconcile Advisory Metadata",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-accept": {
+      "name": "Accept Private Report",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-request-cve": {
+      "name": "Request Advisory CVE",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-public-fix": {
+      "name": "Open Regression Fix PR",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-merge": {
+      "name": "Verify and Merge Advisory Fix",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-release": {
+      "name": "Wait for Fixed Release",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-fixed-version": {
+      "name": "Record Fixed Version",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-publish": {
+      "name": "Publish Security Advisory",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-thank": {
+      "name": "Thank Advisory Reporter",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
     }
   },
   "orchestrations": {
@@ -2146,6 +2385,203 @@
       },
       "autoApproveThreshold": 0.95,
       "gates": []
+    },
+    "advisory-intake": {
+      "name": "Advisory Intake",
+      "entries": [
+        {
+          "event": "manual",
+          "command": "/advisory-intake",
+          "requireMention": false,
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "actor.login",
+                "operator": "equals",
+                "value": "lirantal"
+              },
+              {
+                "or": [
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/boxdown"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/create-node-lib"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/daloradius"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/daloradius-web"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/discoprint"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/lockfile-lint"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/npq"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/paperlens"
+                  }
+                ]
+              }
+            ]
+          },
+          "first": "advisory-bind"
+        }
+      ],
+      "workflows": [
+        "advisory-bind",
+        "advisory-scope",
+        "advisory-scope-comment",
+        "advisory-verification",
+        "advisory-invalid-comment",
+        "advisory-close",
+        "advisory-metadata",
+        "advisory-accept",
+        "advisory-request-cve",
+        "advisory-public-fix",
+        "advisory-merge",
+        "advisory-release",
+        "advisory-fixed-version",
+        "advisory-publish",
+        "advisory-thank"
+      ],
+      "limits": {
+        "maxSteps": 32,
+        "maxRepeatsPerWorkflow": 6,
+        "maxActiveInstances": 3,
+        "idleTimeoutHours": 336,
+        "maxParallelSteps": 1,
+        "maxIdleHours": null
+      },
+      "autoApproveThreshold": 0,
+      "gates": [
+        "review-advisory-changes",
+        "approve-public-exposure",
+        "confirm-disclosure"
+      ],
+      "routes": [
+        {
+          "from": "advisory-bind",
+          "when": "bound",
+          "to": "advisory-scope"
+        },
+        {
+          "from": "advisory-scope",
+          "when": "in_scope",
+          "to": "advisory-verification"
+        },
+        {
+          "from": "advisory-scope",
+          "when": "unclear",
+          "to": "advisory-verification"
+        },
+        {
+          "from": "advisory-scope",
+          "when": "excluded",
+          "to": "advisory-scope-comment"
+        },
+        {
+          "from": "advisory-scope-comment",
+          "when": "posted",
+          "to": "advisory-close"
+        },
+        {
+          "from": "advisory-verification",
+          "when": "confirmed",
+          "to": "advisory-metadata"
+        },
+        {
+          "from": "advisory-verification",
+          "when": "disproved",
+          "to": "advisory-invalid-comment"
+        },
+        {
+          "from": "advisory-invalid-comment",
+          "when": "posted",
+          "to": "advisory-close"
+        },
+        {
+          "from": "advisory-metadata",
+          "when": "current",
+          "to": "advisory-accept"
+        },
+        {
+          "from": "advisory-metadata",
+          "when": "updated",
+          "to": "advisory-accept"
+        },
+        {
+          "from": "advisory-accept",
+          "when": "draft",
+          "to": "advisory-request-cve"
+        },
+        {
+          "from": "advisory-request-cve",
+          "when": "requested",
+          "to": "advisory-public-fix"
+        },
+        {
+          "from": "advisory-request-cve",
+          "when": "assigned",
+          "to": "advisory-public-fix"
+        },
+        {
+          "from": "advisory-public-fix",
+          "when": "regression-tested",
+          "to": "advisory-merge"
+        },
+        {
+          "from": "advisory-merge",
+          "when": "merged",
+          "to": "advisory-release"
+        },
+        {
+          "from": "advisory-release",
+          "when": "released",
+          "to": "advisory-fixed-version"
+        },
+        {
+          "from": "advisory-fixed-version",
+          "when": "updated",
+          "to": "advisory-publish"
+        },
+        {
+          "from": "advisory-publish",
+          "when": "published",
+          "to": "advisory-thank"
+        }
+      ]
     }
   },
   "agents": {

@@ -661,3 +661,9 @@ summary{cursor:pointer}
 .agent-steps li {font-size: 13px; color: var(--ink); overflow-wrap: anywhere}
 .agent-steps li::marker {color: var(--subtle); font-variant-numeric: tabular-nums}
 .membership,.membership .roles {font-size: 12px; color: var(--muted)}
+
+#advisory { width: min(480px, 90vw); border: 1px solid #aab7c4; border-radius: 16px; padding: 24px; line-height: 1.6; }
+#advisory::backdrop { background: #14253677; }
+#advisory form { float: right; }
+#advisory li::first-letter { text-transform: uppercase; }
+#advisory-next { display: flex; flex-wrap: wrap; gap: 8px; }

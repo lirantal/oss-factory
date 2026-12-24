@@ -1,0 +1,161 @@
+"""Exercise individual operations with synthetic responses. No credentials or network."""
+import json
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parents[1] / "adapters/overcut"
+sys.path.insert(0, str(HERE))
+import native_worker as w
+from native_advisory import load_native, definitions, supervisor
+
+CONFIG, PLAN = load_native()
+TARGET = CONFIG["targets"]["lirantal/daloradius"]
+GHSA = "GHSA-2345-6789-cfgh"
+HEAD = "a"*40
+ROOT = "/security-advisories/" + GHSA
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        self.env = dict(REPO=TARGET["repo"], ACTOR="lirantal", COMMENT="71", ISSUE="1",
+                        BODY="/advisory-intake " + GHSA)
+        self.user = dict(user=dict(id=316371, type="User"), created_at="a", updated_at="a")
+        self.item = dict(ghsa_id=GHSA, state="triage", vulnerabilities=[dict(package=dict(name="demo"))])
+        self.proof = dict(command=71, decline=True, accept=True, request_cve=True, verification="confirmed", metadata={"cwe_ids":["CWE-20"]},
+                          branch="fix/example", head=HEAD, regression_passed_for=HEAD, public_approved=True,
+                          merge_approved_for=HEAD, tag="v1.1", package="demo", publish=True)
+        self.comments = []
+        self.pr = dict(number=45, merged=False, state="open", mergeable=True, mergeable_state="clean",
+                       draft=False, head=dict(repo=dict(id=TARGET["id"]), ref="fix/example", sha=HEAD),
+                       base=dict(repo=dict(id=TARGET["id"]), ref="master"))
+        self.created = False
+        self.writes = []
+        self.status = "ahead"
+        self.docs = False
+
+    def request(self, path, method="GET", body=None):
+        if method != "GET":
+            self.writes.append((method, path))
+        if path == "":
+            return dict(full_name=TARGET["repo"], id=TARGET["id"], default_branch="master", archived=False, private=False, owner={"id":316371})
+        if path == "/issues/1":
+            return dict(url="issue", state="open", labels=[{"name":"security-advisory-tracking"}])
+        if path == "/issues/comments/71":
+            return dict(self.user, id=71, body=self.env["BODY"], issue_url="issue")
+        if path == ROOT:
+            if method == "PATCH":
+                self.item.update(body)
+            return self.item
+        if path.startswith(ROOT + "/comments"):
+            if method == "POST":
+                self.comments.append(dict(self.user, **body))
+                return self.comments[-1]
+            return self.comments + [dict(self.user, id=11, body="/advisory-evidence " + json.dumps(self.proof))]
+        if path == "/commits/master":
+            return {"sha": HEAD}
+        if path.startswith("/contents/"):
+            if self.docs:
+                return dict(type="file", encoding="base64", content="YWJj")
+            raise w.urllib.error.HTTPError("example", 404, "Missing", {}, None)
+        if path == ROOT + "/cve":
+            self.item["cve_id"] = "CVE-2026-0000"
+            return {}
+        if path.startswith("/pulls?"):
+            return [self.pr] if self.created else []
+        if path == "/git/ref/heads/fix/example":
+            return {"object": {"sha": HEAD}}
+        if path == "/pulls":
+            self.created = True
+            return self.pr
+        if path == "/pulls/45":
+            return self.pr
+        if path == "/branches/master/protection":
+            return dict(required_status_checks=dict(strict=True, contexts=["test"]), enforce_admins=dict(enabled=True))
+        if path == "/pulls/45/merge":
+            self.assertEqual(body["sha"], HEAD)
+            self.pr.update(merged=True, merge_commit_sha="b"*40)
+            return {}
+        if path == "/releases/tags/v1.1":
+            return dict(tag_name="v1.1", draft=False, prerelease=False)
+        if path == "/compare/" + "b"*40 + "...v1.1":
+            return {"status": self.status}
+        self.fail(path)
+
+    def call(self, stage):
+        return w.run(stage, TARGET, self.env, self.request)
+
+    def test_success(self):
+        self.assertEqual(self.call("bind"), "bound")
+        stage = "scope"
+        while stage != "complete":
+            stage = PLAN["steps"][stage][self.call(stage)]
+        self.assertEqual(self.item["state"], "published")
+        self.assertEqual(self.item["vulnerabilities"][0]["patched_versions"], "1.1")
+        self.assertIn("/pull/45", self.comments[-1]["body"])
+        self.call("thank")
+        self.assertEqual(len(self.comments), 1)
+
+    def test_decline(self):
+        self.proof["verification"] = "disproved"
+        with self.assertRaises(w.Hold):
+            self.call("close")
+        self.call("invalid-comment")
+        self.assertEqual(self.call("close"), "closed")
+
+    def test_policies(self):
+        self.proof.update(scope="excluded", citations={"SECURITY.md":"abc","THREAT_MODEL.md":"abc"}, policy_sha=HEAD)
+        self.assertEqual(self.call("scope"), "unclear")
+        self.docs = True
+        self.assertEqual(self.call("scope"), "excluded")
+        self.call("scope-comment")
+        self.assertEqual(self.call("close"), "closed")
+
+    def test_target_selection(self):
+        for repo, target in CONFIG["targets"].items():
+            def read(path):
+                if not path:
+                    return dict(full_name=repo, id=target["id"], default_branch=target["base"],
+                                archived=False, private=False, owner={"id":316371})
+                return self.request(path)
+            self.assertEqual(w.run("bind",target,dict(self.env,REPO=repo),read),"bound")
+            with self.assertRaises(w.Hold):
+                w.run("bind",dict(target,id=42),dict(self.env,REPO=repo),read)
+        with self.assertRaises(w.Hold):
+            w.run("bind",None,self.env,self.request)
+        with self.assertRaises(w.Hold):
+            w.run("bind",TARGET,self.env,lambda p: dict(self.request(p),labels=[]))
+
+    def test_untrusted(self):
+        self.user["user"]["id"] = 8
+        with self.assertRaises(w.Hold):
+            self.call("bind")
+        self.assertFalse(self.writes)
+
+    def test_ci_and_release(self):
+        for stage in ("metadata", "accept", "request-cve", "public-fix"):
+            self.call(stage)
+        self.pr["mergeable_state"] = "blocked"
+        with self.assertRaises(w.Hold):
+            self.call("merge")
+        self.pr["mergeable_state"] = "clean"
+        self.call("merge")
+        self.status = "behind"
+        with self.assertRaises(w.Hold):
+            self.call("publish")
+        self.assertEqual(self.item["state"], "draft")
+
+    def test_compilation(self):
+        index = json.loads((HERE / "index.json").read_text())
+        ids = {k:index["workflows"]["advisory-"+k]["sourceId"] for k in CONFIG["workers"]}
+        parent = supervisor(CONFIG, PLAN, ids)
+        self.assertEqual(parent["entryTriggers"][0]["firstWorkflowId"], ids["bind"])
+        for key, worker in definitions(CONFIG):
+            code = worker["steps"][0]["params"]["script"].split("\n", 2)[2].rsplit("\nWORKER", 1)[0]
+            compile(code, key, "exec")
+            self.assertIn("TARGETS=", code)
+            self.assertIn(worker["name"], parent["instructions"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -20,10 +20,10 @@ class ProjectSettings(unittest.TestCase):
         self.assertEqual(plan["paths"], [])
         self.assertEqual(plan["baselineDigest"], plan["candidateDigest"])
         self.assertEqual(candidate["repositories"], ["lirantal/create-node-lib", "lirantal/paperlens"])
-        self.assertEqual(graph["inventoryOnly"], ["lirantal/boxdown", "lirantal/discoprint"])
+        self.assertEqual(graph["inventoryOnly"], sorted(set(self.spec["repositories"]["workspaceInventory"]) - set(candidate["repositories"])))
         self.assertIn("immutable-repository-id", plan["unknown"])
         self.assertEqual(candidate["repositoryMode"], "SELECTED")
-        for section, count in (("agents", 13), ("workflows", 19), ("orchestrations", 14)):
+        for section, count in (("agents", 13), ("workflows", 34), ("orchestrations", 15)):
             self.assertEqual(len(candidate["activation"][section]), count)
             self.assertEqual(candidate["activation"][section],
                              {r["sourceId"]: True for r in self.index[section].values()})
@@ -66,8 +66,8 @@ class ProjectSettings(unittest.TestCase):
     def test_credential_coverage_and_script_references(self):
         candidate, graph, plan = build(ROOT)
         bindings = candidate["workflowCredentials"]
-        self.assertEqual(sum(map(len, bindings.values())), 11)
-        self.assertEqual(sum(bool(v) for v in bindings.values()), 9)
+        self.assertEqual(sum(map(len, bindings.values())), 26)
+        self.assertEqual(sum(bool(v) for v in bindings.values()), 24)
         self.assertEqual(bindings, {r["sourceId"]: sorted(r["secrets"]) for r in self.index["workflows"].values()})
         for alias, record in graph["credentials"].items():
             self.assertEqual(set(record["scriptSteps"]), set(record["workflows"]))
