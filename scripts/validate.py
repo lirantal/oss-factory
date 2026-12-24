@@ -19,7 +19,7 @@ from overcut_projection import id_map, ordered_steps, project_orchestration, pro
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "adapters/overcut"))
 from review_ownership import load as load_ownership
-from native_advisory import load_native, supervisor, definitions
+from native_advisory import load_native, supervisor, definitions, remediation
 
 SECRET_PATTERN = re.compile(
     r"github_pat_[A-Za-z0-9_]{25,}|gh[pousr]_[A-Za-z0-9]{25,}"
@@ -48,6 +48,10 @@ def check(root=ROOT):
     for key, worker in definitions(native):
         published = read(adapter / index["workflows"]["advisory-"+key]["file"])["workflow"]["definition"]
         require(worker["steps"][0]["params"] == published["steps"][0]["params"], "Advisory worker drift")
+    implementation = index["workflows"][native["implementation"]]
+    current = read(adapter / implementation["file"])["workflow"]["definition"]
+    require(not implementation["secrets"] and all(current.get(k) == v for k, v in
+            remediation(native, index).items()), "Private remediation workflow drift")
     load_ownership(adapter, spec, index)
     graph = resolve_environment(spec, read(root / "spec/environment.json"))
     resolve_github_tokens(root, spec, graph, read(adapter / "environment-baseline.json")["credentialNames"])

@@ -24,7 +24,7 @@ class Case(unittest.TestCase):
         self.item = dict(ghsa_id=GHSA, state="triage", vulnerabilities=[dict(package=dict(name="demo"))])
         self.proof = dict(command=71, verification="confirmed", metadata={"cwe_ids":["CWE-20"]})
         self.comments = []
-        self.pr = dict(number=45, body="https://github.com/lirantal/daloradius/issues/1", merged=False, state="open", mergeable=True, mergeable_state="clean",
+        self.pr = dict(number=45, title="Correct rounding", body="https://github.com/lirantal/daloradius/issues/1", merged=False, state="open", mergeable=True, mergeable_state="clean",
                        draft=False, head=dict(repo=dict(id=TARGET["id"]), ref="prbuilder/example", sha=HEAD),
                        base=dict(repo=dict(id=TARGET["id"]), ref="master"))
         self.created = False
@@ -84,16 +84,18 @@ class Case(unittest.TestCase):
 
     def test_success(self):
         self.assertEqual(self.call("bind"), "bound")
+        self.created = True
         stage = "scope"
         while stage != "complete":
             if stage == "public-fix":
                 self.created = True
-            stage = PLAN["steps"][stage][self.call(stage)]
+            result = self.call(stage)
+            stage = "public-fix" if result == "existing" else PLAN["steps"][stage][result]
         self.assertEqual(self.item["state"], "published")
         self.assertEqual(self.item["vulnerabilities"][0]["patched_versions"], "1.1")
         self.assertIn("/pull/45", self.comments[-1]["body"])
         self.call("thank")
-        self.assertEqual(len(self.comments), 3)
+        self.assertEqual(len(self.comments), 4)
 
     def test_decline(self):
         self.proof["verification"] = "disproved"
@@ -132,8 +134,9 @@ class Case(unittest.TestCase):
         self.assertFalse(self.writes)
 
     def test_ci_and_release(self):
+        self.created = True
+        self.call("verification")
         for stage in ("metadata", "accept", "request-cve", "public-fix"):
-            self.created = stage == "public-fix"
             self.call(stage)
         self.pr["mergeable_state"] = "blocked"
         with self.assertRaises(w.Hold):
@@ -148,6 +151,7 @@ class Case(unittest.TestCase):
     def test_accepted_and_changed_head(self):
         self.item.update(state="draft", submission={"accepted":True}, cve_id="CVE-2026-0000")
         self.proof = {}
+        self.created = True
         self.assertEqual(self.call("verification"), "confirmed")
         self.created = True
         self.assertEqual(self.call("request-cve"), "existing")
@@ -163,13 +167,20 @@ class Case(unittest.TestCase):
             if path == "/issues/1":
                 row["body"] = None
             return row
-        with self.assertRaisesRegex(w.Hold, "await-independent-verification"):
+        with self.assertRaisesRegex(w.Hold, "insufficient-task"):
             w.run("verification", TARGET, self.env, blank)
-        self.item.update(state="draft", submission={"accepted": True})
-        self.assertEqual(w.run("verification", TARGET, self.env, blank), "confirmed")
-        with self.assertRaisesRegex(w.Hold, "missing-private-design"):
-            w.run("metadata", TARGET, self.env, blank)
+        self.item.update(summary="Incorrect invoice rounding", description="src/billing.php PRIVATE")
+        output = {}
+        self.assertEqual(w.run("verification", TARGET, self.env, blank, output), "needs-remediation")
+        self.assertEqual(output["task"]["files"], ["src/billing.php"])
+        self.assertNotIn("PRIVATE", str(output))
         self.assertFalse(self.writes)
+        self.created = True
+        self.assertEqual(w.run("verification", TARGET, self.env, blank), "remediation-prepared")
+        self.assertEqual(w.run("verification", TARGET, self.env, blank), "remediation-prepared")
+        self.assertEqual(len(self.comments), 1)
+        with self.assertRaisesRegex(w.Hold, "missing-confirmation"):
+            w.run("accept", TARGET, self.env, blank)
 
     def test_private_design(self):
         self.proof = {}

@@ -24,7 +24,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def api(path, method="GET", body=None):
     if method != "GET":
-        operations = {"scope-comment":"POST", "invalid-comment":"POST", "close":"PATCH",
+        operations = {"verification":"POST", "scope-comment":"POST", "invalid-comment":"POST", "close":"PATCH",
                       "metadata":"PATCH", "accept":"PATCH", "request-cve":"POST",
                       "public-fix":"POST", "merge":"PUT", "fixed-version":"PATCH",
                       "publish":"PATCH", "thank":"POST"}
@@ -179,7 +179,21 @@ def released(get, pr, proof):
     return tag.removeprefix("v")
 
 
-def run(stage, target, env, get):
+def remediation_task(item, target, issue, get):
+    # Omit report prose, comments, links, snippets and reporter identity.
+    summary = " ".join((item.get("summary") or "").split())
+    require(8 <= len(summary) <= 240 and not re.search(r"https?://|[<>`]|[@]", summary),
+            "insufficient-task")
+    paths = sorted(set(re.findall(
+        r"(?<![\w./-])(?:[a-zA-Z0-9_-]+/){1,8}[a-zA-Z0-9_-]+[.](?:php|js|ts|py|go|rb|java|rs|tsx|jsx)\b",
+        item.get("description") or "")))
+    sha = get("/commits/" + target["base"])["sha"]
+    require(re.fullmatch("[0-9a-f]{40}", sha), "invalid-base")
+    return dict(repository=target["repo"], issue=issue, base=target["base"], sha=sha,
+                summary=summary, files=[v for v in paths if len(v) <= 160][:6])
+
+
+def run(stage, target, env, get, output=None):
     path, item = bind(env, target, get)
     state = item["state"]
     if stage == "bind":
@@ -225,19 +239,26 @@ def run(stage, target, env, get):
     require(verdict != "excluded", "outside-scope")
     private_design = any(owner(c, target) and has_design(c["body"]) for c in comments)
     if stage == "verification":
-        if verification is None and private_design:
-            fix(get, target, env["ISSUE"], "public-fix", posted)
-            return "remediation-prepared"
-        require(verification in ("confirmed", "disproved"), "await-independent-verification")
-        return verification
+        if verification == "disproved":
+            return verification
+        require(verification in (None, "confirmed"), "await-independent-verification")
+        if not linked(get, target, env["ISSUE"]):
+            task = remediation_task(item, target, env["ISSUE"], get)
+            if output is not None:
+                output["task"] = task
+            return "needs-remediation"
+        pr = fix(get, target, env["ISSUE"], "public-fix", posted)
+        if not private_design:
+            title = re.sub(r"[^a-zA-Z0-9 .,()_-]", "", pr.get("title") or "")[:160]
+            require(len(title) >= 8, "missing-change-summary")
+            post("## Remediation\n" + title + " (PR #" + str(pr["number"]) + ")."
+                 + "\n\n## Acceptance criteria\nPreserve existing behavior outside the correction. "
+                 + "Require the regression tests in commit " + pr["head"]["sha"]
+                 + " to pass. This records a proposed fix, not an advisory disposition.")
+        return verification or "remediation-prepared"
     require(verification == "confirmed", "missing-confirmation")
-    if private_design:
-        # Never dispatch the ordinary public builder for a private advisory design.
-        fix(get, target, env["ISSUE"], "public-fix", posted)
-    else:
-        issue = get("/issues/" + env["ISSUE"])
-        require(issue["user"]["id"] == target["owner"] and has_design(issue.get("body")),
-                "missing-private-design")
+    require(private_design, "missing-private-design")
+    fix(get, target, env["ISSUE"], "public-fix", posted)
     edits = proof.get("metadata", {})
     require(isinstance(edits, dict) and set(edits) <= {"cvss_vector_string", "cwe_ids", "vulnerabilities"},
             "invalid-metadata")
@@ -296,11 +317,12 @@ def run(stage, target, env, get):
 
 
 if __name__ == "__main__":
+    output = {}
     try:
-        result = run(STAGE, TARGET, os.environ, api)
+        result = run(STAGE, TARGET, os.environ, api, output)
     except Hold as err:
         result = "hold-" + str(err)
     except Exception:
         result = "hold-check-evidence-or-access"
     with open(os.environ["OC_OUTPUT_FILE"], "w") as out:
-        json.dump(dict(stage=STAGE, result=result), out)
+        json.dump(dict(stage=STAGE, result=result, **output), out)

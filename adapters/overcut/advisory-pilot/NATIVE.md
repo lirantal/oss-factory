@@ -1,6 +1,6 @@
 # Advisory Intake · published native orchestration
 
-The [supervisor](../orchestrations/advisory-intake.json) routes between 15 script workers and Create PR from Design. The [index](../index.json) pins published IDs and versions. The [compiler](../native_advisory.py) uses the [target and gate configuration](../../../spec/advisory-native.json), [transition table](../../../spec/advisory-intake.json) and [worker code](../native_worker.py). The separate discovery experiments do not drive this supervisor.
+The [supervisor](../orchestrations/advisory-intake.json) routes between 15 script workers and Design and Implement Advisory Fix. The [index](../index.json) pins published IDs and versions. The [compiler](../native_advisory.py) uses the [target and gate configuration](../../../spec/advisory-native.json), [transition table](../../../spec/advisory-intake.json) and [worker code](../native_worker.py). The separate discovery experiments do not drive this supervisor.
 
 ## How to invoke it
 
@@ -25,20 +25,13 @@ All eight had the label and returned the advisory list through the issue PAT. A 
 
 The owner command authorizes the full lifecycle, including public PR creation, merge and publication. No separate approval prompts remain. Do not use confirmed synthetic records in production.
 
-GitHub draft reports with an accepted submission need no separate confirmation. For triage, the owner can record a private advisory comment such as `/advisory-evidence {"command":71,"verification":"confirmed"}` using the actual command comment ID. Use `disproved` for a negative finding. Missing findings stop triage. Optional metadata, scope citations, release tag and package overrides stay private. A retry with a new command needs fresh command-specific evidence unless GitHub already records acceptance.
+GitHub draft reports with an accepted submission need no separate confirmation. For triage, the owner can record a private advisory comment such as `/advisory-evidence {"command":71,"verification":"confirmed"}` using the actual command comment ID. Use `disproved` for a negative finding. An unresolved disposition stops after remediation preparation. Optional metadata, scope citations, release tag and package overrides stay private. A retry with a new command needs fresh command-specific evidence unless GitHub already records acceptance.
 
-Keep the issue body empty. An unedited owner comment in the private advisory can record the plan from a reporter or a defensive review. A separate implementation must supply the ready prbuilder/ PR with the full issue URL. The verification worker checks the linked change and returns remediation-prepared when the report still lacks a disposition. This only records readiness. No private text passes to the shared builder, and the private path cannot start it. The worker does not generate a missing plan or patch.
+Keep the issue body empty. When there is no linked PR, Check Advisory Evidence emits a private task with the repository, issue, default branch, base SHA, a bounded advisory summary and up to six source paths. The summary is visible in trusted run data. The full description, comments, patch and PAT stay out of the agent workflow.
 
-For backward compatibility only, a public design on the issue can still invoke the shared builder when no private plan exists. Both formats use the same headings. For example
+The supervisor supplies a private working brief to [Design and Implement Advisory Fix](../workflows/advisory-remediation.json) once. Its two tasks reuse the backend developer role without changing the role or attaching workflow secrets. The first derives a defensive plan for an identified defect. The second writes benign local regression cases and a correction. It must stop on ambiguous scope, stale checkout, missing brief or failing tests. Only the functional change, tests, neutral summary and tracking URL belong in the public PR.
 
-```md
-## Remediation
-Use the shared rounding helper for invoice totals.
-## Acceptance criteria
-Add a unit test for a fractional total and preserve integer totals.
-```
-
-Only include information suitable for public discussion. The public Bug Verification workflow can comment on and close issues. It does not process private reports. Create PR from Design receives the public task and implements the change and regression tests. The historical Open Regression Fix PR step now checks the linked ready PR, same repository, base, prbuilder branch, code and test file additions and records the head privately. File checks alone cannot prove test quality. The supervisor requires the builder's test result. Merge requires strict protected checks and the pinned head. Existing linked PRs skip creation. Changed heads require private reconciliation.
+After READY, the evidence worker rechecks GitHub. It requires a unique ready prbuilder/ PR with the full tracking URL, matching repository and base, code and test additions. Where no private design exists it records a short summary based on the PR title and head SHA. The detailed plan stays in the private design step. File checks do not establish test quality. A report without a confirmed disposition ends as remediation-prepared. A confirmed report can continue to metadata and disclosure. A disproved report takes the negative path before design.
 
 If CI, CVE assignment or a release is pending, the run can stop. Check state before invoking again. The default release lookup uses the latest stable release and verifies ancestry. Supply a tag override if a different release first shipped the fix. Confirm ambiguous writes privately before retrying. The positive path has fixture coverage only.
 
@@ -59,3 +52,7 @@ Independent GitHub readback confirmed one explanation, closed state, no CVE, no 
 ## Missing prerequisites
 
 A successful script run can return a hold. No verification job is queued. The advisory supervisor requests completion with a blocked outcome on missing prerequisites. Existing waiting instances are unchanged. In the live #838 check, ordinary authorization skipped dispatch and one advisory instance stopped at verification. The blank-body regression test checks both that hold and the subsequent design check without making writes. The new completion behavior still needs a live run.
+
+## Dedicated remediation rehearsal
+
+Overcut run `cmy25tj2u000f01js1ko88ucz` passed nine script-worker tests with synthetic GitHub responses and no attached secrets. The temporary draft was removed. The blank tracker test exercises task creation without a patch, a simulated ready PR, idempotent private summary and refusal of acceptance without a disposition. The agent brief transfer, code changes and publication of a real PR by this workflow remain unverified.

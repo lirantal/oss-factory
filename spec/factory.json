@@ -1340,6 +1340,36 @@
       "credentials": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN"
       ]
+    },
+    "advisory-remediation": {
+      "name": "Design and Implement Advisory Fix",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "clone",
+          "kind": "clone-repository"
+        },
+        {
+          "key": "design",
+          "kind": "agent"
+        },
+        {
+          "key": "implement",
+          "kind": "agent"
+        }
+      ],
+      "agents": [
+        "backend-developer"
+      ],
+      "stepAgents": {
+        "design": [
+          "backend-developer"
+        ],
+        "implement": [
+          "backend-developer"
+        ]
+      },
+      "credentials": []
     }
   },
   "orchestrations": {
@@ -2475,7 +2505,7 @@
         "advisory-fixed-version",
         "advisory-publish",
         "advisory-thank",
-        "create-pr-from-design"
+        "advisory-remediation"
       ],
       "limits": {
         "maxSteps": 32,
@@ -2546,12 +2576,12 @@
         {
           "from": "advisory-request-cve",
           "when": "requested",
-          "to": "create-pr-from-design"
+          "to": "advisory-public-fix"
         },
         {
           "from": "advisory-request-cve",
           "when": "assigned",
-          "to": "create-pr-from-design"
+          "to": "advisory-public-fix"
         },
         {
           "from": "advisory-public-fix",
@@ -2579,14 +2609,19 @@
           "to": "advisory-thank"
         },
         {
-          "when": "ready",
-          "to": "advisory-public-fix",
-          "from": "create-pr-from-design"
+          "from": "advisory-verification",
+          "when": "needs-remediation",
+          "to": "advisory-remediation"
         },
         {
+          "from": "advisory-remediation",
+          "when": "ready",
+          "to": "advisory-verification"
+        },
+        {
+          "from": "advisory-request-cve",
           "when": "existing",
-          "to": "advisory-public-fix",
-          "from": "advisory-request-cve"
+          "to": "advisory-public-fix"
         }
       ]
     }
@@ -2636,7 +2671,8 @@
     "backend-developer": {
       "name": "Backend developer",
       "usedBy": [
-        "create-pr-from-design"
+        "create-pr-from-design",
+        "advisory-remediation"
       ]
     },
     "frontend-developer": {

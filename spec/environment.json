@@ -48,7 +48,8 @@
       "advisory-release": true,
       "advisory-fixed-version": true,
       "advisory-publish": true,
-      "advisory-thank": true
+      "advisory-thank": true,
+      "advisory-remediation": true
     },
     "orchestrations": {
       "pr-to-merge": true,

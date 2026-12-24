@@ -165,10 +165,10 @@ def build(spec_path, destination, *, review=None):
     preview = snapshot["advisoryPreview"]
     preview["workers"] = native["workers"]
     preview["gates"] = {key: label for label, keys in native["gates"].items() for key in keys}
-    preview["workers"][native["implementation"]] = "Create PR from Design"
-    preview["steps"]["request-cve"] = {"requested": native["implementation"],
-                                       "assigned": native["implementation"], "existing": "public-fix"}
-    preview["steps"][native["implementation"]] = {"ready": "public-fix"}
+    preview["workers"][native["implementation"]] = "Design and Implement Advisory Fix"
+    preview["steps"]["verification"]["needs-remediation"] = native["implementation"]
+    preview["steps"]["request-cve"]["existing"] = "public-fix"
+    preview["steps"][native["implementation"]] = {"ready": "verification"}
     preview["steps"]["bind"] = {"bound": "scope"}
     if all(t["release"] for t in native["targets"].values()):
         preview["steps"]["release"].pop("exempt")

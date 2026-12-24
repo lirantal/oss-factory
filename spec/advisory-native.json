@@ -78,5 +78,5 @@
     }
   },
   "trackingLabel": "security-advisory-tracking",
-  "implementation": "create-pr-from-design"
+  "implementation": "advisory-remediation"
 }

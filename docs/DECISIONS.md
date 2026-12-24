@@ -291,3 +291,7 @@ Keep the issue operation separate from reproduction. A narrow reporting role use
 ## 042 · Separate private remediation from the advisory disposition
 
 **Accepted.** Allow an empty tracking issue. Check private owner design comments and a linked, ready regression PR inside the advisory workers. A prepared remediation may be recorded while disposition is pending. It grants no authority to request a CVE, merge, publish or decline. Never forward private text or the advisory credential to the public issue builder. Keep blocked-case behavior scoped to the advisory supervisor.
+
+## 043 · Design missing fixes in the private advisory workflow
+
+**Accepted.** Give the dedicated design and implementation workflow a bounded private task for a known defect. Keep the advisory token in the script workers. A public fix may precede confirmation. Require a GitHub readback before continuing and keep the disposition independent of the proposed change. The regular issue builder and its instructions remain unchanged.
