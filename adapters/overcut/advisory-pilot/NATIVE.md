@@ -1,6 +1,6 @@
 # Advisory Intake · published native orchestration
 
-The [supervisor](../orchestrations/advisory-intake.json) routes between 15 script workers. The [index](../index.json) pins published IDs and versions. The [compiler](../native_advisory.py) uses the [target and gate configuration](../../../spec/advisory-native.json), [transition table](../../../spec/advisory-intake.json) and [worker code](../native_worker.py). The separate discovery experiments do not drive this supervisor.
+The [supervisor](../orchestrations/advisory-intake.json) routes between 15 script workers and Create PR from Design. The [index](../index.json) pins published IDs and versions. The [compiler](../native_advisory.py) uses the [target and gate configuration](../../../spec/advisory-native.json), [transition table](../../../spec/advisory-intake.json) and [worker code](../native_worker.py). The separate discovery experiments do not drive this supervisor.
 
 ## How to invoke it
 
@@ -21,31 +21,24 @@ Each worker checks the selected repository, numeric repository and owner IDs, ba
 
 All eight had the label and returned the advisory list through the issue PAT. A successful list response alone does not prove unpublished record access. Disabled reporting prevents unsolicited private submissions. Review public reporting settings independently. Only daloradius was exercised with a private record.
 
-## Owner evidence and approval
+## Public design and private disposition
 
-The command starts intake. It does not authorize arbitrary mutations. Workers read the latest unedited owner comment inside the advisory beginning with `/advisory-evidence ` followed by JSON. The numeric `command` is the **GitHub issue comment ID**, not the issue number. Put all applicable fields in the latest matching comment. Never include secrets. The evidence comment is read during a run and does not wake a waiting instance.
+The owner command authorizes the full lifecycle, including public PR creation, merge and publication. No separate approval prompts remain. Do not use confirmed synthetic records in production.
 
-For the synthetic negative case the owner supplied this evidence privately immediately after invoking the command.
+GitHub draft reports with an accepted submission need no separate confirmation. For triage, the owner can record a private advisory comment such as `/advisory-evidence {"command":71,"verification":"confirmed"}` using the actual command comment ID. Use `disproved` for a negative finding. Missing findings stop triage. Optional metadata, scope citations, release tag and package overrides stay private. A retry with a new command needs fresh command-specific evidence unless GitHub already records acceptance.
 
+Before the positive path, include a public design in the owner-created issue body. For example
+
+```md
+## Remediation
+Use the shared rounding helper for invoice totals.
+## Acceptance criteria
+Add a unit test for a fractional total and preserve integer totals.
 ```
-/advisory-evidence {"command":8046923230,"verification":"disproved","decline":true}
-```
 
-A missing or inconclusive assessment blocks progress. Review the current instance before retrying. A new command needs fresh evidence tied to its ID. The supervisor has a 336-hour idle limit. Review ambiguous writes against GitHub before retrying, particularly pending CVE requests. Multiple tracking issues for the same advisory are not globally deduplicated.
+Only include information suitable for public discussion. The public Bug Verification workflow can comment on and close issues. It does not process private reports. Create PR from Design receives the public task and implements the change and regression tests. The historical Open Regression Fix PR step now checks the linked ready PR, same repository, base, prbuilder branch, code and test file additions and records the head privately. File checks alone cannot prove test quality. The supervisor requires the builder's test result. Merge requires strict protected checks and the pinned head. Existing linked PRs skip creation. Changed heads require private reconciliation.
 
-| Stage | Contract |
-| --- | --- |
-| Scope | Owner assessment in `scope`. Exclusion requires `policy_sha` and exact quotations in `citations` keyed by path for both SECURITY.md and THREAT_MODEL.md. Missing evidence continues as unclear. |
-| Verification | Independent `verification` of confirmed or disproved. No report content is executed. |
-| Decline | Requires `decline: true`. Post a private explanation once and confirm it before closing. |
-| Metadata and acceptance | Require `accept: true` and `metadata` containing approved edits or an empty object. Allowed edits cover the CVSS vector, CWE IDs and complete affected package list with vulnerable ranges. Confirm draft state. |
-| CVE | Use an assigned CVE, acknowledge a verified pending request with `cve_pending: true`, or explicitly authorize one request with `request_cve: true`. |
-| Public fix | A prepared same-repository `fix/` branch, reviewed `head`, `regression_passed_for` that SHA and `public_approved: true` authorize opening or reusing a PR. The worker does not author fixes or tests. |
-| Merge | Requires `merge_approved_for` the head SHA, a clean PR, strict required checks and admin enforcement. GitHub enforces the SHA precondition. |
-| Release | All current targets require a stable GitHub release. Supply `tag` and `package`. Verify ancestry before recording the patched version. Multiple packages require review. |
-| Disclosure | Requires a CVE, confirmed patched version and `publish: true`. Check publication before thanking the reporter with the merged PR link. |
-
-The supervisor retains approval gates for advisory changes, public exposure and disclosure. These positive-path operations have synthetic test coverage only. Do not authorize them for test data.
+If CI, CVE assignment or a release is pending, the run can stop. Check state before invoking again. The default release lookup uses the latest stable release and verifies ancestry. Supply a tag override if a different release first shipped the fix. Confirm ambiguous writes privately before retrying. The positive path has fixture coverage only.
 
 ## Live verification
 

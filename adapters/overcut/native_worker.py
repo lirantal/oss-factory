@@ -124,31 +124,36 @@ def metadata_matches(item, edits):
     return True
 
 
-def fix(get, target, proof, stage):
-    branch, head = proof["branch"], proof["head"]
-    require(re.fullmatch(r"fix/[a-z0-9-]+", branch) and re.fullmatch("[0-9a-f]{40}", head)
-            and proof["regression_passed_for"] == head and proof["public_approved"] is True,
-            "missing-reviewed-fix")
+def linked(get, target, issue):
+    url = "https://github.com/" + target["repo"] + "/issues/" + issue
+    return [row for row in pages(get, "/pulls?state=all&base=" + target["base"])
+            if row["head"]["ref"].startswith("prbuilder/")
+            and re.search(re.escape(url) + r"(?=\s|$|[)>])", row.get("body") or "")]
+
+
+def fix(get, target, issue, stage, posted):
     base = target["base"]
-    hits = list(pages(get, "/pulls?state=all&base=" + base + "&head=" + target["repo"].split("/")[0] + ":" + branch))
-    if not hits and stage == "public-fix":
-        require(get("/git/ref/heads/" + branch)["object"]["sha"] == head, "head-drift")
-        hits = [get("/pulls", "POST", dict(head=branch, base=base, title="Fix reported behavior and add regression coverage",
-                                         body="Includes regression coverage for the corrected behavior."))]
+    hits = linked(get, target, issue)
     require(len(hits) == 1, "missing-or-ambiguous-pr")
-    pr = get("/pulls/" + str(int(hits[0]["number"])))
+    path = "/pulls/" + str(int(hits[0]["number"]))
+    pr = get(path)
+    branch, head = hits[0]["head"]["ref"], hits[0]["head"]["sha"]
+    require(pr["body"] == hits[0]["body"] and not pr["draft"], "await-ready-pr")
+    files = [f["filename"] for f in pages(get, path + "/files") if f["additions"]]
+    tests = [f for f in files if re.search(r"(^|[/_.-])(tests?|specs?|__tests__)([/_.-]|$)|Test[.]", f)]
+    require(tests and len(files) > len(tests), "missing-fix-or-tests")
     require(pr["head"]["repo"]["id"] == target["id"] and pr["base"]["repo"]["id"] == target["id"]
             and pr["head"]["ref"] == branch and pr["base"]["ref"] == base and pr["head"]["sha"] == head,
             "pr-binding-drift")
     if stage == "public-fix":
         require(pr["state"] == "open" or pr["merged"], "closed-pr")
         return pr
+    require(posted(receipt(pr)), "unverified-head")
     if not pr["merged"] and stage == "merge":
         protection = get("/branches/" + base + "/protection")
         checks = protection.get("required_status_checks") or {}
         require(checks.get("strict") and checks.get("contexts") and protection["enforce_admins"]["enabled"]
-                and pr.get("mergeable_state") == "clean" and pr["mergeable"] is True and not pr["draft"]
-                and proof.get("merge_approved_for") == head, "await-protected-green-head")
+                and pr.get("mergeable_state") == "clean" and pr["mergeable"] is True and not pr["draft"], "await-protected-green-head")
         path = "/pulls/" + str(pr["number"])
         get(path + "/merge", "PUT", {"sha": head, "merge_method": "squash"})
         pr = get(path)
@@ -156,8 +161,12 @@ def fix(get, target, proof, stage):
     return pr
 
 
+def receipt(pr):
+    return "Regression PR #" + str(pr["number"]) + " at " + pr["head"]["sha"]
+
+
 def released(get, pr, proof):
-    tag = proof["tag"]
+    tag = proof.get("tag") or get("/releases/latest")["tag_name"]
     require(re.fullmatch(r"v?\d+(?:\.\d+){1,3}", tag), "invalid-tag")
     rel = get("/releases/tags/" + quote(tag, safe=""))
     require(not rel["draft"] and not rel["prerelease"] and rel["tag_name"] == tag
@@ -183,7 +192,7 @@ def run(stage, target, env, get):
         return "posted"
     if stage == "thank":
         require(state == "published", "await-publication")
-        pr = fix(get, target, proof, stage)
+        pr = fix(get, target, env["ISSUE"], stage, posted)
         return post("Thank you for reporting this vulnerability. Fixed in https://github.com/" +
                     target["repo"] + "/pull/" + str(pr["number"]) + ".")
     if stage == "publish" and state == "published":
@@ -195,8 +204,10 @@ def run(stage, target, env, get):
     if stage == "scope":
         return verdict
     verification = proof.get("verification")
+    if state == "draft" and (item.get("submission") or {}).get("accepted") is True:
+        require(verification in (None, "confirmed"), "conflicting-evidence")
+        verification = "confirmed"
     if stage in ("scope-comment", "invalid-comment", "close"):
-        require(proof.get("decline") is True, "await-decline-approval")
         excluded = verdict == "excluded"
         require(excluded or verification == "disproved", "no-negative-evidence")
         reason = ("Thank you for reporting this. The documented security scope excludes this case."
@@ -212,8 +223,11 @@ def run(stage, target, env, get):
         require(verification in ("confirmed", "disproved"), "await-independent-verification")
         return verification
     require(verification == "confirmed", "missing-confirmation")
-    require(proof.get("accept") is True, "await-acceptance-approval")
-    edits = proof["metadata"]
+    issue = get("/issues/" + env["ISSUE"])
+    require(issue["user"]["id"] == target["owner"] and re.search(
+        r"(?ms)^## Remediation\s+\S.+?^## Acceptance criteria\s+\S", issue.get("body") or ""),
+        "missing-public-design")
+    edits = proof.get("metadata", {})
     require(isinstance(edits, dict) and set(edits) <= {"cvss_vector_string", "cwe_ids", "vulnerabilities"},
             "invalid-metadata")
     if stage == "metadata":
@@ -230,15 +244,22 @@ def run(stage, target, env, get):
         return "draft"
     require(state == "draft", "await-draft")
     if stage == "request-cve":
+        if linked(get, target, env["ISSUE"]):
+            return "existing"
         if item.get("cve_id"):
             return "assigned"
-        if proof.get("cve_pending") is not True:
-            require(proof.get("request_cve") is True, "await-cve-approval")
+        marker = "CVE request submitted for " + item["ghsa_id"] + "."
+        if not posted(marker) and proof.get("cve_pending") is not True:
             get(path + "/cve", "POST", {})
+            post(marker)
         return "requested"
-    require(item.get("cve_id") or proof.get("cve_pending") is True, "await-cve-status")
-    pr = fix(get, target, proof, stage)
+    require(item.get("cve_id") or posted("CVE request submitted for " + item["ghsa_id"] + ".") or proof.get("cve_pending") is True, "await-cve-status")
+    pr = fix(get, target, env["ISSUE"], stage, posted)
     if stage == "public-fix":
+        previous = [c["body"] for c in comments if owner(c, target)
+                    and c["body"].startswith("Regression PR #")]
+        require(all(message == receipt(pr) for message in previous), "changed-regression-head")
+        post(receipt(pr))
         return "regression-tested"
     if stage == "merge":
         return "merged"
@@ -247,7 +268,7 @@ def run(stage, target, env, get):
         if stage == "release":
             return "released"
         rows = item["vulnerabilities"]
-        require(rows and len(rows) == 1 and rows[0]["package"]["name"] == proof["package"],
+        require(rows and len(rows) == 1 and rows[0]["package"]["name"] and proof.get("package", rows[0]["package"]["name"]) == rows[0]["package"]["name"],
                 "review-package-mapping")
         if stage == "fixed-version":
             if rows[0].get("patched_versions") != version:
@@ -258,7 +279,7 @@ def run(stage, target, env, get):
         require(rows[0].get("patched_versions") == version, "await-fixed-version")
     elif stage == "release":
         return "exempt"
-    require(stage == "publish" and item.get("cve_id") and proof.get("publish") is True, "await-disclosure")
+    require(stage == "publish" and item.get("cve_id"), "await-disclosure")
     require(get(path, "PATCH", {"state": "published"})["state"] == "published", "publication-unconfirmed")
     return "published"
 

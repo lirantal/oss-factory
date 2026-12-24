@@ -22,12 +22,10 @@ class Case(unittest.TestCase):
                         BODY="/advisory-intake " + GHSA)
         self.user = dict(user=dict(id=316371, type="User"), created_at="a", updated_at="a")
         self.item = dict(ghsa_id=GHSA, state="triage", vulnerabilities=[dict(package=dict(name="demo"))])
-        self.proof = dict(command=71, decline=True, accept=True, request_cve=True, verification="confirmed", metadata={"cwe_ids":["CWE-20"]},
-                          branch="fix/example", head=HEAD, regression_passed_for=HEAD, public_approved=True,
-                          merge_approved_for=HEAD, tag="v1.1", package="demo", publish=True)
+        self.proof = dict(command=71, verification="confirmed", metadata={"cwe_ids":["CWE-20"]})
         self.comments = []
-        self.pr = dict(number=45, merged=False, state="open", mergeable=True, mergeable_state="clean",
-                       draft=False, head=dict(repo=dict(id=TARGET["id"]), ref="fix/example", sha=HEAD),
+        self.pr = dict(number=45, body="https://github.com/lirantal/daloradius/issues/1", merged=False, state="open", mergeable=True, mergeable_state="clean",
+                       draft=False, head=dict(repo=dict(id=TARGET["id"]), ref="prbuilder/example", sha=HEAD),
                        base=dict(repo=dict(id=TARGET["id"]), ref="master"))
         self.created = False
         self.writes = []
@@ -40,7 +38,7 @@ class Case(unittest.TestCase):
         if path == "":
             return dict(full_name=TARGET["repo"], id=TARGET["id"], default_branch="master", archived=False, private=False, owner={"id":316371})
         if path == "/issues/1":
-            return dict(url="issue", state="open", labels=[{"name":"security-advisory-tracking"}])
+            return dict(user=self.user["user"], body="## Remediation\nCorrect rounding\n## Acceptance criteria\nTest rounding", url="issue", state="open", labels=[{"name":"security-advisory-tracking"}])
         if path == "/issues/comments/71":
             return dict(self.user, id=71, body=self.env["BODY"], issue_url="issue")
         if path == ROOT:
@@ -63,11 +61,10 @@ class Case(unittest.TestCase):
             return {}
         if path.startswith("/pulls?"):
             return [self.pr] if self.created else []
-        if path == "/git/ref/heads/fix/example":
-            return {"object": {"sha": HEAD}}
-        if path == "/pulls":
-            self.created = True
-            return self.pr
+        if path.startswith("/pulls/45/files?"):
+            return [dict(filename=f, additions=1) for f in ("code.py", "tests/test_code.py")]
+        if path == "/releases/latest":
+            return {"tag_name":"v1.1"}
         if path == "/pulls/45":
             return self.pr
         if path == "/branches/master/protection":
@@ -89,12 +86,14 @@ class Case(unittest.TestCase):
         self.assertEqual(self.call("bind"), "bound")
         stage = "scope"
         while stage != "complete":
+            if stage == "public-fix":
+                self.created = True
             stage = PLAN["steps"][stage][self.call(stage)]
         self.assertEqual(self.item["state"], "published")
         self.assertEqual(self.item["vulnerabilities"][0]["patched_versions"], "1.1")
         self.assertIn("/pull/45", self.comments[-1]["body"])
         self.call("thank")
-        self.assertEqual(len(self.comments), 1)
+        self.assertEqual(len(self.comments), 3)
 
     def test_decline(self):
         self.proof["verification"] = "disproved"
@@ -134,6 +133,7 @@ class Case(unittest.TestCase):
 
     def test_ci_and_release(self):
         for stage in ("metadata", "accept", "request-cve", "public-fix"):
+            self.created = stage == "public-fix"
             self.call(stage)
         self.pr["mergeable_state"] = "blocked"
         with self.assertRaises(w.Hold):
@@ -144,6 +144,17 @@ class Case(unittest.TestCase):
         with self.assertRaises(w.Hold):
             self.call("publish")
         self.assertEqual(self.item["state"], "draft")
+
+    def test_accepted_and_changed_head(self):
+        self.item.update(state="draft", submission={"accepted":True}, cve_id="CVE-2026-0000")
+        self.proof = {}
+        self.assertEqual(self.call("verification"), "confirmed")
+        self.created = True
+        self.assertEqual(self.call("request-cve"), "existing")
+        self.call("public-fix")
+        self.pr["head"]["sha"] = "d"*40
+        with self.assertRaisesRegex(w.Hold, "unverified-head"):
+            self.call("merge")
 
     def test_compilation(self):
         index = json.loads((HERE / "index.json").read_text())

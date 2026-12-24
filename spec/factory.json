@@ -2474,7 +2474,8 @@
         "advisory-release",
         "advisory-fixed-version",
         "advisory-publish",
-        "advisory-thank"
+        "advisory-thank",
+        "create-pr-from-design"
       ],
       "limits": {
         "maxSteps": 32,
@@ -2485,11 +2486,7 @@
         "maxIdleHours": null
       },
       "autoApproveThreshold": 0,
-      "gates": [
-        "review-advisory-changes",
-        "approve-public-exposure",
-        "confirm-disclosure"
-      ],
+      "gates": [],
       "routes": [
         {
           "from": "advisory-bind",
@@ -2549,12 +2546,12 @@
         {
           "from": "advisory-request-cve",
           "when": "requested",
-          "to": "advisory-public-fix"
+          "to": "create-pr-from-design"
         },
         {
           "from": "advisory-request-cve",
           "when": "assigned",
-          "to": "advisory-public-fix"
+          "to": "create-pr-from-design"
         },
         {
           "from": "advisory-public-fix",
@@ -2580,6 +2577,16 @@
           "from": "advisory-publish",
           "when": "published",
           "to": "advisory-thank"
+        },
+        {
+          "when": "ready",
+          "to": "advisory-public-fix",
+          "from": "create-pr-from-design"
+        },
+        {
+          "when": "existing",
+          "to": "advisory-public-fix",
+          "from": "advisory-request-cve"
         }
       ]
     }

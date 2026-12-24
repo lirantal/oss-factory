@@ -18,22 +18,7 @@
     "publish": "Publish Security Advisory",
     "thank": "Thank Advisory Reporter"
   },
-  "gates": {
-    "Review advisory changes": [
-      "metadata",
-      "accept",
-      "request-cve"
-    ],
-    "Approve public exposure": [
-      "public-fix",
-      "merge"
-    ],
-    "Confirm disclosure": [
-      "fixed-version",
-      "publish",
-      "thank"
-    ]
-  },
+  "gates": {},
   "targets": {
     "lirantal/boxdown": {
       "repo": "lirantal/boxdown",
@@ -92,5 +77,6 @@
       "release": true
     }
   },
-  "trackingLabel": "security-advisory-tracking"
+  "trackingLabel": "security-advisory-tracking",
+  "implementation": "create-pr-from-design"
 }

@@ -91,4 +91,4 @@ Merge allows the same five combined fix attempts as Ready. The 31 serial steps c
 
 ## Advisory Intake
 
-The native supervisor consumes an owner command on one open issue with the security-advisory-tracking label. Each operation verifies repository identity and advisory membership again. The [route table](../spec/advisory-intake.json) includes both decline paths and the gated acceptance, release and disclosure path. [Operational instructions](OPERATIONS.md#advisory-tracking) cover issue creation and private owner evidence.
+The native supervisor consumes an owner command on one open issue with the security-advisory-tracking label. Each operation verifies repository identity and advisory membership again. The [route table](../spec/advisory-intake.json) includes both decline paths and the acceptance, release and disclosure path. The [native configuration](../spec/advisory-native.json) adds Create PR from Design after the CVE step for a new fix. [Operational instructions](OPERATIONS.md#advisory-tracking) cover issue creation and private owner evidence.

@@ -198,7 +198,8 @@ class Inventory(unittest.TestCase):
         with Mirror() as mirror:
             plan = inventory(mirror.root)
             self.assertEqual(plan["counts"], dict(profiles=13, unused=1, workflows=13, tasks=20, sessions=13))
-            self.assertEqual(len(plan["callers"]), 14)
+            self.assertEqual(len(plan["callers"]), 15)
+            self.assertIn("advisory-intake", plan["callers"])
             model = plan["models"]["project-default"]
             self.assertFalse(model["versionVerified"])
             self.assertEqual(model["roles"], sorted(plan["roles"]))
