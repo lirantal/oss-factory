@@ -1,16 +1,20 @@
 # Overcut adapter
 
-This directory records the published implementation verified on 2026-12-21. [index.json](index.json) maps the portable keys to native export files, original IDs for remapping, published version IDs, and explicit dependencies. The workflow and orchestration files use Overcut's own export format. They include commands, conditions, prompts, scripts, step graphs, and native limits. The agent files capture configuration metadata for rebuilding worker roles.
+This directory records the published implementation verified on 2026-12-24. [index.json](index.json) maps the portable keys to native export files, original IDs for remapping, published version IDs, and explicit dependencies. The workflow and orchestration files use Overcut's own export format. They include commands, conditions, prompts, scripts, step graphs, and native limits. The agent files capture configuration metadata for rebuilding worker roles.
 
 See the [project binding comparison](ENVIRONMENT.md) for selection, activation, parameters and workflow credentials. See the [Review composition assessment and questions for Overcut](review-composition.md) for the original pilot.
 
 ## Deployment inventory
 
+**24 December 2026 · Bug Verification.** Published the orchestration-only verifier, Automated Ticket Triage, Create PR from Design and Issue to PR Implementation. Checked each committed export and version after publication. The existing inactive Standalone Review on PR Open remains outside the index. The new worker uses Senior Developer with no added secrets. Its two scripts use public GitHub reads for the two selected repositories. Review that allowlist on onboarding. Missing access, API limits or failed checks block progress.
+
+For a runtime canary, use a separately authorized synthetic issue and confirm baseline output, the actual checkout SHA, agent output field interpolation and final `decide.output`. Verify effective tool, network and credential isolation before executing repository code. Exercise a stale HEAD and an existing design. The supervisor interprets the validated route. Neither the model's claims nor isolation have been independently attested. To roll back, restore and publish the previous parent first, then restore the two shared workers and sync each changed version.
+
 **23 December 2026 · Fork inspection.** [Fix Review Comments 10, Deliver Fork Fix 10 and Verify CI 7](REVIEW_RUNTIME.md#fork-inspection-release--2026-12-23) are active. Ready 10 and Merge 5 resumed with their original bindings. The release changed no credential assignments.
 
 **22 December 2026 · Agent cleanup and inventory check.** Removed the blank, unassigned agent after checking all workflow and orchestration definitions and pending runs. Overcut now lists 12 active profiles. The saved names, model selections, instructions, explicit tools, skills, servers and agent secret lists agree. DevOps Engineer is the only unassigned profile. Keep it for future infrastructure work.
 
-All 18 active workflows and 14 active orchestrations match their indexed published versions with no outstanding drafts. Both routing defaults and the overrides for every active orchestration match the index. For current repository coverage see the [project selection record](ENVIRONMENT.md#repository-onboarding). The five required project credentials are present and the workflow attachment counts agree. Counts alone cannot establish the exact consumers, inherited permissions or runtime behavior. The snapshot date above records the original capture.
+All 19 active workflows and 14 active orchestrations match their indexed published versions with no outstanding drafts. Both routing defaults and the overrides for every active orchestration match the index. For current repository coverage see the [project selection record](ENVIRONMENT.md#repository-onboarding). The five required project credentials are present and the workflow attachment counts agree. Counts alone cannot establish the exact consumers, inherited permissions or runtime behavior. The snapshot date above records the original capture.
 
 The only inactive orchestration is **Standalone Review on PR Open**. Its separate `standalone_intake_route` override stays outside the rebuild set. Keep this retired entry disabled. Standalone Code Review handles openings and explicit requests. The unrelated Code Review draft was discarded after comparison and the published version remained unchanged.
 

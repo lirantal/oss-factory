@@ -217,12 +217,12 @@ window.drawFactoryCanvas = function (ctx) {
   function inside(parent,phase,group,tone,tint) {
     const alternatives = plan.issue && phase === 2;
     if (!phase) triggers(parent);
-    if (alternatives) banner(parent,"Choose one route based on triage");
+    if (alternatives) banner(parent,"Verify bugs before planning or reuse");
     let spine = y;
     for (const [index,i] of group.entries()) {
       const previous = group[index-1];
       if (alternatives) {
-        const condition = links.find(([a,b]) => a === 2 && b === i);
+        const condition = links.find(([a,b]) => (a === 2 || a === 3) && b === i);
         const branch = cardX+5, mid = y+22;
         parent.append(svg("path",{d:"M"+branch+" "+spine+"V"+mid+"h13",fill:"none",stroke:color("#ab99c4")}));
         label(parent,cardX+25,y+26,initialCap(condition[2].replaceAll("-"," ")),tone,13,530,"start",cardWidth-26);
@@ -231,7 +231,7 @@ window.drawFactoryCanvas = function (ctx) {
       } else if (plan.issue && W[i].id === "snyk-evo-verify-security-fix") {
         y += 20;
         banner(parent,"Only for marked Paperlens remediations");
-        join(parent,"After review",false,visited(8,i));
+        join(parent,"After review",false,visited(9,i));
       } else if (index) {
         const edge = links.find(([a,b]) => a === previous && b === i);
         if (edge) join(parent,initialCap(edge[2].replaceAll("-"," ")),false,visited(previous,i));
@@ -247,11 +247,11 @@ window.drawFactoryCanvas = function (ctx) {
       rail(workerHeaders.get(a),workerHeaders.get(b),1,28,name,tone,false,visited(a,b));
     }
     if (plan.issue && phase === 4) {
-      join(parent,"Evidence current",false,sequence.includes("done") && numbers[10].length);
+      join(parent,"Evidence current",false,sequence.includes("done") && numbers[11].length);
       const result = banner(parent,"Review criteria met · PR stays open",true);
-      rail(workerHeaders.get(8),workerHeaders.get(10),-1,21,"Marked PR","#5068a5",true,visited(8,10));
-      rail(workerHeaders.get(8),result,-1,42,"Ordinary PR passes","#197b66",true,
-        sequence.includes("done") && !numbers[10].length);
+      rail(workerHeaders.get(9),workerHeaders.get(11),-1,21,"Marked PR","#5068a5",true,visited(9,11));
+      rail(workerHeaders.get(9),result,-1,42,"Ordinary PR passes","#197b66",true,
+        sequence.includes("done") && !numbers[11].length);
     }
     y += 18;
   }
@@ -272,8 +272,7 @@ window.drawFactoryCanvas = function (ctx) {
     label(header,phaseX+35.5,y+32,String(phase+1).padStart(2,"0"),tone,13,700,"middle")
       .setAttribute("font-family","Menlo, monospace");
     label(header,phaseX+65,y+34,names[phase],ink,17.5,670);
-    const totals = plan.issue && phase === 2 ? plural(group.length,"alternative") :
-      group.length === 1 ? "1 workflow · "+plural(W[group[0]].steps.length,"step") : plural(group.length,"workflow");
+    const totals = group.length === 1 ? "1 workflow · "+plural(W[group[0]].steps.length,"step") : plural(group.length,"workflow");
     const right = phaseX+phaseWidth;
     label(header,right-49,y+33,highlight === "all" ? totals : count+(count === 1 ? " match" : " matches"),
       count && highlight !== "all" ? tone : muted,13.5,400,"end");
@@ -327,8 +326,8 @@ window.drawFactoryCanvas = function (ctx) {
     join(root,title,tag,incoming.some(([a,b]) => visited(a,b)));
   });
   if (plan.issue) {
-    rail(phaseHeaders[1],phaseHeaders[3],-1,38,"Existing plan","#607796",true,visited(2,7));
-    rail(phaseHeaders[1],phaseHeaders[4],1,39,"Existing PR","#607796",true,visited(2,8));
+    rail(phaseHeaders[1],phaseHeaders[3],-1,38,"Existing plan","#607796",true,visited(2,8));
+    rail(phaseHeaders[1],phaseHeaders[4],1,39,"Existing PR","#607796",true,visited(2,9));
     join(root,"");
     banner(root,"✓   Record outcome · no merge",true);
   } else if (plan.binding) {

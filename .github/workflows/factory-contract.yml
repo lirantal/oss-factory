@@ -31,6 +31,7 @@ jobs:
         run: |
           python3 scripts/test_rebuild.py
           python3 scripts/test_analysis.py
+          python3 scripts/test_bug_verification.py
           python3 scripts/test_boundaries.py
           python3 scripts/test_delivery.py
           python3 scripts/test_ready_review.py

@@ -19,7 +19,7 @@ class Inventory(unittest.TestCase):
         self.assertEqual(len(results), 12)
         self.assertEqual(results.keys(), index["agents"].keys())
         self.assertEqual(set(workers), {k for k, v in index["workflows"].items() if v["agents"]})
-        self.assertEqual(len(workers), 12)
+        self.assertEqual(len(workers), 13)
         unused = []
         for key, (candidate, plan, graph) in results.items():
             with self.subTest(role=key):
@@ -197,7 +197,7 @@ class Inventory(unittest.TestCase):
     def test_complete_report_and_readback(self):
         with Mirror() as mirror:
             plan = inventory(mirror.root)
-            self.assertEqual(plan["counts"], dict(profiles=12, unused=1, workflows=12, tasks=17, sessions=13))
+            self.assertEqual(plan["counts"], dict(profiles=12, unused=1, workflows=13, tasks=18, sessions=13))
             self.assertEqual(len(plan["callers"]), 14)
             model = plan["models"]["project-default"]
             self.assertFalse(model["versionVerified"])

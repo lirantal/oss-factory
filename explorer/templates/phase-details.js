@@ -4,7 +4,7 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
   const summary = [
     "Three GitHub events share one authorization workflow. Only a verified label starts Issue to PR.",
     "Scope runs first. Triage can route to analysis, use an existing plan or send an existing PR directly to review.",
-    "These are alternative jobs. The supervisor reassesses the issue after each result and reuses current work.",
+    "Verify bugs before RCA, design or reuse. Other issues can skip verification. The supervisor reassesses the issue after each result and reuses current work.",
     "One workflow carries the design through a draft, implementation, validation and delivery.",
     "Review the exact head, address findings and verify marked remediations. Completion leaves the PR open.",
   ];
@@ -40,7 +40,7 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
       ["Proposal changed", 1],
     ],
     [
-      ["Existing implementation PR", 8],
+      ["Existing implementation PR", 9],
       [
         "Duplicate or no actionable work",
         "Explain and stop. Do not create a second PR.",
@@ -52,12 +52,18 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
       ],
     ],
     [
-      ["One deliverable", 6],
-      ["Several deliverables", 5],
+      ["Already fixed or intended", "Explain the evidence and recommend closure. Leave the issue open."],
+      ["Cannot reproduce", "Ask for steps and environment details. Verify again after clarification."],
+      ["Environment blocked", "Report missing prerequisites and stop."],
+      ["Inconclusive or stale", "Wait for review or repeat verification on the current revision."],
     ],
     [
-      ["Needs a design", 6],
-      ["Current plan available", 7],
+      ["One deliverable", 7],
+      ["Several deliverables", 6],
+    ],
+    [
+      ["Needs a design", 7],
+      ["Current plan available", 8],
       ["Evidence missing", "Wait for input."],
     ],
     [
@@ -65,7 +71,7 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
         "Usable sub-issues",
         "Finish the parent with an explanation. Each child issue follows its own route.",
       ],
-      ["Requirements missing", 3],
+      ["Requirements missing", 4],
       ["Clarification unavailable", "Wait for input."],
     ],
     [["Design blocked", "Wait for the missing decision or stop if unsafe."]],
@@ -92,8 +98,8 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
         "Current evidence and checks pass",
         "Complete with evidence linked to the current SHA. Leave the issue and PR open.",
       ],
-      ["Findings persist or new blockers", 9],
-      ["Stale SHA", 10],
+      ["Findings persist or new blockers", 10],
+      ["Stale SHA", 11],
       ["CI pending", "Wait if possible, otherwise stop blocked with links."],
       [
         "Missing credentials, invalid evidence or inaccessible source",
@@ -171,15 +177,16 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
   const issueChoices = [
     [["Reopened", "Reopened issue"], ["Denied or needs review", "Automatic intake denied", "Command or label denied"]],
     [], // Scope uses the shared decisions below.
-    [["Existing plan", 7], ["Existing PR", 8], ["Wait or stop"]],
-    [["Design", 6], ["Split", 5]],
-    [["Design", 6], ["Reuse plan", 7], ["Wait"]],
-    [["Finish parent", "Usable sub-issues"], ["Clarify", 3], ["Wait", "Clarification unavailable"]],
-    [["Use design", 7], ["Blocked"]],
-    [["Blocked"], ["PR created", 8]],
+    [["Existing plan", 8], ["Existing PR", 9], ["Wait or stop"]],
+    [["Investigate", 5], ["Design", 7], ["Reuse plan", 8], ["Stop or wait"]],
+    [["Design", 7], ["Split", 6]],
+    [["Design", 7], ["Reuse plan", 8], ["Wait"]],
+    [["Finish parent", "Usable sub-issues"], ["Clarify", 4], ["Wait", "Clarification unavailable"]],
+    [["Use design", 8], ["Blocked"]],
+    [["Blocked"], ["PR created", 9]],
     [], // Review's two paths are drawn alongside the workflows.
     [["Patch pending"]],
-    [["Findings persist", 9], ["Stale SHA", 10],
+    [["Findings persist", 10], ["Stale SHA", 11],
       ["CI pending or blocked", "CI pending", "Missing credentials, invalid evidence or inaccessible source", "No safe remediation"]],
   ];
   function choices(i) {

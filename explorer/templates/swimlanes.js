@@ -13,7 +13,9 @@ window.deliveryExamples = function deliveryExamples(key) {
     add("opened", "New issue · design needed", "opened " + start + " " + plan + " review done");
     add("label", "Intake label", "issue-label " + start + " reuse reuse-handoff create review done");
     add("feature", "Requirements and design", "opened " + start + " requirements requirements-handoff " + plan + " review done");
-    add("bug", "Investigate a bug", "opened " + start + " rca rca-handoff " + plan + " review done");
+    add("bug", "Investigate a bug", "opened " + start + " bug rca rca-handoff " + plan + " review done");
+    add("verified", "Verified bug · reuse design", "opened " + start + " bug reuse reuse-handoff create review done");
+    add("unverified", "Bug needs more evidence", "opened " + start + " bug wait");
     add("large", "Break down the issue", "opened " + start + " breakdown breakdown-handoff");
     add("existing", "PR already exists", "command " + start + " existing-pr review done");
     add("fix", "Review requests fixes", reuse + " review fix review done");

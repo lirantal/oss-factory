@@ -71,6 +71,16 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
     outside("triage", "decide", "Triage complete");
     lane("ISSUE   /   ANALYSIS AND ROUTING", "purple", 6, "routing");
     put("decide", 0, 0, 1, "Select a route");
+    put("bug", 0, 1, 1, "Check unchanged HEAD");
+    wire("decide", "bug", () => ({ out: "bottom", input: "top" }));
+    wire("bug", "rca", () => ({}));
+    for (const [i, id] of ["design", "reuse", "wait"].entries()) {
+      wire("bug", id, (a, b) => {
+        const x = cx(a) + (1 - i) * 34;
+        return { out: "bottom", input: "left", start: [x, a.y + a.height], toOffset: [0, 22],
+          points: [[x, cy(b) + 22]] };
+      });
+    }
     // Reserve a separate bend for each handoff, including arrows that
     // return to an earlier workflow when an intermediate card grows.
     let handoffTrack = 0;
@@ -91,7 +101,7 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
       routingCard(id, i);
       const handoff = put(id + "-handoff", 3, i, 3);
       handoff.width -= 30;
-      if (i) decisionBranch(id, i);
+      if (i && id !== "rca") decisionBranch(id, i);
       // The sectioned diagram exposes these alternatives as inspector actions.
       // Show the same handoffs on the canvas when the full graph is open.
       const returns = source.get(id + "-handoff").choices.filter(next => next !== "create");
@@ -118,7 +128,7 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
       put(id, 3, 5, 3).width -= 30;
       branch("decide", id, "A PR already implements the issue");
       wire("decide", id, (a, b) => ({ out: "bottom", input: "bottom",
-        points: [[cx(a), below(b)], [cx(b), below(b)]] }));
+        start: [a.x + 12, a.y + a.height], points: [[a.x + 12, below(a)], [12, below(a)], [12, below(b)], [cx(b), below(b)]] }));
       for (const review of ["review", "review-summary"]) {
         branch(id, review, "Review the implementation already linked to the issue");
         wire(id, review, (a, b) => ({ out: "bottom", input: "top",

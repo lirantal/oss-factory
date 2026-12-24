@@ -29,7 +29,7 @@ Create personal GitHub [saved replies](https://github.com/settings/replies) name
 | `/review` | Check access and scope before reviewing the PR. A clear scope conflict can close it. Uncertainty pauses review. |
 | `/pr-to-ready` | Authorize CI approval, repairs and review. Ready leaves merge under maintainer control. |
 | `/pr-to-merge` | Authorize eligible CI approvals, repairs, review, fixes and a merge commit into `main` when eligible. |
-| `/issue-to-pr` | Authorize using issue intake rules, then scope, triage, implementation and verification as needed. |
+| `/issue-to-pr` | Authorize using issue intake rules, then scope, triage, bug verification when applicable, implementation and verification as needed. |
 
 In a comment box use `/saved-replies` or choose **Saved replies** from GitHub's slash menu. Search by saved reply title. Saved replies follow the GitHub account across repositories. Repository templates insert template text through the built-in `/template` picker. GitHub's documented PR and issue comment picker provides no repository mechanism for registering these commands as native autocomplete entries. Automation receives the comment after it is posted.
 
@@ -132,6 +132,7 @@ Run the [Factory contract](../.github/workflows/factory-contract.yml) commands f
 | `python3 scripts/test_maintenance.py` and `python3 scripts/rehearse_maintenance.py` | Exercise [resource maintenance](FAC_MAINTENANCE.md), process loss, version pins and both disabled restores. Repeat the rehearsal with `--verify` to check local evidence. |
 | `python3 scripts/test_role.py` and `python3 scripts/test_role_inventory.py` | Check profile and agent task parity, dependencies, grant and session changes, synthetic access and model and skill drift. Run `python3 scripts/compile_role.py` and repeat with `--verify` to inspect local reports. |
 | `python3 scripts/test_rebuild.py` | Remaps role, workflow and orchestration IDs in memory. Checks the projected definitions, defaults and route overrides against the manifest. This does not provision another account. |
+| `python3 scripts/test_bug_verification.py` | Exercises the seven verdicts and rejects invalid or stale evidence using simulated repository responses. |
 | `python3 scripts/test_analysis.py` | Runs intake and exported verdict checks with synthetic requests and fixed assessor responses. Models the standalone scope pilot and stops before worker inference. |
 | `python3 scripts/test_boundaries.py` | Models the evidence required for patching, targeting and post-merge reconciliation. A successful simulation does not establish a deployed receipt store. |
 | `python3 scripts/test_ci_first.py` | Check CI approval, stale and ambiguous requests, pagination, denied renames, missing scope and post-fix verification with synthetic responses. |

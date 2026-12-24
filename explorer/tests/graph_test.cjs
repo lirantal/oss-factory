@@ -42,7 +42,7 @@ const senior = usage.get("senior-developer");
 const issuePaths = senior.callers.filter(c => c.orchestration.id === "issue-to-pr-implementation");
 assert.equal(issuePaths.length, 1);
 assert.deepEqual(issuePaths[0].paths.map(p => p.workflow.id).sort(),
-  ["break-down-ticket", "code-review", "generate-requirements", "generate-technical-design-proposal"]);
+  ["break-down-ticket", "bug-verification", "code-review", "generate-requirements", "generate-technical-design-proposal"]);
 assert.deepEqual(usage.get("devops-engineer").assignments, []);
 assert.deepEqual(usage.get("devops-engineer").callers, []);
 
@@ -369,6 +369,12 @@ for (const key of ["journey", "ready", "merge"]) {
         assert(!ids.has("landed") && !ids.has("merge-done") && !ids.has("pr-done"));
       }
       if (key === "journey" && name === "normal") assert(has("reuse", "reuse-handoff") && has("reuse-handoff", "create") && has("create", "review"));
+      if (key === "journey" && ["bug", "verified", "unverified"].includes(name)) {
+        assert(has("decide", "bug"));
+        if (name === "bug") assert(has("bug", "rca"));
+        if (name === "verified") assert(has("bug", "reuse") && ids.has("create"));
+        if (name === "unverified") assert(has("bug", "wait") && !ids.has("create") && !ids.has("rca"));
+      }
       if (name === "security") assert(has("review", "verify") && has("verify", "done"));
       if (name === "existing") assert(!ids.has("create"));
       if (key === "ready") assert(!ids.has("merge-done"));
@@ -555,7 +561,7 @@ require(resolve(output, "phase-model.js"));
   // The hand-drawn Issue route map uses these station positions.
   assert.deepEqual(W.map(w => w.id), [
     "github-issue-intake", "assess-repository-scope", "automated-ticket-triage",
-    "generate-requirements", "auto-root-cause-analysis", "break-down-ticket",
+    "bug-verification", "generate-requirements", "auto-root-cause-analysis", "break-down-ticket",
     "generate-technical-design-proposal", "create-pr-from-design", "code-review",
     "fix-review-comments", "snyk-evo-verify-security-fix"
   ]);
@@ -664,11 +670,12 @@ for (const id of Object.keys(snapshot.orchestrations)) {
     }
   }
   if (plan.issue) {
+    assert.deepEqual(details.choices(3).map(c => c.target), [5,7,8,null]);
     assert.deepEqual(details.choices(2).map(c => [c.text,c.target]),[
-      ["Existing plan",7],["Existing PR",8],["Wait or stop",null],
+      ["Existing plan",8],["Existing PR",9],["Wait or stop",null],
     ]);
-    assert.deepEqual(details.choices(10).map(c => c.target),[9,10,null]);
-    assert.equal(details.choices(9)[0].text,"Patch pending");
+    assert.deepEqual(details.choices(11).map(c => c.target),[10,11,null]);
+    assert.equal(details.choices(10)[0].text,"Patch pending");
   }
 }
 console.log("Phase shortcuts and wait explanations agree with the inspector.");

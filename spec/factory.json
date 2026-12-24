@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "verifiedDate": "2026-12-23",
+  "verifiedDate": "2026-12-24",
   "projectName": "OSS Maintainer Factory",
   "repositories": {
     "tested": [
@@ -1037,6 +1037,37 @@
           "pr-review-fixer"
         ]
       }
+    },
+    "bug-verification": {
+      "name": "Bug Verification",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "baseline",
+          "kind": "script"
+        },
+        {
+          "key": "checkout",
+          "kind": "clone-repository"
+        },
+        {
+          "key": "investigate",
+          "kind": "agent"
+        },
+        {
+          "key": "decide",
+          "kind": "script"
+        }
+      ],
+      "agents": [
+        "senior-developer"
+      ],
+      "stepAgents": {
+        "investigate": [
+          "senior-developer"
+        ]
+      },
+      "credentials": []
     }
   },
   "orchestrations": {
@@ -1188,6 +1219,7 @@
       ],
       "workflows": [
         "automated-ticket-triage",
+        "bug-verification",
         "generate-requirements",
         "break-down-ticket",
         "auto-root-cause-analysis",
@@ -1216,8 +1248,23 @@
         },
         {
           "from": "automated-ticket-triage",
+          "to": "bug-verification",
+          "when": "actionable-bug-or-regression"
+        },
+        {
+          "from": "bug-verification",
           "to": "auto-root-cause-analysis",
-          "when": "root-cause-unknown"
+          "when": "verified-cause-unknown"
+        },
+        {
+          "from": "bug-verification",
+          "to": "generate-technical-design-proposal",
+          "when": "verified-needs-design"
+        },
+        {
+          "from": "bug-verification",
+          "to": "create-pr-from-design",
+          "when": "verified-current-plan"
         },
         {
           "from": "automated-ticket-triage",
@@ -2075,7 +2122,8 @@
         "code-review",
         "generate-requirements",
         "generate-technical-design-proposal",
-        "break-down-ticket"
+        "break-down-ticket",
+        "bug-verification"
       ]
     },
     "code-reviewer": {
