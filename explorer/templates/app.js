@@ -113,6 +113,7 @@
     requirements: "The outcome or acceptance criteria need clarification. Requirements posts its findings on the issue.",
     "requirements-handoff": "The supervisor checks the new scope. This example is one deliverable, so Design comes next.",
     bug: "Check the reported behavior on unchanged default branch HEAD. Continue only with reproduction or a documented source trace.",
+    resolved: "Post the analysis, confirm closure and add no-action-needed. Verify the comment and all labels.",
     rca: "RCA investigates the behavior and reports the cause or the information still needed.",
     "rca-handoff": "The cause is understood. This example still needs a design before implementation.",
     breakdown: "Breakdown splits an oversized issue into independently deliverable work.",

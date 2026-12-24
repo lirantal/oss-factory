@@ -21,7 +21,18 @@ class Verification(unittest.TestCase):
         self.steps = {s["id"]: s for s in self.worker["steps"]}
         self.sha = "a" * 40
         self.issue = dict(number=7, state="open", updated_at="today", title="Crash", body="data")
-        self.env = dict(REPO="lirantal/paperlens", ISSUE="7", EVENT="event", ACTOR="writer")
+        self.env = dict(REPO="lirantal/paperlens", ISSUE="7", EVENT="event", ACTOR="lirantal", TYPE="User",
+                        LABEL="issue-to-pr-authorized", COMMENT="", SCOPE="entire_issue", CONFIDENCE="high")
+        self.url = "https://github.com/lirantal/paperlens/issues/7"
+        self.issue.update(html_url=self.url, locked=False, labels=[dict(name=self.env["LABEL"])])
+        self.events = [dict(event="labeled", actor=dict(login="lirantal"), created_at="1",
+                            label=dict(name=self.env["LABEL"]))]
+        self.comments = []
+        self.request = dict(body="/bug-rca", user=dict(login="lirantal", type="User"),
+                            issue_url="https://api.github.com/repos/lirantal/paperlens/issues/7",
+                            created_at="1", updated_at="1")
+        self.bot = dict(login="overcut-ai[bot]")
+        self.comment = dict(html_url=self.url + "#issuecomment-42", user=self.bot, updated_at="2")
         base = self.run_step("baseline")
         self.env.update(BASE=base["case"], CASE=base["case"], TESTED=self.sha,
                         VERDICT="reproduced", COMMAND="node test.js", REGRESSION="assert exit zero",
@@ -32,7 +43,9 @@ class Verification(unittest.TestCase):
                         REFERENCE="merged fix in PR 17")
 
     def fetch(self, url, timeout):
-        data = {"": {"default_branch": "trunk"}, "/issues/7": self.issue,
+        data = {"/issues/comments/11": self.request, "/issues/7/events?per_page=100": self.events,
+                "/issues/7/comments?per_page=100": self.comments, "/issues/comments/42": self.comment,
+                "": {"default_branch": "trunk"}, "/issues/7": self.issue,
                 "/branches/trunk": {"commit": {"sha": self.sha}}}
         response = io.BytesIO(json.dumps(data[url.removeprefix("https://api.github.com/repos/lirantal/paperlens")]).encode())
         response.url = url
@@ -44,12 +57,16 @@ class Verification(unittest.TestCase):
             output = Path(tmp) / "result"
             with patch.dict(os.environ, {**self.env, **changes, "OC_OUTPUT_FILE": str(output)}, clear=True), \
                     patch("urllib.request.urlopen", self.fetch):
-                exec(compile(script, key, "exec"), {})
+                try:
+                    exec(compile(script, key, "exec"), {})
+                except SystemExit as error:
+                    if error.code != 0:
+                        raise
                 return json.loads(output.read_text())
 
     def test_routes(self):
         for verdict, route in dict(reproduced="proceed", confirmed_by_inspection="proceed",
-                                   already_fixed="recommend_closure", expected_behavior="explain",
+                                   already_fixed="close", expected_behavior="close",
                                    cannot_reproduce="request_information", environment_blocked="report_blocker",
                                    inconclusive="maintainer_review").items():
             with self.subTest(verdict=verdict):
@@ -80,7 +97,8 @@ class Verification(unittest.TestCase):
     def test_bindings(self):
         self.assertEqual(self.worker["flow"], [
             {"from": start, "to": end} for start, end in
-            zip(("", "baseline", "checkout", "investigate"), ("baseline", "checkout", "investigate", "decide"))
+            zip(("", "baseline", "checkout", "investigate", "decide", "resolve"),
+                ("baseline", "checkout", "investigate", "decide", "resolve", "confirm"))
         ])
         checkout = self.steps["checkout"]["params"]
         self.assertEqual(checkout["repoFullName"], "{{trigger.repository.fullName}}")
@@ -91,6 +109,10 @@ class Verification(unittest.TestCase):
         for key, value in bindings.items():
             if key in ("EVENT", "ACTOR", "ISSUE", "REPO"):
                 self.assertEqual(value, self.steps["baseline"]["params"]["env"][key])
+            elif key in ("TYPE", "LABEL", "COMMENT"):
+                self.assertTrue(value.startswith("{{trigger."))
+            elif key in ("SCOPE", "CONFIDENCE"):
+                self.assertEqual(value, "{{outputs.investigate." + key.lower() + "}}")
             elif key != "BASE":
                 self.assertEqual(value, "{{{outputs.investigate." + key.lower() + "}}}")
         settings = json.loads((ADAPTER / "index.json").read_text())["workflows"]["bug-verification"]
@@ -108,12 +130,123 @@ class Verification(unittest.TestCase):
         self.assertEqual({r["to"] for r in routes if r["from"] == "bug-verification"},
                          {"auto-root-cause-analysis", "generate-technical-design-proposal", "create-pr-from-design"})
 
+    def test_blocked_closure(self):
+        for change in [dict(SCOPE="partial"), dict(CONFIDENCE="medium"), dict(TYPE="Bot"),
+                       dict(LABEL="needs-rca"), dict(COMMENT="3", LABEL="")]:
+            with self.subTest(change=change), self.assertRaises(SystemExit):
+                self.run_step(VERDICT="already_fixed", **change)
+        for change in [dict(locked=True), dict(labels=[]), dict(html_url=self.url + "8"),
+                       dict(labels=self.issue["labels"] + [dict(name="security")])]:
+            with patch.dict(self.issue, change), self.assertRaises(SystemExit):
+                self.run_step(VERDICT="expected_behavior")
+        self.events.append(dict(event="reopened", created_at="3"))
+        with self.assertRaises(SystemExit):
+            self.run_step(VERDICT="already_fixed")
+
+    def test_existing_outcome_label_is_not_authorization(self):
+        manifest = json.loads((ROOT / "spec/factory.json").read_text())
+        label = manifest["labels"]["issue"]["resolved"]
+        self.assertIn(label, json.loads((ROOT / "templates/labels.json").read_text()))
+        self.issue["labels"].append(dict(name=label))
+        for verdict in ("reproduced", "cannot_reproduce", "environment_blocked", "inconclusive"):
+            decision = self.run_step(VERDICT=verdict)
+            self.assertNotEqual(decision["route"], "close")
+            self.assertNotIn("resolutionLabel", decision)
+        self.events.clear()
+        with self.assertRaises(SystemExit):
+            self.run_step(VERDICT="already_fixed")
+
+    def test_confirm_requires_closed_issue_and_matching_comment(self):
+        self.assertFalse(self.run_step("confirm", ROUTE="proceed")["closed"])
+        self.issue["labels"].extend([dict(name="bug"), dict(name="conf-high")])
+        decision = self.run_step(VERDICT="already_fixed")
+        self.assertEqual(decision["resolutionLabel"], "no-action-needed")
+        args = dict(ROUTE="close", LINK=self.comment["html_url"], MARKER=decision["marker"],
+                    PRIOR_LABELS=decision["priorLabels"])
+        self.comment["body"] = decision["marker"] + self.sha + " fixed" * 30
+        with self.assertRaises(SystemExit):
+            self.run_step("confirm", **args)
+        self.issue.update(state="closed", closed_by=self.bot, closed_at="3")
+        with self.assertRaises(SystemExit):
+            self.run_step("confirm", **args)  # Closed without the outcome label.
+        self.issue["labels"].append(dict(name="no-action-needed"))
+        for label in self.issue["labels"][:-1]:
+            remaining = [item for item in self.issue["labels"] if item != label]
+            with patch.dict(self.issue, labels=remaining), self.assertRaises(SystemExit):
+                self.run_step("confirm", **args)
+        self.issue["labels"].append(dict(name="concurrent-update"))
+        original = self.steps
+        for worker in ("bug-verification", "auto-root-cause-analysis"):
+            self.steps = {s["id"]: s for s in definition(worker)["steps"]}
+            verified = self.run_step("confirm", **args)
+            self.assertTrue(verified["closed"])
+            self.assertEqual(verified["resolutionLabel"], "no-action-needed")
+        self.steps = original
+        for change in [dict(user=dict(login="other")), dict(body="copied"), dict(updated_at="4")]:
+            with patch.dict(self.comment, change), self.assertRaises(SystemExit):
+                self.run_step("confirm", **args)
+        self.sha = "b" * 40
+        with self.assertRaises(SystemExit):
+            self.run_step("confirm", **args)
+
+    def rca_summary(self):
+        self.steps = {s["id"]: s for s in definition("auto-root-cause-analysis")["steps"]}
+        self.assertEqual(self.run_step(MESSAGE="Need more evidence")["route"], "report_rca")
+        self.env["BASE"] = case = self.run_step("baseline")["case"]
+        self.comment["body"] = ("<!-- overcut:rca:done -->\n<!-- factory-resolution:" + case
+                                + " -->" + self.sha + " Fixed in current release." * 6)
+        summary = dict(case=case, sha=self.sha, route="close", scope="entire_issue", confidence="high",
+                       verdict="already_fixed", reference="fixed in v2.0", comment=self.comment["html_url"])
+        self.issue["labels"].append(dict(name="conf-high"))
+        self.issue["updated_at"] = "after RCA"
+        return summary
+
+    def test_standalone_command(self):
+        self.env.update(LABEL="", COMMENT="11")
+        self.issue["labels"] = []
+        self.events = []
+        args = dict(MESSAGE=json.dumps(self.rca_summary()))
+        self.assertEqual(self.run_step(**args)["route"], "close")
+        for change in [dict(body="/triage"), dict(updated_at="3"), dict(user=dict(login="other", type="User"))]:
+            with patch.dict(self.request, change), self.assertRaises(SystemExit):
+                self.run_step(**args)
+        self.events.append(dict(event="reopened", created_at="2"))
+        with self.assertRaises(SystemExit):
+            self.run_step(**args)
+
+    def test_standalone_label(self):
+        self.env["LABEL"] = self.events[0]["label"]["name"] = "needs-rca"
+        self.issue["labels"] = []
+        args = dict(MESSAGE=json.dumps(self.rca_summary()))
+        self.assertEqual(self.run_step(**args)["route"], "close")
+        self.events[0]["actor"]["login"] = "other"
+        with self.assertRaises(SystemExit):
+            self.run_step(**args)
+
+    def test_rca(self):
+        summary = self.rca_summary()
+        decision = self.run_step(MESSAGE=json.dumps(summary))
+        self.assertEqual(decision["route"], "close")
+        self.assertEqual(decision["resolutionLabel"], "no-action-needed")
+        for change in [dict(confidence="low"), dict(scope="partial"), dict(verdict="cannot_reproduce"),
+                       dict(case="different"), dict(comment="https://example.org/")]:
+            with self.subTest(change=change), self.assertRaises(SystemExit):
+                self.run_step(MESSAGE=json.dumps(summary | change))
+        self.comments.append(dict(id=11, user=dict(login="human"), updated_at="later"))
+        with self.assertRaises(SystemExit):
+            self.run_step(MESSAGE=json.dumps(summary))
+
     def test_supervisor(self):
         parent = json.loads((ADAPTER / "orchestrations/issue-to-pr-implementation.json").read_text())
         instructions = parent["orchestration"]["definition"]["instructions"]
         for phrase in ("Bug Verification", "direct reuse", "decide.output", "confirmed_by_inspection",
                        "cannot_reproduce", "Never close", "non-bugs", "reverify changed HEAD"):
             self.assertIn(phrase, instructions)
+        for name in ("issue-to-pr-implementation", "standalone-bug-rca"):
+            path = ADAPTER / f"orchestrations/{name}.json"
+            policy = json.loads(path.read_text())["orchestration"]["definition"]["instructions"]
+            self.assertIn("confirm.output with closed=true", policy)
+            self.assertIn("Never retry writes", policy)
         self.assertIn("recommend Bug Verification", str(definition("automated-ticket-triage")))
         self.assertIn("regression test", str(definition("create-pr-from-design")))
 

@@ -74,11 +74,15 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
     put("bug", 0, 1, 1, "Check unchanged HEAD");
     wire("decide", "bug", () => ({ out: "bottom", input: "top" }));
     wire("bug", "rca", () => ({}));
+    put("resolved", 0, 2, 1, "no-action-needed");
+    wire("bug", "resolved", () => ({ out: "bottom", input: "top" }));
+    wire("rca", "resolved", (a,b) => ({ out: "bottom", input: "right",
+      points: [[cx(a), below(a)], [b.x + b.width + 6, below(a)], [b.x + b.width + 6, cy(b)]] }));
     for (const [i, id] of ["design", "reuse", "wait"].entries()) {
       wire("bug", id, (a, b) => {
-        const x = cx(a) + (1 - i) * 34;
-        return { out: "bottom", input: "left", start: [x, a.y + a.height], toOffset: [0, 22],
-          points: [[x, cy(b) + 22]] };
+        const x = a.x + a.width + 20 + (2-i) * 12;
+        return { out: "right", input: "left", start: [a.x+a.width, cy(a)+14+i*12], toOffset: [0, 22],
+          points: [[x, cy(a)+14+i*12], [x, cy(b) + 22]] };
       });
     }
     // Reserve a separate bend for each handoff, including arrows that

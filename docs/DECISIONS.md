@@ -271,3 +271,11 @@ Run this deterministic operation inside the existing authorization boundary. For
 An existing design can skip RCA, so placing reproduction inside RCA would leave a path to implementation without current evidence. [Bug Verification](ORCHESTRATIONS.md#bug-verification) runs after classification in Issue to PR, including on that reuse path. Non-bugs retain their existing routes.
 
 A script binds the issue and revision and checks structured evidence again after investigation. The supervisor must reject missing, stale or contradictory results. A reproducible failure or a documented, reachable defect can proceed. An unsuccessful attempt alone cannot justify closure. The script validates evidence fields and freshness. Maintainers must still assess the accuracy of the reported observations and the effective isolation of the execution environment.
+
+## 039 · Close fully resolved reports after posting evidence
+
+An investigation can find that a dependency warning affected older releases and has already been fixed. Leaving the issue open after a conclusive analysis makes it look actionable. Both Bug Verification and RCA now use the [same closure policy](ORCHESTRATIONS.md#closing-a-resolved-report). Confidence in the cause alone cannot establish that no work remains.
+
+Record the outcome with `no-action-needed` after confirmed closure. This distinguishes resolved reports from active bugs with the same confidence and authorization labels.
+
+Keep the issue operation separate from reproduction. A narrow reporting role uses issue tools and a script checks the externally visible result. The earlier RCA on [create-node-lib #42](https://github.com/lirantal/create-node-lib/issues/42) illustrates the decision. It predates this change and is not evidence of a successful automatic close.

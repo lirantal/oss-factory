@@ -86,6 +86,8 @@ window.phasePlan = function (snapshot, flowId = snapshot.orchestration.id) {
       checkout: ["Clone default branch", "Prepare an unchanged checkout of the authorized repository."],
       investigate: ["Check the report", "Inspect intervening changes and attempt a minimal isolated reproduction. Describe a failing regression check."],
       decide: ["Validate evidence", "Recheck issue and HEAD. Only reproduction or documented inspection can proceed."],
+      resolve: ["Post final analysis", "For a fully resolved issue, verify the bot explanation before closing. Otherwise leave the issue alone."],
+      confirm: ["Confirm closure", "Check the closed issue, bot, comment, revision, no-action-needed and all previous labels."],
     },
     "generate-requirements": {
       "identify-repos": [
@@ -110,6 +112,10 @@ window.phasePlan = function (snapshot, flowId = snapshot.orchestration.id) {
       ],
     },
     "auto-root-cause-analysis": {
+      baseline: ["Bind the request", "Record the issue, discussion and default branch SHA."],
+      decide: ["Check RCA evidence", "Require high confidence, a current explanation and no outstanding work."],
+      resolve: ["Post final analysis", "For a fully resolved issue, verify the bot explanation before closing. Otherwise leave the issue alone."],
+      confirm: ["Confirm closure", "Check the closed issue, bot, comment, revision, no-action-needed and all previous labels."],
       "identify-repos": [
         "Identify Repositories",
         "Locate the affected project.",

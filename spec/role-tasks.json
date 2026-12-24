@@ -118,6 +118,11 @@
         ],
         "listenToComments": false,
         "keepOpen": false
+      },
+      {
+        "key": "resolve",
+        "kind": "agent",
+        "role": "issue-resolution-reporter"
       }
     ],
     "fix-review-comments": [
@@ -263,6 +268,11 @@
         "key": "investigate",
         "kind": "agent",
         "role": "senior-developer"
+      },
+      {
+        "key": "resolve",
+        "kind": "agent",
+        "role": "issue-resolution-reporter"
       }
     ]
   }

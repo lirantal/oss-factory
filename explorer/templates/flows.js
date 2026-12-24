@@ -78,8 +78,9 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       node("decide", 24, 298, "Choose the next step", "decision", "Based on ticket triage", { width: 211, height: 82, detail: "Verify every actionable bug or regression before using any plan. Other issues can go directly to an appropriate row. After that job reports back, reevaluate the issue state. The rows are alternatives, not a queue." }),
       workflow("bug", 24, 396, "Bug Verification", "Check unchanged HEAD", {
         width: 211, height: 82, layer: "analysis", choices: ["rca", "design", "reuse", "wait"],
-        detail: "Reproduce on the current default branch or confirm by inspection with a specific code trace. Only verified bugs can enter RCA, design or plan reuse. For fixed or intended behavior recommend closure. Request details for failed reproduction, report environment blockers and seek review for uncertain evidence. Never automatically close.",
+        detail: "Reproduce on the current default branch or confirm by inspection with a specific code trace. Only verified bugs can enter RCA, design or plan reuse. Post the analysis, confirm closure and add no-action-needed. Verify the comment and all labels. Request details for failed reproduction, report environment blockers and seek review for uncertain evidence.",
       }),
+      node("resolved", 24, 551, "Issue closed", "done", "no-action-needed", { width: 170, layer: "analysis", detail: "The full report was already fixed or describes intended behavior. GitHub confirms the explanation, closure and no-action-needed label. No PR is needed." }),
       ...laneNodes.flatMap(lane => [
         lane.id === "reuse"
           ? node(lane.id, 341, lane.y, lane.title, "decision", lane.when, { width: 342, layer: "analysis", detail: lane.detail })
@@ -108,9 +109,11 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("intake", "review-hold", { points: [[495, 139.5], [495, 206]], type: "hold", path: "held", caption: "Automatic intake needs review" }),
       edge("triage", "decide", { out: "bottom", input: "top", points: [[1065, 253], [129.5, 253]], type: "choice", path: "decision-entry", caption: "Triage returns its findings" }),
       edge("decide", "bug", { out: "bottom", input: "top", caption: "Actionable bug or regression" }),
+      edge("bug", "resolved", { out: "bottom", input: "top", start: [109,478], caption: "Already fixed or intended" }),
+      edge("rca", "resolved", { out: "bottom", input: "right", points: [[512,486],[251,486],[251,592]], caption: "RCA confirms no remaining work" }),
       ...["design", "reuse", "wait"].map((id, i) => edge("bug", id, {
-        out: "bottom", input: "left", start: [95 + i * 35, 478],
-        points: [[95 + i * 35, [633, 731, 822][i]]], type: id === "wait" ? "hold" : "choice",
+        out: "bottom", input: "left", start: [203 + i * 12, 478],
+        points: [[203 + i * 12, [633, 731, 822][i]]], type: id === "wait" ? "hold" : "choice",
         caption: ["Verified · needs design", "Verified · reuse plan", "Stop or ask for evidence"][i],
       })),
       ...laneNodes.flatMap(lane => [
@@ -362,7 +365,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
   // These are intended worker results. Only the provider can confirm delivery.
   const outcomes = {
     [names.requirements]: "Requirements posted on the issue",
-    [names.rca]: "Root cause analysis posted",
+    [names.rca]: "RCA posted · close only if resolved",
     [names.breakdown]: "Issue split into follow-up tasks",
     [names.design]: "Technical design posted",
     [names.triage]: "Triage decision recorded",

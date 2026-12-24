@@ -63,6 +63,10 @@
     "repository-scope-assessor": {
       "binding": "45fe404c65ef60eef6b955392da430703af6bae5a58808e93a8cc6c1c0e45e1e",
       "sha256": "3f7fdfbdf0825e7f75bd1bff3f26737edb80b47672936953f2b0e0e6fa344d50"
+    },
+    "issue-resolution-reporter": {
+      "binding": "4ceded9bda9c24967a6f93425ac22b4b10950fff1ca8033969a89ccc2e9e3905",
+      "sha256": "f89f71f639ce9e6643e61bc492a81b5442a46aea765a185bd91df82909ecb3bd"
     }
   },
   "workflows": {
@@ -83,8 +87,8 @@
       "sha256": "b6b93678595341d5d409f760531c9ef2e76aaef713f4a2e0d562a0d775e7da4b"
     },
     "auto-root-cause-analysis": {
-      "binding": "e2f53f217d3f182c630fde9a2f3ce895d64764db6167eada5c8e66e803b7c264",
-      "sha256": "416b1ba42a615bf1b01ff0c4c81b3f3a2f63c1d8783d0a881a4799551fe0d91b"
+      "binding": "39fccbd2325fbd19fa3f2a0749015a03bfc9616c0510a5fc40a0df89787a5380",
+      "sha256": "ea77a7caef7429369b14b83f26a603184222006d1c65b158dc7f7606daef4f9c"
     },
     "fix-review-comments": {
       "binding": "160fc0612d9a9da1ba35ddd2196cdc108390e7f1f8873356f91ad24973b975fd",
@@ -139,8 +143,8 @@
       "sha256": "22d40d13dcc99b739ece12154f213dcc8c5d901719772a607ce377e6b0a2192c"
     },
     "bug-verification": {
-      "binding": "7af75943c90ce92b352a1aaecc8a9a4315e35002ec6f53157242dcf8d704d55e",
-      "sha256": "fc806fb810ad1b891247f16e5251f1c4dda4cafe3330bdbcb14cdb6811a4c6c0"
+      "binding": "802e6cc02782a5470648417cb0fd37a993fecfe4387a4d307abe1e2da9c6e7ae",
+      "sha256": "1119d1ccdf7b3e98ad7c17182b77aee947c0fcdf0e690160b9d153c520518d70"
     }
   },
   "orchestrations": {
@@ -149,8 +153,8 @@
       "sha256": "412378995edcde9af3b038f9ccf3f10dbed212bd009c0ce02e3cf50caea5821b"
     },
     "issue-to-pr-implementation": {
-      "binding": "b89e3b6d9d4da6056df6fad0c766d98a9644eb1019edd500b43098f6533c8462",
-      "sha256": "b4ac08c9ec2d89624eab89e38d3ae8b8cfc58b3c5f58a890c7eb12fa568c3c7e"
+      "binding": "cfc73cbae2d1ffa736c87ce20c714adc80efeeccbe3059434b98870870e64651",
+      "sha256": "0b82bc516bb263f14a3bb10ae459723b8ffde32b8bc8e879bb42842e8a50a3bc"
     },
     "pr-to-ready": {
       "binding": "1a4a32c657b54496b129789934a9ff5098d836429dd95d764bf38b9b14adc25f",
@@ -173,8 +177,8 @@
       "sha256": "79d42348186b3123a462663f10b277a3441f6f69ad38709a35f161e5f484214c"
     },
     "standalone-bug-rca": {
-      "binding": "289503a5754eaaeafbbe981a6adf15fd5af0744fa421c71847f01dd85edae1a5",
-      "sha256": "c1e256b967919d51e6eec730d38778b29a721656fb0e422d835cf7027d9f0e8b"
+      "binding": "a51fd0c122c7c7b2bd86790e14ee2f24573e9cba030f29843fdf0c7ffd04a638",
+      "sha256": "2bd2f65c1509276cfd42570d2e3c828335426f3810d76debf6d22c4d91a10978"
     },
     "standalone-fix-review": {
       "binding": "f98703c4708aeb2b95746c50a0f91fb73f256a46f30e867cfc835ededa58e85c",

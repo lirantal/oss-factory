@@ -52,7 +52,7 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
       ],
     ],
     [
-      ["Already fixed or intended", "Explain the evidence and recommend closure. Leave the issue open."],
+      ["Already fixed or intended", "Post the analysis, confirm closure and add no-action-needed. Verify the comment and all labels."],
       ["Cannot reproduce", "Ask for steps and environment details. Verify again after clarification."],
       ["Environment blocked", "Report missing prerequisites and stop."],
       ["Inconclusive or stale", "Wait for review or repeat verification on the current revision."],
@@ -62,6 +62,7 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
       ["Several deliverables", 6],
     ],
     [
+      ["No remaining work", "Post the analysis, confirm closure and add no-action-needed. Verify the comment and all labels."],
       ["Needs a design", 7],
       ["Current plan available", 8],
       ["Evidence missing", "Wait for input."],
@@ -130,6 +131,7 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
         b,
       ]);
     const id = W[i].id;
+    if (id === "auto-root-cause-analysis") paths.push(["No remaining work", "Post the analysis, confirm closure and add no-action-needed. Verify the comment and all labels."]);
     if (id === "assess-repository-scope")
       paths.push(
         ["Verified conflict", "End after confirmed closure."],
@@ -180,7 +182,7 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
     [["Existing plan", 8], ["Existing PR", 9], ["Wait or stop"]],
     [["Investigate", 5], ["Design", 7], ["Reuse plan", 8], ["Stop or wait"]],
     [["Design", 7], ["Split", 6]],
-    [["Design", 7], ["Reuse plan", 8], ["Wait"]],
+    [["Design", 7], ["Reuse plan", 8], ["Closed", "No remaining work"], ["Wait", "Evidence missing"]],
     [["Finish parent", "Usable sub-issues"], ["Clarify", 4], ["Wait", "Clarification unavailable"]],
     [["Use design", 8], ["Blocked"]],
     [["Blocked"], ["PR created", 9]],

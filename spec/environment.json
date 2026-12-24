@@ -63,7 +63,8 @@
       "system-architect": true,
       "pr-review-fixer": true,
       "secure-coding": true,
-      "repository-scope-assessor": true
+      "repository-scope-assessor": true,
+      "issue-resolution-reporter": true
     }
   },
   "credentials": {

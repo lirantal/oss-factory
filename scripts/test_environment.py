@@ -23,7 +23,7 @@ class ProjectSettings(unittest.TestCase):
         self.assertEqual(graph["inventoryOnly"], ["lirantal/boxdown", "lirantal/discoprint"])
         self.assertIn("immutable-repository-id", plan["unknown"])
         self.assertEqual(candidate["repositoryMode"], "SELECTED")
-        for section, count in (("agents", 12), ("workflows", 19), ("orchestrations", 14)):
+        for section, count in (("agents", 13), ("workflows", 19), ("orchestrations", 14)):
             self.assertEqual(len(candidate["activation"][section]), count)
             self.assertEqual(candidate["activation"][section],
                              {r["sourceId"]: True for r in self.index[section].values()})

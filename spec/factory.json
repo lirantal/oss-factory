@@ -91,7 +91,8 @@
     "issue": {
       "request": "intake-passed",
       "review": "intake-needs-review",
-      "authorized": "issue-to-pr-authorized"
+      "authorized": "issue-to-pr-authorized",
+      "resolved": "no-action-needed"
     },
     "ready": {
       "request": "pr-to-ready",
@@ -418,6 +419,10 @@
       "triggers": [],
       "executionOrder": [
         {
+          "key": "baseline",
+          "kind": "script"
+        },
+        {
           "key": "identify-repos",
           "kind": "identify-repository"
         },
@@ -428,15 +433,31 @@
         {
           "key": "rca-session",
           "kind": "agent-session"
+        },
+        {
+          "key": "decide",
+          "kind": "script"
+        },
+        {
+          "key": "resolve",
+          "kind": "agent"
+        },
+        {
+          "key": "confirm",
+          "kind": "script"
         }
       ],
       "agents": [
-        "root-cause-analysis-rca-expert"
+        "root-cause-analysis-rca-expert",
+        "issue-resolution-reporter"
       ],
       "credentials": [],
       "stepAgents": {
         "rca-session": [
           "root-cause-analysis-rca-expert"
+        ],
+        "resolve": [
+          "issue-resolution-reporter"
         ]
       }
     },
@@ -1057,14 +1078,26 @@
         {
           "key": "decide",
           "kind": "script"
+        },
+        {
+          "key": "resolve",
+          "kind": "agent"
+        },
+        {
+          "key": "confirm",
+          "kind": "script"
         }
       ],
       "agents": [
-        "senior-developer"
+        "senior-developer",
+        "issue-resolution-reporter"
       ],
       "stepAgents": {
         "investigate": [
           "senior-developer"
+        ],
+        "resolve": [
+          "issue-resolution-reporter"
         ]
       },
       "credentials": []
@@ -2193,6 +2226,13 @@
       "name": "Repository Scope Assessor",
       "usedBy": [
         "assess-repository-scope"
+      ]
+    },
+    "issue-resolution-reporter": {
+      "name": "Issue Resolution Reporter",
+      "usedBy": [
+        "auto-root-cause-analysis",
+        "bug-verification"
       ]
     }
   },
