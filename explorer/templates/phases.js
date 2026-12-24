@@ -50,21 +50,26 @@ window.drawRouteMap = function (ctx, {layout,button,label,numbers,route,selected
     track("M85 228H219",0,1);
     track("M219 228H357",1,2);
     track("M219 228V377",1,null,via(1) && !via(2));
-    track("M357 228L506 79H668L817 228",3,6,via(3));
-    track("M357 228L449 136H644L736 228",4,6,via(4));
-    track("M357 228L464 335H575",5,null,via(5));
-    track("M357 228H817",2,6);
-    track("M357 228L534 405H754L931 228",2,7);
-    track("M357 228L598 469H842L1083 228",2,8);
-    track("M817 228H931",6,7);
-    track("M931 228H1083",7,8);
-    track("M1083 228L1216 95H1322",8,9);
-    track("M1322 95V228H1083",9,8);
-    track("M1083 228L1229 374H1322",8,10);
-    track("M1322 374H1374V95H1322",10,9);
+    track("M357 228L506 79H668L817 228",4,7,via(4));
+    track("M357 228L449 136H478",2,3);
+    track("M478 136H644",3,5);
+    track("M644 136L736 228H817",5,7,visited(5,7));
+    track("M478 136H551L643 228H817",3,7);
+    track("M478 136H551L754 339L865 228H931",3,8,visited(3,8));
+    track("M644 136L736 228H931",5,8);
+    track("M357 228L464 335H575",6,null,via(6));
+    track("M357 228H817",2,7);
+    track("M357 228L534 405H754L931 228",2,8);
+    track("M357 228L598 469H842L1083 228",2,9);
+    track("M817 228H931",7,8);
+    track("M931 228H1083",8,9);
+    track("M1083 228L1216 95H1322",9,10);
+    track("M1322 95V228H1083",10,9);
+    track("M1083 228L1229 374H1322",9,11);
+    track("M1322 374H1374V95H1322",11,10);
     const positions = [
       [85,228,"Intake",-32],[219,228,"Scope",-32],[357,228,"Triage",49],
-      [584,79,"Requirements",-32],[545,136,"Root cause",46],[575,335,"Breakdown",44],
+      [478,136,"Verify bug",46],[584,79,"Requirements",-32],[644,136,"Root cause",46],[575,335,"Breakdown",44],
       [817,228,"Design",49],[931,228,"Create PR",-32],[1083,228,"Review",49],
       [1322,95,"Fix comments",-32],[1322,374,"Verify fix",49],
     ];

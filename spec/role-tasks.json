@@ -257,6 +257,13 @@
         "kind": "agent",
         "role": "pr-review-fixer"
       }
+    ],
+    "bug-verification": [
+      {
+        "key": "investigate",
+        "kind": "agent",
+        "role": "senior-developer"
+      }
     ]
   }
 }

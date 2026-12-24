@@ -81,6 +81,12 @@ window.phasePlan = function (snapshot, flowId = snapshot.orchestration.id) {
         "Classify the request, look for duplicates and identify reusable work in the issue discussion.",
       ],
     },
+    "bug-verification": {
+      baseline: ["Resolve HEAD", "Bind the event and current open issue to the default branch and exact commit."],
+      checkout: ["Clone default branch", "Prepare an unchanged checkout of the authorized repository."],
+      investigate: ["Check the report", "Inspect intervening changes and attempt a minimal isolated reproduction. Describe a failing regression check."],
+      decide: ["Validate evidence", "Recheck issue and HEAD. Only reproduction or documented inspection can proceed."],
+    },
     "generate-requirements": {
       "identify-repos": [
         "Identify Repositories",

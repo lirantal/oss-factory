@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "projectId": "cmw9m5t5h00ep3s4azldg5b48",
-  "captured": "2026-12-23",
+  "captured": "2026-12-24",
   "verifiedSelections": [
     "lirantal/create-node-lib",
     "lirantal/paperlens"
@@ -9,8 +9,8 @@
   "activeVersions": {
     "workflows": {
       "code-review": "cmxypdi3y00ax10nrpa1ott9e",
-      "automated-ticket-triage": "cmxuf2sxy003a4gha4gg4lbzm",
-      "create-pr-from-design": "cmxuf2vs3003h14kymj0s04nz",
+      "automated-ticket-triage": "cmy18498e001e11r4qa64vswh",
+      "create-pr-from-design": "cmy184e7h001jvagvjrqt9pvt",
       "generate-requirements": "cmxueq8z400354ghajmafl8pf",
       "auto-root-cause-analysis": "cmxuf2zqq003bukqmaav9wlee",
       "fix-review-comments": "cmy0gg6j800sjtmiwvaotmjdh",
@@ -25,11 +25,12 @@
       "assess-repository-scope": "cmy0nqg7s00vhtmiwljtvqpm7",
       "deliver-fork-fix": "cmy0nsvl800x4l49cidng1um6",
       "verify-ci": "cmy0nsxjw00x7l49czctl9saq",
-      "fix-ci-failures": "cmxz0bsyj00d224jvxjqokqj8"
+      "fix-ci-failures": "cmxz0bsyj00d224jvxjqokqj8",
+      "bug-verification": "cmy183jw9001qf33gmi4djdr0"
     },
     "orchestrations": {
       "pr-to-merge": "cmxz6tn0k00hba7r2cptos3vy",
-      "issue-to-pr-implementation": "cmxw4gg3q00bsqlcy9lgfrdnf",
+      "issue-to-pr-implementation": "cmy184p8a001tf33gqrb398hq",
       "pr-to-ready": "cmxz6tj8500fwsyvmt1tfbprq",
       "standalone-requirements": "cmxueqhcj003b14ky92fmhuqp",
       "standalone-review": "cmxw4gmod00bvqlcyg2oim7za",
@@ -56,6 +57,6 @@
     "credentials": "5ca0bdb64eba982a24cfab350776de5d35e2a57450d0cbf648f059f4c096464a",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },
-  "indexDigest": "9920b6366248dbd8bd4ea33f45e8886a24483072c059e9bb26e0640a380e982d",
-  "roleBaselineDigest": "3652ddabd54ed644735421dd5c98f8df28ccd8083f2daf8148280dc97d33f218"
+  "indexDigest": "385422121497a40f5b9e4956eb71ec255eb3fc13f66b894f4dd373f1e818c58c",
+  "roleBaselineDigest": "17a28600cc5e03ddba5e65d5a15fba81c1332040103f3bc011417960fc3b5d03"
 }

@@ -15,7 +15,7 @@ The key question is what the credential could do if the collector malfunctioned 
 
 ## What FaC controls
 
-The [adapter guard](review_access.py) checks the project and the digest of the 18 workflow and three parent key-to-ID bindings before contacting a transport. A new ID requires a reviewed scope change. The digest is computed over the canonical JSON returned by `bindings`. Never accept a scope, endpoint or callback from a PR or plan.
+The [adapter guard](review_access.py) checks the project and the digest of the 19 workflow and three parent key-to-ID bindings before contacting a transport. A new ID requires a reviewed scope change. The digest is computed over the canonical JSON returned by `bindings`. Never accept a scope, endpoint or callback from a PR or plan.
 
 | Allowed request | Data retained by the collector |
 |---|---|

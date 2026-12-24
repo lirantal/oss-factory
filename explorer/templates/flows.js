@@ -3,7 +3,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
   const w = Object.fromEntries(data.workflows.map(row => [row.id, row]));
   const names = {
     intake: data.intake.workflow, scope: "assess-repository-scope", triage: "automated-ticket-triage",
-    requirements: "generate-requirements", rca: "auto-root-cause-analysis",
+    bug: "bug-verification", requirements: "generate-requirements", rca: "auto-root-cause-analysis",
     breakdown: "break-down-ticket", design: "generate-technical-design-proposal",
     create: "create-pr-from-design", review: "code-review", fix: "fix-review-comments", deliver: "deliver-fork-fix", verifyCI: "verify-ci", repair: "fix-ci-failures",
     scan: "snyk-evo-scan-merged-code", verify: "snyk-evo-verify-security-fix",
@@ -27,7 +27,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
   const owned = data.routing.labelOwnership;
   const laneNodes = [
     { id: "requirements", y: 298, title: "Generate Requirements", when: "Desired behavior or scope is unclear", to: "requirements-handoff", result: "Reassess the scope", next: "Design or Breakdown", detail: "Once requirements are clear, the supervisor checks whether the work fits one deliverable or should be split.", choices: ["design", "breakdown"] },
-    { id: "rca", y: 396, title: "Auto Root Cause Analysis", when: "A bug or regression needs investigation", to: "rca-handoff", result: "Plan the fix", next: "Design if a plan is still needed", detail: "When RCA has enough evidence, the supervisor can ask for design or reuse a sufficient existing plan. It can wait if evidence is missing.", choices: ["design", "create", "wait"] },
+    { id: "rca", y: 396, title: "Auto Root Cause Analysis", when: "Verified bug with an unknown cause", to: "rca-handoff", result: "Plan the fix", next: "Design if a plan is still needed", detail: "When RCA has enough evidence, the supervisor can ask for design or reuse a sufficient existing plan. It can wait if evidence is missing.", choices: ["design", "create", "wait"] },
     { id: "breakdown", y: 494, title: "Break Down Ticket", when: "Work needs several smaller issues", to: "breakdown-handoff", result: "Track the sub-issues", next: "Finish the parent or ask for details", detail: "A successful breakdown can finish the parent. The new issues have their own routes. An incomplete breakdown can lead to Requirements or a wait.", choices: ["wait", "requirements"] },
     { id: "design", y: 592, title: "Technical Design Proposal", when: "Scoped work still needs a technical plan", to: "design-handoff", result: "Continue to implementation", next: "Create PR from Design", detail: "A current, testable design with no unresolved blocker can be handed to the implementation workflow.", choices: ["create"] },
     { id: "reuse", y: 690, title: "Reuse a posted design", when: "Triage finds a current, actionable plan", to: "reuse-handoff", result: "Continue to implementation", next: "Create PR from Design", detail: "The supervisor can use the existing design and skip the design workflow. This is the normal handoff when a maintainer runs Design first and then starts /issue-to-pr.", choices: ["create"] },
@@ -40,7 +40,10 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
     entryWorkflowId: names.intake,
     routeMappings: [
       route(names.scope, names.triage, "verified-in-scope", ["scope", "triage"]),
-      route(names.triage, names.rca, "root-cause-unknown", ["triage", "decide", "rca"]),
+      route(names.triage, names.bug, "actionable-bug-or-regression", ["triage", "decide", "bug"]),
+      route(names.bug, names.rca, "verified-cause-unknown", ["bug", "rca"]),
+      route(names.bug, names.design, "verified-needs-design", ["bug", "design"]),
+      route(names.bug, names.create, "verified-current-plan", ["bug", "reuse", "reuse-handoff", "create"]),
       route(names.triage, names.requirements, "acceptance-criteria-unclear", ["triage", "decide", "requirements"]),
       route(names.triage, names.breakdown, "work-spans-deliverables", ["triage", "decide", "breakdown"]),
       route(names.triage, names.design, "scoped-but-no-actionable-design", ["triage", "decide", "design"]),
@@ -72,14 +75,18 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
         width: 226, height: 59, detail: data.intake.reopen.explicitRequest,
       }),
       node("review-hold", 515, 165, reviewLabel, "hold", "Review the issue or re-request", { width: 220, detail: "Failed automatic intake adds intake-needs-review. A denied command or label request cannot emit the authorized handoff." }),
-      node("decide", 24, 298, "Choose the next step", "decision", "Based on ticket triage", { width: 211, height: 82, detail: "Choose one row based on the issue and prior work. After that job reports back, reevaluate the issue state. The rows are alternatives, not a queue." }),
+      node("decide", 24, 298, "Choose the next step", "decision", "Based on ticket triage", { width: 211, height: 82, detail: "Verify every actionable bug or regression before using any plan. Other issues can go directly to an appropriate row. After that job reports back, reevaluate the issue state. The rows are alternatives, not a queue." }),
+      workflow("bug", 24, 396, "Bug Verification", "Check unchanged HEAD", {
+        width: 211, height: 82, layer: "analysis", choices: ["rca", "design", "reuse", "wait"],
+        detail: "Reproduce on the current default branch or confirm by inspection with a specific code trace. Only verified bugs can enter RCA, design or plan reuse. For fixed or intended behavior recommend closure. Request details for failed reproduction, report environment blockers and seek review for uncertain evidence. Never automatically close.",
+      }),
       ...laneNodes.flatMap(lane => [
         lane.id === "reuse"
           ? node(lane.id, 341, lane.y, lane.title, "decision", lane.when, { width: 342, layer: "analysis", detail: lane.detail })
           : workflow(lane.id, 341, lane.y, lane.title, lane.when, { width: 342, layer: "analysis" }),
         node(lane.to, 775, lane.y, lane.result, "handoff", lane.next, { width: 357, layer: "analysis", choices: lane.choices, detail: lane.detail }),
       ]),
-      node("analysis-summary", 341, 298, "Analysis and reuse options", "decision", "Expand to inspect each alternative", { width: 350, layer: "analysis-off", detail: "The supervisor can choose Requirements, RCA, Breakdown, Design, or a previously posted design." }),
+      node("analysis-summary", 341, 298, "Analysis and reuse options", "decision", "Expand to inspect each alternative", { width: 350, layer: "analysis-off", detail: "Verify bugs before RCA, design or reuse. Other work can proceed to requirements, breakdown, design or reuse." }),
       node("wait", 341, 788, "Wait or stop", "hold", "Input needed, duplicate, or no actionable work", { width: 342, height: 68, detail: data.routing.stop }),
       workflow("create", 24, 909, "Create PR from Design", "Open draft · implement · finalize", { width: 235, continuationPath: "deliver", detail: "Open a linked draft, implement and validate the design, then mark the PR ready for review. GitHub can start CI as soon as the draft opens. The supervisor calls Code Review after implementation." }),
       workflow("review", 327, 909, "Code Review", "Review the exact PR head", { width: 235, layer: "review" }),
@@ -100,8 +107,14 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("intake", "reopen-stop", { out: "bottom", input: "top", type: "hold", path: "reopened", caption: "Reopened issue · no label changes" }),
       edge("intake", "review-hold", { points: [[495, 139.5], [495, 206]], type: "hold", path: "held", caption: "Automatic intake needs review" }),
       edge("triage", "decide", { out: "bottom", input: "top", points: [[1065, 253], [129.5, 253]], type: "choice", path: "decision-entry", caption: "Triage returns its findings" }),
+      edge("decide", "bug", { out: "bottom", input: "top", caption: "Actionable bug or regression" }),
+      ...["design", "reuse", "wait"].map((id, i) => edge("bug", id, {
+        out: "bottom", input: "left", start: [95 + i * 35, 478],
+        points: [[95 + i * 35, [633, 731, 822][i]]], type: id === "wait" ? "hold" : "choice",
+        caption: ["Verified · needs design", "Verified · reuse plan", "Stop or ask for evidence"][i],
+      })),
       ...laneNodes.flatMap(lane => [
-        edge("decide", lane.id, { start: [290, lane.y + 41], type: "choice", path: lane.id, caption: lane.when,
+        edge(lane.id === "rca" ? "bug" : "decide", lane.id, { start: [lane.id === "rca" ? 235 : 290, lane.y + 41], type: "choice", path: lane.id, caption: lane.when,
           detail: "The supervisor can choose this route after triage or after a workflow result changes the issue state." }),
         edge(lane.id, lane.to, { path: lane.id, type: lane.id === "breakdown" ? "hold" : "next",
           caption: lane.result, detail: lane.detail }),

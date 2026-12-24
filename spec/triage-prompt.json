@@ -51,7 +51,7 @@
       {
         "slot": "parent-routes"
       },
-      "`. When it is `true`, remove any stale labels from `needs-rca`, `needs-requirements`, `needs-design`, and `needs-breakdown` using the current label list, clear a workflow waiting label only where later discussion resolves the corresponding blocker, preserve unrelated labels, and report the recommended next workflow in your result without adding one of those four labels. Choose among Requirements, RCA, Breakdown, Design, Implementation from existing design, wait for input, or stop. Apply the standalone routing-label rules below only when this setting is `false`. Keep the existing `needs-cve-remediation` behavior where applicable."
+      "`. When it is `true`, remove any stale labels from `needs-rca`, `needs-requirements`, `needs-design`, and `needs-breakdown` using the current label list, clear a workflow waiting label only where later discussion resolves the corresponding blocker, preserve unrelated labels, and report the recommended next workflow in your result without adding one of those four labels. Report whether this is a bug or regression, including mixed requests. For actionable bugs or regressions recommend Bug Verification first even with an existing RCA or design. Flag uncertain classification for maintainer review. For other requests choose Requirements, Breakdown, Design, Implementation from existing design, wait for input, or stop. Apply the standalone routing-label rules below only when this setting is `false`. Keep the existing `needs-cve-remediation` behavior where applicable."
     ],
     "",
     "**Add action labels when the ticket needs active investigation or processing:**",

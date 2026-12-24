@@ -1002,6 +1002,13 @@
       "key": "fix-ci-failures",
       "path": "/workflow/definition/steps",
       "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "bug-verification",
+      "path": "/workflow/definition/steps",
+      "mode": "shadow"
     }
   ]
 }

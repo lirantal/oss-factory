@@ -112,6 +112,7 @@
     decide: "The supervisor reads the result, selects the next job, or waits if more information is needed.",
     requirements: "The outcome or acceptance criteria need clarification. Requirements posts its findings on the issue.",
     "requirements-handoff": "The supervisor checks the new scope. This example is one deliverable, so Design comes next.",
+    bug: "Check the reported behavior on unchanged default branch HEAD. Continue only with reproduction or a documented source trace.",
     rca: "RCA investigates the behavior and reports the cause or the information still needed.",
     "rca-handoff": "The cause is understood. This example still needs a design before implementation.",
     breakdown: "Breakdown splits an oversized issue into independently deliverable work.",
@@ -1152,7 +1153,7 @@
     if (inLanes() || (flows[view].branched && incoming.length)) {
       const start = section(target, "What starts it");
       if (current.id === "create" && !inLanes()) {
-        start.append(html("p", "After triage, the supervisor can reuse a design or request one. A separate /pr request starts with Authorize Intake."));
+        start.append(html("p", "After triage, verify bugs before reusing or requesting a design. A separate /pr request starts with Authorize Intake."));
       } else if (incoming.length) {
         list(start, incoming.map(e => flowNode(e.from).title + " → " + edgeTitle(e)));
       } else {

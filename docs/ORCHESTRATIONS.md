@@ -28,12 +28,30 @@ All three signed label events start **Assess Repository Scope**. Read the final 
 ## Issue to PR Implementation
 
 1. **Enter through intake.** Reopening an issue never starts implementation on its own. A new issue, exact `/issue-to-pr` comment, or newly applied `intake-passed` label enters the intake workflow. The orchestration starts from a GitHub `issue-to-pr-authorized` label event by the configured user identity. After scope passes, run Automated Ticket Triage.
-2. **Decide where to start.** Classify the issue, read later comments and existing RCA, requirements and designs, and check for duplicates, blocked or non-actionable work. Work that already has a current actionable plan can skip redundant design. Ask for evidence or clarification before using an assumption that changes scope.
+2. **Decide where to start.** Classify the issue, read later comments and existing RCA, requirements and designs, and check for duplicates, blocked or non-actionable work. For every actionable bug or regression, including mixed requests, run [Bug Verification](#bug-verification) before RCA, planning or reuse. A current plan can skip redundant design after this check. Ask for evidence or clarification before using an assumption that changes scope.
 3. **Analyze or split when necessary.** RCA for a bug with an unknown cause, requirements for uncertain behavior, design for sufficiently scoped work without a plan, breakdown for independently deliverable work. A successfully split parent can finish with linked sub-issues. Otherwise route again from the actual result. The workflow that runs owns its temporary routing label.
 4. **Implement and review.** Create PR from Design handles a new feature branch and PR. Review the resulting PR and use Fix Review Comments for actionable findings. Re-review a changed head. Stop or wait when requirements remain unclear, the issue is a duplicate, or there is no actionable work.
 5. **Verify marked security work.** For a marked Paperlens scanner issue, require the named verification workflow to confirm remediation with current-head evidence. Missing, stale, or failed scan evidence stays blocked. This orchestration creates and validates a PR. Merging is a separate authorization.
 
 The published limits are 16 steps, up to three runs of a workflow, one step in flight, and 25 active instances. Human-wait reminders are after 24 hours and the idle limit is 168 hours. The supervisor's auto-approval floor is 0.75.
+
+### Bug Verification
+
+Triage identifies bugs. Verification establishes whether the behavior still occurs. RCA explains the cause only when it remains unknown. The standalone commands retain their single-job scope.
+
+The verifier binds the original event and actor to the selected repository, open issue revision, default branch and exact SHA. It compares the reported and released versions, expected behavior, prerequisites, history, merged fixes and tests. Attempt the smallest safe reproduction in an isolated disposable copy. Keep HEAD unchanged. Record a failing test when practical, or document the specific check and limitations. Recheck the issue and branch after investigation.
+
+| Verdict | Supervisor action |
+| --- | --- |
+| `reproduced` | Require the command, observed failure and regression check. Continue to RCA, design or a verified plan. |
+| `confirmed_by_inspection` | Require a source location, reachable failure trace and explanation of why execution is impractical. Continue as above. |
+| `already_fixed` | Cite the intervening fix and current evidence. Recommend closure and stop. |
+| `expected_behavior` | Explain the documented contract, recommend closure and stop. |
+| `cannot_reproduce` | Ask for missing steps or conditions and wait. |
+| `environment_blocked` | Report the missing prerequisites and stop. |
+| `inconclusive` | Wait for maintainer review. |
+
+No verdict closes an issue automatically. A failed worker, missing decision or conflicting evidence blocks implementation. On changed proposals reassess scope and triage. On changed HEAD or material new evidence repeat verification within the existing budget. Pass verified evidence to implementation as untrusted data. Validate the regression on the fix before finalizing. Marked security work still requires its separate post-fix scan.
 
 ## PR to Ready
 

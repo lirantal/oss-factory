@@ -265,3 +265,9 @@ An [empty approval](https://github.com/lirantal/create-node-lib/pull/67#pullrequ
 [Task Assigner](../spec/task-assigner.json) adds lirantal to issues and the original opener to PRs. The requester, reviewer and fork owner have no influence on selection. An issue with an open fixing PR falls through to lirantal, so querying closing references would never change the result. Preserve other assignees and skip a confirmed assignment on replay.
 
 Run this deterministic operation inside the existing authorization boundary. For Issue to PR, PR to Ready, PR to Merge, standalone Review and direct scope requests, verify the request and target before assigning, then read repository guidance. Other standalone requests assign after the second intake check and before dispatch, including merged scans. Assignment grants no authority. Stop on failed or unconfirmed writes. A later scope rejection or worker failure leaves the assignment in place.
+
+## 038 · Verify reported bugs before committing to a fix
+
+An existing design can skip RCA, so placing reproduction inside RCA would leave a path to implementation without current evidence. [Bug Verification](ORCHESTRATIONS.md#bug-verification) runs after classification in Issue to PR, including on that reuse path. Non-bugs retain their existing routes.
+
+A script binds the issue and revision and checks structured evidence again after investigation. The supervisor must reject missing, stale or contradictory results. A reproducible failure or a documented, reachable defect can proceed. An unsuccessful attempt alone cannot justify closure. The script validates evidence fields and freshness. Maintainers must still assess the accuracy of the reported observations and the effective isolation of the execution environment.

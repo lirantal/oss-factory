@@ -30,10 +30,10 @@
       "binding": {
         "file": "orchestrations/issue-to-pr-implementation.json",
         "sourceId": "cmwi35oyp018gluxpyp1d99gc",
-        "publishedVersionId": "cmxw4gg3q00bsqlcy9lgfrdnf",
+        "publishedVersionId": "cmy184p8a001tf33gqrb398hq",
         "defaultModelKey": null
       },
-      "sha256": "67b217b99689c0d34e1749dde65dfa53e1295611fe56bf338ec04b6f268882cd"
+      "sha256": "b4ac08c9ec2d89624eab89e38d3ae8b8cfc58b3c5f58a890c7eb12fa568c3c7e"
     },
     "pr-to-ready": {
       "binding": {
@@ -56,7 +56,7 @@
   },
   "fingerprints": {
     "agent/code-reviewer": "970ab4a22761bcd3238dd6f7fe51953b76df50e31b4eb90ca860de790ff8d906",
-    "agent/senior-developer": "f39c44512091c8af216be73a387883e47429b116d62cc7a8ee514f2f5e4f351b",
+    "agent/senior-developer": "6b845f73bb23b6f0db200654e7f94bdeb7cc69acb50d4f228ad8546837e16647",
     "agent/technical-writer": "d3d72500d54d7fe2b037d1427a305bb920726713aca6d1ed0bb9f7fa42a53ed5",
     "binding/model": "e937a3a8e1e965700c00aa748a380cc8b21b71cb48296898f2ff2b53f47ce945",
     "binding/parameters": "a2d740d7f9a58cb67ef2baf5dbc73737b1f7a8bfeff65a3f2df61105f0e7a2cc",

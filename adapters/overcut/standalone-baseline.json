@@ -12,7 +12,7 @@
   "fingerprints": {
     "agent/code-reviewer": "970ab4a22761bcd3238dd6f7fe51953b76df50e31b4eb90ca860de790ff8d906",
     "agent/repository-scope-assessor": "50e431a122422500706f5fb8ca9a2f30caf39777c3cedb41bb3ed8c4d1c7536b",
-    "agent/senior-developer": "f39c44512091c8af216be73a387883e47429b116d62cc7a8ee514f2f5e4f351b",
+    "agent/senior-developer": "6b845f73bb23b6f0db200654e7f94bdeb7cc69acb50d4f228ad8546837e16647",
     "agent/technical-writer": "d3d72500d54d7fe2b037d1427a305bb920726713aca6d1ed0bb9f7fa42a53ed5",
     "assess-repository-scope": "1bcb710834fced3cd3100f46663b6bc520a8954702ec6c4ee621dd90fea8cc96",
     "binding/model": "e937a3a8e1e965700c00aa748a380cc8b21b71cb48296898f2ff2b53f47ce945",

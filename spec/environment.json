@@ -32,7 +32,8 @@
       "assess-repository-scope": true,
       "deliver-fork-fix": true,
       "verify-ci": true,
-      "fix-ci-failures": true
+      "fix-ci-failures": true,
+      "bug-verification": true
     },
     "orchestrations": {
       "pr-to-merge": true,
