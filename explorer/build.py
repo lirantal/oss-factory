@@ -137,7 +137,7 @@ def to_snapshot(spec):
     }
 
 
-def build(spec_path, destination, *, review=None):
+def build(spec_path, destination, *, review=None, intake_security=False):
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     if spec.get("formatVersion") != 1:
         raise ValueError("Unsupported factory spec version")
@@ -174,6 +174,16 @@ def build(spec_path, destination, *, review=None):
         preview["steps"]["bind"]["resume-" + stage] = stage
     if all(t["release"] for t in native["targets"].values()):
         preview["steps"]["release"].pop("exempt")
+    if intake_security:
+        risk = json.loads((ROOT / "spec/intake-security.json").read_text())
+        snapshot["intakeSecurityPreview"] = risk
+        preview["entry"] = risk["key"]
+        preview["workers"][risk["key"]] = risk["name"]
+        preview["steps"][risk["key"]] = {"clear": "bind", "review": "maintainer-review"}
+        correction_review = "assess-advisory-correction"
+        preview["workers"][correction_review] = risk["name"]
+        preview["steps"][native["implementation"]]["ready"] = correction_review
+        preview["steps"][correction_review] = {"clear": "verification", "review": "maintainer-review"}
     if review is not None:
         snapshot["candidate"] = True
         (destination / "review.html").write_text(review, encoding="utf-8")
@@ -191,5 +201,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--spec", type=Path, default=ROOT / "spec" / "factory.json")
     parser.add_argument("--output", type=Path, default=DIRECTORY / "dist")
+    parser.add_argument("--intake-security", action="store_true", help="show proposed intake routing")
     options = parser.parse_args()
-    build(options.spec, options.output)
+    build(options.spec, options.output, intake_security=options.intake_security)

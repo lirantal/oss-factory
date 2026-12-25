@@ -62,6 +62,14 @@
         <p>Native orchestration · Owner command on a labeled tracking issue</p>
         <ol id="advisory-path"></ol><div id="advisory-next"></div>
       </dialog>
+      <button class="button" type="button" id="intake-security-preview" hidden>Intake Security · Candidate</button>
+      <dialog id="intake-security" aria-labelledby="intake-security-title">
+        <form method="dialog"><button class="button">Close</button></form>
+        <h2 id="intake-security-title">Intake Security · Candidate</h2>
+        <label>Orchestration <select id="intake-security-parent"></select></label>
+        <ol></ol>
+        <div id="intake-security-next"></div>
+      </dialog>
       <details open class="nav-group" id="orchestration-group">
         <summary>Orchestrations <span id="orchestration-count" class="count"></span></summary>
         <nav id="views" class="view-list" aria-label="Orchestrations"></nav>

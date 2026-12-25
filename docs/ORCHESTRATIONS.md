@@ -92,3 +92,11 @@ Merge allows the same five combined fix attempts as Ready. The 31 serial steps c
 ## Advisory Intake
 
 The native supervisor consumes an owner command on one open issue with the security-advisory-tracking label. Each operation verifies repository identity and advisory membership again. The [route table](../spec/advisory-intake.json) includes both decline paths and the acceptance, release and disclosure path. The [native configuration](../spec/advisory-native.json) routes a missing fix to Design and Implement Advisory Fix, then rechecks the linked PR before deciding how to proceed. [Operational instructions](OPERATIONS.md#advisory-tracking) cover issue creation and private owner evidence.
+
+## Proposed intake security gate
+
+The [shadow candidate](../spec/intake-security.json) adds **Assess Intake Security** as the first workflow in Issue to PR Implementation, PR to Ready, PR to Merge, and Advisory Intake. It rechecks the signed authorization or owner command, then applies deterministic checks and asks a read-only agent to assess the bounded submission. The judge checks code, strings, comments, diffs and selected metadata for prompt injection, backdoors, supply-chain risk and subtle security regressions. A script validates the judgment against fresh evidence. Only a current clear result continues to repository scope or advisory authorization. A finding, inconclusive judgment, failed assessment or incomplete or changed evidence pauses for maintainer review.
+
+Inspect the original submission in GitHub. Review advisory findings privately. A comment or approval inside a paused instance cannot clear the gate. When the submission is corrected, end the paused instance and submit a fresh authorized request. A maintainer can handle false positives through the normal manual repository or advisory process. PR to Ready and PR to Merge require a fresh authorized intake after a fixer pushes a new head. Advisory Intake runs the same gate again on a linked correction created by its remediation worker before checking that PR's evidence.
+
+Build the [Explorer](../explorer/README.md) with the candidate walkthrough using `python3 explorer/build.py --intake-security`. The published factory inventory continues to show the synced definitions.

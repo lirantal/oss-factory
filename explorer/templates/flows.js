@@ -463,11 +463,27 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
 };
 
 window.advisoryRoute = (plan, results) => {
-  const path = ["bind"];
+  const path = [plan.entry ?? "bind"];
   for (const outcome of results) {
     const next = plan.steps[path.at(-1)]?.[outcome];
     if (!next) throw Error("Invalid advisory outcome");
     path.push(next);
   }
+  return path;
+};
+
+window.intakeSecurityRoute = (plan, parent, outcome) => {
+  const next = {
+    "issue-to-pr-implementation": "Assess Repository Scope → Automated Ticket Triage",
+    "pr-to-ready": "Assess Repository Scope → Verify CI → Code Review",
+    "pr-to-merge": "Assess Repository Scope → Verify CI → Code Review → Verify and Merge",
+    "advisory-intake": "Authorize Advisory → Assess Advisory Scope → Check Advisory Evidence",
+  };
+  const entry = parent === "advisory-intake" ? "Owner command or verified resume event" : "Signed authorization event";
+  if (!plan.parents.includes(parent) || !Object.hasOwn(next, parent)) throw Error("Unknown intake route");
+  const path = [entry, plan.name + " · collect evidence → agent assessment → validate decision"];
+  if (outcome === "clear") path.push(next[parent]);
+  if (outcome === "review") path.push("Pause for maintainer review");
+  if (outcome && !Object.hasOwn(plan.decisions, outcome)) throw Error("Invalid intake result");
   return path;
 };

@@ -1,0 +1,23 @@
+# Intake security candidate
+
+Run `python3 scripts/compile_intake_security.py` and `python3 scripts/test_intake_security.py`. The compiler writes the proposed role, workflow and coordinated parent and worker payloads to `fac-out/intake-security`. The default build uses placeholder identifiers and the recorded dependency pins. The candidate is outside the published export index.
+
+## Workflow and data access
+
+1. **Collect.** Recheck the authorized trigger. Read bounded issue, PR or advisory evidence with `GITHUB_INTAKE_SECURITY_READ_TOKEN`, scoped to Issues, Pull requests and Repository security advisories read access on selected repositories. The script uses HTTPS without redirects and performs no writes. It checks fixed regex signatures, credential-shaped text, suspicious invisible Unicode and patch completeness. On a hold, it supplies no evidence packet to the agent.
+2. **Assess.** The Custom role has empty explicit tool, skill, integration and secret lists. It receives a serialized packet with the submitted text, selected metadata, and PR diff hunks with additions, deletions and context. The rubric covers prompt injection, backdoors, supply-chain tampering and subtle security regressions. The judge returns a case identifier, verdict and fixed category. It has no action authority.
+3. **Validate.** A script re-reads the evidence, rechecks the original request and accepts only the expected verdict and category for the unchanged case. A finding, incomplete or changed evidence, an inconclusive judgment or a missing or invalid decision holds the case. Only the final receipt may route the parent. It contains fixed reason codes and authorized item identifiers.
+
+The private advisory summary, description and correspondence stay in the scripts and receive deterministic checks. In Advisory Intake the agent sees selected public tracker and linked PR evidence. Treat intermediate run history as restricted. No raw advisory text, discussion, patch, finding prose or advisory identifier belongs in the final receipt or a public status. The supervisor sees a generic review status for advisory holds.
+
+Collection allows up to 512 KiB of submission text and diffs, up to 100 changed files, and fewer than 100 entries per discussion surface. The serialized model input is capped at 48 KiB. The gate holds when evidence exceeds the cap or a patch is missing, binary or incomplete. Context is limited to the supplied diff and discussion. A clear receipt means neither check found a reason to hold in that snapshot. Neither regex rules nor an LLM provides proof that a change is safe.
+
+## Handoffs
+
+Verify CI checks the same-instance semantic receipt against the scope decision and PR head and checks the current base. A fixer that pushes a new head causes CI to pause until a fresh authorized PR intake assesses it. Advisory Intake invokes the shared gate again after its remediation worker creates a PR and requires the reported PR number and head in the new receipt before resuming the evidence workflow. The advisory supervisor performs this routing check. Existing scripts repeat deterministic checks at the scope, CI, merge and advisory boundaries. The LLM is not called by those scripts. These checks preserve the existing authorization, review and branch-protection requirements. Separate provider reads cannot provide an atomic snapshot.
+
+## Deployment evidence
+
+Before any activation, verify the assessor's effective permissions, inherited tools, network, filesystem, memory, and environment with synthetic evidence and a non-secret canary. The role's empty lists alone do not prove runtime isolation. Verify that collection output reaches the assessor in the same workflow, that the structured result reaches only the final validator, and that private inputs and intermediate output cannot reach the supervisor's public status, external integrations, or unapproved viewers. Exercise missing and manipulated output, fixed first steps, maintainer waits, fresh PR runs, and both advisory entry modes in a disposable Overcut instance. If private run visibility or credential isolation cannot be established, keep the candidate disabled.
+
+Allocate the role and worker in that isolated instance before resolving IDs. For a bound candidate, pass a JSON file to `--bindings` with `agentId`, `workerId`, `workerVersion`, and a `versions` map keyed by `pr-to-ready`, `pr-to-merge`, `assess-repository-scope`, `verify-ci`, and `deliver-fork-fix`. The compiler rebinds the exact lineage checks using the reviewed pin machinery. Verify coordinated versions and behavior before enabling any parent. Deployment and export sync remain separate from the shadow change.

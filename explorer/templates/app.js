@@ -2030,3 +2030,40 @@
     dialog.showModal();
   };
 })();
+
+(() => {
+  const plan = window.FACTORY_SNAPSHOT.intakeSecurityPreview;
+  if (!plan) return;
+  const open = document.querySelector("#intake-security-preview");
+  const dialog = document.querySelector("#intake-security");
+  const parent = document.querySelector("#intake-security-parent");
+  const options = {
+    "issue-to-pr-implementation": "Issue to PR Implementation",
+    "pr-to-ready": "PR to Ready",
+    "pr-to-merge": "PR to Merge",
+    "advisory-intake": "Advisory Intake",
+  };
+  parent.replaceChildren(...plan.parents.map(key => new Option(options[key], key)));
+  function draw(outcome) {
+    dialog.querySelector("ol").replaceChildren(...window.intakeSecurityRoute(plan, parent.value, outcome).map(text => {
+      const item = document.createElement("li");
+      item.textContent = text;
+      return item;
+    }));
+    const buttons = document.querySelector("#intake-security-next");
+    buttons.replaceChildren(...Object.keys(plan.decisions).map(result => {
+      const button = document.createElement("button");
+      button.className = "button";
+      button.textContent = result === "clear" ? "No indicators" : "Flagged or incomplete";
+      button.setAttribute("aria-pressed", String(result === outcome));
+      button.onclick = () => draw(result);
+      return button;
+    }));
+  }
+  parent.onchange = () => draw();
+  open.hidden = false;
+  open.onclick = () => {
+    draw();
+    dialog.showModal();
+  };
+})();
