@@ -169,7 +169,7 @@ def modeled_bundle(plan, documents):
         before = index[kind].get(key, {})
         bundle[kind][key] = dict(sourceId=registered.get(key) or before["sourceId"],
                                 previousPublishedVersionId=before.get("publishedVersionId"),
-                                publishedVersionId="rehearsal-" + key, export=archive)
+                                publishedVersionId="c" + digest(["intake-rehearsal", key])[:24], export=archive)
     return bundle
 
 

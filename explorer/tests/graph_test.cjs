@@ -136,10 +136,18 @@ function checkGuidedViews(data, diagrams) {
     assert.equal(nodes.get("scope")?.workflow?.id, "assess-repository-scope");
     assert(hasEdge("scope", "scope-stop") && !view.edges.some(edge => edge.from === "scope-stop"),
       `${context} needs a terminal scope stop`);
-    assert.deepEqual(view.edges.filter(edge => edge.from === entry.id).map(edge => edge.to), ["scope"],
-      `${context} must route through scope before any downstream work`);
+    const first = orchestration.entryTriggers[0].firstWorkflowId;
+    assert.deepEqual(view.edges.filter(edge => edge.from === entry.id).map(edge => edge.to),
+      [first === "collect-intake-security" ? first : "scope"],
+      `${context} must follow the registered intake entry`);
+    if (first === "collect-intake-security") {
+      assert(hasEdge(first, "assess-intake-security"));
+      assert(hasEdge("assess-intake-security", "validate-intake-security"));
+      assert(hasEdge("validate-intake-security", "scope"));
+      assert(hasEdge("validate-intake-security", "intake-security-hold"));
+    }
     for (const trigger of orchestration.entryTriggers) {
-      assert.equal(trigger.firstWorkflowId, "assess-repository-scope");
+      assert.equal(trigger.firstWorkflowId, first);
       assert(view.nodes.some(node => isDeepStrictEqual(node.trigger, trigger) && hasEdge(node.id, entry.id)),
         `${context} is missing an orchestration entry: ${JSON.stringify(trigger)}`);
       assert(view.nodes.some(node => node.workflow?.id === trigger.firstWorkflowId && hasEdge(entry.id, node.id)),

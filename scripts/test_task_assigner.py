@@ -70,7 +70,7 @@ class Assignment(unittest.TestCase):
         script = self.scripts["snapshot"]
         compile(script, "snapshot", "exec")
         calls = []
-        env = dict(repo="lirantal/paperlens", kind="pr", path="/issues/7",
+        env = dict(repo="lirantal/paperlens", kind="pr", path="/issues/7", label="needs-scope",
                    bind=lambda: None, authorize=lambda: calls.append("authorized"),
                    current=lambda: (self.item, set()), require=self.env["check"],
                    docs=lambda: calls.append("docs"))

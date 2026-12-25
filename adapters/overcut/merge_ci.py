@@ -32,6 +32,7 @@ def compose(graph, index, archives):
     if native["entryTriggers"][0]["firstWorkflowId"] == index["workflows"].get(INTAKE_STEPS[0], {}).get("sourceId"):
         # A published split parent is its own source for the intake prefix and
         # post-fix hold policy. Review still compiles its owned spans separately.
+        between("After scope passes, run Verify CI directly.", "Count both fixers together")
         if candidate != archives[MERGE] or not native["instructions"].startswith("Run Collect Intake Security Evidence"):
             raise ValueError("Recheck split Merge entry")
         return candidate

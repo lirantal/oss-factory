@@ -174,7 +174,7 @@ def build(spec_path, destination, *, review=None, intake_security=False):
         preview["steps"]["bind"]["resume-" + stage] = stage
     if all(t["release"] for t in native["targets"].values()):
         preview["steps"]["release"].pop("exempt")
-    if intake_security:
+    if intake_security or "collect-intake-security" in spec["workflows"]:
         risk = json.loads((ROOT / "spec/intake-security.json").read_text())
         snapshot["intakeSecurityPreview"] = risk
         preview["entry"] = risk["key"]

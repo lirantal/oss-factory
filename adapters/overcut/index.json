@@ -221,7 +221,7 @@
       "file": "workflows/assess-repository-scope.json",
       "exportedName": "Assess Repository Scope",
       "sourceId": "cmxu65g5x000l14ky0vywfa4w",
-      "publishedVersionId": "cmy0nqg7s00vhtmiwljtvqpm7",
+      "publishedVersionId": "cmy3bnppm003o13ti7umrt02j",
       "agents": [
         "repository-scope-assessor"
       ],
@@ -233,7 +233,7 @@
       "file": "workflows/deliver-fork-fix.json",
       "exportedName": "Deliver Fork Fix",
       "sourceId": "cmxw6456r00cr13z0jqcaemf6",
-      "publishedVersionId": "cmy0nsvl800x4l49cidng1um6",
+      "publishedVersionId": "cmy3bnr81003bhx2kc6ckgy6o",
       "agents": [],
       "secrets": [
         "GITHUB_FORK_PUSH_TOKEN",
@@ -245,7 +245,7 @@
       "file": "workflows/verify-ci.json",
       "exportedName": "Verify CI",
       "sourceId": "cmxwxj7ze00sa13z0laruzue1",
-      "publishedVersionId": "cmy0nsxjw00x7l49czctl9saq",
+      "publishedVersionId": "cmy3bnqgu00367cze5pgnn6yh",
       "agents": [],
       "secrets": [
         "GITHUB_CI_AUTOMATION_TOKEN",

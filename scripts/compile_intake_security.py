@@ -284,6 +284,8 @@ def guard_ci(script, policy, worker_ids, version, prior, after, ids):
                          f'        else:\n    {line}')
     start = "def gate():\n"
     scan = """def check_current_risk():
+    if assessed_base is None:
+        return
     path = "/pulls/" + number
     item = github(path)
     if (item["head"]["sha"] != sha or pr() != identity

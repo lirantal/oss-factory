@@ -27,9 +27,15 @@ ENV = dict(REPO=REPO, ACTOR="lirantal", TYPE="User", PR="7", ISSUE="", EVENT="ev
            LABEL="pr-to-ready-authorized", COMMAND="", COMMENT_ID="")
 INDEX = read(ADAPTER / "index.json")
 VERSIONS = qualify(ROOT, INDEX)["versions"]
-BINDINGS = dict(workerIds=dict(collect="candidateCollect01", assess="candidateAssess01",
-                               validate="candidateValidate01"), validatorVersion=1, agentId="candidateAgent01",
-                versions={k: VERSIONS[k] + 1 for k in (*PR_PARENTS, SCOPE, VERIFY, FORK)})
+PUBLISHED = "collect-intake-security" in INDEX["workflows"]
+if PUBLISHED:
+    registration = read(ADAPTER / "intake-registration.json")
+    BINDINGS = dict(workerIds=registration["workflowIds"], validatorVersion=1, agentId=registration["agentId"],
+                    versions={k: VERSIONS[k] for k in (*PR_PARENTS, SCOPE, VERIFY, FORK)})
+else:
+    BINDINGS = dict(workerIds=dict(collect="candidateCollect01", assess="candidateAssess01",
+                                   validate="candidateValidate01"), validatorVersion=1, agentId="candidateAgent01",
+                    versions={k: VERSIONS[k] + 1 for k in (*PR_PARENTS, SCOPE, VERIFY, FORK)})
 
 
 def embedded(script, marker):
@@ -53,7 +59,15 @@ def fixture(path, pr=PR, file=FILE):
 class IntakeSecurity(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.docs = candidates(BINDINGS)
+        if PUBLISHED:
+            files = {"workflows": ["collect-intake-security", "assess-intake-security",
+                                  "validate-intake-security", VERIFY, FORK, SCOPE],
+                     "agents": ["intake-security-assessor"],
+                     "orchestrations": read(ROOT / "spec/intake-security.json")["parents"]}
+            cls.docs = {f"{section}/{key}": read(ADAPTER / INDEX[section][key]["file"])
+                        for section, keys in files.items() for key in keys}
+        else:
+            cls.docs = candidates(BINDINGS)
         script = step_script(cls.docs["workflows/validate-intake-security"], "inspect")["script"]
         cls.source = embedded(script, "INTAKE").rsplit("\ninspect_intake()", 1)[0]
 

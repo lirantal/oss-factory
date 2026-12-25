@@ -37,7 +37,8 @@ class GitHubTokens(unittest.TestCase):
         self.assertIn("verify-and-merge-pr-to-main", plan["tokens"]["issue-automation"]["workflows"])
         self.assertEqual(plan["tokens"]["ci-approval"]["workflows"], ["verify-ci"])
         self.assertEqual(plan["tokens"]["intake-security-read"]["workflows"], ["collect-intake-security", "validate-intake-security"])
-        self.assertEqual(plan["tokens"]["intake-security-read"]["mode"], "shadow")
+        self.assertEqual(plan["tokens"]["intake-security-read"].get("mode"),
+                         None if "collect-intake-security" in read(self.root / "spec/factory.json")["workflows"] else "shadow")
         fork = plan["tokens"]["fork-push"]
         self.assertEqual(fork["workflows"], ["deliver-fork-fix"])
         self.assertEqual(fork["scopes"], ["public_repo"])

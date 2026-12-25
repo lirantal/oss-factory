@@ -28,6 +28,8 @@ class Mirror(TemporaryDirectory):
             (self.root / folder).mkdir(parents=True)
             for file in (ROOT / folder).glob("*.json"):
                 shutil.copyfile(file, self.root / folder / file.name)
+        for name in ("intake_security.py", "intake_security_runtime.py"):
+            shutil.copyfile(ROOT / "adapters/overcut" / name, self.adapter / name)
         (self.adapter / "scripts").mkdir()
         shutil.copyfile(ROOT / "adapters/overcut/scripts/checkout-pr-head.sh",
                         self.adapter / "scripts/checkout-pr-head.sh")
