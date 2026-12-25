@@ -279,7 +279,7 @@
     "advisory-bind": {
       "file": "workflows/advisory-bind.json",
       "sourceId": "cmy210vfr00fw13banxijc9wq",
-      "publishedVersionId": "cmy2sg6ur0035m7uloid2ms48",
+      "publishedVersionId": "cmy2tr2t6003lsue2vn3k4v1k",
       "exportedName": "Authorize Advisory",
       "agents": [],
       "secrets": [
@@ -312,7 +312,7 @@
     "advisory-verification": {
       "file": "workflows/advisory-verification.json",
       "sourceId": "cmy210yo300fy13ba1ndd0uz6",
-      "publishedVersionId": "cmy2sg6v70022sue2m8b5xixd",
+      "publishedVersionId": "cmy2tr38f004lm7ulf8lum5ol",
       "exportedName": "Check Advisory Evidence",
       "agents": [],
       "secrets": [

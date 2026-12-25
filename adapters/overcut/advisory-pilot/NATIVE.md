@@ -82,3 +82,13 @@ The [owner command](https://github.com/lirantal/daloradius/issues/840#issuecomme
 ## Release readiness preflight
 
 The scheduled reader and resumed bind must use the release readback path to resolve the actual merge commit from issue events. The public-fix path intentionally returns before that lookup. Overcut rehearsal `cmy2sfo85000401hydi6fgu42` used case #840 with a simulated latest release 2.5 at master and intercepted every write. The worker resolved the merge, selected resume-release, simulated fixed-version update and queued the CVE wait. A simulated CVE then selected resume-publish and publication. Real label delivery and GitHub write acceptance remain unverified.
+
+### Maintainer assignment
+
+Authorization adds the Task Assigner maintainer to the tracking issue after binding
+the command and advisory. Verification adds the same maintainer to the unique
+validated remediation PR, including bot-created PRs. The original trigger still
+identifies the issue, so verification uses the checked PR number instead.
+Both operations preserve existing assignees. The worker receipt reports
+`assignment` as `added`, `present` or `unconfirmed`. A missing assignment
+does not delay remediation. Scheduled resumes skip assignment.

@@ -17,6 +17,36 @@ ROOT = "/security-advisories/" + GHSA
 
 
 class Case(unittest.TestCase):
+    def test_compiled_assignment(self):
+        workers = dict(definitions(CONFIG))
+        self.created = True
+        for stage, path in (("bind", "/issues/1"), ("verification", "/issues/45")):
+            script = workers[stage]["steps"][0]["params"]["script"]
+            namespace = {"__name__": "fixture"}
+            exec(script.split("\n", 2)[2].rsplit("\nWORKER", 1)[0], namespace)
+            users = [{"id": 99, "login": "other"}]
+            writes = []
+
+            def request(url, method="GET", body=None):
+                if url == path + "/assignees":
+                    self.assertEqual((method, body), ("POST", {"assignees": ["lirantal"]}))
+                    writes.append(url)
+                    users.append({"id": TARGET["owner"], "login": "lirantal"})
+                    return {"assignees": users}
+                if url == path:
+                    return dict(self.request(url) if stage == "bind" else {}, assignees=users)
+                return self.request(url, method, body)
+
+            for expected in ("added", "present"):
+                output = {}
+                namespace["run"](stage, TARGET, self.env, request, output)
+                self.assertEqual(output["assignment"], expected)
+            self.assertEqual(writes, [path + "/assignees"])
+            self.assertEqual(users[0]["login"], "other")
+            with self.assertRaises(namespace["Hold"]):
+                namespace["run"](stage, TARGET, dict(self.env, ACTOR="other"), request, {})
+            self.assertEqual(len(writes), 1)
+
     def setUp(self):
         self.env = dict(REPO=TARGET["repo"], ACTOR="lirantal", COMMENT="71", ISSUE="1",
                         BODY="/advisory-intake " + GHSA)

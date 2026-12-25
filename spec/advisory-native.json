@@ -1,6 +1,7 @@
 {
   "parent": "advisory-intake",
   "command": "advisory-intake",
+  "assignment": {"policy": "task-assigner", "trackingIssue": "maintainer", "fixPR": "maintainer"},
   "workers": {
     "bind": "Authorize Advisory",
     "scope": "Assess Advisory Scope",

@@ -14,6 +14,11 @@ def load_native(root=ROOT):
             or config["parent"] != plan["key"] or config["command"] != "advisory-intake"
             or any(key not in workers for group in config["gates"].values() for key in group)):
         raise ValueError("Broken native advisory binding")
+    policy = json.loads((root / "spec/task-assigner.json").read_text())
+    if (config["assignment"] != {"policy": policy["key"], "trackingIssue": "maintainer", "fixPR": "maintainer"}
+            or policy["mode"] != "add" or policy["issue"] != "maintainer"
+            or policy["fallback"] != "maintainer" or policy["maintainer"] != "lirantal"):
+        raise ValueError("Invalid advisory assignment policy")
     targets = config["targets"]
     if (not targets or config["trackingLabel"] != "security-advisory-tracking"
             or len({t["id"] for t in targets.values()}) != len(targets)):
@@ -24,6 +29,23 @@ def load_native(root=ROOT):
                 or type(t["release"]) is not bool or t["base"] not in ("master", "main")):
             raise ValueError("Invalid advisory target")
     return config, plan
+
+
+def with_assignment(code, stage):
+    # Only these two workers acquire assignment writes. Resume exits before bound.
+    hook, number = {
+        "bind": ('        return "bound"', 'env["ISSUE"]'),
+        "verification": ('        post("Proposed correction:', 'pr["number"]'),
+    }[stage]
+    guard = '        if STAGE == "wake":'
+    if code.count(hook) != 1 or code.count(guard) != 1:
+        raise ValueError("Missing advisory assignment hook")
+    code = code.replace(guard, '''        if re.fullmatch(r"/issues/[0-9]+/assignees", path):
+            require(method == "POST" and body == {"assignees": [TARGET["repo"].split("/")[0]]},
+                    "unexpected-assignment")
+        elif STAGE == "wake":''')
+    call = f'        assign_maintainer(get, target, {number}, target["repo"].split("/")[0], output)\n'
+    return (HERE / "advisory_assignment.py").read_text() + "\n" + code.replace(hook, call + hook)
 
 
 def definitions(config):
@@ -37,6 +59,8 @@ def definitions(config):
            "BODY": "{{trigger.trigger.commentBody}}"}
     for key, name in config["workers"].items():
         code = f"STAGE={key!r}\nTARGETS={config['targets']!r}\nTRACKING={config['trackingLabel']!r}\nTARGET=TARGETS.get(__import__('os').environ.get('REPO'))\n" + source
+        if key in ("bind", "verification"):
+            code = with_assignment(code, key)
         if key == "verification":
             transport = (HERE / "advisory_asset.py").read_text()
             if code.count("        result = run(STAGE, TARGET, os.environ, api, output)") != 1:
