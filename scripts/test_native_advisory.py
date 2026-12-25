@@ -131,6 +131,22 @@ class Case(unittest.TestCase):
     def call(self, stage):
         return w.run(stage, TARGET, self.env, self.request)
 
+    def test_publish_while_cve_pending(self):
+        self.created = True
+        for stage in ("verification", "metadata", "accept", "request-cve"):
+            self.call(stage)
+        self.item["cve_id"] = None
+        for stage in ("public-fix", "merge", "release"):
+            self.call(stage)
+        with self.assertRaisesRegex(w.Hold, "await-fixed-version"):
+            self.call("publish")
+        self.assertEqual(self.call("fixed-version"), "updated")
+        self.assertEqual(self.call("publish"), "published")
+        self.assertEqual(self.call("publish"), "published")
+        self.assertEqual(self.call("thank"), "posted")
+        self.assertFalse(self.labels)
+        self.assertEqual(self.writes.count(("POST", ROOT + "/cve")), 1)
+
     def test_success(self):
         self.assertEqual(self.call("bind"), "bound")
         self.created = True
@@ -279,9 +295,14 @@ class Case(unittest.TestCase):
         self.assertEqual(self.call("bind"), "resume-release")
         self.call("release")
         self.call("fixed-version")
-        self.assertEqual(self.call("publish"), "queued")
+        self.assertFalse(self.item.get("cve_id"))
+        self.assertNotIn(w.WAITS["publish"], self.labels)
+        # Simulate a case queued by the previous deployment.
+        self.labels.add(w.WAITS["publish"])
+        row = self.item["vulnerabilities"][0]
+        version = row.pop("patched_versions")
         self.assertEqual(w.wake(TARGET, self.request), 0)
-        self.item["cve_id"] = "CVE-2026-0000"
+        row["patched_versions"] = version
         self.assertEqual(w.wake(TARGET, self.request), 1)
         self.env["LABEL"] = w.WAITS["publish"]
         self.assertEqual(self.call("bind"), "resume-publish")

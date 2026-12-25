@@ -239,15 +239,21 @@ def ready(stage, env, target, get):
     comments = list(pages(get, path + "/comments"))
     posted = lambda msg: any(c["body"] == msg and owner(c, target) for c in comments)
     # Release readiness needs the landed commit. CI polling must never execute a merge.
-    mode = "release" if stage == "release" else "public-fix"
+    mode = "public-fix" if stage == "merge" else "release"
     pr = fix(get, target, env["ISSUE"], mode, posted)
     require(posted(receipt(pr)) and posted(queue_key(env, pr)), "unbound-wait")
     if stage == "merge":
         return pr["merged"] or green(get, pr)
     require(pr["merged"], "await-merge")
+    # Old publication labels resume only after the original fix and version
+    # still match. The publication worker repeats the checks before writing.
+    if stage == "publish" and not target["release"]:
+        return True
+    version = released(get, pr, evidence(comments, target, env["COMMENT"]))
     if stage == "publish":
-        return bool(item.get("cve_id"))
-    return bool(released(get, pr, evidence(comments, target, env["COMMENT"])))
+        rows = item["vulnerabilities"]
+        return len(rows) == 1 and rows[0].get("patched_versions") == version
+    return bool(version)
 
 
 def queue_key(env, pr):
@@ -304,8 +310,7 @@ def run(stage, target, env, get, output=None):
     try:
         return operate(stage, target, env, get, output)
     except Hold as err:
-        if (stage, str(err)) not in (("merge", "pending-ci"), ("release", "await-containing-release"),
-                                      ("publish", "await-disclosure")):
+        if (stage, str(err)) not in (("merge", "pending-ci"), ("release", "await-containing-release")):
             raise
     except urllib.error.HTTPError as err:
         if stage != "release" or err.code != 404 or not err.url.endswith("/releases/latest"):
@@ -470,7 +475,7 @@ def operate(stage, target, env, get, output=None):
         require(rows[0].get("patched_versions") == version, "await-fixed-version")
     elif stage == "release":
         return "exempt"
-    require(stage == "publish" and item.get("cve_id"), "await-disclosure")
+    require(stage == "publish", "unexpected-stage")
     require(get(path, "PATCH", {"state": "published"})["state"] == "published", "publication-unconfirmed")
     return "published"
 
