@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 from compile_pr_delivery import candidates, release_inputs
-from pr_delivery_candidate import FORK, MERGE, READY, REPAIR, SCOPE, VERIFY
+from pr_delivery_candidate import FORK, MERGE, READY, REPAIR, SCOPE, VALIDATE, VERIFY
 
 workflows, _ = candidates()
 _, versions = release_inputs()
@@ -45,6 +45,14 @@ def test(case, expected, writes=0, *, merge=False):
             steps.insert(3, dict(id="delivered", workflowId="cmxw6456r00cr13z0jqcaemf6", runId="fork",
                                  runStatus="Completed", causedByStepIds=["fixed"]))
         current["causedByStepIds"]=[steps[-2]["id"]]
+
+    upstream = [
+        dict(id="collect", workflowId="cmy3bd5oy002yhx2kqe3fmj8i", runId="collect", runStatus="Completed", causedByStepIds=[]),
+        dict(id="assess", workflowId="cmy3ark93003413tigj1doy7b", runId="assess", runStatus="Completed", causedByStepIds=["collect"]),
+        dict(id="risk", workflowId="cmy3bd7kn00327czety6ovnim", runId="risk", runStatus="Completed", causedByStepIds=["assess"]),
+    ]
+    scope_step["causedByStepIds"] = ["risk"]
+    steps[:0] = upstream
     instance = dict(id="instance", orchestrationId="cmxre6zbf03946356bd2s9v5a", orchestrationVersionNumber=versions[READY],
                     itemKey="Github:pr:lirantal/demo#2", steps=steps)
     label = "pr-to-merge-authorized" if merge else "pr-to-ready-authorized"
@@ -59,12 +67,14 @@ def test(case, expected, writes=0, *, merge=False):
     if case=="wrong_parent":
         current["causedByStepIds"]=["other"]
     decision = dict(verdict="in_scope", proceed=case!="no_scope", kind="pr", repository=repo,
-                    number="2", base="master" if merge else ("release" if case=="retarget" else "main"), head="b"*40 if case in ("stale","after_fix","review_fix","old_review_fix","fork","fork_dry_run") else sha)
+                    number="2", revision="fixture-revision", base="master" if merge else ("release" if case=="retarget" else "main"), head="b"*40 if case in ("stale","after_fix","review_fix","old_review_fix","fork","fork_dry_run") else sha)
     def read(op,key):
         if op=="get_orchestration_instance":
             return instance
         job = next(s for s in steps if s["runId"] == key)
         action, version, data = {
+            "risk": ("inspect", str(versions[VALIDATE]), dict(status="clear", assessment="semantic", kind="pr",
+                      number="2", head=decision["head"], revision=decision["revision"], base="c"*40)),
             "before": ("decide", str(versions[SCOPE] - (case == "old_scope")), decision),
             "fixed": ("deliver-fix", {"review_fix": "10", "old_review_fix": "9"}.get(case, str(versions[REPAIR])),
                       dict(status="patch" if case.startswith("fork") else "pushed", preparedHead=sha)),
@@ -76,7 +86,7 @@ def test(case, expected, writes=0, *, merge=False):
             return dict(runId=key,workflowId=job["workflowId"],steps=[step],version=version,status="Completed")
         return dict(step,output=dict(exitCode=0,output=data))
     pr=dict(number=2,id=10,state="open",draft=False,merged=False,changed_files=1,
-            base=dict(repo=dict(full_name=repo, default_branch=decision["base"]),ref=decision["base"],sha="c"*40),head=dict(repo=fork,ref="topic",sha=sha),
+            base=dict(repo=dict(full_name=repo, default_branch=decision["base"]),ref=decision["base"],sha="c"*40),head=dict(repo=fork,ref="topic",sha=sha), title="Fix a bug",body="",
             labels=[] if case=="no_label" else [dict(name=label)])
     if case == "other_label":
         pr["labels"] = [dict(name="pr-to-ready-authorized" if merge else "pr-to-merge-authorized")]
@@ -110,6 +120,10 @@ def test(case, expected, writes=0, *, merge=False):
             return
         if path=="/pulls/2":
             return pr
+        if path in ("/issues/2/comments?per_page=100", "/pulls/2/comments?per_page=100", "/pulls/2/reviews?per_page=100"):
+            return []
+        if path == "/pulls/2/files?per_page=100":
+            return [dict(file, additions=1, deletions=0, patch="@@ -0,0 +1 @@\n+test") for file in files]
         if path.startswith("/pulls/2/files?"):
             return files[:100] if path.endswith("page=1") else files[100:]
         if path.startswith("/pulls?"):
@@ -184,15 +198,17 @@ assert next(s for s in fix if s["id"]=="ci-evidence")["params"]["env"]["CI_LABEL
 
 for merge in (False, True):
     for case in ("stale", "child_instance", "child_result", "wrong_parent", "swapped_version", "other_label",
-                 "no_scope", "no_label", "truncated", "race", "ambiguous", "cancelled", "wrong_fork"):
+                 "no_scope", "no_label", "race", "ambiguous", "cancelled", "wrong_fork"):
         test(case, "blocked", merge=merge)
-    for case in ("deny", "rename", "page2"):
+    for case in ("deny", "rename"):
         test(case, "manual", merge=merge)
+    for oversized in ("page2", "truncated", "after_fix", "review_fix", "fork"):
+        test(oversized, "security-review", merge=merge)
     test("allow", "green", 1, merge=merge)
     test("prior", "green", 1, merge=merge)
     for incomplete in ("partial", "moving", "missing"):
         test(incomplete, "blocked", 1, merge=merge)
-    for case in ("after_fix", "review_fix", "fork", "retry"):
+    for case in ("retry",):
         test(case, "green", 1, merge=merge)
     for case in ("old_review_fix", "old_scope", "old_retry", "fork_dry_run"):
         test(case, "blocked", merge=merge)

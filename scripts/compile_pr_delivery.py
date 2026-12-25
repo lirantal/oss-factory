@@ -3,13 +3,12 @@ import argparse
 import json
 
 from compile_review import ROOT, inputs
-from pr_delivery_candidate import VERSIONED, compose
-from review_severity_pins import qualify
+from pr_delivery_candidate import VERSIONED, compose, release_baseline
 
 
 def release_inputs():
     _, _, index, *_ = inputs()
-    current = qualify(ROOT, index)["versions"]
+    current = release_baseline(ROOT, index)
     return index, {key: current[key] + 1 for key in VERSIONED}
 
 
@@ -24,7 +23,7 @@ if __name__ == "__main__":
     options = vars(parser.parse_args())
     if any(value is not None for value in options.values()):
         if any(value is None for value in options.values()):
-            parser.error("supply all six release version arguments together")
+            parser.error("supply all seven release version arguments together")
         _, _, index, *_ = inputs()
         workflows, parents = compose(ROOT, index, options)
     else:

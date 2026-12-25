@@ -1,11 +1,14 @@
 """Compile the optional-CI and default-branch release from verified exports."""
 from fac_ownership import read
+import re
 from review_severity_pins import FORK, MERGE, READY, REPAIR, SCOPE, VERIFY, qualify, rebind
 
 AUTHORIZE = "authorize-pr-to-merge"
 FINAL = "verify-and-merge-pr-to-main"
-VERSIONED = (READY, MERGE, SCOPE, VERIFY, FORK, REPAIR)
-WORKFLOWS = (AUTHORIZE, SCOPE, VERIFY, REPAIR, FORK, FINAL)
+COLLECT = "collect-intake-security"
+VALIDATE = "validate-intake-security"
+VERSIONED = (READY, MERGE, SCOPE, VERIFY, FORK, REPAIR, VALIDATE)
+WORKFLOWS = (AUTHORIZE, COLLECT, VALIDATE, SCOPE, VERIFY, REPAIR, FORK, FINAL)
 POLICY = {"baseBranch": "repository-default", "requireReportedChecks": False}
 
 
@@ -22,7 +25,7 @@ def compose(root, index, versions):
     adapter = root / "adapters/overcut"
     if read(root / "spec/pr-delivery.json") != POLICY:
         raise ValueError("Unsupported PR delivery policy")
-    before = qualify(root, index)["versions"]
+    before = release_baseline(root, index)
     if set(versions) != set(VERSIONED) or any(type(versions[k]) is not int or versions[k] <= before[k] for k in versions):
         raise ValueError("Supply new versions for the coordinated release")
     workflows = {k: read(adapter / index["workflows"][k]["file"]) for k in WORKFLOWS}
@@ -39,8 +42,8 @@ def compose(root, index, versions):
     item["script"] = replace(item["script"], "PR to Merge requires an open, non-draft PR with an eligible source branch.",
         "PR to Merge requires an open, non-draft PR into the repository default branch with an eligible source branch.")
 
-    for key in ("snapshot", "decide"):
-        item = steps[SCOPE][key]
+    for workflow, step in ((SCOPE, "snapshot"), (SCOPE, "decide"), (COLLECT, "collect"), (VALIDATE, "inspect")):
+        item = steps[workflow][step]
         item["script"] = replace(item["script"], "label!='pr-to-merge-authorized' or v['base']['ref']=='main'",
             "label!='pr-to-merge-authorized' or (isinstance(v['base']['repo']['default_branch'],str) and "
             "bool(v['base']['repo']['default_branch']) and v['base']['ref']==v['base']['repo']['default_branch'])")
@@ -57,7 +60,11 @@ def compose(root, index, versions):
             '    if label == "pr-to-merge-authorized":\n'
             '        default = p["base"]["repo"]["default_branch"]\n'
             '        require(isinstance(default, str) and default and p["base"]["ref"] == default)')
-        item["script"] = render_ci(text, adapter) if key == VERIFY else text
+        if key == VERIFY:
+            text = replace(text, f"""    assessed=output(reader,risk,'{before[VALIDATE]}',"inspect")""",
+                           f"""    assessed=output(reader,risk,'{versions[VALIDATE]}',"inspect")""")
+            text = render_ci(text, adapter)
+        item["script"] = text
     item = steps[REPAIR]["deliver-fix"]
     item["script"] = replace(item["script"], '.base.ref=="main"',
         '(.base.repo.default_branch|type=="string" and length>0) and .base.ref==.base.repo.default_branch')
@@ -85,6 +92,15 @@ def compose(root, index, versions):
     return workflows, parents
 
 
+def release_baseline(root, index):
+    adapter = root / "adapters/overcut"
+    versions = qualify(root, index)["versions"]
+    verify, = read(adapter / index["workflows"][VERIFY]["file"])["workflow"]["definition"]["steps"]
+    version, = re.findall(r"""^    assessed=output\(reader,risk,'(\d+)',"inspect"\)$""",
+                          verify["params"]["script"], re.MULTILINE)
+    return versions | {VALIDATE: int(version)}
+
+
 def render_ci(text, adapter):
     start_marker, end_marker = "# Begin PR CI policy\n", "# End PR CI policy\n"
     start = text.index(start_marker) if start_marker in text else text.index("def gate():")
@@ -96,10 +112,14 @@ def render_ci(text, adapter):
     text = text[:start] + block + "\n" + text[end:].lstrip("\n")
     text = replace(text, '    require(len({r["id"] for r in rows})==len(rows))',
         '    require(rows or not data["workflow_runs"])\n    require(len({r["id"] for r in rows})==len(rows))')
-    text = replace(text, '    return label, expected_head(reader, steps[-2], decision)',
-        '    return label, expected_head(reader, steps[-2], decision), decision["base"]')
-    text = replace(text, '    label,sha=authorize(reader)', '    label,sha,authorized_base=authorize(reader)')
-    text = replace(text, '    identity=target()', '    identity=target()\n    require(identity[2]==authorized_base)')
+    text = replace(text, '    return label, head, assessed["base"]',
+        '    return label, head, assessed["base"], decision["base"]')
+    text = replace(text, '    label,sha,assessed_base=authorize(reader)', '    label,sha,assessed_base,authorized_branch=authorize(reader)')
+    text = replace(text, 'legacy=True), None', 'legacy=True), None, None')
+    text = replace(text, '    identity=target()\n    check_current_risk()',
+        '    identity=target()\n    require(authorized_branch is None or identity[2]==authorized_branch)\n    check_current_risk()')
+    text = replace(text, '    if decision["status"] == "green":\n        result=',
+        '    if decision["status"] == "green":\n        check_current_risk()\n        result=')
     text = replace(text, '    return (p["id"],', '    global public_repo\n    public_repo = p["base"]["repo"].get("private") is False\n    return (p["id"],')
     text = replace(text, 'def github(path, post=False):', 'def github(path, post=False, authenticated=True):')
     text = replace(text, '    if token:\n        headers', '    if token and authenticated:\n        headers')
@@ -156,6 +176,12 @@ pr=$latest
 
 payload=$(jq -c --arg sha "$head" '"""),
         ("GitHub created the merge commit on main.", "GitHub created the merge commit on the repository default branch."),
+        ('if ! INTAKE_EXPECTED_HEAD="$head" python3', 'if ! INTAKE_EXPECTED_HEAD="$head" INTAKE_EXPECTED_BASE="$base" INTAKE_EXPECTED_BRANCH="$target_branch" python3'),
+        ('if (item["head"]["sha"] != os.environ["INTAKE_EXPECTED_HEAD"] or item["state"] != "open"',
+         'if (item["head"]["sha"] != os.environ["INTAKE_EXPECTED_HEAD"] or item["state"] != "open"\n'
+         '            or item["base"]["sha"] != os.environ["INTAKE_EXPECTED_BASE"]\n'
+         '            or item["base"]["ref"] != os.environ["INTAKE_EXPECTED_BRANCH"]\n'
+         '            or item["base"]["repo"]["default_branch"] != os.environ["INTAKE_EXPECTED_BRANCH"]'),
     )
     for old, new in edits:
         text = replace(text, old, new)

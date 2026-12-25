@@ -43,6 +43,7 @@ github_status() {
 '''
 merge_stub = r'''
 sleep() { SECONDS=$((SECONDS+31)); }
+mock_intake() { [[ "$INTAKE_EXPECTED_BRANCH" == release/stable ]]; }
 github() {
   case "$1 $2" in
     "GET $repo/pulls/2") printf '%s' "$PULL" > "$response" ;;
@@ -87,6 +88,7 @@ authorizer = authorizer[:authorizer.index("github_status() {")] + auth_stub + au
     authorizer.index('status=$(github_status GET "$repo_api/collaborators/'):]
 
 verifier = verifier[:verifier.index("github() {")] + merge_stub + verifier[verifier.index("get() {"):]
+verifier = verifier.replace("python3 -I - <<'INTAKE'", "mock_intake <<'INTAKE'")
 verifier = verifier.replace("deadline=$((SECONDS + 1500))", "deadline=$((SECONDS + 90))")
 
 

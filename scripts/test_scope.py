@@ -8,10 +8,10 @@ import sys
 root = Path(__file__).resolve().parents[1]
 adapter = root / "adapters/overcut"
 sys.path[:0] = [str(adapter), str(root / "scripts")]
-from pr_delivery_candidate import SCOPE, VERSIONED, compose, qualify
+from pr_delivery_candidate import SCOPE, VERSIONED, compose, release_baseline
 
 index = json.loads((adapter / "index.json").read_text())
-published = qualify(root, index)["versions"]
+published = release_baseline(root, index)
 release = {key: published[key] + 1 for key in VERSIONED}
 steps = {
     s["id"]: s["params"]
@@ -109,7 +109,7 @@ def api(p, method="GET", data=None):
         )
     if p == item + "/files?per_page=100":
         return [
-            dict(filename="chess.py", status="added", additions=1, deletions=0, patch=E.get("PATCH", "@@ -0,0 +1 @@\\n+def play_chess(): pass"))
+            dict(filename="chess.py", status="added", additions=1, deletions=0, patch=E.get("PATCH", "@@ -0,0 +1 @@\n+def play_chess(): pass"))
         ]
     if p == "/labels?per_page=100":
         return [dict(name="out-of-scope")]
