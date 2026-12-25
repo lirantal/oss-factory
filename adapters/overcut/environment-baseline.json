@@ -30,7 +30,7 @@
       "advisory-bind": "cmy3c1q3n003g7czeozdytqp5",
       "advisory-scope": "cmy3c1s6h003qhx2kgbq3ni2x",
       "advisory-scope-comment": "cmy3c1s3j003j7cze613zh1gh",
-      "advisory-verification": "cmy3c1s81004113tix5vt7e09",
+      "advisory-verification": "cmy3hgsut005lhx2k13z5fb9g",
       "advisory-invalid-comment": "cmy3c1sg5003m7czea8wqer1h",
       "advisory-close": "cmy3c1ubb003thx2k9xemijpp",
       "advisory-metadata": "cmy3c1usc003whx2kzkya2j7m",
@@ -42,7 +42,7 @@
       "advisory-fixed-version": "cmy3c1x5v0042hx2kpla86f39",
       "advisory-publish": "cmy3c1yry0045hx2khsv1l2k4",
       "advisory-thank": "cmy3c1z52004a13ti0o5hyb1e",
-      "advisory-remediation": "cmy2rwssl001dsue2o8cpuw82",
+      "advisory-remediation": "cmy3hgsp6005i7cze2qskdnko",
       "advisory-wake": "cmy2vx68u00747h46iwtcvdl0",
       "collect-intake-security": "cmy3dh3u9004u13ti7vhj2mwq",
       "assess-intake-security": "cmy3c1ntc003d7cze8enqzmd8",
@@ -79,6 +79,6 @@
     "credentials": "069bd5eab354fa878b78c210ce90d61ba9ac47dd6d17e50977b8321b0c9d59b6",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },
-  "indexDigest": "b18c71b1cb3451387a70d04043d746af7ba0dda6eb2fc55fb7ff6a68d22f64b2",
-  "roleBaselineDigest": "07e9d3c11afdc43f46114adea26fab180e2bb8963b4b30fdfd764f6461283fa5"
+  "indexDigest": "66f4c3288192c6268da5fd883428fdb86c2c16bbab72b08b2790db4f1d115e22",
+  "roleBaselineDigest": "e02dce84395a5e37211c9a44a54d7e5214d1a5e2da3a5527f66ab2f6cb3f8ec0"
 }

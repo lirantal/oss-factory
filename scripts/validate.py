@@ -19,7 +19,9 @@ from overcut_projection import id_map, ordered_steps, project_orchestration, pro
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "adapters/overcut"))
 from review_ownership import load as load_ownership
-from native_advisory import load_native, supervisor, definitions, remediation, continuation
+from native_advisory import (PRIVATE_DESIGNER, PRIVATE_DESIGNER_MODEL, PRIVATE_DESIGNER_NAME,
+                             PRIVATE_DESIGNER_TOOLS, PRIVATE_IMAGE_SERVER,
+                             load_native, supervisor, definitions, remediation, continuation)
 
 SECRET_PATTERN = re.compile(
     r"github_pat_[A-Za-z0-9_]{25,}|gh[pousr]_[A-Za-z0-9]{25,}"
@@ -38,6 +40,15 @@ def check(root=ROOT):
     native, plan = load_native(root)
     spec = read(root / "spec" / "factory.json")
     index = read(adapter / "index.json")
+    designer = index["agents"].get(PRIVATE_DESIGNER)
+    if designer:
+        profile = read(adapter / designer["file"])
+        require(profile["name"] == PRIVATE_DESIGNER_NAME and profile["active"] is True
+                and profile["baseAgentType"] == "Custom" and profile["modelKey"] == PRIVATE_DESIGNER_MODEL
+                and set(profile["availableTools"]) == set(PRIVATE_DESIGNER_TOOLS)
+                and profile["secrets"] == profile["skills"] == []
+                and len(profile["mcpServers"]) == 1 and PRIVATE_IMAGE_SERVER in index["customMcpServers"],
+                "Invalid private advisory designer binding")
     bindings = {k: index["workflows"]["advisory-" + k]["sourceId"] for k in native["workers"]}
     parent = supervisor(native, plan, bindings)
     intake = read(root / "spec/intake-security.json")
@@ -67,7 +78,7 @@ def check(root=ROOT):
     saved = read(adapter / index["orchestrations"]["advisory-intake"]["file"])["orchestration"]["definition"]
     require(all(saved[key] == parent[key] for key in parent),
             "Advisory supervisor drift")
-    for key, worker in definitions(native):
+    for key, worker in definitions(native, private_report=designer is not None):
         published = read(adapter / index["workflows"]["advisory-"+key]["file"])["workflow"]["definition"]
         params = worker["steps"][0]["params"]
         if split:
@@ -79,7 +90,8 @@ def check(root=ROOT):
     implementation = index["workflows"][native["implementation"]]
     current = read(adapter / implementation["file"])["workflow"]["definition"]
     require(not implementation["secrets"] and all(current.get(k) == v for k, v in
-            remediation(native, index).items()), "Private remediation workflow drift")
+            remediation(native, index, private_report_agent=designer and designer["sourceId"]).items()),
+            "Private remediation workflow drift")
     load_ownership(adapter, spec, index)
     graph = resolve_environment(spec, read(root / "spec/environment.json"))
     resolve_github_tokens(root, spec, graph, read(adapter / "environment-baseline.json")["credentialNames"])

@@ -480,6 +480,117 @@ class Case(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     validate_task(dict(task, **change), self.env, CONFIG["targets"])
 
+    def test_private_report_preserves_markdown_and_limits_attachment_requests(self):
+        from tempfile import TemporaryDirectory
+        from advisory_report import check_report, write_report
+
+        first = "https://github.com/user-attachments/assets/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        second = "https://user-images.githubusercontent.com/123/synthetic.png"
+        foreign = "https://other.example/ignored.png"
+        markdown = ("# Synthetic report\n\n" + "Original observations. " * 300 + "\n\n"
+                    f"![primary]({first})\n![reference][fixture]\n"
+                    f"[fixture]: {second}\n<img src='{foreign}'>\n"
+                    f"![duplicate]({first})\n")
+        png = b"\x89PNG\r\n\x1a\nsynthetic payload"
+        calls = []
+
+        def download(url):
+            calls.append(url)
+            return ("png", png) if url == first else None
+
+        with TemporaryDirectory() as work:
+            task = Path(work) / "advisory-task.json"
+            task.write_bytes(b"case-bound synthetic brief")
+            write_report(markdown, task, download=download)
+            self.assertEqual(calls, [first, second])
+            manifest = check_report(task)
+            self.assertEqual([row["status"] for row in manifest["images"]],
+                             ["available", "unavailable", "unavailable"])
+            report = task.with_name("advisory-report")
+            self.assertEqual((report / "report.md").read_bytes(), markdown.encode())
+            self.assertNotIn(first, (report / "manifest.json").read_text())
+            sandbox = {"__name__": "advisory_image_canary"}
+            code = "\n".join((HERE / file).read_text() for file in
+                             ("advisory_report.py", "advisory_image_mcp.py"))
+            exec(code, sandbox)
+            from base64 import b64decode
+            (report / "image-1.ocr.txt").write_text("Synthetic screenshot words")
+            transcript, content = sandbox["image_content"](1, task)
+            self.assertIn("Synthetic screenshot words", transcript["text"])
+            self.assertEqual(sandbox["image_content"](1, task, False), [transcript])
+            self.assertEqual((content["type"], content["mimeType"], b64decode(content["data"])),
+                             ("image", "image/png", png))
+            for index in (True, "../manifest.json", 2):
+                with self.assertRaises(ValueError):
+                    sandbox["image_content"](index, task)
+            with self.assertRaises(FileExistsError):
+                write_report("replacement", task, download=download)
+            image = report / manifest["images"][0]["file"]
+            image.write_bytes(png + b"changed")
+            with self.assertRaisesRegex(ValueError, "Changed private image"):
+                check_report(task)
+            image.write_bytes(png)
+            task.write_text("different case")
+            with self.assertRaisesRegex(ValueError, "Changed private report"):
+                check_report(task)
+
+    def test_private_report_candidate_does_not_change_production_binding(self):
+        from compile_advisory_evidence import build
+
+        candidate = build()
+        verifier = candidate["advisory-verification.json"]["workflow"]["definition"]["steps"][0]
+        code = verifier["params"]["script"].split("\n", 2)[2].rsplit("\nWORKER", 1)[0]
+        compile(code, "advisory-verification", "exec")
+        fix = candidate["advisory-remediation.json"]["workflow"]["definition"]
+        self.assertEqual([step["id"] for step in fix["steps"]],
+                         ["validate", "clone", "revision", "ocr", "design", "cleanup", "implement"])
+        self.assertNotEqual(fix["steps"][4]["params"]["agentId"], fix["steps"][-1]["params"]["agentId"])
+        self.assertEqual(fix["statusUpdateMethod"], "none")
+        self.assertFalse(fix["allowTaskOutcome"])
+        self.assertEqual(candidate["designer.json"]["secrets"], [])
+        self.assertEqual(candidate["image-server.json"]["allowedTools"], ["read_advisory_image"])
+        self.assertNotIn("advisory-report", dict(definitions(CONFIG))["verification"]["steps"][0]["params"]["script"])
+
+    def test_signed_github_asset_redirect_is_bound_to_the_requested_image(self):
+        from advisory_report import AttachmentRedirect, attachment_url
+        from urllib.request import Request
+
+        identity = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        source = Request(f"https://github.com/user-attachments/assets/{identity}")
+        target = f"https://github-production-user-asset-6210df.s3.amazonaws.com/1/2-{identity}.png?signature=test"
+        handler = AttachmentRedirect()
+        self.assertFalse(attachment_url(target))
+        accepted = handler.redirect_request(source, None, 302, "", {}, target)
+        self.assertEqual(accepted.full_url, target)
+        for url in (target.replace(identity, "ffffffff-bbbb-cccc-dddd-eeeeeeeeeeee"),
+                    target.replace("s3.amazonaws.com", "s3.amazonaws.com.example"), target.split("?")[0]):
+            self.assertIsNone(handler.redirect_request(source, None, 302, "", {}, url))
+
+    def test_compiled_private_report_receipt_omits_evidence(self):
+        import os
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        definition = dict(definitions(CONFIG, private_report=True))["verification"]
+        script = definition["steps"][0]["params"]["script"]
+        source = script.split("\n", 2)[2].rsplit("\nWORKER", 1)[0]
+        before, main = source.rsplit('if __name__ == "__main__":\n', 1)
+        namespace = {"__name__": "advisory_receipt_fixture"}
+        self.item.update(summary="Correct invoice rounding", description="Private synthetic report marker.")
+        with TemporaryDirectory() as work:
+            path = Path(work) / "advisory-task.json"
+            receipt = Path(work) / "receipt.json"
+            with patch.dict(os.environ, dict(self.env, OC_OUTPUT_FILE=str(receipt))):
+                exec(before, namespace)
+                save = namespace["save_task"]
+                namespace.update(api=self.request, ASSET=path,
+                                 save_task=lambda task, env, targets: save(task, env, targets, path))
+                exec('if True:\n' + main, namespace)
+            written = path.with_name("advisory-report") / "report.md"
+            self.assertEqual(written.read_text(), self.item["description"])
+            self.assertEqual(json.loads(receipt.read_text()), dict(stage="verification", result="needs-remediation",
+                                                                  asset="advisory-task.json"))
+
     def test_merge_event_readback(self):
         self.created = True
         self.pr.update(merged=True, state="closed")

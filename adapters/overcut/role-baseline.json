@@ -12,8 +12,10 @@
     "kind": "Bot",
     "login": "overcut-ai[bot]"
   },
-  "customMcpServers": [],
-  "bindings": "2b4109be3a20606318c914ffef4572db219565ba8e6c3a4841a5ddbeaf615c0a",
+  "customMcpServers": [
+    "advisory-private-images"
+  ],
+  "bindings": "cc217374f54349848f94665bb43461e4fd4c209ce5061d69b2ab09e99ec2f63d",
   "tools": "2d3f9807d4784b7a8e9e5559f46e071e56863a33998813cf454d24f1f2520e2a",
   "agents": {
     "senior-developer": {
@@ -71,6 +73,10 @@
     "intake-security-assessor": {
       "binding": "39d3f0e4e9ba8adfa094e8da1de1283e68a84afb73fb221dadbef4aa86cf2e1d",
       "sha256": "7ba76138eaf41d3bd0a1477f71d7ee778a3ed91c646db9cad61c61a46b2b3164"
+    },
+    "advisory-private-designer": {
+      "binding": "accee8c381dd094d7cbd33d256504cbae633eadeb3ce8d3e9318ae269a715c24",
+      "sha256": "2606ee5d3b652c7532f576d8344471be7e572d8b9d2be88f91685cd0ae347856"
     }
   },
   "workflows": {
@@ -163,8 +169,8 @@
       "sha256": "1cadc108e90bf86c4a1a7c4ae581e6eae7eaf83448c35a35080915eadc811a3c"
     },
     "advisory-verification": {
-      "binding": "b914d6a45f76aac06a5796d0ee3b437ac4fc8e8f37dc99d28020fb10bbdca017",
-      "sha256": "a4ff8c1b4999e33599dc41b8d6167e77b807a15b7dbeaa7c991baa9fe4b2437e"
+      "binding": "e0140e382a91c5ec7df7777f666fe353a8ac31d0d8514c39de503c30b0fdde89",
+      "sha256": "980c8aee7bcbce50810bd862553f3eec3464cbf8e3d7f70496350a915515f0c8"
     },
     "advisory-invalid-comment": {
       "binding": "eaf662144cd95d61d6ded138c7da7df3cfb9c2b6ef7dd3e67206976e56bd57f9",
@@ -211,8 +217,8 @@
       "sha256": "ae9d16395f225551a5fb63d3347ff003a7088f24ad89b6c8a9729170bd18fe6e"
     },
     "advisory-remediation": {
-      "binding": "3f969084416d0a395389f96bd108dc1e0958b36e9cc6d102e4127679698f1b51",
-      "sha256": "2813f613299b33f6b5c3704f42f079d8b2470987632e66debb89c29881bec0e5"
+      "binding": "da9d905946a03e0f98c83b3b0b207e79b8aefbb2d8884bb0a133fc67cbf70ad8",
+      "sha256": "03c44b66f65f8d681dcaac80a51509f068e04338bbc277f259495fb94f8a66eb"
     },
     "advisory-wake": {
       "binding": "61093e09c317972228027b5ec760a77ac7a105e90ec6db156331aac94b0933d0",

@@ -25,7 +25,10 @@ def definitions(spec, model):
             or type(model["formatVersion"]) is not int or model["formatVersion"] != 2
             or set(model["roles"]) != set(spec["agents"])):
         raise ValueError("Unsupported or incomplete role inventory")
-    if model["models"] != {"project-default": {"selection": "project-default"}}:
+    models = {"project-default": {"selection": "project-default"}}
+    if "advisory-private-designer" in model["roles"]:
+        models["advisory-vision"] = {"selection": "advisory-vision"}
+    if model["models"] != models:
         raise ValueError("Unbound role model selection")
     if not isinstance(model["tools"], dict) or not all(
             re.fullmatch("[a-z0-9-]+", key) and re.fullmatch("[a-z0-9-]+", group)
@@ -48,10 +51,14 @@ def definitions(spec, model):
                 role["model"] not in model["models"]):
             raise ValueError("Unsupported base role or model selection")
         explicit = role["explicit"]
+        advisory = key == "advisory-private-designer"
+        if role["model"] != ("advisory-vision" if advisory else "project-default"):
+            raise ValueError("Unexpected role model assignment")
         if (not isinstance(explicit, dict) or set(explicit) != set(EXPLICIT)
                 or not all(unique_strings(explicit[field]) for field in EXPLICIT)
                 or set(explicit["tools"]) - model["tools"].keys()
-                or explicit["integrations"] or explicit["credentials"]):
+                or explicit["integrations"] != (["advisory-screenshot-reader"] if advisory else [])
+                or explicit["credentials"]):
             raise ValueError("Missing, duplicate or unmapped role grant")
         if explicit["skills"] != ([SKILL] if key == SECURE else []):
             raise ValueError("Skill attachment drift")

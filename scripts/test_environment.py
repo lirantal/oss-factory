@@ -26,6 +26,8 @@ class ProjectSettings(unittest.TestCase):
         for section, count in (("agents", 13), ("workflows", 36), ("orchestrations", 15)):
             if "collect-intake-security" in self.index["workflows"]:
                 count += {"agents": 1, "workflows": 3, "orchestrations": 0}[section]
+            if section == "agents" and "advisory-private-designer" in self.index["agents"]:
+                count += 1
             self.assertEqual(len(candidate["activation"][section]), count)
             self.assertEqual(candidate["activation"][section],
                              {r["sourceId"]: True for r in self.index[section].values()})

@@ -40,12 +40,20 @@ def inspect(adapter, spec, index, model, tasks):
     load_ownership(adapter, spec, index)
     lock = read(adapter / "role-baseline.json")
     bindings = read(adapter / "role-bindings.json")
+    bound_models = {"project-default": index["model"]["key"]}
+    bound_integrations = {}
+    if "advisory-private-designer" in index["agents"]:
+        from native_advisory import PRIVATE_DESIGNER_MODEL
+        bound_models["advisory-vision"] = PRIVATE_DESIGNER_MODEL
+        role = read(adapter / index["agents"]["advisory-private-designer"]["file"])
+        image_server, = role["mcpServers"]
+        bound_integrations["advisory-screenshot-reader"] = image_server
     if (type(lock["formatVersion"]) is not int or lock["formatVersion"] != 2
             or lock["projectId"] != PROJECT or lock["project"] != index["project"]
             or lock["bindings"] != digest(bindings) or lock["tools"] != digest(model["tools"])
             or lock["model"] != index["model"] or lock["reviewBot"] != index["identities"]["reviewBot"]
             or lock["customMcpServers"] != index["customMcpServers"]
-            or bindings["models"] != {"project-default": index["model"]["key"]}
+            or bindings["models"] != bound_models or bindings.get("integrations", {}) != bound_integrations
             or bindings["tools"].keys() != model["tools"].keys()
             or len(set(bindings["tools"].values())) != len(bindings["tools"])):
         raise ValueError("Role catalog, project, model or tool binding drift")

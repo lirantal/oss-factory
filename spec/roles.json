@@ -3,6 +3,9 @@
   "models": {
     "project-default": {
       "selection": "project-default"
+    },
+    "advisory-vision": {
+      "selection": "advisory-vision"
     }
   },
   "tools": {
@@ -270,6 +273,25 @@
         "tools": [],
         "skills": [],
         "integrations": [],
+        "credentials": []
+      }
+    },
+    "advisory-private-designer": {
+      "name": "Advisory Private Designer",
+      "description": "Read private advisory evidence and plan a defensive correction.",
+      "baseRole": "custom",
+      "model": "advisory-vision",
+      "instructions": "Assess only this advisory and return a defensive correction plan.",
+      "explicit": {
+        "tools": [
+          "read-file",
+          "list-directory",
+          "code-search"
+        ],
+        "skills": [],
+        "integrations": [
+          "advisory-screenshot-reader"
+        ],
         "credentials": []
       }
     }

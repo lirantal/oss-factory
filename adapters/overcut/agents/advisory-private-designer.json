@@ -1,0 +1,19 @@
+{
+  "name": "Advisory Private Designer",
+  "description": "Read private advisory evidence and plan a defensive correction.",
+  "active": true,
+  "baseAgentType": "Custom",
+  "modelKey": "azure-openai-gpt-5.4",
+  "additionalInstructions": "Assess only this advisory and return a defensive correction plan.",
+  "availableTools": [
+    "read_file",
+    "list_dir",
+    "code_search"
+  ],
+  "color": null,
+  "skills": [],
+  "mcpServers": [
+    "cmy3eo5tm005i13tikfnp8y69"
+  ],
+  "secrets": []
+}

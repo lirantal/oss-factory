@@ -139,7 +139,7 @@ def to_snapshot(spec):
     }
 
 
-def build(spec_path, destination, *, review=None, intake_security=False):
+def build(spec_path, destination, *, review=None, intake_security=False, advisory_evidence=None):
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     if spec.get("formatVersion") != 1:
         raise ValueError("Unsupported factory spec version")
@@ -171,6 +171,18 @@ def build(spec_path, destination, *, review=None, intake_security=False):
     preview["steps"]["verification"]["needs-remediation"] = native["implementation"]
     preview["steps"]["request-cve"]["existing"] = "public-fix"
     preview["steps"][native["implementation"]] = {"ready": "verification"}
+    if advisory_evidence is not None:
+        candidate = json.loads(advisory_evidence.read_text(encoding="utf-8"))
+        steps = candidate["workflow"]["definition"]["steps"]
+        preview["privateEvidenceSteps"] = [step["name"] for step in steps]
+        preview["privateEvidenceCandidate"] = True
+    elif "advisory-private-designer" in spec["agents"]:
+        steps = spec["workflows"][native["implementation"]]["executionOrder"]
+        labels = {"validate": "Validate private task", "clone": "Clone bound repository",
+                  "revision": "Verify advisory checkout", "ocr": "Transcribe private screenshots",
+                  "design": "Design private remediation", "cleanup": "Remove raw evidence",
+                  "implement": "Implement and test correction"}
+        preview["privateEvidenceSteps"] = [labels.get(step["key"], step["key"]) for step in steps]
     preview["steps"]["bind"] = {"bound": "scope"}
     for stage in native["continuation"]["labels"]:
         preview["steps"]["bind"]["resume-" + stage] = stage
@@ -209,5 +221,7 @@ if __name__ == "__main__":
     parser.add_argument("--spec", type=Path, default=ROOT / "spec" / "factory.json")
     parser.add_argument("--output", type=Path, default=DIRECTORY / "dist")
     parser.add_argument("--intake-security", action="store_true", help="show proposed intake routing")
+    parser.add_argument("--advisory-evidence", type=Path, help="show the compiled private remediation candidate")
     options = parser.parse_args()
-    build(options.spec, options.output, intake_security=options.intake_security)
+    build(options.spec, options.output, intake_security=options.intake_security,
+          advisory_evidence=options.advisory_evidence)
