@@ -4,7 +4,14 @@ import json
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
-from regression_support import reviewed_workflow_version, workflow
+from compile_pr_delivery import candidates, release_inputs
+from pr_delivery_candidate import FORK, MERGE, READY, REPAIR, SCOPE, VERIFY
+
+workflows, _ = candidates()
+_, versions = release_inputs()
+
+def workflow(name):
+    return workflows[name]["workflow"]["definition"]["steps"]
 
 verify, = workflow("verify-ci")
 assert verify["action"] == "script.run"
@@ -38,13 +45,13 @@ def test(case, expected, writes=0, *, merge=False):
             steps.insert(3, dict(id="delivered", workflowId="cmxw6456r00cr13z0jqcaemf6", runId="fork",
                                  runStatus="Completed", causedByStepIds=["fixed"]))
         current["causedByStepIds"]=[steps[-2]["id"]]
-    instance = dict(id="instance", orchestrationId="cmxre6zbf03946356bd2s9v5a", orchestrationVersionNumber=10,
+    instance = dict(id="instance", orchestrationId="cmxre6zbf03946356bd2s9v5a", orchestrationVersionNumber=versions[READY],
                     itemKey="Github:pr:lirantal/demo#2", steps=steps)
     label = "pr-to-merge-authorized" if merge else "pr-to-ready-authorized"
     if merge:
-        instance.update(orchestrationId="cmxrpnxk903s454k1tayisjst", orchestrationVersionNumber=5)
+        instance.update(orchestrationId="cmxrpnxk903s454k1tayisjst", orchestrationVersionNumber=versions[MERGE])
     if case == "swapped_version":
-        instance["orchestrationVersionNumber"] = 10 if merge else 5
+        instance["orchestrationVersionNumber"] = versions[READY if merge else MERGE]
     if case == "child_instance":
         instance["orchestrationId"] = "review-child"
     if case == "child_result":
@@ -52,24 +59,24 @@ def test(case, expected, writes=0, *, merge=False):
     if case=="wrong_parent":
         current["causedByStepIds"]=["other"]
     decision = dict(verdict="in_scope", proceed=case!="no_scope", kind="pr", repository=repo,
-                    number="2", head="b"*40 if case in ("stale","after_fix","review_fix","old_review_fix","fork","fork_dry_run") else sha)
+                    number="2", base="master" if merge else ("release" if case=="retarget" else "main"), head="b"*40 if case in ("stale","after_fix","review_fix","old_review_fix","fork","fork_dry_run") else sha)
     def read(op,key):
         if op=="get_orchestration_instance":
             return instance
         job = next(s for s in steps if s["runId"] == key)
         action, version, data = {
-            "before": ("decide", "1" if case=="old_scope" else reviewed_workflow_version("assess-repository-scope"), decision),
-            "fixed": ("deliver-fix", {"review_fix": "10", "old_review_fix": "9"}.get(case, "2"),
+            "before": ("decide", str(versions[SCOPE] - (case == "old_scope")), decision),
+            "fixed": ("deliver-fix", {"review_fix": "10", "old_review_fix": "9"}.get(case, str(versions[REPAIR])),
                       dict(status="patch" if case.startswith("fork") else "pushed", preparedHead=sha)),
-            "first": ("verify", "1" if case=="old_retry" else reviewed_workflow_version("verify-ci"), dict(status="pending", head=sha)),
-            "fork": ("deliver", reviewed_workflow_version("deliver-fork-fix"), dict(stage="verified", dryRun=case=="fork_dry_run", commit=sha)),
+            "first": ("verify", str(versions[VERIFY] - (case == "old_retry")), dict(status="pending", head=sha)),
+            "fork": ("deliver", str(versions[FORK]), dict(stage="verified", dryRun=case=="fork_dry_run", commit=sha)),
         }[key]
         step=dict(id=key,stepId=action,action="script.run",runId=key,status="Completed")
         if op=="get_workflow_run":
             return dict(runId=key,workflowId=job["workflowId"],steps=[step],version=version,status="Completed")
         return dict(step,output=dict(exitCode=0,output=data))
     pr=dict(number=2,id=10,state="open",draft=False,merged=False,changed_files=1,
-            base=dict(repo=dict(full_name=repo),ref="main",sha="c"*40),head=dict(repo=fork,ref="topic",sha=sha),
+            base=dict(repo=dict(full_name=repo, default_branch=decision["base"]),ref=decision["base"],sha="c"*40),head=dict(repo=fork,ref="topic",sha=sha),
             labels=[] if case=="no_label" else [dict(name=label)])
     if case == "other_label":
         pr["labels"] = [dict(name="pr-to-ready-authorized" if merge else "pr-to-merge-authorized")]
@@ -93,6 +100,7 @@ def test(case, expected, writes=0, *, merge=False):
         row.update(status="in_progress",conclusion=None)
     if case=="wrong_fork":
         row["head_repository"]=dict(id=5,full_name="other/demo")
+    no_actions = {"empty", "external_green", "external_pending", "external_incomplete", "external_red"}
     posted=[]
     def github(path,post=False):
         if post:
@@ -107,7 +115,17 @@ def test(case, expected, writes=0, *, merge=False):
         if path.startswith("/pulls?"):
             return [pr,pr] if case=="ambiguous" else [pr]
         if path.startswith("/actions/runs?"):
-            return dict(total_count=1,workflow_runs=[row])
+            return dict(total_count=0, workflow_runs=[]) if case in no_actions else dict(total_count=1, workflow_runs=[row])
+        if "/check-runs?" in path:
+            rows = [dict(head_sha=sha, status="completed", conclusion="success")] if case == "external_green" else []
+            if case == "external_pending":
+                rows = [dict(head_sha=sha, status="in_progress", conclusion=None)]
+            if case == "external_incomplete":
+                return dict(total_count=1, check_runs=[])
+            return dict(total_count=len(rows), check_runs=rows)
+        if path.endswith("/status?per_page=100"):
+            rows = [dict(state="failure")] if case == "external_red" else []
+            return dict(total_count=len(rows), statuses=rows, sha=sha)
         if path=="/actions/runs/99":
             return dict(row,head_sha="d"*40) if case=="race" else row
         if path.startswith("/actions/runs/99/jobs"):
@@ -138,6 +156,8 @@ def test(case, expected, writes=0, *, merge=False):
         assert result["status"]==expected and len(posted)==writes,(case,result,posted)
         if expected == "green":
             assert result["openReviewThreads"] == (["prior"] if case == "prior" else [])
+        if expected == "green":
+            assert result["noChecks"] == (case == "empty")
         if case=="failure":
             assert result["failures"][0]["job"]==1
             # The secret-free fixer independently checks the live label, head and failed jobs.
@@ -177,6 +197,11 @@ for merge in (False, True):
     for case in ("old_review_fix", "old_scope", "old_retry", "fork_dry_run"):
         test(case, "blocked", merge=merge)
     test("success", "green", merge=merge)
+    test("empty", "green", merge=merge)
+    test("external_green", "green", merge=merge)
+    test("external_pending", "pending", merge=merge)
+    test("external_red", "blocked", merge=merge)
+    test("external_incomplete", "blocked", merge=merge)
     test("pending", "pending", merge=merge)
     test("failure", "failed", merge=merge)
 test("retarget", "blocked", merge=True)

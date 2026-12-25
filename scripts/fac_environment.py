@@ -84,10 +84,13 @@ def resolve(spec, model):
         raise ValueError("Missing repository decisions")
     selected = []
     seen = set()
+    merge_base = spec["merge"]["baseBranch"]
     for key, row in repos.items():
         if (not re.fullmatch("[a-z0-9-]+", key) or set(row) != {"repository", "baseBranch", "optIn"}
                 or type(row["optIn"]) is not bool or row["repository"] not in inventory["workspaceInventory"]
-                or row["repository"].casefold() in seen or row["baseBranch"] != spec["merge"]["baseBranch"]):
+                or row["repository"].casefold() in seen
+                or not isinstance(row["baseBranch"], str) or not row["baseBranch"]
+                or (merge_base != "repository-default" and row["baseBranch"] != merge_base)):
             raise ValueError("Ambiguous or unsupported repository identity")
         seen.add(row["repository"].casefold())
         if row["optIn"]:

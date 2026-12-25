@@ -152,7 +152,7 @@
     "merge-orchestration": "The internal label starts the orchestration. Scope and CI must pass before review.",
     mergeVerify: "The merge workflow verifies the exact reviewed commit, current approval, open threads, branch rules, and CI.",
     "merge-ci": "The exact-head review, green checks, and GitHub mergeability determine whether the workflow can merge.",
-    "merge-done": "GitHub confirms a merge commit on main. The run records the merge commit SHA.",
+    "merge-done": "GitHub confirms a merge commit on " + data.prToMerge.baseBranch + ". The run records the merge commit SHA.",
     "merge-wait": "Pending, failed, or missing checks can clear on a later poll. The runner waits and checks again.",
     "merge-stale": "The head changed after review. Stop and request fresh authorization for the new head.",
   };
