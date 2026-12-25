@@ -191,7 +191,15 @@ def fix(get, target, issue, stage, posted):
         path = "/pulls/" + str(pr["number"])
         get(path + "/merge", "PUT", {"sha": head, "merge_method": "squash"})
         pr = get(path)
-    require(pr["merged"] and pr["head"]["sha"] == head and pr["merge_commit_sha"], "await-merge")
+    require(pr["merged"] and pr["head"]["sha"] == head, "await-merge")
+    # The 2026-03-10 pull response omits merge_commit_sha. Never substitute
+    # the PR head or the current base tip for the commit that landed.
+    if not pr.get("merge_commit_sha"):
+        events = pages(get, "/issues/" + str(int(pr["number"])) + "/events")
+        commits = {e.get("commit_id") for e in events if e["event"] == "merged"}
+        require(len(commits) == 1, "ambiguous-merge-event")
+        pr = dict(pr, merge_commit_sha=commits.pop())
+    require(re.fullmatch("[a-f0-9]{40}", pr["merge_commit_sha"] or ""), "invalid-merge-commit")
     return pr
 
 

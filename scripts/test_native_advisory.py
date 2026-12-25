@@ -323,6 +323,21 @@ class Case(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     validate_task(dict(task, **change), self.env, CONFIG["targets"])
 
+    def test_merge_event_readback(self):
+        self.created = True
+        self.pr.update(merged=True, state="closed")
+        events = [dict(event="merged", commit_id="c"*40)]
+        def get(path, *args):
+            if path.startswith("/issues/45/events?"):
+                return events
+            return self.request(path, *args)
+        result = w.fix(get, TARGET, "1", "merge", lambda message: True)
+        self.assertEqual(result["merge_commit_sha"], "c"*40)
+        events.append(dict(event="merged", commit_id="d"*40))
+        with self.assertRaisesRegex(w.Hold, "ambiguous-merge-event"):
+            w.fix(get, TARGET, "1", "release", lambda message: True)
+        self.assertFalse(self.writes)
+
     def test_compilation(self):
         index = json.loads((HERE / "index.json").read_text())
         ids = {k:index["workflows"]["advisory-"+k]["sourceId"] for k in CONFIG["workers"]}
