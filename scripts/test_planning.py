@@ -9,7 +9,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 import plan_review
-from compile_review import inputs
+from compile_review import ROOT, inputs
+from fac_ownership import read
 from fac_plan import classify, digest, package, timestamp, verify
 from review import PROJECT, render
 from review_impact import dependency_changes, impacts, risks
@@ -213,10 +214,10 @@ class Planning(unittest.TestCase):
         self.assertEqual(result["impact"]["pinnedConsumers"], ["deliver-fork-fix", "verify-ci"])
         self.assertEqual(len(result["operations"]), 3)
         self.assertTrue(all(op["action"] == "review-instructions" for op in result["operations"]))
+        versions = read(ROOT / "adapters/overcut/review-severity-observation.json")["versions"]
         for key in ("verify-ci", "deliver-fork-fix"):
-            self.assertEqual(result["impact"]["pins"][key][MERGE], 5)
-        self.assertEqual(result["impact"]["pins"]["verify-ci"][READY], 10)
-        self.assertEqual(result["impact"]["pins"]["deliver-fork-fix"][READY], 10)
+            self.assertEqual(result["impact"]["pins"][key][MERGE], versions[MERGE]["number"])
+            self.assertEqual(result["impact"]["pins"][key][READY], versions[READY]["number"])
         self.assertEqual(result["impact"]["affected"], sorted([*PARENTS, "deliver-fork-fix", "verify-ci"]))
         self.data["workflows"]["code-review"]["hasUnpublishedChanges"] = True
         result = self.run_plan()

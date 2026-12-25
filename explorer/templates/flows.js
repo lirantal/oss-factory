@@ -375,6 +375,43 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
     [names.scan]: "Clean scan or findings reported",
     [names.verify]: "Remediation verdict recorded",
   };
+  const intakeSequence = ["collect-intake-security", "assess-intake-security", "validate-intake-security"];
+  if (intakeSequence.every(id => w[id])) {
+    for (const view of [journey, ready, merge]) {
+      const entry = view.nodes.find(n => n.orchestration?.id === view.orchestrationId);
+      const first = view.edges.find(e => e.from === entry.id && e.to === "scope");
+      const offset = 128;
+      const move = p => Array.isArray(p) ? [p[0], p[1] + offset] : p;
+      view.height += offset;
+      for (const n of view.nodes) n.y += offset;
+      for (const band of view.bands ?? []) band.at = move(band.at);
+      for (const rail of view.rails ?? []) rail.points = rail.points.map(move);
+      for (const region of Object.values(view.regions ?? {})) {
+        if (region.y === 0) region.height += offset;
+        else region.y += offset;
+      }
+      for (const e of view.edges) {
+        for (const field of ["start", "end", "labelAt"]) if (e[field]) e[field] = move(e[field]);
+        if (e.points) e.points = e.points.map(move);
+      }
+      view.nodes.push(...intakeSequence.map((key, i) =>
+        node(key, 24 + 290 * i, 24, w[key].name, "workflow",
+          ["Read the authorized submission", "Judge without credentials", "Recheck and consume the decision"][i],
+          { width: 252, workflow: w[key] })));
+      view.nodes.push(node("intake-security-hold", 900, 24, "Maintainer review",
+        "hold", "Automation pauses", { width: 226 }));
+      view.edges.splice(view.edges.indexOf(first), 1,
+        edge(entry.id, intakeSequence[0], { out: "top", input: "bottom", caption: "Check intake security" }),
+        edge(intakeSequence[0], intakeSequence[1], { caption: "Evidence ready" }),
+        edge(intakeSequence[1], intakeSequence[2], { caption: "Decision sealed" }),
+        edge(intakeSequence[2], "scope", { out: "bottom", input: "top", caption: "Clear and current" }),
+        edge(intakeSequence[2], "intake-security-hold", { type: "hold", caption: "Review required" }));
+      view.routeMappings.push(
+        route(intakeSequence[0], intakeSequence[1], "ready", intakeSequence.slice(0, 2)),
+        route(intakeSequence[1], intakeSequence[2], "sealed", intakeSequence.slice(1)),
+        route(intakeSequence[2], names.scope, "clear-current-assessment", [intakeSequence[2], "scope"]));
+    }
+  }
   const views = { journey, ready, merge, manual, pr };
   for (const item of Object.values(data.orchestrations)) {
     const key = "routes-" + item.id;
@@ -463,11 +500,27 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
 };
 
 window.advisoryRoute = (plan, results) => {
-  const path = ["bind"];
+  const path = [plan.entry ?? "bind"];
   for (const outcome of results) {
     const next = plan.steps[path.at(-1)]?.[outcome];
     if (!next) throw Error("Invalid advisory outcome");
     path.push(next);
   }
+  return path;
+};
+
+window.intakeSecurityRoute = (plan, parent, outcome) => {
+  const next = {
+    "issue-to-pr-implementation": "Assess Repository Scope → Automated Ticket Triage",
+    "pr-to-ready": "Assess Repository Scope → Verify CI → Code Review",
+    "pr-to-merge": "Assess Repository Scope → Verify CI → Code Review → Verify and Merge",
+    "advisory-intake": "Authorize Advisory → Assess Advisory Scope → Check Advisory Evidence",
+  };
+  const entry = parent === "advisory-intake" ? "Owner command or verified resume event" : "Signed authorization event";
+  if (!plan.parents.includes(parent) || !Object.hasOwn(next, parent)) throw Error("Unknown intake route");
+  const path = [entry, ...Object.values(plan.workflows).map(worker => worker.name)];
+  if (outcome === "clear") path.push(next[parent]);
+  if (outcome === "review") path.push("Pause for maintainer review");
+  if (outcome && !Object.hasOwn(plan.decisions, outcome)) throw Error("Invalid intake result");
   return path;
 };

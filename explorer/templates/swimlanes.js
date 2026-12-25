@@ -3,9 +3,11 @@
 window.deliveryExamples = function deliveryExamples(key) {
   const issue = key === "journey", merge = key === "merge";
   const examples = {};
+  const split = window.FACTORY_SNAPSHOT?.workflows.some(w => w.id === "collect-intake-security");
+  const prefix = split ? "collect-intake-security assess-intake-security validate-intake-security " : "";
   const add = (id, name, route) => { examples[id] = { name, nodes: route.split(" ") }; };
   if (issue) {
-    const entry = "intake pass orchestrate scope";
+    const entry = "intake pass orchestrate " + prefix + "scope";
     const start = entry + " triage decide";
     const plan = "design design-handoff create";
     const reuse = "command " + start + " reuse reuse-handoff create";
@@ -29,7 +31,7 @@ window.deliveryExamples = function deliveryExamples(key) {
     add("unclear", "Unclear scope", "command " + entry + " scope-stop");
   } else {
     const p = merge ? "merge" : "pr";
-    const entry = p + "-command " + p + "Auth " + p + "-handoff " + (merge ? "merge-orchestration" : "pr-ready") + " scope";
+    const entry = p + "-command " + p + "Auth " + p + "-handoff " + (merge ? "merge-orchestration" : "pr-ready") + " " + prefix + "scope";
     const review = entry + " verifyCI review";
     const gate = merge ? " mergeVerify merge-ci" : " pr-checks";
     const finish = gate + " " + p + "-done";

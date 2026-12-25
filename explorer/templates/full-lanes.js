@@ -11,6 +11,13 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
     put(id, column, line);
   }
   const source = new Map(guide.nodes.map(n => [n.id, n]));
+  const splitIntake = source.has("collect-intake-security");
+  function intakeCards(line, start) {
+    put("collect-intake-security", start, line);
+    put("assess-intake-security", start + 1, line);
+    put("validate-intake-security", start + 2, line);
+    put("intake-security-hold", start + 3, line);
+  }
   // Leave a separate channel for cross-row routes beside centered conditions.
   const gap = 42, pitch = 176 + gap, width = 6 * pitch + 10;
   const height = 98, rowGap = 64, row = height + rowGap;
@@ -63,11 +70,13 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
     });
   }
   if (issue) {
-    lane("ISSUE   /   REQUEST AND AUTHORIZATION", "purple", 3, "entry");
+    lane("ISSUE   /   REQUEST AND AUTHORIZATION", "purple", splitIntake ? 5 : 3, "entry");
     put("opened", 0); put("command", 0, 1); put("issue-label", 0, 2);
     put("intake", 1, 1); put("pass", 2, 1, 1, "Trusted label"); put("orchestrate", 3, 1);
-    put("scope", 4, 1, 1, "Check repository fit"); put("triage", 5, 1, 1, "Find existing work");
-    put("reopen-stop", 1, 0); put("review-hold", 1, 2, 1, "Seek clarification"); put("scope-stop", 4, 2);
+    if (splitIntake) intakeCards(3, 1);
+    put("scope", 4, splitIntake ? 4 : 1, 1, "Check repository fit");
+    put("triage", 5, splitIntake ? 4 : 1, 1, "Find existing work");
+    put("reopen-stop", 1, 0); put("review-hold", 1, 2, 1, "Seek clarification"); put("scope-stop", splitIntake ? 3 : 4, splitIntake ? 4 : 2);
     fork("opened", "intake"); fork("issue-label", "intake");
     outside("triage", "decide", "Triage complete");
     lane("ISSUE   /   ANALYSIS AND ROUTING", "purple", 6, "routing");
@@ -168,11 +177,13 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
       start: [cx(a) + 90, a.y], points: [[cx(a) + 90, a.y - rowGap / 2], [cx(b), a.y - rowGap / 2]] }));
   } else if (source.has("scope")) {
     const p = merge ? "merge" : "pr";
-    lane("PULL REQUEST   /   REQUEST AND AUTHORIZATION", "blue", 2);
+    lane("PULL REQUEST   /   REQUEST AND AUTHORIZATION", "blue", splitIntake ? 3 : 2);
     put(p + "-command", 0, 0, 1, "Exact comment"); put(p + "-label", 0, 1, 1, "Public label");
     put(p + "Auth", 1, 0, 1, "Verify writer access"); put(p + "-denied", 1, 1, 1, "Ineligible request");
     put(p + "-handoff", 2, 0, 1, "Trusted label"); put(merge ? "merge-orchestration" : "pr-ready", 3);
-    put("scope", 4, 0, 1, "Check repository fit"); put("scope-stop", 5, 0);
+    if (splitIntake) intakeCards(1, 2);
+    put("scope", 4, splitIntake ? 2 : 0, 1, "Check repository fit");
+    put("scope-stop", 5, splitIntake ? 2 : 0);
     fork(p + "-label", p + "Auth");
     cross("scope", "verifyCI", "In scope");
     lane("PULL REQUEST   /   CI BEFORE REVIEW", "teal", 1);
@@ -245,6 +256,17 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
     put("landed", 0); put("main-ci", 1); put("release", 2, 0, 2); put("scan-target", 4, 0, 2);
     rail("landed", "release", "bottom", 20);
     rail("landed", "scan-target", "bottom", 40, undefined, 0, -28);
+  }
+  if (splitIntake) {
+    const enter = issue ? "orchestrate" : merge ? "merge-orchestration" : "pr-ready";
+    const drop = (a, b) => {
+      const y = b.y - rowGap / 2;
+      return { out: "bottom", input: "top", points: [[cx(a), y], [cx(b), y]] };
+    };
+    wire(enter, "collect-intake-security", drop);
+    wire("validate-intake-security", "scope", drop);
+    if (issue) wire("scope", "scope-stop", () => ({ out: "left", input: "right" }));
+    else wire("scope", "verifyCI", drop);
   }
   const index = new Map(nodes.map(n => [n.id, n]));
   const edges = connections.map(({ from, to, path, type, caption, detail }) => {

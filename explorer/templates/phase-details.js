@@ -112,6 +112,15 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
       ],
     ],
   ];
+  const originalIssueOrder = W.filter(w => !["collect-intake-security", "assess-intake-security",
+    "validate-intake-security"].includes(w.id));
+  const remap = target => typeof target === "number" ? W.findIndex(w => w.id === originalIssueOrder[target].id) : target;
+  function issueOutcomes(i) {
+    const id = W[i].id;
+    const prior = originalIssueOrder.findIndex(w => w.id === id);
+    if (prior < 0) return [["Evidence missing or suspicious", "Pause for maintainer review."]];
+    return extra[prior].map(([label, destination]) => [label, remap(destination)]);
+  }
   const edges = (i) =>
     !issue
       ? nextSteps(i)
@@ -121,7 +130,7 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
             r[1],
             true,
           ]),
-          ...extra[i],
+          ...issueOutcomes(i),
         ];
   function nextSteps(i) {
     const paths = links
@@ -199,7 +208,9 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
       labels = [["Out of scope", "Verified conflict"], ["Wait", "Uncertain or stale decision"],
         ["Failed decision", "Failed or missing decision"]];
     } else if (issue) {
-      labels = issueChoices[i];
+      const prior = originalIssueOrder.findIndex(w => w.id === id);
+      labels = prior < 0 ? [["Maintainer review", "Evidence missing or suspicious"]]
+        : issueChoices[prior].map(([label, ...reasons]) => [label, ...reasons.map(remap)]);
     } else {
       // Direct connections already have a caption. Preserve alternate
       // destinations, retries, and stops inside the owning workflow.

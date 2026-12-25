@@ -98,19 +98,19 @@ def api(p, method="GET", data=None):
             created_at="2026-01-01",
             draft=E.get("DRAFT", False),
             base=dict(repo=dict(full_name="demo/sample"), ref="main", sha="a" * 40),
-            head=dict(sha=E.get("SHA", "b" * 40)),
+            head=dict(sha=E.get("SHA", "b" * 40), ref="topic"),
             changed_files=1,
         )
     if p == item + "/files?per_page=100":
         return [
-            dict(filename="chess.py", patch="@@ -0,0 +1 @@\\n+def play_chess(): pass")
+            dict(filename="chess.py", status="added", additions=1, deletions=0, patch="@@ -0,0 +1 @@\n+def play_chess(): pass")
         ]
     if p == "/labels?per_page=100":
         return [dict(name="out-of-scope")]
     if p == path + "/labels" and data == {"labels": ["out-of-scope"]}:
         mocklabels.append("out-of-scope")
         return [dict(name=mocklabels[-1])]
-    if p == path + "/comments?per_page=100":
+    if p in {path + "/comments?per_page=100", item + "/comments?per_page=100", item + "/reviews?per_page=100"}:
         return []
     if p == path + "/comments" and data["body"].startswith("Thanks for the proposal."):
         comments.append(data["body"])

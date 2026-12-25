@@ -4,7 +4,7 @@ import json
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
-from regression_support import workflow
+from regression_support import reviewed_workflow_version, workflow
 
 verify, = workflow("verify-ci")
 assert verify["action"] == "script.run"
@@ -58,11 +58,11 @@ def test(case, expected, writes=0, *, merge=False):
             return instance
         job = next(s for s in steps if s["runId"] == key)
         action, version, data = {
-            "before": ("decide", "5" if case=="old_scope" else "6", decision),
+            "before": ("decide", "1" if case=="old_scope" else reviewed_workflow_version("assess-repository-scope"), decision),
             "fixed": ("deliver-fix", {"review_fix": "10", "old_review_fix": "9"}.get(case, "2"),
                       dict(status="patch" if case.startswith("fork") else "pushed", preparedHead=sha)),
-            "first": ("verify", "7" if case=="old_retry" else "8", dict(status="pending", head=sha)),
-            "fork": ("deliver", "11", dict(stage="verified", dryRun=case=="fork_dry_run", commit=sha)),
+            "first": ("verify", "1" if case=="old_retry" else reviewed_workflow_version("verify-ci"), dict(status="pending", head=sha)),
+            "fork": ("deliver", reviewed_workflow_version("deliver-fork-fix"), dict(stage="verified", dryRun=case=="fork_dry_run", commit=sha)),
         }[key]
         step=dict(id=key,stepId=action,action="script.run",runId=key,status="Completed")
         if op=="get_workflow_run":

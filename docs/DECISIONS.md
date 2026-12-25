@@ -303,3 +303,11 @@ Keep the issue operation separate from reproduction. A narrow reporting role use
 ## 045 · Bind the private remediation task to one orchestration instance
 
 **Accepted.** A routing decision can omit the next step's brief, even when the previous step recorded the full task. Pass the minimum task through a private instance file instead. The sender writes once. The receiver checks the original trigger, case identity, repository and allowed fields before design. The design agent checks the base SHA against the checkout. No new credential grant or shared external store is needed.
+
+## 046 · Pause automation on suspicious intake evidence
+
+**Accepted.** Add a shared intake sequence to the four intake orchestrations. Use credentialed script-only workflows for collection and validation, with a credential-free workflow for the assessor. An isolated read-only assessor evaluates bounded submission text, metadata and PR diffs for prompt injection, backdoors and subtle security regressions. Deterministic rules flag known signatures and invisible characters. A second collection binds the agent output to the current case. Hold on confirmed indicators, inconclusive assessments, stale data or incomplete evidence. A maintainer may handle false positives manually.
+
+Keep private advisory summaries, descriptions and correspondence inside the scripts. In Advisory Intake the agent assesses the relevant public tracker and linked PR evidence. Keep the final receipt categorical and verify actual runtime isolation before activation. Repeat deterministic checks at existing gates and require a new semantic receipt before CI on an unassessed head. Preserve branch rules, exact-SHA checks, advisory evidence and existing authorization.
+
+Register the staged Overcut IDs separately from the last published inventory. Rehearse registration, vendor export projection, and advisory sequence validation together. Preserve Review ownership spans when refreshing their positions after inserting the new intake sequence.

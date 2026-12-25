@@ -137,7 +137,7 @@ def to_snapshot(spec):
     }
 
 
-def build(spec_path, destination, *, review=None):
+def build(spec_path, destination, *, review=None, intake_security=False):
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     if spec.get("formatVersion") != 1:
         raise ValueError("Unsupported factory spec version")
@@ -174,6 +174,21 @@ def build(spec_path, destination, *, review=None):
         preview["steps"]["bind"]["resume-" + stage] = stage
     if all(t["release"] for t in native["targets"].values()):
         preview["steps"]["release"].pop("exempt")
+    published_intake = "collect-intake-security" in spec["workflows"]
+    if intake_security or published_intake:
+        risk = json.loads((ROOT / "spec/intake-security.json").read_text())
+        snapshot["intakeSecurityPreview"] = dict(risk, published=published_intake)
+
+        def advisory_security(suffix, on_clear):
+            keys = [row["key"] + suffix for row in risk["workflows"].values()]
+            for key, row in zip(keys, risk["workflows"].values()):
+                preview["workers"][key] = row["name"]
+            for key, result, following in zip(keys, ("ready", "sealed", "clear"), [*keys[1:], on_clear]):
+                preview["steps"][key] = {result: following, "review": "maintainer-review"}
+            return keys[0]
+
+        preview["entry"] = advisory_security("", "bind")
+        preview["steps"][native["implementation"]]["ready"] = advisory_security("-correction", "verification")
     if review is not None:
         snapshot["candidate"] = True
         (destination / "review.html").write_text(review, encoding="utf-8")
@@ -191,5 +206,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--spec", type=Path, default=ROOT / "spec" / "factory.json")
     parser.add_argument("--output", type=Path, default=DIRECTORY / "dist")
+    parser.add_argument("--intake-security", action="store_true", help="show proposed intake routing")
     options = parser.parse_args()
-    build(options.spec, options.output)
+    build(options.spec, options.output, intake_security=options.intake_security)

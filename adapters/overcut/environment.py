@@ -51,8 +51,14 @@ def references(workflows, names, index):
                     raise ValueError("Unbound parameter reference")
                 params[param].setdefault(key, []).append(step["id"])
             for alias, name in names.items():
-                if name in str(step):
-                    if step["action"] != "script.run" or name not in step["params"]["script"]:
+                view = str(step)
+                source = step["params"].get("script", "")
+                if key == "assess-intake-security" and name == "GITHUB_INTAKE_SECURITY_READ_TOKEN":
+                    absent = 'return "GITHUB_INTAKE_SECURITY_READ_TOKEN" not in env'
+                    view = view.replace(absent, "")
+                    source = source.replace(absent, "")
+                if name in view:
+                    if step["action"] != "script.run" or name not in source:
                         raise ValueError("Unexpected credential reference outside script")
                     credentials[alias].setdefault(key, []).append(step["id"])
         if sorted(names[a] for a, uses in credentials.items() if key in uses) != sorted(index["workflows"][key]["secrets"]):

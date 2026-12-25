@@ -220,6 +220,17 @@
         "pull_requests",
         "metadata"
       ]
+    },
+    {
+      "key": "GITHUB_INTAKE_SECURITY_READ_TOKEN",
+      "scope": "selected repositories and advisory intake targets",
+      "readWrite": [],
+      "read": [
+        "issues",
+        "metadata",
+        "pull_requests",
+        "repository_advisories"
+      ]
     }
   ],
   "merge": {
@@ -1394,6 +1405,63 @@
       "credentials": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN"
       ]
+    },
+    "collect-intake-security": {
+      "name": "Collect Intake Security Evidence",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "collect",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_INTAKE_SECURITY_READ_TOKEN"
+      ]
+    },
+    "assess-intake-security": {
+      "name": "Assess Intake Security",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "load",
+          "kind": "script"
+        },
+        {
+          "key": "assess",
+          "kind": "agent"
+        },
+        {
+          "key": "seal",
+          "kind": "script"
+        }
+      ],
+      "agents": [
+        "intake-security-assessor"
+      ],
+      "stepAgents": {
+        "assess": [
+          "intake-security-assessor"
+        ]
+      },
+      "credentials": []
+    },
+    "validate-intake-security": {
+      "name": "Validate Intake Security Assessment",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "inspect",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_INTAKE_SECURITY_READ_TOKEN"
+      ]
     }
   },
   "orchestrations": {
@@ -1431,10 +1499,13 @@
               }
             ]
           },
-          "first": "assess-repository-scope"
+          "first": "collect-intake-security"
         }
       ],
       "workflows": [
+        "collect-intake-security",
+        "assess-intake-security",
+        "validate-intake-security",
         "code-review",
         "fix-review-comments",
         "verify-and-merge-pr-to-main",
@@ -1444,7 +1515,7 @@
         "fix-ci-failures"
       ],
       "limits": {
-        "maxSteps": 31,
+        "maxSteps": 34,
         "maxRepeatsPerWorkflow": 12,
         "maxActiveInstances": 5,
         "idleTimeoutHours": 24,
@@ -1454,6 +1525,21 @@
       "autoApproveThreshold": 0,
       "gates": [],
       "routes": [
+        {
+          "from": "collect-intake-security",
+          "to": "assess-intake-security",
+          "when": "ready"
+        },
+        {
+          "from": "assess-intake-security",
+          "to": "validate-intake-security",
+          "when": "sealed"
+        },
+        {
+          "from": "validate-intake-security",
+          "to": "assess-repository-scope",
+          "when": "clear-current-assessment"
+        },
         {
           "from": "assess-repository-scope",
           "to": "verify-ci",
@@ -1540,10 +1626,13 @@
               }
             ]
           },
-          "first": "assess-repository-scope"
+          "first": "collect-intake-security"
         }
       ],
       "workflows": [
+        "collect-intake-security",
+        "assess-intake-security",
+        "validate-intake-security",
         "automated-ticket-triage",
         "bug-verification",
         "generate-requirements",
@@ -1557,7 +1646,7 @@
         "assess-repository-scope"
       ],
       "limits": {
-        "maxSteps": 16,
+        "maxSteps": 19,
         "maxRepeatsPerWorkflow": 3,
         "maxActiveInstances": 25,
         "idleTimeoutHours": 24,
@@ -1567,6 +1656,21 @@
       "autoApproveThreshold": 0.75,
       "gates": [],
       "routes": [
+        {
+          "from": "collect-intake-security",
+          "to": "assess-intake-security",
+          "when": "ready"
+        },
+        {
+          "from": "assess-intake-security",
+          "to": "validate-intake-security",
+          "when": "sealed"
+        },
+        {
+          "from": "validate-intake-security",
+          "to": "assess-repository-scope",
+          "when": "clear-current-assessment"
+        },
         {
           "from": "assess-repository-scope",
           "to": "automated-ticket-triage",
@@ -1673,10 +1777,13 @@
               }
             ]
           },
-          "first": "assess-repository-scope"
+          "first": "collect-intake-security"
         }
       ],
       "workflows": [
+        "collect-intake-security",
+        "assess-intake-security",
+        "validate-intake-security",
         "code-review",
         "fix-review-comments",
         "assess-repository-scope",
@@ -1685,7 +1792,7 @@
         "fix-ci-failures"
       ],
       "limits": {
-        "maxSteps": 29,
+        "maxSteps": 32,
         "maxRepeatsPerWorkflow": 12,
         "maxActiveInstances": 5,
         "idleTimeoutHours": 24,
@@ -1695,6 +1802,21 @@
       "autoApproveThreshold": 0,
       "gates": [],
       "routes": [
+        {
+          "from": "collect-intake-security",
+          "to": "assess-intake-security",
+          "when": "ready"
+        },
+        {
+          "from": "assess-intake-security",
+          "to": "validate-intake-security",
+          "when": "sealed"
+        },
+        {
+          "from": "validate-intake-security",
+          "to": "assess-repository-scope",
+          "when": "clear-current-assessment"
+        },
         {
           "from": "assess-repository-scope",
           "to": "verify-ci",
@@ -2510,7 +2632,7 @@
               }
             ]
           },
-          "first": "advisory-bind"
+          "first": "collect-intake-security"
         },
         {
           "event": "issue_unlabeled",
@@ -2596,10 +2718,13 @@
               }
             ]
           },
-          "first": "advisory-bind"
+          "first": "collect-intake-security"
         }
       ],
       "workflows": [
+        "collect-intake-security",
+        "assess-intake-security",
+        "validate-intake-security",
         "advisory-bind",
         "advisory-scope",
         "advisory-scope-comment",
@@ -2618,7 +2743,7 @@
         "advisory-remediation"
       ],
       "limits": {
-        "maxSteps": 32,
+        "maxSteps": 38,
         "maxRepeatsPerWorkflow": 6,
         "maxActiveInstances": 3,
         "idleTimeoutHours": 336,
@@ -2628,6 +2753,21 @@
       "autoApproveThreshold": 0,
       "gates": [],
       "routes": [
+        {
+          "from": "collect-intake-security",
+          "to": "assess-intake-security",
+          "when": "ready"
+        },
+        {
+          "from": "assess-intake-security",
+          "to": "validate-intake-security",
+          "when": "sealed"
+        },
+        {
+          "from": "validate-intake-security",
+          "to": "advisory-bind",
+          "when": "clear-current-assessment"
+        },
         {
           "from": "advisory-bind",
           "when": "bound",
@@ -2837,6 +2977,12 @@
       "usedBy": [
         "auto-root-cause-analysis",
         "bug-verification"
+      ]
+    },
+    "intake-security-assessor": {
+      "name": "Intake Security Assessor",
+      "usedBy": [
+        "assess-intake-security"
       ]
     }
   },

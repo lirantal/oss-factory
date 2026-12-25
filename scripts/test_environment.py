@@ -24,6 +24,8 @@ class ProjectSettings(unittest.TestCase):
         self.assertIn("immutable-repository-id", plan["unknown"])
         self.assertEqual(candidate["repositoryMode"], "SELECTED")
         for section, count in (("agents", 13), ("workflows", 36), ("orchestrations", 15)):
+            if "collect-intake-security" in self.index["workflows"]:
+                count += {"agents": 1, "workflows": 3, "orchestrations": 0}[section]
             self.assertEqual(len(candidate["activation"][section]), count)
             self.assertEqual(candidate["activation"][section],
                              {r["sourceId"]: True for r in self.index[section].values()})
@@ -66,8 +68,9 @@ class ProjectSettings(unittest.TestCase):
     def test_credential_coverage_and_script_references(self):
         candidate, graph, plan = build(ROOT)
         bindings = candidate["workflowCredentials"]
-        self.assertEqual(sum(map(len, bindings.values())), 27)
-        self.assertEqual(sum(bool(v) for v in bindings.values()), 25)
+        split = "collect-intake-security" in self.index["workflows"]
+        self.assertEqual(sum(map(len, bindings.values())), 27 + 2 * split)
+        self.assertEqual(sum(bool(v) for v in bindings.values()), 25 + 2 * split)
         self.assertEqual(bindings, {r["sourceId"]: sorted(r["secrets"]) for r in self.index["workflows"].values()})
         for alias, record in graph["credentials"].items():
             self.assertEqual(set(record["scriptSteps"]), set(record["workflows"]))

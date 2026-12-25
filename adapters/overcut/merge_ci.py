@@ -2,7 +2,7 @@
 from copy import deepcopy
 
 from review import fragments
-from review_phase import MERGE, READY
+from review_phase import INTAKE_STEPS, MERGE, READY
 
 
 def compose(graph, index, archives):
@@ -29,6 +29,13 @@ def compose(graph, index, archives):
             raise ValueError("Recheck Ready CI guidance")
         return text[text.index(start):text.index(end)].strip()
 
+    if native["entryTriggers"][0]["firstWorkflowId"] == index["workflows"].get(INTAKE_STEPS[0], {}).get("sourceId"):
+        # A published split parent is its own source for the intake prefix and
+        # post-fix hold policy. Review still compiles its owned spans separately.
+        between("After scope passes, run Verify CI directly.", "Count both fixers together")
+        if candidate != archives[MERGE] or not native["instructions"].startswith("Run Collect Intake Security Evidence"):
+            raise ValueError("Recheck split Merge entry")
+        return candidate
     scope = between("Run Assess Repository Scope first", "The verified authorization event")
     ci = between("After scope passes, run Verify CI directly.", "Count both fixers together")
     fork = between("only when the immediately preceding completed Fix Review Comments", "Keep the five-fix limit")

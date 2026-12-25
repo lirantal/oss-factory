@@ -17,9 +17,9 @@ Each [standalone job](WORKFLOWS.md) starts with **Authorize Intake**. Standalone
 
 If **Assess Repository Scope** fails or produces no successful final decision, report the blocker and end the instance immediately. Do not wait, retry, close the GitHub item as a recovery action, or start downstream work. Completion here means that processing stopped. It never counts as a scope pass. Check the prior instance has ended before submitting a fresh request.
 
-## Shared first workflow for signed handoffs
+## Repository scope after intake security
 
-All three signed label events start **Assess Repository Scope**. Read the final `decide` result for this repository, item, request and revision before selecting any other worker.
+All three signed label events start the shared intake security sequence. A validated clear receipt permits **Assess Repository Scope**. Read the final `decide` result for this repository, item, request and revision before selecting any other worker.
 
 - `in_scope` with `proceed=true` records a reason and permits triage or review.
 - `out_of_scope` with `closed=true` finishes the instance immediately. Closure requires a clear conflict with repository purpose or a documented exclusion.
@@ -61,7 +61,7 @@ A failed worker, missing decision or conflicting evidence blocks implementation.
 
 ## PR to Ready
 
-The exact `/pr-to-ready` comment or newly applied `pr-to-ready` label authorizes an open, non-draft PR through the repository write-access gate. The internal `pr-to-ready-authorized` event starts scope assessment. A pass leads to Verify CI. Run it again after every confirmed push. Review only a green head.
+The exact `/pr-to-ready` comment or newly applied `pr-to-ready` label authorizes an open, non-draft PR through the repository write-access gate. The internal `pr-to-ready-authorized` event starts intake security, then scope assessment and Verify CI. Review only a green head. After a confirmed push, request a fresh authorized run so intake security can assess the new head.
 
 - Verify CI checks the authorization label, scope result, causal predecessor and exact PR head. For pending GitHub Actions approvals, inspect the entire changed-file list including previous names. Any change under `.github/` requires manual approval. Otherwise approve matching pull request runs, without filtering by workflow name. Stop on missing or ambiguous evidence.
 - A failed job goes to Fix CI Failures. Use public job and step names to reproduce a scoped problem. Stop for infrastructure, permissions, flakiness, insufficient evidence or a change that would weaken checks. No approval or delivery tokens go to the fixer. A failed run is never a green review input.
@@ -77,13 +77,13 @@ The supervisor allows five fixes combined across CI and review. Stop on no progr
 
 ## PR to Merge
 
-The exact `/pr-to-merge` comment or the `pr-to-merge` label uses the same PR access rule and requires `main` as the target. The authorized request is consent to merge if the checks pass. The internal `pr-to-merge-authorized` event starts scope assessment. A pass leads to Verify CI. Merge uses the [same CI and fork delivery rules as Ready](#pr-to-ready) in its own instance. Run only one command. The Merge request authorizes eligible Actions approvals and repairs, so there is no need to run Ready first.
+The exact `/pr-to-merge` comment or the `pr-to-merge` label uses the same PR access rule and requires `main` as the target. The authorized request is consent to merge if the checks pass. The internal `pr-to-merge-authorized` event starts intake security, then scope assessment and Verify CI. Merge uses the [same CI and fork delivery rules as Ready](#pr-to-ready) in its own instance. Run only one command. The Merge request authorizes eligible Actions approvals and repairs, so there is no need to run Ready first.
 
 A green head goes to Code Review. Apply the same review and repair policy as Ready. The final verifier reports the result and reviewed SHA on the authorized PR, including the merge SHA on success or the reason it could not merge. The platform completion notice only signals the end of the run. A failed job with reproducible evidence goes directly to Fix CI Failures. After either fixer pushes or Deliver Fork Fix confirms the new commit, repeat Verify CI before review. Recheck a pending gate once. Stop on missing proof, manual approval, no progress or an unexpected head change. A patch by itself never qualifies for merge.
 
 **Verify and Merge PR to Main** requires an open non-draft PR targeting the same repository's `main`, a current internal label with trusted GitHub event provenance, a fresh approval from the configured review bot on the exact head after authorization, and no active review blockers or unresolved current review threads. An intentionally outdated review thread does not block. It verifies repository merge-commit support, effective branch rules and classic branch protection. A required merge queue or linear history is incompatible with this direct merge-commit flow.
 
-The final workflow checks the latest reported check runs and commit statuses on the exact SHA and matches required contexts and their configured issuing app where applicable. Missing, pending, failed, or unverified evidence cannot authorize a merge. GitHub's terminal neutral or skipped check conclusions are allowed by the published check policy. A green and mergeable result must hold across polls. The script polls roughly every 30 seconds for up to 25 minutes; the supervisor can request one more window for the same authorized head. On timeout it reports the blocker. An unexpected head change requires a fresh request starting with scope and CI. A fork patch awaiting application cannot proceed to merge.
+The final workflow checks the latest reported check runs and commit statuses on the exact SHA and matches required contexts and their configured issuing app where applicable. Missing, pending, failed, or unverified evidence cannot authorize a merge. GitHub's terminal neutral or skipped check conclusions are allowed by the published check policy. A green and mergeable result must hold across polls. The script polls roughly every 30 seconds for up to 25 minutes; the supervisor can request one more window for the same authorized head. On timeout it reports the blocker. A changed head requires a fresh request starting with intake security. A fork patch awaiting application cannot proceed to merge.
 
 GitHub receives a merge request with the expected head SHA and `merge` method. The title is derived from the PR title and number. The body includes the PR description, URL and reviewed head; an empty description falls back to the title. A successful GitHub response supplies the actual merge commit SHA. Keep the merge identity subject to branch rules.
 
@@ -92,3 +92,11 @@ Merge allows the same five combined fix attempts as Ready. The 31 serial steps c
 ## Advisory Intake
 
 The native supervisor consumes an owner command on one open issue with the security-advisory-tracking label. Each operation verifies repository identity and advisory membership again. The [route table](../spec/advisory-intake.json) includes both decline paths and the acceptance, release and disclosure path. The [native configuration](../spec/advisory-native.json) routes a missing fix to Design and Implement Advisory Fix, then rechecks the linked PR before deciding how to proceed. [Operational instructions](OPERATIONS.md#advisory-tracking) cover issue creation and private owner evidence.
+
+## Shared intake security gate
+
+The [intake security sequence](../spec/intake-security.json) runs in Issue to PR Implementation, PR to Ready, PR to Merge, and Advisory Intake. Collect Intake Security Evidence checks the signed authorization or owner command and applies deterministic checks. Assess Intake Security evaluates a bounded snapshot in a credential-free workflow. Validate Intake Security Assessment rechecks current evidence using a script-only workflow. The judge checks code, strings, comments, diffs and selected metadata for prompt injection, backdoors, supply-chain risk and subtle security regressions. A script validates the judgment against fresh evidence. Only a current clear result continues to repository scope or advisory authorization. A finding, inconclusive judgment, failed assessment or incomplete or changed evidence pauses for maintainer review.
+
+Inspect the original submission in GitHub. Review advisory findings privately. A comment or approval inside a paused instance cannot clear the gate. When the submission is corrected, end the paused instance and submit a fresh authorized request. A maintainer can handle false positives through the normal manual repository or advisory process. PR to Ready and PR to Merge require a fresh authorized intake after a fixer pushes a new head. Advisory Intake runs the same gate again on a linked correction created by its remediation worker before checking that PR's evidence.
+
+Build the [Explorer](../explorer/README.md) with `python3 explorer/build.py` to see the published intake sequence.

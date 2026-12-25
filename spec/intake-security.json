@@ -1,0 +1,58 @@
+{
+  "key": "assess-intake-security",
+  "name": "Assess Intake Security",
+  "mode": "shadow",
+  "parents": [
+    "issue-to-pr-implementation",
+    "pr-to-ready",
+    "pr-to-merge",
+    "advisory-intake"
+  ],
+  "decisions": {
+    "clear": "continue",
+    "review": "maintainer-review"
+  },
+  "limits": {
+    "bytes": 524288,
+    "files": 100,
+    "commentsPerSurface": 100,
+    "responseBytes": 2097152,
+    "agentBytes": 49152
+  },
+  "assessor": {
+    "key": "intake-security-assessor",
+    "name": "Intake Security Assessor",
+    "prompt": "intake-security-assessment.md",
+    "findingCategories": [
+      "possible-prompt-injection",
+      "possible-backdoor",
+      "possible-supply-chain-risk",
+      "possible-security-regression"
+    ]
+  },
+  "workflows": {
+    "collect": {
+      "key": "collect-intake-security",
+      "name": "Collect Intake Security Evidence",
+      "steps": [
+        "collect"
+      ]
+    },
+    "assess": {
+      "key": "assess-intake-security",
+      "name": "Assess Intake Security",
+      "steps": [
+        "load",
+        "assess",
+        "seal"
+      ]
+    },
+    "validate": {
+      "key": "validate-intake-security",
+      "name": "Validate Intake Security Assessment",
+      "steps": [
+        "inspect"
+      ]
+    }
+  }
+}

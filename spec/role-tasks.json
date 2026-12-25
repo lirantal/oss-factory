@@ -286,6 +286,13 @@
         "kind": "agent",
         "role": "backend-developer"
       }
+    ],
+    "assess-intake-security": [
+      {
+        "key": "assess",
+        "kind": "agent",
+        "role": "intake-security-assessor"
+      }
     ]
   }
 }

@@ -40,6 +40,28 @@ def check(root=ROOT):
     index = read(adapter / "index.json")
     bindings = {k: index["workflows"]["advisory-" + k]["sourceId"] for k in native["workers"]}
     parent = supervisor(native, plan, bindings)
+    intake = read(root / "spec/intake-security.json")
+    registration = read(adapter / "intake-registration.json") if (adapter / "intake-registration.json").exists() else None
+    intake_workers = intake["workflows"]
+    split = {row["key"] for row in intake_workers.values()} & set(index["workflows"])
+    if registration is not None:
+        require(set(registration) == {"projectId", "agentId", "workflowIds"}
+                and registration["projectId"] == "cmw9m5t5h00ep3s4azldg5b48"
+                and registration["workflowIds"].keys() == intake_workers.keys()
+                and all(re.fullmatch("[A-Za-z0-9]{8,80}", value)
+                        for value in (registration["agentId"], *registration["workflowIds"].values()))
+                and len(set([registration["agentId"], *registration["workflowIds"].values()])) == 4,
+                "Invalid split intake registration")
+    if split:
+        from compile_intake_security import apply_intake_parent, guard_advisory_script
+        require(registration and split == {row["key"] for row in intake_workers.values()},
+                "Partial intake registration")
+        require({phase: index["workflows"][row["key"]]["sourceId"] for phase, row in intake_workers.items()}
+                == registration["workflowIds"]
+                and index["agents"][intake["assessor"]["key"]]["sourceId"] == registration["agentId"],
+                "Intake release ID drift")
+        apply_intake_parent(parent, index, "advisory-intake", registration["workflowIds"], intake)
+
     require(sorted(native["targets"]) == sorted(spec["repositories"]["advisoryIntake"]),
             "Advisory inventory drift")
     saved = read(adapter / index["orchestrations"]["advisory-intake"]["file"])["orchestration"]["definition"]
@@ -47,7 +69,10 @@ def check(root=ROOT):
             "Advisory supervisor drift")
     for key, worker in definitions(native):
         published = read(adapter / index["workflows"]["advisory-"+key]["file"])["workflow"]["definition"]
-        require(worker["steps"][0]["params"] == published["steps"][0]["params"], "Advisory worker drift")
+        params = worker["steps"][0]["params"]
+        if split:
+            params = dict(params, script=guard_advisory_script(params["script"], intake, adapter))
+        require(params == published["steps"][0]["params"], "Advisory worker drift")
     poll = index["workflows"][native["continuation"]["key"]]
     wake = read(adapter / poll["file"])["workflow"]["definition"]
     require(all(wake.get(k) == v for k, v in continuation(native).items()), "Advisory timer drift")

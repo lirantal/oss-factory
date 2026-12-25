@@ -10,16 +10,16 @@
   },
   "sha256": "be21b723a699d6c6334765946900f9176ac5a7bf41fd7b065cd178fbc7c963a8",
   "fingerprints": {
-    "agent/product-manager": "a82b0e9c5d83bd09a11e2c2b1193977e8a1bd5f329cc34a9888b824bb9b58db4",
     "automated-ticket-triage": "bca41104fe389012aa3945b1f096cf451cc51c3597a6fc6c874ae73d330d2dc1",
-    "binding/model": "e937a3a8e1e965700c00aa748a380cc8b21b71cb48296898f2ff2b53f47ce945",
-    "binding/parameters": "a2d740d7f9a58cb67ef2baf5dbc73737b1f7a8bfeff65a3f2df61105f0e7a2cc",
-    "binding/projectRepositoryMode": "69769ba635897ed47000a8e5a7b9ad91e0b6fae12e2f77d64d7d4951496b6d5d",
     "github-issue-intake": "3791dc054efb4550e8de350485867224d946edea4218a3e405a27f495d28486f",
+    "agent/product-manager": "a82b0e9c5d83bd09a11e2c2b1193977e8a1bd5f329cc34a9888b824bb9b58db4",
+    "policy/credentials": "069bd5eab354fa878b78c210ce90d61ba9ac47dd6d17e50977b8321b0c9d59b6",
     "policy/access": "52cddd18f21e1e8e18eb731d55d69791064000b51c7ec0416a9af9749f2c6b57",
-    "policy/credentials": "027b1d8ad924cec11b0b70925a7c7179c67fba7c8221d49290a38844ada0348e",
     "policy/merge": "f386e35c9e247671e03bd4e93fd87b0c005ab521fefb1b96235fc05d234fcf90",
+    "policy/repositories": "8a97dafce8eafe2e9e2b9e92489ae3770274e7f111d357ada069d7b44021921f",
     "policy/parameters": "a2d740d7f9a58cb67ef2baf5dbc73737b1f7a8bfeff65a3f2df61105f0e7a2cc",
-    "policy/repositories": "8a97dafce8eafe2e9e2b9e92489ae3770274e7f111d357ada069d7b44021921f"
+    "binding/model": "e937a3a8e1e965700c00aa748a380cc8b21b71cb48296898f2ff2b53f47ce945",
+    "binding/projectRepositoryMode": "69769ba635897ed47000a8e5a7b9ad91e0b6fae12e2f77d64d7d4951496b6d5d",
+    "binding/parameters": "a2d740d7f9a58cb67ef2baf5dbc73737b1f7a8bfeff65a3f2df61105f0e7a2cc"
   }
 }

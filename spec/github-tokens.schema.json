@@ -11,7 +11,7 @@
     "tokens": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["issue-automation", "ci-approval", "fork-push"],
+      "required": ["issue-automation", "ci-approval", "fork-push", "intake-security-read"],
       "properties": {
         "issue-automation": {
           "type": "object",
@@ -53,6 +53,27 @@
                 "actions": {"const": "write"},
                 "metadata": {"const": "read"},
                 "pull_requests": {"const": "read"}
+              }
+            }
+          }
+        },
+        "intake-security-read": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "type", "repositories", "permissions"],
+          "properties": {
+            "key": {"const": "GITHUB_INTAKE_SECURITY_READ_TOKEN"},
+            "type": {"const": "fine-grained"},
+            "repositories": {"const": "environment.optIn+advisoryIntake"},
+            "permissions": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["issues", "metadata", "pull_requests", "repository_advisories"],
+              "properties": {
+                "issues": {"const": "read"},
+                "metadata": {"const": "read"},
+                "pull_requests": {"const": "read"},
+                "repository_advisories": {"const": "read"}
               }
             }
           }
