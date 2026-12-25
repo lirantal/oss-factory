@@ -312,7 +312,7 @@
     "advisory-verification": {
       "file": "workflows/advisory-verification.json",
       "sourceId": "cmy210yo300fy13ba1ndd0uz6",
-      "publishedVersionId": "cmy2rhhuh000r7h46l3zl2nlt",
+      "publishedVersionId": "cmy2rwsh5002fm7ulokgipige",
       "exportedName": "Check Advisory Evidence",
       "agents": [],
       "secrets": [
@@ -444,7 +444,7 @@
     "advisory-remediation": {
       "file": "workflows/advisory-remediation.json",
       "sourceId": "cmy25ocpd00i113ba6zg9u3jn",
-      "publishedVersionId": "cmy2rhjf1001ym7ulbir9h5tz",
+      "publishedVersionId": "cmy2rwssl001dsue2o8cpuw82",
       "exportedName": "Design and Implement Advisory Fix",
       "agents": [
         "backend-developer"
@@ -552,7 +552,7 @@
     "advisory-intake": {
       "file": "orchestrations/advisory-intake.json",
       "sourceId": "cmy1yzpnn00ekce68wqzy75fj",
-      "publishedVersionId": "cmy2rhk920021m7ul78ilp2gy",
+      "publishedVersionId": "cmy2rwt56001h7h46ydmw0xnp",
       "defaultModelKey": null
     }
   },

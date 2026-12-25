@@ -300,6 +300,29 @@ class Case(unittest.TestCase):
         with self.assertRaisesRegex(w.Hold, "conflicting-advisory"):
             w.run("bind", TARGET, self.env, conflicting)
 
+    def test_asset_isolation(self):
+        from tempfile import TemporaryDirectory
+        from advisory_asset import check_task, save_task, validate_task
+        self.item.update(summary="Invoice rounding correction", description="src/billing.php")
+        output = {}
+        w.run("verification", TARGET, self.env, self.request, output)
+        task = output["task"]
+        with TemporaryDirectory() as work:
+            path = Path(work) / "advisory-task.json"
+            with self.assertRaises(ValueError):
+                check_task(self.env, CONFIG["targets"], path)
+            save_task(task, self.env, CONFIG["targets"], path)
+            check_task(self.env, CONFIG["targets"], path)
+            with self.assertRaises(FileExistsError):
+                save_task(task, self.env, CONFIG["targets"], path)
+            for key, value in [("ISSUE","2"), ("COMMENT","72"), ("REPO","lirantal/npq"),
+                               ("BODY","/advisory-intake GHSA-cccc-cccc-cccc")]:
+                with self.assertRaises(ValueError):
+                    check_task(dict(self.env, **{key:value}), CONFIG["targets"], path)
+            for change in [dict(extra="data"), dict(files=["../secret.txt"]), dict(base="other")]:
+                with self.assertRaises(ValueError):
+                    validate_task(dict(task, **change), self.env, CONFIG["targets"])
+
     def test_compilation(self):
         index = json.loads((HERE / "index.json").read_text())
         ids = {k:index["workflows"]["advisory-"+k]["sourceId"] for k in CONFIG["workers"]}

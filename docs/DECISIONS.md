@@ -299,3 +299,7 @@ Keep the issue operation separate from reproduction. A narrow reporting role use
 ## 044 · Resume pending advisory operations through readiness events
 
 **Accepted.** A recorded task and matching authorized regression statement can confirm the functional defect for the exact revision. This trusts the implementation author's report of the unit test. Record the PR URL privately even when a design already exists. Respect repository mergeability and all available checks without imposing a minimum check count. Allow a scheduled reader to remove a wait label only for a bound case that is ready. The native supervisor retains authority over the next operation.
+
+## 045 · Bind the private remediation task to one orchestration instance
+
+**Accepted.** A routing decision can omit the next step's brief, even when the previous step recorded the full task. Pass the minimum task through a private instance file instead. The sender writes once. The receiver checks the original trigger, case identity, repository and allowed fields before design. The design agent checks the base SHA against the checkout. No new credential grant or shared external store is needed.

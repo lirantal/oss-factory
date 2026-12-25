@@ -1346,6 +1346,10 @@
       "triggers": [],
       "executionOrder": [
         {
+          "key": "validate",
+          "kind": "script"
+        },
+        {
           "key": "clone",
           "kind": "clone-repository"
         },
