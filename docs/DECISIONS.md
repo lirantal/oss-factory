@@ -295,3 +295,7 @@ Keep the issue operation separate from reproduction. A narrow reporting role use
 ## 043 · Design missing fixes in the private advisory workflow
 
 **Accepted.** Give the dedicated design and implementation workflow a bounded private task for a known defect. Keep the advisory token in the script workers. A public fix may precede confirmation. Require a GitHub readback before continuing and keep the disposition independent of the proposed change. The regular issue builder and its instructions remain unchanged.
+
+## 044 · Resume pending advisory operations through readiness events
+
+**Accepted.** A recorded task and matching authorized regression statement can confirm the functional defect for the exact revision. This trusts the implementation author's report of the unit test. Record the PR URL privately even when a design already exists. Respect repository mergeability and all available checks without imposing a minimum check count. Allow a scheduled reader to remove a wait label only for a bound case that is ready. The native supervisor retains authority over the next operation.

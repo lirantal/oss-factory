@@ -1370,6 +1370,26 @@
         ]
       },
       "credentials": []
+    },
+    "advisory-wake": {
+      "name": "Wake Pending Advisory Cases",
+      "triggers": [
+        {
+          "event": "scheduled",
+          "cron": "*/15 * * * *"
+        }
+      ],
+      "executionOrder": [
+        {
+          "key": "poll",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
     }
   },
   "orchestrations": {
@@ -2487,6 +2507,92 @@
             ]
           },
           "first": "advisory-bind"
+        },
+        {
+          "event": "issue_unlabeled",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "actor.login",
+                "operator": "equals",
+                "value": "lirantal"
+              },
+              {
+                "or": [
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/boxdown"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/create-node-lib"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/daloradius"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/daloradius-web"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/discoprint"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/lockfile-lint"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/npq"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/paperlens"
+                  }
+                ]
+              },
+              {
+                "or": [
+                  {
+                    "field": "label.removed",
+                    "operator": "equals",
+                    "value": "advisory-wait-ci"
+                  },
+                  {
+                    "field": "label.removed",
+                    "operator": "equals",
+                    "value": "advisory-wait-release"
+                  },
+                  {
+                    "field": "label.removed",
+                    "operator": "equals",
+                    "value": "advisory-wait-cve"
+                  }
+                ]
+              }
+            ]
+          },
+          "first": "advisory-bind"
         }
       ],
       "workflows": [
@@ -2622,6 +2728,21 @@
           "from": "advisory-request-cve",
           "when": "existing",
           "to": "advisory-public-fix"
+        },
+        {
+          "from": "advisory-bind",
+          "when": "resume-merge",
+          "to": "advisory-merge"
+        },
+        {
+          "from": "advisory-bind",
+          "when": "resume-release",
+          "to": "advisory-release"
+        },
+        {
+          "from": "advisory-bind",
+          "when": "resume-publish",
+          "to": "advisory-publish"
         }
       ]
     }

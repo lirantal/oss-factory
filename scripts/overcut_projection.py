@@ -62,10 +62,19 @@ def project_filter(condition):
 
 def project_trigger(trigger):
     result = {"event": trigger["event"]}
+    if trigger["event"] == "scheduled":
+        result["cron"] = trigger["schedule"]["cronExpression"]
     if slash := trigger.get("slashCommand"):
         result.update(command="/" + slash["command"].lstrip("/"), requireMention=slash["requireMention"])
     if conditions := trigger.get("conditions"):
         result["filter"] = project_filter(conditions)
+        if trigger["event"] == "issue_unlabeled":
+            def removed(node):
+                if node.get("field") == "label.added":
+                    node["field"] = "label.removed"
+                for child in node.get("and", []) + node.get("or", []):
+                    removed(child)
+            removed(result["filter"])
     return result
 
 

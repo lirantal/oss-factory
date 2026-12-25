@@ -31,12 +31,31 @@ class Case(unittest.TestCase):
         self.writes = []
         self.status = "ahead"
         self.docs = False
+        self.checks = []
+        self.statuses = []
+        self.labels = set()
 
     def request(self, path, method="GET", body=None):
         if method != "GET":
             self.writes.append((method, path))
         if path == "":
             return dict(full_name=TARGET["repo"], id=TARGET["id"], default_branch="master", archived=False, private=False, owner={"id":316371})
+        if path.startswith("/issues?"):
+            return [{"number":1}] if any(path.startswith("/issues?state=open&labels=security-advisory-tracking,"+label) for label in self.labels) else []
+        if path.startswith("/issues/1/comments?"):
+            return [self.request("/issues/comments/71")]
+        if path.startswith("/labels/"):
+            return {}
+        if path == "/issues/1/labels":
+            self.labels.update(body["labels"])
+            return [dict(name=l) for l in self.labels]
+        if method == "DELETE":
+            self.labels.remove(path.split("/")[-1])
+            return []
+        if path.startswith("/commits/" + HEAD + "/status?"):
+            return dict(sha=HEAD, statuses=self.statuses,total_count=len(self.statuses))
+        if path.startswith("/commits/" + HEAD + "/check-runs?"):
+            return dict(check_runs=self.checks,total_count=len(self.checks))
         if path == "/issues/1":
             return dict(user=self.user["user"], body="## Remediation\nCorrect rounding\n## Acceptance criteria\nTest rounding", url="issue", state="open", labels=[{"name":"security-advisory-tracking"}])
         if path == "/issues/comments/71":
@@ -95,7 +114,7 @@ class Case(unittest.TestCase):
         self.assertEqual(self.item["vulnerabilities"][0]["patched_versions"], "1.1")
         self.assertIn("/pull/45", self.comments[-1]["body"])
         self.call("thank")
-        self.assertEqual(len(self.comments), 4)
+        self.assertEqual(len(self.comments), 6)
 
     def test_decline(self):
         self.proof["verification"] = "disproved"
@@ -139,8 +158,7 @@ class Case(unittest.TestCase):
         for stage in ("metadata", "accept", "request-cve", "public-fix"):
             self.call(stage)
         self.pr["mergeable_state"] = "blocked"
-        with self.assertRaises(w.Hold):
-            self.call("merge")
+        self.assertEqual(self.call("merge"), "queued")
         self.pr["mergeable_state"] = "clean"
         self.call("merge")
         self.status = "behind"
@@ -174,11 +192,11 @@ class Case(unittest.TestCase):
         self.assertEqual(w.run("verification", TARGET, self.env, blank, output), "needs-remediation")
         self.assertEqual(output["task"]["files"], ["src/billing.php"])
         self.assertNotIn("PRIVATE", str(output))
-        self.assertFalse(self.writes)
+        self.assertEqual(len(self.comments), 1)
         self.created = True
         self.assertEqual(w.run("verification", TARGET, self.env, blank), "remediation-prepared")
         self.assertEqual(w.run("verification", TARGET, self.env, blank), "remediation-prepared")
-        self.assertEqual(len(self.comments), 1)
+        self.assertEqual(len(self.comments), 3)
         with self.assertRaisesRegex(w.Hold, "missing-confirmation"):
             w.run("accept", TARGET, self.env, blank)
 
@@ -194,10 +212,69 @@ class Case(unittest.TestCase):
         self.assertEqual(w.run("verification", TARGET, self.env, blank), "remediation-prepared")
         with self.assertRaises(w.Hold):
             w.run("accept", TARGET, self.env, blank)
-        self.assertFalse(self.writes)
+        self.assertEqual(self.comments[-1]["body"], "Proposed correction: https://github.com/lirantal/daloradius/pull/45")
         self.item.update(state="draft", submission={"accepted":True}, cve_id="CVE-2026-0000")
         self.assertEqual(w.run("metadata", TARGET, self.env, blank), "current")
         self.assertEqual(w.run("request-cve", TARGET, self.env, blank), "existing")
+
+    def test_automatic_disposition_and_continuations(self):
+        self.proof = {}
+        self.item["summary"] = "Invoice totals rounded incorrectly"
+        self.assertEqual(self.call("verification"), "needs-remediation")
+        self.created = True
+        self.pr["user"] = {"id":214991067}
+        self.pr["head"]["ref"] = "prbuilder/advisory-1"
+        self.pr["base"]["sha"] = HEAD
+        self.pr["body"] += "\nRegression failed before and passed after: " + HEAD
+        self.assertEqual(self.call("verification"), "confirmed")
+        self.assertEqual(self.call("metadata"), "current")
+        self.assertEqual(self.call("accept"), "draft")
+        self.assertEqual(self.call("request-cve"), "existing")
+        self.item.pop("cve_id")
+        self.call("public-fix")
+        self.checks = [dict(head_sha=HEAD, status="completed", conclusion="failure")]
+        self.assertEqual(self.call("merge"), "queued")
+        self.assertEqual(w.wake(TARGET, self.request), 0)
+        self.checks[0].update(conclusion="success")
+        self.assertEqual(w.wake(TARGET, self.request), 1)
+        self.env["LABEL"] = w.WAITS["merge"]
+        self.assertEqual(self.call("bind"), "resume-merge")
+        self.assertEqual(self.call("merge"), "merged")
+        self.status = "behind"
+        self.assertEqual(self.call("release"), "queued")
+        self.assertEqual(w.wake(TARGET, self.request), 0)
+        self.status = "ahead"
+        self.assertEqual(w.wake(TARGET, self.request), 1)
+        self.env["LABEL"] = w.WAITS["release"]
+        self.assertEqual(self.call("bind"), "resume-release")
+        self.call("release")
+        self.call("fixed-version")
+        self.assertEqual(self.call("publish"), "queued")
+        self.assertEqual(w.wake(TARGET, self.request), 0)
+        self.item["cve_id"] = "CVE-2026-0000"
+        self.assertEqual(w.wake(TARGET, self.request), 1)
+        self.env["LABEL"] = w.WAITS["publish"]
+        self.assertEqual(self.call("bind"), "resume-publish")
+        self.assertEqual(self.call("publish"), "published")
+        self.assertEqual(self.call("thank"), "posted")
+        self.assertEqual(self.writes.count(("POST", ROOT + "/cve")), 1)
+        self.assertEqual(self.writes.count(("PUT", "/pulls/45/merge")), 1)
+
+    def test_status_and_untrusted_attestation(self):
+        self.statuses = [dict(state="pending")]
+        self.assertFalse(w.green(self.request, self.pr))
+        self.statuses = []
+        self.assertTrue(w.green(self.request, self.pr))
+        self.checks = [dict(head_sha="b"*40, status="completed", conclusion="success")]
+        self.assertFalse(w.green(self.request, self.pr))
+        self.proof = {}
+        self.item["summary"] = "Invoice totals rounded incorrectly"
+        self.call("verification")
+        self.created = True
+        self.pr["user"] = {"id":3}
+        self.pr["head"]["ref"] = "prbuilder/advisory-1"
+        self.pr["body"] += "\nRegression failed before and passed after: " + HEAD
+        self.assertEqual(self.call("verification"), "remediation-prepared")
 
     def test_compilation(self):
         index = json.loads((HERE / "index.json").read_text())

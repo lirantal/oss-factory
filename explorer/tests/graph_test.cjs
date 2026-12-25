@@ -596,7 +596,12 @@ require(resolve(output, "phase-model.js"));
     for (const [a,b] of links) assert(W[a] && W[b], q.id);
     if (q.id === "standalone-review") assert(!ids.includes("fix-review-comments"));
   }
-  assert.deepEqual(seen, new Set(snapshot.workflows.map(w => w.id)));
+  // The scheduler emits an entry event and cannot be invoked by the supervisor.
+  const timers = snapshot.workflows.filter(w => w.triggers.some(t => t.event === "scheduled"));
+  assert.deepEqual(timers.map(w => w.id), ["advisory-wake"]);
+  assert.equal(timers[0].triggers[0].cron, "*/15 * * * *");
+  assert(!seen.has(timers[0].id));
+  assert.deepEqual(new Set([...seen, timers[0].id]), new Set(snapshot.workflows.map(w => w.id)));
 }
 
 require(resolve(output, "canvas-model.js"));

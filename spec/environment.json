@@ -49,7 +49,8 @@
       "advisory-fixed-version": true,
       "advisory-publish": true,
       "advisory-thank": true,
-      "advisory-remediation": true
+      "advisory-remediation": true,
+      "advisory-wake": true
     },
     "orchestrations": {
       "pr-to-merge": true,
@@ -105,7 +106,8 @@
       "advisory-release",
       "advisory-fixed-version",
       "advisory-publish",
-      "advisory-thank"
+      "advisory-thank",
+      "advisory-wake"
     ],
     "scanner": [
       "snyk-evo-scan-merged-code",

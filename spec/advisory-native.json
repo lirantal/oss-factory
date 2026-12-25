@@ -78,5 +78,14 @@
     }
   },
   "trackingLabel": "security-advisory-tracking",
-  "implementation": "advisory-remediation"
+  "implementation": "advisory-remediation",
+  "continuation": {
+    "key": "advisory-wake",
+    "cron": "*/15 * * * *",
+    "labels": {
+      "merge": "advisory-wait-ci",
+      "release": "advisory-wait-release",
+      "publish": "advisory-wait-cve"
+    }
+  }
 }

@@ -8,6 +8,10 @@ import urllib.request
 from urllib.parse import quote
 
 
+WAITS = {"merge": "advisory-wait-ci", "release": "advisory-wait-release",
+         "publish": "advisory-wait-cve"}
+
+
 class Hold(Exception):
     pass
 
@@ -28,14 +32,28 @@ def api(path, method="GET", body=None):
                       "metadata":"PATCH", "accept":"PATCH", "request-cve":"POST",
                       "public-fix":"POST", "merge":"PUT", "fixed-version":"PATCH",
                       "publish":"PATCH", "thank":"POST"}
-        require(operations.get(STAGE) == method, "unexpected-write")
+        label_write = re.fullmatch(r"/issues/[0-9]+/labels(?:/(advisory-wait-[a-z]+))?", path)
+        if STAGE == "wake":
+            require(method == "DELETE" and label_write and label_write[1] in WAITS.values(), "unexpected-write")
+        elif STAGE in WAITS and method == "POST":
+            require((label_write and body == {"labels": [WAITS[STAGE]]}) or
+                    (path == "/labels" and body["name"] == WAITS[STAGE]), "unexpected-label")
+        else:
+            require(operations.get(STAGE) == method, "unexpected-write")
     req = urllib.request.Request("https://api.github.com/repos/" + TARGET["repo"] + path,
         data=None if body is None else json.dumps(body).encode(), method=method,
         headers={"Authorization": "Bearer " + os.environ["GITHUB_ISSUE_AUTOMATION_TOKEN"],
                  "Accept": "application/vnd.github+json", "Content-Type": "application/json",
                  "X-GitHub-Api-Version": "2026-03-10"})
-    with urllib.request.build_opener(NoRedirect).open(req, timeout=12) as response:
-        return json.loads(response.read() or b"{}")
+    try:
+        with urllib.request.build_opener(NoRedirect).open(req, timeout=12) as response:
+            return json.loads(response.read() or b"{}")
+    except urllib.error.HTTPError as err:
+        # Public checks may be unavailable to a fine-grained PAT.
+        if err.code != 403 or method != "GET" or not re.match(r"^/commits/[a-f0-9]{40}/check-runs[?]", path):
+            raise
+        with urllib.request.build_opener(NoRedirect).open(req.full_url, timeout=12) as response:
+            return json.load(response)
 
 
 def pages(get, path):
@@ -154,15 +172,79 @@ def fix(get, target, issue, stage, posted):
         return pr
     require(posted(receipt(pr)), "unverified-head")
     if not pr["merged"] and stage == "merge":
-        protection = get("/branches/" + base + "/protection")
-        checks = protection.get("required_status_checks") or {}
-        require(checks.get("strict") and checks.get("contexts") and protection["enforce_admins"]["enabled"]
-                and pr.get("mergeable_state") == "clean" and pr["mergeable"] is True and not pr["draft"], "await-protected-green-head")
+        require(green(get, pr), "pending-ci")
         path = "/pulls/" + str(pr["number"])
         get(path + "/merge", "PUT", {"sha": head, "merge_method": "squash"})
         pr = get(path)
     require(pr["merged"] and pr["head"]["sha"] == head and pr["merge_commit_sha"], "await-merge")
     return pr
+
+
+def green(get, pr):
+    head = pr["head"]["sha"]
+    require(re.fullmatch("[0-9a-f]{40}", head), "invalid-head")
+    if pr.get("mergeable_state") not in ("clean", "unstable") or pr.get("mergeable") is not True:
+        return False
+    prefix = "/commits/" + head
+    statuses = get(prefix + "/status?per_page=100")
+    checks = get(prefix + "/check-runs?filter=latest&per_page=100")
+    require(statuses["sha"] == head and statuses["total_count"] == len(statuses["statuses"])
+            and checks["total_count"] == len(checks["check_runs"]), "incomplete-ci")
+    return (pr["mergeable_state"] == "clean"
+            and all(x["state"] == "success" for x in statuses["statuses"])
+            and all(x["head_sha"] == head and x["status"] == "completed"
+                    and x["conclusion"] in ("success", "neutral", "skipped") for x in checks["check_runs"]))
+
+
+def restore(env, target, get):
+    require(target and env["ISSUE"].isdigit() and env["ACTOR"] == target["repo"].split("/")[0],
+            "invalid-resume")
+    commands = [c for c in pages(get, "/issues/" + env["ISSUE"] + "/comments")
+                if owner(c, target) and c["body"].startswith("/advisory-intake ")]
+    require(commands, "missing-original-command")
+    latest = max(commands, key=lambda c: c["id"])
+    return dict(env, COMMENT=str(latest["id"]), BODY=latest["body"])
+
+
+def wait_stage(env):
+    return next((k for k, v in WAITS.items() if env.get("LABEL") == v), None)
+
+
+def ready(stage, env, target, get):
+    path, item = bind(env, target, get)
+    require(item["state"] == "draft", "inactive")
+    comments = list(pages(get, path + "/comments"))
+    posted = lambda msg: any(c["body"] == msg and owner(c, target) for c in comments)
+    pr = fix(get, target, env["ISSUE"], "public-fix", posted)
+    require(posted(receipt(pr)) and posted(queue_key(env, pr)), "unbound-wait")
+    if stage == "merge":
+        return pr["merged"] or green(get, pr)
+    require(pr["merged"], "await-merge")
+    if stage == "publish":
+        return bool(item.get("cve_id"))
+    return bool(released(get, pr, evidence(comments, target, env["COMMENT"])))
+
+
+def queue_key(env, pr):
+    return "Advisory run " + env["COMMENT"] + " on issue #" + env["ISSUE"] + " at " + pr["head"]["sha"]
+
+
+def wake(target, get):
+    count = 0
+    for stage, label in WAITS.items():
+        for issue in pages(get, "/issues?state=open&labels=security-advisory-tracking," + label):
+            if "pull_request" in issue:
+                continue
+            try:
+                number = str(int(issue["number"]))
+                env = restore(dict(REPO=target["repo"], ACTOR=target["repo"].split("/")[0],
+                                   ISSUE=number, LABEL=label), target, get)
+                if ready(stage, env, target, get):
+                    get("/issues/" + number + "/labels/" + label, "DELETE")
+                    count += 1
+            except (Hold, urllib.error.HTTPError):
+                continue
+    return count
 
 
 def receipt(pr):
@@ -194,6 +276,38 @@ def remediation_task(item, target, issue, get):
 
 
 def run(stage, target, env, get, output=None):
+    try:
+        return operate(stage, target, env, get, output)
+    except Hold as err:
+        if (stage, str(err)) not in (("merge", "pending-ci"), ("release", "await-containing-release"),
+                                      ("publish", "await-disclosure")):
+            raise
+    except urllib.error.HTTPError as err:
+        if stage != "release" or err.code != 404 or not err.url.endswith("/releases/latest"):
+            raise
+    label = WAITS[stage]
+    try:
+        get("/labels/" + label)
+    except urllib.error.HTTPError as err:
+        if err.code != 404:
+            raise
+        try:
+            get("/labels", "POST", {"name": label, "color": "d4c5f9"})
+        except urllib.error.HTTPError as conflict:
+            if conflict.code != 422:
+                raise
+    labels = get("/issues/" + env["ISSUE"] + "/labels", "POST", {"labels": [label]})
+    require(any(x["name"] == label for x in labels), "wait-label-unavailable")
+    return "queued"
+
+
+def operate(stage, target, env, get, output=None):
+    resume = wait_stage(env)
+    if resume:
+        env = restore(env, target, get)
+        if stage == "bind":
+            require(ready(resume, env, target, get), "not-ready")
+            return "resume-" + resume
     path, item = bind(env, target, get)
     state = item["state"]
     if stage == "bind":
@@ -244,10 +358,12 @@ def run(stage, target, env, get, output=None):
         require(verification in (None, "confirmed"), "await-independent-verification")
         if not linked(get, target, env["ISSUE"]):
             task = remediation_task(item, target, env["ISSUE"], get)
+            post("Remediation task " + env["COMMENT"] + " on issue #" + env["ISSUE"] + " at " + task["sha"])
             if output is not None:
                 output["task"] = task
             return "needs-remediation"
         pr = fix(get, target, env["ISSUE"], "public-fix", posted)
+        post("Proposed correction: https://github.com/" + target["repo"] + "/pull/" + str(pr["number"]))
         if not private_design:
             title = re.sub(r"[^a-zA-Z0-9 .,()_-]", "", pr.get("title") or "")[:160]
             require(len(title) >= 8, "missing-change-summary")
@@ -255,10 +371,27 @@ def run(stage, target, env, get, output=None):
                  + "\n\n## Acceptance criteria\nPreserve existing behavior outside the correction. "
                  + "Require the regression tests in commit " + pr["head"]["sha"]
                  + " to pass. This records a proposed fix, not an advisory disposition.")
+        sha = pr["head"]["sha"]
+        author = pr.get("user") or {}
+        source = "Remediation task " + env["COMMENT"] + " on issue #" + env["ISSUE"] + " at "
+        attestation = "Regression failed before and passed after: " + sha
+        if (not verification and not pr["merged"] and pr["head"]["ref"] == "prbuilder/advisory-" + env["ISSUE"]
+                and author.get("id") in (target["owner"], 214991067)
+                and posted(source + pr["base"]["sha"])
+                and attestation in pr["body"].splitlines()
+                and re.fullmatch("[a-f0-9]{40}", sha)):
+            post("Confirmed correction " + queue_key(env, pr))
+            verification = "confirmed"
         return verification or "remediation-prepared"
+    candidate = fix(get, target, env["ISSUE"], "public-fix", posted)
+    automatic = [c["body"] for c in comments if owner(c, target)
+                 and c["body"].startswith("Confirmed correction Advisory run " + env["COMMENT"] + " ")]
+    require(all(msg == "Confirmed correction " + queue_key(env, candidate) for msg in automatic),
+            "changed-regression-head")
+    if verification is None and automatic:
+        verification = "confirmed"
     require(verification == "confirmed", "missing-confirmation")
     require(private_design, "missing-private-design")
-    fix(get, target, env["ISSUE"], "public-fix", posted)
     edits = proof.get("metadata", {})
     require(isinstance(edits, dict) and set(edits) <= {"cvss_vector_string", "cwe_ids", "vulnerabilities"},
             "invalid-metadata")
@@ -292,6 +425,7 @@ def run(stage, target, env, get, output=None):
                     and c["body"].startswith("Regression PR #")]
         require(all(message == receipt(pr) for message in previous), "changed-regression-head")
         post(receipt(pr))
+        post(queue_key(env, pr))
         return "regression-tested"
     if stage == "merge":
         return "merged"

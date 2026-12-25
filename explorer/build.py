@@ -170,6 +170,8 @@ def build(spec_path, destination, *, review=None):
     preview["steps"]["request-cve"]["existing"] = "public-fix"
     preview["steps"][native["implementation"]] = {"ready": "verification"}
     preview["steps"]["bind"] = {"bound": "scope"}
+    for stage in native["continuation"]["labels"]:
+        preview["steps"]["bind"]["resume-" + stage] = stage
     if all(t["release"] for t in native["targets"].values()):
         preview["steps"]["release"].pop("exempt")
     if review is not None:

@@ -27,22 +27,23 @@
       "verify-ci": "cmy0nsxjw00x7l49czctl9saq",
       "fix-ci-failures": "cmxz0bsyj00d224jvxjqokqj8",
       "bug-verification": "cmy19suku004kf33gccsx6uq5",
-      "advisory-bind": "cmy25t0ge00i6n0amgh9tw20z",
-      "advisory-scope": "cmy25t0h000hsce68zr7soa3n",
-      "advisory-scope-comment": "cmy25t0gh00i8n0am5rc0mx9m",
-      "advisory-verification": "cmy25t0se00ibn0amr81qywjd",
-      "advisory-invalid-comment": "cmy25t0u800hvce687rojt4lf",
-      "advisory-close": "cmy25t0u200ien0amiukms0ds",
-      "advisory-metadata": "cmy25t13r00ihn0amiomfft8g",
-      "advisory-accept": "cmy25t15k00hyce68onzeqf8q",
-      "advisory-request-cve": "cmy25t15y00ikn0amoyyvn0j9",
-      "advisory-public-fix": "cmy25t1f400inn0am9uj4zo9g",
-      "advisory-merge": "cmy25t1gw00i1ce68mpmw5726",
-      "advisory-release": "cmy25t1hd00iqn0am5cj3zrkt",
-      "advisory-fixed-version": "cmy25t1qi00itn0amx7apziku",
-      "advisory-publish": "cmy25t1sa00i4ce68lvw7l0mj",
-      "advisory-thank": "cmy25t1sy00iwn0amrw8a9vtd",
-      "advisory-remediation": "cmy25qyqt00i2n0amwxnz48q7"
+      "advisory-bind": "cmy2pt06k0006m7ulralylh6m",
+      "advisory-scope": "cmy2pt06z0003sue2ljh5ay6c",
+      "advisory-scope-comment": "cmy2pt06n0008m7ul0esnmt72",
+      "advisory-verification": "cmy2pt0jc000bm7ul31p3eyyx",
+      "advisory-invalid-comment": "cmy2pt0jc0006sue2ddg0e60s",
+      "advisory-close": "cmy2pt0jr000em7uloxtequzr",
+      "advisory-metadata": "cmy2pt0wh000hm7uld27lsb6d",
+      "advisory-accept": "cmy2pt0y40009sue2bo1l41cv",
+      "advisory-request-cve": "cmy2pt0z3000km7ulsc0mreeg",
+      "advisory-public-fix": "cmy2pt19300037h467ms9k866",
+      "advisory-merge": "cmy2pt19m000csue2lkmg1unm",
+      "advisory-release": "cmy2pt1cl000nm7ulatpxovwr",
+      "advisory-fixed-version": "cmy2pt1mh00067h46d3nwe8h9",
+      "advisory-publish": "cmy2pt1m1000qm7ullr3d9p2l",
+      "advisory-thank": "cmy2pt1q8000tm7ul66zf9up5",
+      "advisory-remediation": "cmy2pt24w000wm7ulfrn7aqcb",
+      "advisory-wake": "cmy2psoeo0002m7uldk7tqbb5"
     },
     "orchestrations": {
       "pr-to-merge": "cmxz6tn0k00hba7r2cptos3vy",
@@ -59,7 +60,7 @@
       "standalone-security-scan": "cmxuf3n9q003z14kyriali3lk",
       "standalone-security-scan-merged": "cmxuf3upj003p4gha2g10jout",
       "standalone-security-verify": "cmxuf3p58004214kyovg9gko7",
-      "advisory-intake": "cmy25t25l00izn0amqmardx6v"
+      "advisory-intake": "cmy2pt2ih000fsue2jzho7g16"
     }
   },
   "credentialNames": {
@@ -74,6 +75,6 @@
     "credentials": "027b1d8ad924cec11b0b70925a7c7179c67fba7c8221d49290a38844ada0348e",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },
-  "indexDigest": "8294082337e7f762d6293002c225b74dd2b81399199a5cf495a8913c55bf6cf3",
-  "roleBaselineDigest": "c0c7202f990a39c272a6d9573ff6377c9811831dfef01bc04c99d73c1b9a9aad"
+  "indexDigest": "37578fabe769609e6b73a0d5323f8f49eec4ee8c85eb62662c3ad18612c36e7f",
+  "roleBaselineDigest": "23ea3593fb549647d4c34a6b3179e10cb0ea876d66287194c904b2fb4ee230fe"
 }

@@ -32,7 +32,7 @@ def definitions(config):
     internal = [{"event": "issue_labeled", "conditions": {"combinator": "and", "rules": [
         {"field": "context.trigger.label", "operator": op, "value": "advisory-internal"}
         for op in ("equals", "notEquals")]}}]
-    env = {"REPO": "{{trigger.repository.fullName}}", "ACTOR": "{{trigger.actor.login}}",
+    env = {"LABEL": "{{trigger.trigger.label}}", "REPO": "{{trigger.repository.fullName}}", "ACTOR": "{{trigger.actor.login}}",
            "ISSUE": "{{trigger.issue.number}}", "COMMENT": "{{trigger.trigger.commentId}}",
            "BODY": "{{trigger.trigger.commentBody}}"}
     for key, name in config["workers"].items():
@@ -56,9 +56,14 @@ def supervisor(config, plan, ids):
                       for result, dest in choices.items() if any(not t["release"] for t in targets.values()) or result != "exempt")
     routes.append("Check Advisory Evidence [stage=verification, result=needs-remediation] → Design and Implement Advisory Fix")
     routes.append("Request Advisory CVE [stage=request-cve, result=existing] → Open Regression Fix PR")
+    routes.extend(f"Authorize Advisory [stage=bind, result=resume-{key}] → {names[key]}"
+                  for key in config["continuation"]["labels"])
     instructions = """Use one instance per issue and one advisory per instance. Keep original trigger context throughout.
 Run Authorize Advisory first. Use only the current worker's structured receipt.output.stage and result.
 Select the exact allowed workflow named after the arrow. Never infer success from an execution status alone.
+When merge, release or publish returns queued, Complete immediately with outcome pending.
+A scheduled readiness check will start a fresh native instance. Do not retry or ask for input.
+A resume receipt routes directly to the indicated stage. Never start remediation on a resume.
 For hold, absent evidence, unexpected values or errors, propose Complete with outcome blocked.
 Do not ask for human input or leave an idle instance. Never mark a blocked case resolved.
 For Check Advisory Evidence [stage=verification, result=remediation-prepared] propose Complete with
@@ -92,7 +97,12 @@ For stage=thank, result=posted propose Complete immediately with outcome complet
     return dict(name=plan["name"], goal="Resolve one private repository report with verified disposition, protected remediation, release evidence and responsible disclosure.",
                 instructions=instructions, allowedWorkflows=[dict(id=ids[k], name=v) for k, v in names.items()] + [builder],
                 entryTriggers=[dict(event="manual", slashCommand=dict(command=config["command"], requireMention=False),
-                                    firstWorkflowId=ids["bind"], conditions=dict(combinator="and", rules=rules))],
+                                    firstWorkflowId=ids["bind"], conditions=dict(combinator="and", rules=rules)),
+                               dict(event="issue_unlabeled", firstWorkflowId=ids["bind"],
+                                    conditions=dict(combinator="and", rules=rules + [
+                                        dict(combinator="or", rules=[
+                                            dict(field="context.trigger.label", operator="equals", value=label)
+                                            for label in config["continuation"]["labels"].values()])]))],
                 gates=[dict(name=label.lower().replace(" ", "-"), description="Confirm evidence and authorize this operation on the bound case.",
                             workflowIds=[ids[k] for k in group]) for label, group in config["gates"].items()],
                 limits=dict(maxSteps=32, maxRepeatsPerWorkflow=6, maxActiveInstances=3,
@@ -124,7 +134,11 @@ run it before and after the minimal fix, run relevant local checks. Do not publi
 the regression is not demonstrated, or the diff exposes confidential information. No networked tests.
 Push only the scoped code and tests. Open one ready PR against the original default branch.
 Use a neutral functional title describing the correction and include the exact full tracking issue URL
-on its own line in the PR body, plus a public-safe test summary. No closing keywords, advisory identifier,
+on its own line in the PR body, plus a public-safe test summary. Only after observing the specific
+reported defect in a benign failing unit test and the same test passing after the correction, add exactly
+this line with the full tested commit hash substituted for SHA:
+Regression failed before and passed after: SHA
+If the change does not demonstrate the specific reported defect, omit this line and return BLOCKED. No closing keywords, advisory identifier,
 report details, private plan, raw logs or attribution. Never comment on the tracker, merge or release.
 Return only READY with PR number and tested head SHA, or BLOCKED. Internal plan:
 {{outputs.design}}"""
@@ -138,3 +152,22 @@ Return only READY with PR number and tested head SHA, or BLOCKED. Internal plan:
                             params=params, instruction=design),
                        dict(id="implement", name="Implement and test correction", action="agent.run",
                             params=params, instruction=implement)])
+
+def continuation(config):
+    policy = config["continuation"]
+    source = (HERE / "native_worker.py").read_text().split('if __name__ == "__main__":')[0]
+    script = "set -eu\npython3 - <<'POLL'\n" + source + "\nSTAGE='wake'\n"
+    script += f"TARGETS={config['targets']!r}\nassert WAITS == {policy['labels']!r}\n"
+    script += """counts = dict(woken=0, errors=0)
+for TARGET in TARGETS.values():
+    try:
+        counts["woken"] += wake(TARGET, api)
+    except Exception:
+        counts["errors"] += 1
+with open(os.environ["OC_OUTPUT_FILE"], "w") as out:
+    json.dump(counts, out)
+POLL"""
+    return dict(name="Wake Pending Advisory Cases", triggers=[dict(event="scheduled",
+                schedule=dict(cronExpression=policy["cron"], scheduleContextSettings={"type": "Single"}))],
+                flow=[{"from": "", "to": "poll"}], steps=[dict(id="poll", name="Check pending cases",
+                action="script.run", params=dict(env={}, script=script, timeoutSeconds=600))])
