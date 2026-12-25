@@ -175,6 +175,14 @@ def build(spec_path, destination, *, review=None, intake_security=False, advisor
         candidate = json.loads(advisory_evidence.read_text(encoding="utf-8"))
         steps = candidate["workflow"]["definition"]["steps"]
         preview["privateEvidenceSteps"] = [step["name"] for step in steps]
+        preview["privateEvidenceCandidate"] = True
+    elif "advisory-private-designer" in spec["agents"]:
+        steps = spec["workflows"][native["implementation"]]["executionOrder"]
+        labels = {"validate": "Validate private task", "clone": "Clone bound repository",
+                  "revision": "Verify advisory checkout", "ocr": "Transcribe private screenshots",
+                  "design": "Design private remediation", "cleanup": "Remove raw evidence",
+                  "implement": "Implement and test correction"}
+        preview["privateEvidenceSteps"] = [labels.get(step["key"], step["key"]) for step in steps]
     preview["steps"]["bind"] = {"bound": "scope"}
     for stage in native["continuation"]["labels"]:
         preview["steps"]["bind"]["resume-" + stage] = stage

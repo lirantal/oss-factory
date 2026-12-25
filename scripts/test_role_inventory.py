@@ -16,7 +16,8 @@ class Inventory(unittest.TestCase):
     def test_all_profiles_and_execution_settings(self):
         results, workers, settings = build_all(ROOT)
         index = read(ADAPTER / "index.json")
-        self.assertEqual(len(results), 13 + ("intake-security-assessor" in results))
+        self.assertEqual(len(results), 13 + ("intake-security-assessor" in results)
+                         + ("advisory-private-designer" in results))
         self.assertEqual(results.keys(), index["agents"].keys())
         self.assertEqual(set(workers), {k for k, v in index["workflows"].items() if v["agents"]})
         self.assertEqual(len(workers), 14 + ("intake-security-assessor" in results))
@@ -27,7 +28,12 @@ class Inventory(unittest.TestCase):
                 self.assertFalse(plan["deployable"])
                 self.assertEqual(plan["paths"], [])
                 self.assertEqual(len(plan["sources"]), 9)
-                self.assertEqual(candidate["modelKey"], index["model"]["key"])
+                if key == "advisory-private-designer":
+                    from native_advisory import PRIVATE_DESIGNER_MODEL
+                    self.assertEqual(candidate["modelKey"], PRIVATE_DESIGNER_MODEL)
+                    self.assertEqual(len(candidate["mcpServers"]), 1)
+                else:
+                    self.assertEqual(candidate["modelKey"], index["model"]["key"])
                 self.assertEqual(set(graph["effectiveAccess"].values()), {"unknown"})
                 self.assertEqual(set(graph["consumers"]), set(index["agents"][key]["usedBy"]))
                 if not graph["consumers"]:
@@ -198,15 +204,22 @@ class Inventory(unittest.TestCase):
         with Mirror() as mirror:
             plan = inventory(mirror.root)
             split = "intake-security-assessor" in read(ROOT / "spec/roles.json")["roles"]
-            self.assertEqual(plan["counts"], dict(profiles=13 + split, unused=1, workflows=14 + split,
+            private_designer = "advisory-private-designer" in plan["roles"]
+            self.assertEqual(plan["counts"], dict(profiles=13 + split + private_designer, unused=1, workflows=14 + split,
                                                   tasks=22 + split, sessions=13))
             self.assertEqual(len(plan["callers"]), 15)
             self.assertIn("advisory-intake", plan["callers"])
             model = plan["models"]["project-default"]
             self.assertFalse(model["versionVerified"])
-            self.assertEqual(model["roles"], sorted(plan["roles"]))
+            self.assertEqual(model["roles"], sorted(k for k, role in plan["roles"].items()
+                                                   if role["model"] == "project-default"))
             self.assertEqual(model["workflows"], sorted(plan["workflows"]))
             self.assertEqual(model["callers"], plan["callers"])
+            if private_designer:
+                image_model = plan["models"]["advisory-vision"]
+                self.assertEqual(image_model["roles"], ["advisory-private-designer"])
+                self.assertEqual(image_model["workflows"], ["advisory-remediation"])
+                self.assertEqual(image_model["callers"], ["advisory-intake"])
             self.assertEqual(plan["changedRoles"], [])
             self.assertEqual(plan["changedWorkflows"], [])
             inventory(mirror.root, check=True)

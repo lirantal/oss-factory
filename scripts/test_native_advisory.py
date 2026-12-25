@@ -514,7 +514,10 @@ class Case(unittest.TestCase):
                              ("advisory_report.py", "advisory_image_mcp.py"))
             exec(code, sandbox)
             from base64 import b64decode
-            content = sandbox["image_content"](1, task)
+            (report / "image-1.ocr.txt").write_text("Synthetic screenshot words")
+            transcript, content = sandbox["image_content"](1, task)
+            self.assertIn("Synthetic screenshot words", transcript["text"])
+            self.assertEqual(sandbox["image_content"](1, task, False), [transcript])
             self.assertEqual((content["type"], content["mimeType"], b64decode(content["data"])),
                              ("image", "image/png", png))
             for index in (True, "../manifest.json", 2):
@@ -540,11 +543,28 @@ class Case(unittest.TestCase):
         compile(code, "advisory-verification", "exec")
         fix = candidate["advisory-remediation.json"]["workflow"]["definition"]
         self.assertEqual([step["id"] for step in fix["steps"]],
-                         ["validate", "clone", "revision", "design", "cleanup", "implement"])
-        self.assertNotEqual(fix["steps"][3]["params"]["agentId"], fix["steps"][-1]["params"]["agentId"])
+                         ["validate", "clone", "revision", "ocr", "design", "cleanup", "implement"])
+        self.assertNotEqual(fix["steps"][4]["params"]["agentId"], fix["steps"][-1]["params"]["agentId"])
+        self.assertEqual(fix["statusUpdateMethod"], "none")
+        self.assertFalse(fix["allowTaskOutcome"])
         self.assertEqual(candidate["designer.json"]["secrets"], [])
         self.assertEqual(candidate["image-server.json"]["allowedTools"], ["read_advisory_image"])
         self.assertNotIn("advisory-report", dict(definitions(CONFIG))["verification"]["steps"][0]["params"]["script"])
+
+    def test_signed_github_asset_redirect_is_bound_to_the_requested_image(self):
+        from advisory_report import AttachmentRedirect, attachment_url
+        from urllib.request import Request
+
+        identity = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        source = Request(f"https://github.com/user-attachments/assets/{identity}")
+        target = f"https://github-production-user-asset-6210df.s3.amazonaws.com/1/2-{identity}.png?signature=test"
+        handler = AttachmentRedirect()
+        self.assertFalse(attachment_url(target))
+        accepted = handler.redirect_request(source, None, 302, "", {}, target)
+        self.assertEqual(accepted.full_url, target)
+        for url in (target.replace(identity, "ffffffff-bbbb-cccc-dddd-eeeeeeeeeeee"),
+                    target.replace("s3.amazonaws.com", "s3.amazonaws.com.example"), target.split("?")[0]):
+            self.assertIsNone(handler.redirect_request(source, None, 302, "", {}, url))
 
     def test_compiled_private_report_receipt_omits_evidence(self):
         import os

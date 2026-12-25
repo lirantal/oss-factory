@@ -31,7 +31,8 @@ def render(role, bindings, pin, baseline):
                 baseAgentType=bindings["baseRoles"][role["baseRole"]], modelKey=bindings["models"][role["model"]],
                 additionalInstructions=instructions,
                 availableTools=[bindings["tools"][tool] for tool in explicit["tools"]],
-                color=baseline["color"], skills=explicit["skills"], mcpServers=explicit["integrations"],
+                color=baseline["color"], skills=explicit["skills"],
+                mcpServers=[bindings["integrations"][key] for key in explicit["integrations"]],
                 secrets=explicit["credentials"])
 
 
@@ -94,11 +95,14 @@ def build_all(root):
         impact = impacts(phase_graph, index, spec, ["agent/" + key])
         downstream = sorted(set(impact["affected"]) - {"agent/" + key, *direct, *parents})
         sources = {"/" + f: f"spec/roles.json#/roles/{key}/{s}" for f, s in FIELDS.items()}
+        model_binding = index["model"]
+        if graph["role"]["model"] == "advisory-vision":
+            model_binding = dict(key=candidate["modelKey"], provider="AzureOpenAI", displayName="GPT-5.4")
         plan = dict(formatVersion=2, mode="shadow", evidence="offline", deployable=False, role=key,
                     binding=row, baselineSha256=lock["agents"][key]["sha256"],
                     candidateSha256=sha256(encode(candidate).encode()).hexdigest(),
                     baselineDate=lock["profileChecked"], graphDigest=digest(graph), sources=sources,
-                    observed=OBSERVED, model=index["model"], recordedActive=baseline["active"], paths=paths,
+                    observed=OBSERVED, model=model_binding, recordedActive=baseline["active"], paths=paths,
                     risks=sorted(risks), toolChanges=tools, skill=skill if key == SECURE else None,
                     workflows={k: worker_plans[k] for k in direct},
                     workerPaths=[path for k in direct for path in worker_plans[k]["paths"]],

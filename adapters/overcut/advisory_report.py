@@ -12,9 +12,10 @@ REPORT_LIMIT = 1024 * 1024
 IMAGE_LIMIT = 4 * 1024 * 1024
 IMAGE_COUNT = 6
 ATTACHMENT = re.compile(
-    r"/user-attachments/assets/[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
+    r"/user-attachments/assets/([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})"
 )
 IMAGE_HOSTS = {"user-images.githubusercontent.com", "private-user-images.githubusercontent.com"}
+GITHUB_ASSET_BUCKET = "github-production-user-asset-6210df.s3.amazonaws.com"
 FORMATS = {"image/png": "png", "image/jpeg": "jpeg", "image/webp": "webp"}
 INLINE_IMAGE = re.compile(r"!\[[^\]\n]*\]\(\s*(?:<([^>\n]+)>|([^\s)]+))")
 REFERENCE_IMAGE = re.compile(r"!\[([^\]\n]+)\](?:\[([^\]\n]*)\])?(?!\()")
@@ -66,7 +67,13 @@ class AttachmentRedirect(HTTPRedirectHandler):
     max_repeats = 1
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if not attachment_url(newurl):
+        source = urlsplit(req.full_url)
+        target = urlsplit(newurl)
+        asset = ATTACHMENT.fullmatch(source.path) if source.netloc == "github.com" else None
+        github_asset = (asset and target.scheme == "https" and target.netloc == GITHUB_ASSET_BUCKET
+                        and not target.fragment and bool(target.query)
+                        and re.fullmatch(rf"/[0-9]+/[0-9]+-{asset[1]}\.(?:png|jpe?g|webp)", target.path, re.I))
+        if not attachment_url(newurl) and not github_asset:
             return None
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 

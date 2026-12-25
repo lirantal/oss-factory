@@ -1365,8 +1365,20 @@
           "kind": "clone-repository"
         },
         {
+          "key": "revision",
+          "kind": "script"
+        },
+        {
+          "key": "ocr",
+          "kind": "script"
+        },
+        {
           "key": "design",
           "kind": "agent"
+        },
+        {
+          "key": "cleanup",
+          "kind": "script"
         },
         {
           "key": "implement",
@@ -1374,11 +1386,12 @@
         }
       ],
       "agents": [
+        "advisory-private-designer",
         "backend-developer"
       ],
       "stepAgents": {
         "design": [
-          "backend-developer"
+          "advisory-private-designer"
         ],
         "implement": [
           "backend-developer"
@@ -2983,6 +2996,12 @@
       "name": "Intake Security Assessor",
       "usedBy": [
         "assess-intake-security"
+      ]
+    },
+    "advisory-private-designer": {
+      "name": "Advisory Private Designer",
+      "usedBy": [
+        "advisory-remediation"
       ]
     }
   },

@@ -4,12 +4,11 @@ import json
 import re
 
 from compile_intake_security import guard_advisory_script
-from native_advisory import HERE, ROOT, definitions, load_native, remediation
+from native_advisory import (HERE, ROOT, PRIVATE_DESIGNER, PRIVATE_DESIGNER_MODEL, PRIVATE_DESIGNER_NAME,
+                             PRIVATE_DESIGNER_TOOLS, PRIVATE_IMAGE_SERVER,
+                             definitions, load_native, remediation)
 
 
-DESIGNER = "Advisory Private Designer"
-MODEL = "azure-openai-gpt-5.4"
-TOOL_SERVER = "advisory-private-images"
 OUT = ROOT / "fac-out/advisory-evidence"
 
 
@@ -21,11 +20,15 @@ def published(index, key):
 def build(designer_id=None, server_id=None):
     if bool(designer_id) != bool(server_id):
         raise ValueError("Bind both the private designer and its image server")
+    index = json.loads((HERE / "index.json").read_text())
+    if not designer_id and PRIVATE_DESIGNER in index["agents"]:
+        registration = index["agents"][PRIVATE_DESIGNER]
+        designer_id = registration["sourceId"]
+        server_id, = json.loads((HERE / registration["file"]).read_text())["mcpServers"]
     for identifier in (designer_id, server_id):
         if identifier is not None and not re.fullmatch(r"[A-Za-z0-9]{8,80}", identifier):
             raise ValueError("Invalid Overcut binding ID")
     designer = designer_id or "candidate-advisory-private-designer"
-    index = json.loads((HERE / "index.json").read_text())
     config, _ = load_native()
     intake = json.loads((ROOT / "spec/intake-security.json").read_text())
     verification = published(index, "advisory-verification")
@@ -35,13 +38,15 @@ def build(designer_id=None, server_id=None):
     verification["workflow"]["definition"]["steps"][0]["params"] = updated
     fix = published(index, config["implementation"])
     fix["workflow"]["definition"].update(remediation(config, index, private_report_agent=designer))
-    fix["refs"]["agents"].append({"id": designer, "name": DESIGNER})
-    role = {"name": DESIGNER, "active": True, "baseAgentType": "Custom", "modelKey": MODEL,
-            "availableTools": ["read_file", "list_dir", "code_search"],
+    backend = index["agents"]["backend-developer"]["sourceId"]
+    fix["refs"]["agents"] = [ref for ref in fix["refs"]["agents"] if ref["id"] == backend]
+    fix["refs"]["agents"].append({"id": designer, "name": PRIVATE_DESIGNER_NAME})
+    role = {"name": PRIVATE_DESIGNER_NAME, "active": True, "baseAgentType": "Custom",
+            "modelKey": PRIVATE_DESIGNER_MODEL, "availableTools": list(PRIVATE_DESIGNER_TOOLS),
             "mcpServers": [server_id or "candidate-advisory-private-images"], "skills": [], "secrets": []}
     source = "\n".join((HERE / name).read_text()
                        for name in ("advisory_report.py", "advisory_image_mcp.py"))
-    server = {"name": TOOL_SERVER, "active": True, "allowedTools": ["read_advisory_image"],
+    server = {"name": PRIVATE_IMAGE_SERVER, "active": True, "allowedTools": ["read_advisory_image"],
               "config": {"command": "python3", "args": ["-I", "-c", source]}, "secretIds": []}
     bindings = {key: {k: index["workflows"][key][k] for k in ("sourceId", "publishedVersionId")}
                 for key in ("advisory-verification", config["implementation"])}

@@ -8,7 +8,8 @@
     "custom": "Custom"
   },
   "models": {
-    "project-default": "default-model"
+    "project-default": "default-model",
+    "advisory-vision": "azure-openai-gpt-5.4"
   },
   "tools": {
     "create-directory": "create_directory",
@@ -34,5 +35,8 @@
     "activate-skill": "activate_skill",
     "update-status": "update_status",
     "complete-task": "task_completed"
+  },
+  "integrations": {
+    "advisory-screenshot-reader": "cmy3eo5tm005i13tikfnp8y69"
   }
 }

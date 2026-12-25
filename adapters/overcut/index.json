@@ -7,7 +7,9 @@
     "provider": "AzureOpenAI",
     "displayName": "Default Model"
   },
-  "customMcpServers": [],
+  "customMcpServers": [
+    "advisory-private-images"
+  ],
   "skillImports": [
     {
       "key": "snyk-evo-code-scan",
@@ -312,7 +314,7 @@
     "advisory-verification": {
       "file": "workflows/advisory-verification.json",
       "sourceId": "cmy210yo300fy13ba1ndd0uz6",
-      "publishedVersionId": "cmy3c1s81004113tix5vt7e09",
+      "publishedVersionId": "cmy3hgsut005lhx2k13z5fb9g",
       "exportedName": "Check Advisory Evidence",
       "agents": [],
       "secrets": [
@@ -444,9 +446,10 @@
     "advisory-remediation": {
       "file": "workflows/advisory-remediation.json",
       "sourceId": "cmy25ocpd00i113ba6zg9u3jn",
-      "publishedVersionId": "cmy2rwssl001dsue2o8cpuw82",
+      "publishedVersionId": "cmy3hgsp6005i7cze2qskdnko",
       "exportedName": "Design and Implement Advisory Fix",
       "agents": [
+        "advisory-private-designer",
         "backend-developer"
       ],
       "secrets": [],
@@ -708,6 +711,14 @@
       "sourceId": "cmy3arjt3002thx2k253w4taa",
       "usedBy": [
         "assess-intake-security"
+      ],
+      "requiredForRebuild": true
+    },
+    "advisory-private-designer": {
+      "file": "agents/advisory-private-designer.json",
+      "sourceId": "cmy3eo657004x7cze71zqqw4e",
+      "usedBy": [
+        "advisory-remediation"
       ],
       "requiredForRebuild": true
     }

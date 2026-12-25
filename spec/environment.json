@@ -86,7 +86,8 @@
       "secure-coding": true,
       "repository-scope-assessor": true,
       "issue-resolution-reporter": true,
-      "intake-security-assessor": true
+      "intake-security-assessor": true,
+      "advisory-private-designer": true
     }
   },
   "credentials": {

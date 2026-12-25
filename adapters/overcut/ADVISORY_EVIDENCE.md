@@ -1,6 +1,6 @@
-# Private advisory evidence candidate
+# Private advisory evidence
 
-The published Advisory Intake workers still use the bounded task documented in [Native Advisory Intake](advisory-pilot/NATIVE.md). The FaC candidate adds the full report and available screenshots to the same case's private asset directory. The two preview workflow versions are published and inactive.
+Advisory Intake delivers the full Markdown and available screenshots to a dedicated designer. The implementation step receives its defensive plan. The public tracker carries case progress and the eventual correction link.
 
 ## Compile and inspect
 
@@ -8,27 +8,25 @@ The published Advisory Intake workers still use the bounded task documented in [
 python3 scripts/compile_advisory_evidence.py
 python3 scripts/compile_advisory_evidence.py --verify
 python3 scripts/test_native_advisory.py
-python3 explorer/build.py --advisory-evidence fac-out/advisory-evidence/advisory-remediation.json --output fac-out/advisory-evidence-explorer
+python3 explorer/build.py
 ```
 
-Open the Advisory Intake preview in the Explorer and take the `needs remediation` branch. The optional candidate shows the expanded remediation workflow. Build registration-ready definitions by passing `--designer-id` and `--server-id` together. The compiler also emits the designer profile, local MCP server configuration and prior production version bindings. The model is the workspace's vision-enabled Azure OpenAI GPT-5.4 configuration. Keep these generated files under `fac-out/`.
+Open the Advisory Intake preview in the Explorer and take the `needs remediation` branch. The compiler uses the registered designer and image server from the adapter and emits the workflow pair, profile, server config and version bindings under `fac-out/`. Pass `--designer-id` and `--server-id` together when rehearsing in another Overcut project.
 
 ## Handoff and access
 
-- After the existing authorization and intake security checks, Check Advisory Evidence reads the GitHub record. The candidate saves the verbatim UTF-8 description in `advisory-report/report.md`. The manifest binds it and each downloaded file to the case-bound `advisory-task.json` using file digests. The routing receipt carries the original asset name and status. Empty reports and reports over 1 MiB hold the case without truncation.
-- The worker resolves inline and referenced Markdown images and HTML image sources. It fetches at most six PNG, JPEG or WebP files of up to 4 MiB each from the supported GitHub attachment URLs. It checks each redirect against the same host and path policy and sends no credentials, cookies or referrer. External links, login-required URLs, unsupported formats and failed downloads receive an unavailable status. Additional image references are counted in the manifest. Their original references stay in the Markdown. Private GitHub URLs that require a browser session still need a supported authenticated attachment API.
-- The remediation workflow checks the original trigger, files and cloned base SHA. The dedicated design profile has local read and search tools and the advisory image MCP tool. That tool accepts an index into the validated manifest and emits MCP image content from the instance's own assets. It has no URL or arbitrary path input. The later implementation step receives the private defensive plan after a script removes the raw report directory. The public PR worker must use synthetic regression inputs and a neutral summary. The ordinary issue builder receives no private evidence or added tools.
-- The image tool and remediation workflow have no attached secrets. Overcut run traces still contain data read by the agent, including Markdown and MCP tool results. The status comment and model run are separate disclosure surfaces. Limit access to authorized maintainers and verify retention, log access and public status suppression using synthetic evidence before handing real reports to this designer.
+- After existing authorization and intake checks, Check Advisory Evidence reads the GitHub record. It saves the verbatim UTF-8 description in `advisory-report/report.md`. The manifest uses digests to bind the report and each downloaded file to the case-specific `advisory-task.json`. The routing receipt carries the original asset name and status. Empty reports and reports over 1 MiB hold the case without truncation.
+- The worker resolves Markdown and HTML images. It fetches up to six PNG, JPEG or WebP files of up to 4 MiB each from GitHub attachment hosts, including the signed GitHub asset-bucket redirect when its path matches the original attachment ID. The fetch sends no authorization header, cookies or referrer. Unapproved URLs, unsupported files and failed downloads produce an unavailable status. Browser-session-only attachments require a supported authenticated attachment path.
+- The remediation workflow checks the original trigger, file digests and cloned base SHA. A local, dependency-pinned Tesseract worker extracts English text from bounded PNG and JPEG screenshots. It runs in the remediation environment with no workflow secrets and sends no images to an OCR service. The designer's read-only image tool returns the transcription for the numbered screenshot and can also return the original image. OCR across the tested route is verified. Model interpretation of diagrams and other visual details remains unverified. When unavailable image evidence is necessary to understand the report, the designer returns `BLOCKED`.
+- The remediation workflow uses Overcut's `statusUpdateMethod: none` and `allowTaskOutcome: false`. A script removes the raw report, screenshots and transcripts before the implementation step. The design instructions exclude evidence excerpts, reporter details and attack steps from the plan. Overcut agent traces remain limited by project access and retention. GitHub receives the existing deterministic workflow updates and the implementation PR.
 
-## Overcut verification and release state
+## Published release
 
-| Workflow | Inactive preview ID | Published preview version |
-| --- | --- | --- |
-| FaC Preview · Check Advisory Evidence | `cmy3eo6c4005j13tii39pdihg` | `cmy3eo6r80053hx2kiiyuruh1` |
-| FaC Preview · Design and Implement Advisory Fix | `cmy3eo7260054hx2kbc70depb` | `cmy3eo7ho00507czeewfo1ksw` |
+| Workflow | Active published version |
+| --- | --- |
+| Check Advisory Evidence | `cmy3hgsut005lhx2k13z5fb9g` |
+| Design and Implement Advisory Fix | `cmy3hgsp6005i7cze2qskdnko` |
 
-Both preview workflows were read back inactive with zero attached secrets. The live verification and remediation versions were read back as `cmy3c1s81004113tix5vt7e09` and `cmy2rwssl001dsue2o8cpuw82` respectively. The previews are outside the production index.
+The private synthetic GitHub draft included a GitHub-hosted screenshot and a separate generated image containing a value printed only in its pixels. The canary used the real GitHub attachment fetch for the first and an injected image source for the second. Both reached the image reader. In run `0af3c081-a44c-42cf-8e8d-204faf8868bf` the agent recovered the private Markdown marker and the exact generated screenshot text through OCR. The agent attempted to use its completion status with the synthetic data. Overcut had no response-comment destination for the step, and GitHub readback showed zero new or edited comments from the run. After activation, run `a22db1be-23cf-4613-af21-e87de6021a15` repeated the test with the registered designer and image server. Both markers were recovered. The public issue received one generic orchestration completion notice with no private identifiers or evidence. The synthetic GitHub advisory was closed without publication or a CVE request.
 
-A synthetic standalone run and a run from a disposable orchestration recovered the exact Markdown marker. The local MCP server returned PNG image content and the canary logged the PNG payload. The designer could not reliably read the text in the screenshot. In the orchestration run it returned unrelated text. Overcut also wrote agent status to the linked public GitHub fixture. The synthetic status contained no report contents, but the agent could supply arbitrary text to that surface. The temporary test objects and GitHub fixture changes were removed.
-
-Production promotion requires both a pixel-only canary that the configured agent reads correctly and a public-tracker canary that proves private agent progress and results stay off GitHub. Test authenticated GitHub attachment retrieval separately before promising coverage for login-required images. Use a synthetic private report for the qualification. Once the gates pass, compare the preview pair against current production pins, publish the paired definitions and follow [published export sync](README.md#sync-a-published-change). Restore both previous definitions together if the readback fails.
+The production pair was published together while the Advisory Intake entry was paused and had no active instances. The committed exports were read back, synced and verified before reactivating the entry. The original inactive preview workflows remain outside this deployment inventory. To roll back, pause the entry, restore both prior workflow definitions as a pair, read back and sync both versions, then reactivate the entry.

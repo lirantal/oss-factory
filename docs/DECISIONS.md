@@ -328,8 +328,8 @@ A citation establishes where the text came from. Scope also requires a judgment 
 
 Bind Merge to the current default branch reported by GitHub, including during CI and fix delivery. At the final merge gate, recheck the target branch, effective rules, required checks, approval and exact head. A verified empty check set can pass only when no branch policy requires checks.
 
-## 049 · Qualify full report and screenshot delivery in an isolated design step
+## 049 · Deliver private reports and screenshot text in the advisory design step
 
-**Shadow.** Preserve the full Markdown and approved image attachments in assets bound to the original advisory and base revision. Give the design profile read-only repository and case tools. A script removes raw report assets before the implementation step receives the defensive plan. Keep the GitHub credential inside the existing evidence workflow.
+**Accepted.** Preserve the full Markdown and approved image attachments in assets bound to the original advisory and base revision. Give the design profile read-only repository and case tools. Transcribe screenshot text locally and suppress automatic public remediation status. A script removes the raw evidence before implementation receives the defensive plan. Keep the GitHub credential in the evidence workflow.
 
-The synthetic Overcut run recovered Markdown, returned PNG bytes from the image tool and exposed a public status surface. It failed to demonstrate reliable model access to screenshot contents. Keep the candidate inactive until synthetic runs prove pixel input and private status handling. See the [candidate and release evidence](../adapters/overcut/ADVISORY_EVIDENCE.md).
+A synthetic private GitHub draft established Markdown readback, pixel-only text readback through OCR and zero private output on the public issue. This qualifies screenshot text. See the [published adapter and verification record](../adapters/overcut/ADVISORY_EVIDENCE.md).
