@@ -82,7 +82,7 @@ class ProjectSettings(unittest.TestCase):
 
     def test_no_implicit_opt_in_or_resource_defaults(self):
         for field, value in [("repository", "lirantal/boxdown"), ("repository", "other/paperlens"),
-                             ("baseBranch", "other"), ("optIn", 1)]:
+                             ("baseBranch", ""), ("optIn", 1)]:
             model = deepcopy(self.model)
             model["repositories"]["paperlens"][field] = value
             with self.assertRaises(ValueError):

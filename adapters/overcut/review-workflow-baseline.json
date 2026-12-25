@@ -39,19 +39,19 @@
       "binding": {
         "file": "orchestrations/pr-to-ready.json",
         "sourceId": "cmxre6zbf03946356bd2s9v5a",
-        "publishedVersionId": "cmy3c21ck0048hx2kej3yk23i",
+        "publishedVersionId": "cmy3dh9q1005013tiyyp24s7w",
         "defaultModelKey": null
       },
-      "sha256": "ca9a6d39cb3c63233370069a70cc7133d08e823094d69261f985e486c95d5453"
+      "sha256": "21c294df57ade9f636a03c4aeb126a92dfe12c4d9b13c47744adfcade845e92e"
     },
     "pr-to-merge": {
       "binding": {
         "file": "orchestrations/pr-to-merge.json",
         "sourceId": "cmxrpnxk903s454k1tayisjst",
-        "publishedVersionId": "cmy3c215t003v7cze2t74evbe",
+        "publishedVersionId": "cmy3dhaf8005313tiskdmfkgm",
         "defaultModelKey": null
       },
-      "sha256": "e6f7be89a79c8f91c090a24d85648b31d3f5f3e1ec9aa80bc3f3579f602a8880"
+      "sha256": "f5cfc1dddb8ad00725bd35733fd70fac3d9ae1209a5fcea6eaf55f17ff785952"
     }
   },
   "fingerprints": {
@@ -61,7 +61,7 @@
     "agent/technical-writer": "d3d72500d54d7fe2b037d1427a305bb920726713aca6d1ed0bb9f7fa42a53ed5",
     "policy/credentials": "069bd5eab354fa878b78c210ce90d61ba9ac47dd6d17e50977b8321b0c9d59b6",
     "policy/access": "52cddd18f21e1e8e18eb731d55d69791064000b51c7ec0416a9af9749f2c6b57",
-    "policy/merge": "f386e35c9e247671e03bd4e93fd87b0c005ab521fefb1b96235fc05d234fcf90",
+    "policy/merge": "8ba42dae71f57de36a994caf4b1af4a3e71faf87aed178e657c530650a46345f",
     "policy/repositories": "8a97dafce8eafe2e9e2b9e92489ae3770274e7f111d357ada069d7b44021921f",
     "policy/parameters": "a2d740d7f9a58cb67ef2baf5dbc73737b1f7a8bfeff65a3f2df61105f0e7a2cc",
     "binding/model": "e937a3a8e1e965700c00aa748a380cc8b21b71cb48296898f2ff2b53f47ce945",

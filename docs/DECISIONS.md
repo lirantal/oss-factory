@@ -324,6 +324,6 @@ A citation establishes where the text came from. Scope also requires a judgment 
 
 ## 048 · Allow verified empty CI and use the repository default branch for Merge
 
-**Shadow.** [daloRADIUS #784](https://github.com/lirantal/daloradius/pull/784) has a successful third-party check and no GitHub Actions runs. Ready stopped because it required an Actions run. Reconcile matching Actions runs, check runs and commit statuses for the exact head. Pass if all reported results are acceptable, including when GitHub successfully reports an empty set. Preserve the stop on failed, pending, incomplete or unverifiable evidence.
+**Accepted.** [daloRADIUS #784](https://github.com/lirantal/daloradius/pull/784) has a successful third-party check and no GitHub Actions runs. Ready stopped because it required an Actions run. Reconcile matching Actions runs, check runs and commit statuses for the exact head. Pass if all reported results are acceptable, including when GitHub successfully reports an empty set. Preserve the stop on failed, pending, incomplete or unverifiable evidence.
 
 Bind Merge to the current default branch reported by GitHub, including during CI and fix delivery. At the final merge gate, recheck the target branch, effective rules, required checks, approval and exact head. A verified empty check set can pass only when no branch policy requires checks.

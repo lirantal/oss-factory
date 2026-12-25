@@ -20,12 +20,12 @@
       "snyk-evo-verify-security-fix": "cmxupdpcy008lukqmcat1lbt0",
       "github-issue-intake": "cmy22owox00fkce68vnz5ndp2",
       "authorize-pr-to-ready": "cmxrlcyrc03ju54k1ukz3jn6c",
-      "authorize-pr-to-merge": "cmxrsesmi03w754k1zlm26903",
-      "verify-and-merge-pr-to-main": "cmy3c1q00003nhx2kbgyeokuy",
-      "assess-repository-scope": "cmy3c1py6003khx2ki3xyy9z3",
-      "deliver-fork-fix": "cmy3c1pvf003y13tiv2pzxv0h",
-      "verify-ci": "cmy3c1nvw003hhx2kjxg5zjp9",
-      "fix-ci-failures": "cmxz0bsyj00d224jvxjqokqj8",
+      "authorize-pr-to-merge": "cmy3dh8z3004x13tiuk6cp02a",
+      "verify-and-merge-pr-to-main": "cmy3dh89d004shx2k8mwpd5cx",
+      "assess-repository-scope": "cmy3dh59y004j7cze9fyvhhwn",
+      "deliver-fork-fix": "cmy3dh6t6004mhx2kpq2o1jge",
+      "verify-ci": "cmy3dh7jd004phx2kjzwug6av",
+      "fix-ci-failures": "cmy3dh613004m7czef0qn25qx",
       "bug-verification": "cmy2tsv3g003osue2q459ri5h",
       "advisory-bind": "cmy3c1q3n003g7czeozdytqp5",
       "advisory-scope": "cmy3c1s6h003qhx2kgbq3ni2x",
@@ -44,14 +44,14 @@
       "advisory-thank": "cmy3c1z52004a13ti0o5hyb1e",
       "advisory-remediation": "cmy2rwssl001dsue2o8cpuw82",
       "advisory-wake": "cmy2vx68u00747h46iwtcvdl0",
-      "collect-intake-security": "cmy3c1ns9003v13ti62jzacod",
+      "collect-intake-security": "cmy3dh3u9004u13ti7vhj2mwq",
       "assess-intake-security": "cmy3c1ntc003d7cze8enqzmd8",
-      "validate-intake-security": "cmy3c1npm003a7czelppfhgdf"
+      "validate-intake-security": "cmy3dh4jc004g7czeobf5gknl"
     },
     "orchestrations": {
-      "pr-to-merge": "cmy3c215t003v7cze2t74evbe",
+      "pr-to-merge": "cmy3dhaf8005313tiskdmfkgm",
       "issue-to-pr-implementation": "cmy3c219x003y7czehq6lkw6d",
-      "pr-to-ready": "cmy3c21ck0048hx2kej3yk23i",
+      "pr-to-ready": "cmy3dh9q1005013tiyyp24s7w",
       "standalone-requirements": "cmxueqhcj003b14ky92fmhuqp",
       "standalone-review": "cmxw4gmod00bvqlcyg2oim7za",
       "standalone-triage": "cmxuf2y0h003k14kypsqzvui7",
@@ -79,6 +79,6 @@
     "credentials": "069bd5eab354fa878b78c210ce90d61ba9ac47dd6d17e50977b8321b0c9d59b6",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },
-  "indexDigest": "a5c8f1788660a720ba0e05d85c28b723d0f3cfda86019d2a2f22ebfaeaa5b64c",
-  "roleBaselineDigest": "70f970199a011d19c15e0c35ab3e87d17161f978974c904bc6845acadbf376a3"
+  "indexDigest": "b18c71b1cb3451387a70d04043d746af7ba0dda6eb2fc55fb7ff6a68d22f64b2",
+  "roleBaselineDigest": "07e9d3c11afdc43f46114adea26fab180e2bb8963b4b30fdfd764f6461283fa5"
 }

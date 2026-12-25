@@ -307,10 +307,13 @@ class IntakeSecurity(unittest.TestCase):
 
         result = dict(status="clear", assessment="semantic", kind="pr", number=7, revision="one", head=HEAD, base=BASE)
         scope = dict(verdict="in_scope", proceed=True, kind="pr", repository=REPO, number="7",
-                     head=HEAD, revision="one")
+                     head=HEAD, revision="one", base="main")
         namespace["output"] = lambda reader, step, version, name: {"inspect": result, "decide": scope}[name]
         with patch.dict(os.environ, {"ORCHESTRATION_INSTANCE_ID": instance_id, "AGENT_RUN_ID": "c"}):
-            self.assertEqual(namespace["authorize"](Reader()), ("pr-to-ready-authorized", HEAD, BASE))
+            expected = ("pr-to-ready-authorized", HEAD, BASE)
+            if read(ROOT / "spec/factory.json")["merge"]["baseBranch"] == "repository-default":
+                expected += ("main",)
+            self.assertEqual(namespace["authorize"](Reader()), expected)
             result["revision"] = "other"
             with self.assertRaises(ValueError):
                 namespace["authorize"](Reader())
