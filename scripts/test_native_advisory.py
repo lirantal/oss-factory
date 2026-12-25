@@ -213,6 +213,8 @@ class Case(unittest.TestCase):
             self.call("publish")
         self.assertEqual(self.call("fixed-version"), "updated")
         self.assertEqual(self.call("publish"), "published")
+        self.assertIn("pull/45", self.comments[-1]["body"])
+        self.assertEqual(self.writes[-2:], [("POST", ROOT + "/comments"), ("PATCH", ROOT)])
         self.assertEqual(self.call("publish"), "published")
         self.assertEqual(self.call("thank"), "posted")
         self.assertFalse(self.labels)
