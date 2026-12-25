@@ -41,6 +41,10 @@ def api(path, method="GET", body=None):
         elif STAGE == "thank" and method == "PATCH":
             require(path == "/issues/" + os.environ["ISSUE"] and body == {"state": "closed"},
                     "unexpected-close")
+        elif STAGE == "publish" and method == "POST":
+            require(re.fullmatch(r"/security-advisories/GHSA-[a-z0-9-]+/comments", path)
+                    and set(body) == {"body"} and body["body"].startswith("Thank you for reporting this vulnerability."),
+                    "unexpected-comment")
         elif STAGE in WAITS and method == "POST":
             require((label_write and body == {"labels": [WAITS[STAGE]]}) or
                     (path == "/labels" and body["name"] == WAITS[STAGE]), "unexpected-label")
@@ -391,13 +395,15 @@ def operate(stage, target, env, get, output=None):
             c = get(path + "/comments", "POST", {"body": message})
             require(c["body"] == message and owner(c, target), "comment-unconfirmed")
         return "posted"
+    def acknowledgment(pr):
+        return ("Thank you for reporting this vulnerability. Fixed in https://github.com/" +
+                target["repo"] + "/pull/" + str(pr["number"]) + ".")
     if stage == "thank":
         require(state == "published", "await-publication")
         pr = fix(get, target, env["ISSUE"], stage, posted)
         require(posted(queue_key(env, pr)), "unbound-wait")
         try:
-            post("Thank you for reporting this vulnerability. Fixed in https://github.com/" +
-                 target["repo"] + "/pull/" + str(pr["number"]) + ".")
+            post(acknowledgment(pr))
         except urllib.error.HTTPError as error:
             raise Hold("reporter-comment-http-" + str(error.code)) from None
         try:
@@ -525,6 +531,9 @@ def operate(stage, target, env, get, output=None):
     elif stage == "release":
         return "exempt"
     require(stage == "publish", "unexpected-stage")
+    require(posted(queue_key(env, pr)), "unbound-wait")
+    # GitHub can reject new comments once the report is published.
+    post(acknowledgment(pr))
     require(get(path, "PATCH", {"state": "published"})["state"] == "published", "publication-unconfirmed")
     return "published"
 
