@@ -27,7 +27,8 @@ ENV = dict(REPO=REPO, ACTOR="lirantal", TYPE="User", PR="7", ISSUE="", EVENT="ev
            LABEL="pr-to-ready-authorized", COMMAND="", COMMENT_ID="")
 INDEX = read(ADAPTER / "index.json")
 VERSIONS = qualify(ROOT, INDEX)["versions"]
-BINDINGS = dict(workerId="candidateWorker01", workerVersion=1, agentId="candidateAgent01",
+BINDINGS = dict(workerIds=dict(collect="candidateCollect01", assess="candidateAssess01",
+                               validate="candidateValidate01"), validatorVersion=1, agentId="candidateAgent01",
                 versions={k: VERSIONS[k] + 1 for k in (*PR_PARENTS, SCOPE, VERIFY, FORK)})
 
 
@@ -53,27 +54,40 @@ class IntakeSecurity(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.docs = candidates(BINDINGS)
-        script = step_script(cls.docs["workflows/assess-intake-security"], "inspect")["script"]
+        script = step_script(cls.docs["workflows/validate-intake-security"], "inspect")["script"]
         cls.source = embedded(script, "INTAKE").rsplit("\ninspect_intake()", 1)[0]
 
-    def simulate(self, get, env=ENV, *, judge=None, refresh=None):
+    def simulate(self, get, env=ENV, *, judge=None, refresh=None, change=None, replay=False):
         namespace = {}
         exec(compile(self.source, "intake", "exec"), namespace)
         namespace["intake_getter"] = lambda repo: get
         with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory) / "result.json"
+            folder = Path(directory)
+            namespace["INTAKE_ASSETS"] = folder
+            output = folder / "result.json"
             with patch.dict(os.environ, env | {"OC_OUTPUT_FILE": str(output),
+                                                "ORCHESTRATION_INSTANCE_ID": "fixture-instance",
                                                 "INTAKE_PHASE": "collect"}, clear=True):
                 namespace["inspect_intake"]()
-                collection = json.loads(output.read_text())
+                receipt = json.loads(output.read_text())
+                self.assertNotIn("packet", receipt)
+                collection = namespace["intake_load"](os.environ) if receipt["status"] == "ready" else receipt
                 case = collection.get("case", "")
                 verdict = judge(collection) if judge else dict(id=case, verdict="clear", category="none")
-                if refresh:
-                    namespace["intake_getter"] = lambda repo: refresh
-                os.environ.update(INTAKE_PHASE="decide", COLLECT_STATUS=collection["status"], COLLECT_CASE=case,
+                os.environ.update(LOADED_CASE=case, LOADED_NONCE=collection.get("nonce", ""),
+                                  LOADED_PACKET_DIGEST=collection.get("packetDigest", ""),
                                   ASSESS_CASE=verdict.get("id", ""), ASSESS_VERDICT=verdict.get("verdict", ""),
                                   ASSESS_CATEGORY=verdict.get("category", ""))
+                namespace["intake_seal"](os.environ)
+                if refresh:
+                    namespace["intake_getter"] = lambda repo: refresh
+                if change:
+                    change(folder, collection)
+                os.environ["INTAKE_PHASE"] = "decide"
                 namespace["inspect_intake"]()
+                if replay:
+                    self.assertEqual(json.loads(output.read_text())["status"], "clear")
+                    namespace["inspect_intake"]()
             result = output.read_text()
         self.assertNotIn(PROMPT_EXAMPLE, result)
         self.assertNotIn(SENSITIVE_MARKER, result)
@@ -207,6 +221,26 @@ class IntakeSecurity(unittest.TestCase):
         self.assertNotIn("packet", collection)
         self.assertEqual(result["reasons"], ["possible-credential-material"])
 
+    def test_cross_instance_changed_packet_and_replayed_receipt_hold(self):
+        def alter(field, value):
+            def change(folder, _):
+                file = folder / "intake-security-packet.json"
+                packet = json.loads(file.read_text())
+                packet[field] = value
+                file.write_text(json.dumps(packet))
+            return change
+
+        for field, value in (("instance", "other"), ("packet", "different evidence")):
+            self.assertEqual(self.run_scan(fixture, change=alter(field, value))["status"], "review")
+        self.assertEqual(self.run_scan(fixture, replay=True)["status"], "review")
+
+    def test_assessor_refuses_a_workflow_with_token_in_environment(self):
+        namespace = {}
+        exec(compile(self.source, "intake", "exec"), namespace)
+        env = {"GITHUB_INTAKE_SECURITY_READ_TOKEN": "inert"}
+        for operation in ("intake_load", "intake_seal"):
+            self.assertEqual(namespace[operation](env)["reasons"], ["credential-isolation-failed"])
+
     def test_candidate_routes_and_scripts(self):
         self.assertEqual(len([key for key in self.docs if key.startswith("orchestrations/")]), 4)
         role = self.docs["agents/intake-security-assessor"]
@@ -220,7 +254,7 @@ class IntakeSecurity(unittest.TestCase):
                 continue
             if key.startswith("orchestrations/"):
                 definition = export["orchestration"]["definition"]
-                self.assertTrue(all(row["firstWorkflowId"] == BINDINGS["workerId"] for row in definition["entryTriggers"]))
+                self.assertTrue(all(row["firstWorkflowId"] == BINDINGS["workerIds"]["collect"] for row in definition["entryTriggers"]))
                 self.assertIn("pause", definition["instructions"])
                 if not key.endswith(ADVISORY):
                     self.assertIn("After the clear intake result run Assess Repository Scope", definition["instructions"])
@@ -242,7 +276,9 @@ class IntakeSecurity(unittest.TestCase):
         ids = INDEX["workflows"]
         instance_id = "instance"
         sequence = [
-            dict(id="intake", workflowId=BINDINGS["workerId"], runStatus="Completed", runId="a"),
+            dict(id="collect", workflowId=BINDINGS["workerIds"]["collect"], runStatus="Completed", runId="x"),
+            dict(id="assess", workflowId=BINDINGS["workerIds"]["assess"], runStatus="Completed", runId="y", causedByStepIds=["collect"]),
+            dict(id="intake", workflowId=BINDINGS["workerIds"]["validate"], runStatus="Completed", runId="a", causedByStepIds=["assess"]),
             dict(id="scope", workflowId=ids[SCOPE]["sourceId"], runStatus="Completed", runId="b", causedByStepIds=["intake"]),
             dict(id="ci", workflowId=ids[VERIFY]["sourceId"], runId="c", causedByStepIds=["scope"]),
         ]
@@ -268,7 +304,7 @@ class IntakeSecurity(unittest.TestCase):
             with self.assertRaises(ValueError):
                 namespace["authorize"](Reader())
             result["status"] = "clear"
-            sequence.insert(2, dict(id="repair", workflowId=ids["fix-ci-failures"]["sourceId"],
+            sequence.insert(4, dict(id="repair", workflowId=ids["fix-ci-failures"]["sourceId"],
                                     runStatus="Completed", runId="d", causedByStepIds=["scope"]))
             sequence[-1]["causedByStepIds"] = ["repair"]
             namespace["output"] = lambda reader, step, version, name: {

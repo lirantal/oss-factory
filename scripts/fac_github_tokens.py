@@ -40,6 +40,7 @@ def resolve(root, spec, graph, names):
     if set(inventory) | {shadow_key} != expected_keys:
         raise ValueError("GitHub credential inventory differs from token profiles")
 
+    intake_workers = ["collect-intake-security", "validate-intake-security"]
     profiles = {}
     for alias, token in policy["tokens"].items():
         key = token["key"]
@@ -50,12 +51,14 @@ def resolve(root, spec, graph, names):
             if (candidate["mode"] != "shadow" or candidate["key"] != "assess-intake-security"
                     or attached or alias in names or alias in graph["credentials"]):
                 raise ValueError("Intake security token binding drift")
-            consumers = [candidate["key"]]
+            consumers = sorted(candidate["workflows"][phase]["key"] for phase in ("collect", "validate"))
+            if consumers != intake_workers:
+                raise ValueError("Unexpected intake credential consumers")
         else:
             consumers = graph["credentials"][alias]["workflows"]
             if names[alias] != key or consumers != attached:
                 raise ValueError(f"GitHub token binding drift for {alias}")
-        if alias == shadow_alias and consumers != ["assess-intake-security"]:
+        if alias == shadow_alias and consumers != intake_workers:
             raise ValueError("Intake security token must stay isolated to Assess Intake Security")
         profile = profiles[alias] = dict(token, workflows=consumers)
         if shadow:

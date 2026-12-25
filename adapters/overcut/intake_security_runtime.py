@@ -116,14 +116,22 @@ def snapshot_or_hold(env):
 
 def inspect_intake():
     env = os.environ
-    if env.get("INTAKE_PHASE") == "collect":
-        result = snapshot_or_hold(env)
-        # The agent receives data only when deterministic checks passed.
-        result.pop("identity", None)
-    else:
-        result = decide_intake(env)
-    with open(env["OC_OUTPUT_FILE"], "w") as output:
-        json.dump(result, output)
+    try:
+        if env["INTAKE_PHASE"] == "collect":
+            # Invalidate the prior case before reading the provider. A failed
+            # recollection cannot lend authority to an earlier verdict.
+            nonce = secrets.token_hex(16)
+            intake_write(INTAKE_PACKET, env, dict(status="review", nonce=nonce), replace=True)
+            result = snapshot_or_hold(env)
+            if result["status"] == "ready":
+                intake_write(INTAKE_PACKET, env, dict(status="ready", nonce=nonce,
+                             case=result["case"], packet=result["packet"]), replace=True)
+                result = {"status": "ready"}
+        else:
+            result = decide_intake(env)
+    except (OSError, ValueError, KeyError, TypeError):
+        result = {"status": "review", "reasons": ["handoff-unavailable"]}
+    intake_emit(env, result)
 
 
 def decide_intake(env):
@@ -133,19 +141,31 @@ def decide_intake(env):
     current_case = snapshot_or_hold(env)
     if current_case["status"] == "review":
         return current_case
-    if env.get("COLLECT_STATUS") != "ready" or env.get("COLLECT_CASE") != current_case["case"]:
+    packet = intake_read(INTAKE_PACKET, env)
+    nonce = packet.get("nonce", "")
+    if packet.get("status") != "ready" or (packet.get("case"), packet.get("packet")) != (current_case["case"], current_case["packet"]):
         return hold("revision-changed")
-    if env.get("ASSESS_CASE") != current_case["case"]:
+    if not re.fullmatch("[a-f0-9]{32}", nonce):
         return hold("assessment-unavailable")
-    verdict, category = env.get("ASSESS_VERDICT"), env.get("ASSESS_CATEGORY")
-    if verdict == "inconclusive" and category == "insufficient-context":
-        return hold("insufficient-context")
-    if verdict == "review" and category in AGENT_FINDINGS:
+    try:
+        assessment = intake_read("intake-verdict-" + nonce + ".json", env)
+    except FileNotFoundError:
+        return hold("assessment-unavailable")
+    if (assessment.get("nonce") != nonce or assessment.get("case") != current_case["case"]
+            or assessment.get("packetDigest") != intake_packet_digest(packet)
+            or set(assessment) != {"instance", "nonce", "case", "packetDigest", "verdict", "category"}):
+        return hold("assessment-unavailable")
+    verdict, category = assessment["verdict"], assessment["category"]
+    if (verdict, category) not in INTAKE_DECISIONS:
+        return hold("assessment-unavailable")
+    if intake_read(INTAKE_PACKET, env) != packet:
+        return hold("revision-changed")
+    # A receipt is single-use, including a hold. Concurrent or replayed
+    # validation cannot grant a second result for the same collection.
+    intake_write("intake-consumed-" + nonce + ".json", env, dict(case=current_case["case"]))
+    if verdict != "clear":
         return hold(category)
-    if verdict != "clear" or category != "none":
-        return hold("assessment-unavailable")
     identity = current_case["identity"].copy()
-    # Only the final receipt routes the parent. Do not emit private advisory IDs or input text.
     for key in ("ghsa", "request"):
         identity.pop(key, None)
     return dict(status="clear", reasons=[], assessment="semantic", **identity)

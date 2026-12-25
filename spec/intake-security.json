@@ -8,11 +8,6 @@
     "pr-to-merge",
     "advisory-intake"
   ],
-  "steps": [
-    "collect",
-    "assess",
-    "inspect"
-  ],
   "decisions": {
     "clear": "continue",
     "review": "maintainer-review"
@@ -34,5 +29,30 @@
       "possible-supply-chain-risk",
       "possible-security-regression"
     ]
+  },
+  "workflows": {
+    "collect": {
+      "key": "collect-intake-security",
+      "name": "Collect Intake Security Evidence",
+      "steps": [
+        "collect"
+      ]
+    },
+    "assess": {
+      "key": "assess-intake-security",
+      "name": "Assess Intake Security",
+      "steps": [
+        "load",
+        "assess",
+        "seal"
+      ]
+    },
+    "validate": {
+      "key": "validate-intake-security",
+      "name": "Validate Intake Security Assessment",
+      "steps": [
+        "inspect"
+      ]
+    }
   }
 }

@@ -18,8 +18,8 @@ def summary(plan):
         lines += [f"## `{token['key']}` · {token['type']} PAT", ""]
         if token.get("mode") == "shadow":
             lines += ["Proposed consumer: " + ", ".join(token["workflows"]) + ". "
-                      "Keep the token unbound while the candidate has both scripts and an agent step.",
-                      "Overcut also injects attached workflow secrets into agent terminals.", ""]
+                      "Bind only to the script-only collector and validator.",
+                      "Keep the credential-free assessor unbound.", ""]
         else:
             lines += ["Attach only to " + ", ".join(token["workflows"]) + ".", ""]
         if token["type"] == "classic":
