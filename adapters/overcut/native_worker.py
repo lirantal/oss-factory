@@ -1,5 +1,6 @@
 """Single-stage GitHub operations. Parent routing belongs to the native supervisor."""
 import base64
+from datetime import datetime, timezone
 import json
 import os
 import re
@@ -34,7 +35,12 @@ def api(path, method="GET", body=None):
                       "publish":"PATCH", "thank":"POST"}
         label_write = re.fullmatch(r"/issues/[0-9]+/labels(?:/(advisory-wait-[a-z]+))?", path)
         if STAGE == "wake":
-            require(method == "DELETE" and label_write and label_write[1] in WAITS.values(), "unexpected-write")
+            require(label_write and ((method == "DELETE" and label_write[1] in WAITS.values()) or
+                    (method == "POST" and not label_write[1] and body == {"labels": [WAITS["publish"]]})),
+                    "unexpected-write")
+        elif STAGE == "thank" and method == "PATCH":
+            require(path == "/issues/" + os.environ["ISSUE"] and body == {"state": "closed"},
+                    "unexpected-close")
         elif STAGE in WAITS and method == "POST":
             require((label_write and body == {"labels": [WAITS[STAGE]]}) or
                     (path == "/labels" and body["name"] == WAITS[STAGE]), "unexpected-label")
@@ -235,13 +241,15 @@ def wait_stage(env):
 
 def ready(stage, env, target, get):
     path, item = bind(env, target, get)
-    require(item["state"] == "draft", "inactive")
+    require(item["state"] in ("draft", "published"), "inactive")
     comments = list(pages(get, path + "/comments"))
     posted = lambda msg: any(c["body"] == msg and owner(c, target) for c in comments)
     # Release readiness needs the landed commit. CI polling must never execute a merge.
-    mode = "public-fix" if stage == "merge" else "release"
+    mode = "public-fix" if stage == "merge" and item["state"] == "draft" else "release"
     pr = fix(get, target, env["ISSUE"], mode, posted)
     require(posted(receipt(pr)) and posted(queue_key(env, pr)), "unbound-wait")
+    if item["state"] == "published":
+        return "published"
     if stage == "merge":
         return pr["merged"] or green(get, pr)
     require(pr["merged"], "await-merge")
@@ -262,19 +270,41 @@ def queue_key(env, pr):
 
 def wake(target, get):
     count = 0
-    for stage, label in WAITS.items():
-        for issue in pages(get, "/issues?state=open&labels=security-advisory-tracking," + label):
-            if "pull_request" in issue:
+    # Snapshot before removing labels so pagination cannot skip cases.
+    issues = list(pages(get, "/issues?state=open&labels=security-advisory-tracking"))
+    for issue in issues:
+        if "pull_request" in issue:
+            continue
+        labels = {row["name"] for row in issue["labels"]}
+        waits = [stage for stage, label in WAITS.items() if label in labels]
+        if len(waits) > 1:
+            continue  # Never dispatch concurrent resumes for ambiguous waits.
+        stage = waits[0] if waits else "publish"
+        label = WAITS[stage]
+        try:
+            number = str(int(issue["number"]))
+            env = restore(dict(REPO=target["repo"], ACTOR=target["repo"].split("/")[0],
+                               ISSUE=number, LABEL=label), target, get)
+            if not waits:
+                # Give an active thank worker time to finish. Recover lost events
+                # through the same native entry, never publish an unqueued draft.
+                _, item = bind(env, target, get)
+                if item["state"] != "published":
+                    continue
+                last = max(datetime.fromisoformat(x.replace("Z", "+00:00"))
+                           for x in (issue["updated_at"], item["published_at"]))
+                if (datetime.now(timezone.utc) - last).total_seconds() < 900:
+                    continue
+            result = ready(stage, env, target, get)
+            if not result or (not waits and result != "published"):
                 continue
-            try:
-                number = str(int(issue["number"]))
-                env = restore(dict(REPO=target["repo"], ACTOR=target["repo"].split("/")[0],
-                                   ISSUE=number, LABEL=label), target, get)
-                if ready(stage, env, target, get):
-                    get("/issues/" + number + "/labels/" + label, "DELETE")
-                    count += 1
-            except (Hold, urllib.error.HTTPError):
-                continue
+            path = "/issues/" + number + "/labels"
+            if not waits:
+                get(path, "POST", {"labels": [label]})
+            get(path + "/" + label, "DELETE")
+            count += 1
+        except (Hold, urllib.error.HTTPError):
+            continue
     return count
 
 
@@ -336,7 +366,10 @@ def operate(stage, target, env, get, output=None):
     if resume:
         env = restore(env, target, get)
         if stage == "bind":
-            require(ready(resume, env, target, get), "not-ready")
+            status = ready(resume, env, target, get)
+            require(status, "not-ready")
+            if status == "published":
+                return "resume-publish"
             return "resume-" + resume
     path, item = bind(env, target, get)
     state = item["state"]
@@ -355,8 +388,12 @@ def operate(stage, target, env, get, output=None):
     if stage == "thank":
         require(state == "published", "await-publication")
         pr = fix(get, target, env["ISSUE"], stage, posted)
-        return post("Thank you for reporting this vulnerability. Fixed in https://github.com/" +
-                    target["repo"] + "/pull/" + str(pr["number"]) + ".")
+        require(posted(queue_key(env, pr)), "unbound-wait")
+        post("Thank you for reporting this vulnerability. Fixed in https://github.com/" +
+             target["repo"] + "/pull/" + str(pr["number"]) + ".")
+        closed = get("/issues/" + env["ISSUE"], "PATCH", {"state": "closed"})
+        require(closed["state"] == "closed", "tracker-close-unconfirmed")
+        return "posted"
     if stage == "publish" and state == "published":
         return "published"
     if stage == "close" and state == "closed":

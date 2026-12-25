@@ -17,6 +17,55 @@ ROOT = "/security-advisories/" + GHSA
 
 
 class Case(unittest.TestCase):
+    def manual_publication(self):
+        self.item.update(state="published", published_at="2020-01-01T00:00:00Z")
+        self.created = True
+        self.pr.update(merged=True, merge_commit_sha="b"*40)
+        self.comments = [dict(self.user, body=m) for m in
+                         (w.receipt(self.pr), w.queue_key(self.env, self.pr))]
+
+    def test_manual_publication(self):
+        for stage in (*w.WAITS, None):
+            with self.subTest(stage=stage):
+                self.setUp()
+                self.manual_publication()
+                if stage:
+                    self.labels.add(w.WAITS[stage])
+                self.assertEqual(w.wake(TARGET, self.request), 1)
+                self.assertFalse(self.labels)
+                self.env["LABEL"] = w.WAITS[stage or "publish"]
+                self.assertEqual(self.call("bind"), "resume-publish")
+                self.assertEqual(self.call("publish"), "published")
+                self.assertNotIn(("PATCH", ROOT), self.writes)
+                self.assertEqual(self.call("thank"), "posted")
+                self.assertIn("https://github.com/lirantal/daloradius/pull/45.", self.comments[-1]["body"])
+                self.assertEqual(self.tracker, "closed")
+                self.assertEqual(w.wake(TARGET, self.request), 0)
+
+    def test_manual_publication_requires_bound_merge(self):
+        self.manual_publication()
+        self.labels.add(w.WAITS["publish"])
+        self.pr["merged"] = False
+        self.assertEqual(w.wake(TARGET, self.request), 0)
+        self.pr["merged"] = True
+        self.comments.pop()
+        self.assertEqual(w.wake(TARGET, self.request), 0)
+        with self.assertRaisesRegex(w.Hold, "unbound-wait"):
+            self.call("thank")
+        self.assertFalse(self.writes)
+
+    def test_close_retry_preserves_thanks(self):
+        self.manual_publication()
+        def fail_close(path, method="GET", body=None):
+            if method == "PATCH":
+                return {"state": "open"}
+            return self.request(path, method, body)
+        with self.assertRaisesRegex(w.Hold, "tracker-close-unconfirmed"):
+            w.run("thank", TARGET, self.env, fail_close)
+        self.assertEqual(self.tracker, "open")
+        self.assertEqual(self.call("thank"), "posted")
+        self.assertEqual(self.writes.count(("POST", ROOT + "/comments")), 1)
+
     def test_compiled_assignment(self):
         workers = dict(definitions(CONFIG))
         self.created = True
@@ -64,6 +113,7 @@ class Case(unittest.TestCase):
         self.checks = []
         self.statuses = []
         self.labels = set()
+        self.tracker = "open"
 
     def request(self, path, method="GET", body=None):
         if method != "GET":
@@ -71,7 +121,8 @@ class Case(unittest.TestCase):
         if path == "":
             return dict(full_name=TARGET["repo"], id=TARGET["id"], default_branch="master", archived=False, private=False, owner={"id":316371})
         if path.startswith("/issues?"):
-            return [{"number":1}] if any(path.startswith("/issues?state=open&labels=security-advisory-tracking,"+label) for label in self.labels) else []
+            return [dict(number=1, labels=[dict(name=l) for l in self.labels],
+                         updated_at="2020-01-01T00:00:00Z")] if self.tracker == "open" else []
         if path.startswith("/issues/1/comments?"):
             return [self.request("/issues/comments/71")]
         if path.startswith("/labels/"):
@@ -87,7 +138,10 @@ class Case(unittest.TestCase):
         if path.startswith("/commits/" + HEAD + "/check-runs?"):
             return dict(check_runs=self.checks,total_count=len(self.checks))
         if path == "/issues/1":
-            return dict(user=self.user["user"], body="## Remediation\nCorrect rounding\n## Acceptance criteria\nTest rounding", url="issue", state="open", labels=[{"name":"security-advisory-tracking"}])
+            if method == "PATCH":
+                self.assertEqual(body, {"state": "closed"})
+                self.tracker = "closed"
+            return dict(user=self.user["user"], body="## Remediation\nCorrect rounding\n## Acceptance criteria\nTest rounding", url="issue", state=self.tracker, labels=[{"name":"security-advisory-tracking"}])
         if path == "/issues/comments/71":
             return dict(self.user, id=71, body=self.env["BODY"], issue_url="issue")
         if path == ROOT:
@@ -159,7 +213,8 @@ class Case(unittest.TestCase):
         self.assertEqual(self.item["state"], "published")
         self.assertEqual(self.item["vulnerabilities"][0]["patched_versions"], "1.1")
         self.assertIn("/pull/45", self.comments[-1]["body"])
-        self.call("thank")
+        self.assertEqual(self.tracker, "closed")
+        self.assertEqual(w.wake(TARGET, self.request), 0)
         self.assertEqual(len(self.comments), 6)
 
     def test_decline(self):
