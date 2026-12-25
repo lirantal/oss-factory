@@ -15,8 +15,13 @@ def summary(plan):
     if not any(t.get("selectedRepositories") for t in plan["tokens"].values()):
         return "# GitHub token provisioning\n\nNo opted-in repositories. Skip all token creation.\n"
     for token in plan["tokens"].values():
-        lines += [f"## `{token['key']}` · {token['type']} PAT", "",
-                  "Attach only to " + ", ".join(token["workflows"]) + ".", ""]
+        lines += [f"## `{token['key']}` · {token['type']} PAT", ""]
+        if token.get("mode") == "shadow":
+            lines += ["Proposed consumer: " + ", ".join(token["workflows"]) + ". "
+                      "Keep the token unbound while the candidate has both scripts and an agent step.",
+                      "Overcut also injects attached workflow secrets into agent terminals.", ""]
+        else:
+            lines += ["Attach only to " + ", ".join(token["workflows"]) + ".", ""]
         if token["type"] == "classic":
             lines += ["[Open classic PAT settings](https://github.com/settings/tokens). "
                       "Select only `public_repo`. This covers all accessible public repositories, "
@@ -44,6 +49,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         report(ROOT, args.verify)
-        print("Three GitHub token profiles · see fac-out/github-tokens/summary.md")
+        print("GitHub token profiles · see fac-out/github-tokens/summary.md")
     except (OSError, KeyError, TypeError, ValueError) as exc:
         sys.exit(str(exc))

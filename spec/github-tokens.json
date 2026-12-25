@@ -31,7 +31,20 @@
       "key": "GITHUB_FORK_PUSH_TOKEN",
       "type": "classic",
       "repositories": "accessible-public",
-      "scopes": ["public_repo"]
+      "scopes": [
+        "public_repo"
+      ]
+    },
+    "intake-security-read": {
+      "key": "GITHUB_INTAKE_SECURITY_READ_TOKEN",
+      "type": "fine-grained",
+      "repositories": "environment.optIn+advisoryIntake",
+      "permissions": {
+        "issues": "read",
+        "metadata": "read",
+        "pull_requests": "read",
+        "repository_advisories": "read"
+      }
     }
   }
 }
