@@ -109,7 +109,8 @@ verifier = next(s for s in workflow("assess-repository-scope") if s["id"] == "de
     "params"
 ]["script"]
 start = verifier.index("verdict,reason,evidence=")
-end = verifier.index("result=dict(head=", start)
+readback = "result_item=current()" if "result_item=current()" in verifier else "result=dict(head="
+end = verifier.index(readback, start)
 validate = compile(verifier[start:end], "scope decision", "exec")
 
 

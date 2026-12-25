@@ -163,7 +163,9 @@ The gate matches pull_request runs on the base repository, head SHA, fork and re
 
 ### Publishing or recovering the shared CI path
 
-The [PR delivery candidate](../../spec/pr-delivery.json) adds an exact-head check-run and commit-status read to Verify CI and checks the live default branch throughout the Merge route. For verified public repositories the read can retry unauthenticated when the CI token lacks Checks or Commit statuses access. Private repositories require read access for both APIs. This does not grant any new write permission. The final verifier independently enforces the target branch's required checks.
+**25 December 2026.** Published Ready v12, Merge v7, Verify CI v12, Scope v10, Fix CI Failures v3, Deliver Fork Fix v15, Authorize PR to Merge v3, the final merge verifier v5 and both intake boundary workers v2. Both entry points were active on readback.
+
+The [PR delivery policy](../../spec/pr-delivery.json) adds an exact-head check-run and commit-status read to Verify CI and checks the live default branch throughout the Merge route. For verified public repositories the read can retry unauthenticated when the CI token lacks Checks or Commit statuses access. Private repositories require read access for both APIs. This does not grant any new write permission. The final verifier independently enforces the target branch's required checks.
 
 Run `python3 scripts/compile_pr_delivery.py` for local drafts and a candidate manifest under `fac-out/pr-delivery`. The candidate rebinds both parents, the intake validator, Scope, Verify CI, Fix CI Failures and Deliver Fork Fix together. The collector and validator both check the default branch before processing a merge request. Provide all seven version arguments for an authorized rollout if the next server versions differ from the local rehearsal. Use `python3 explorer/build.py --spec fac-out/pr-delivery/factory.json --output fac-out/pr-delivery/explorer` to inspect the proposed Ready and Merge paths. The normal public Explorer uses the published manifest.
 

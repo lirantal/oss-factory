@@ -234,7 +234,7 @@
     }
   ],
   "merge": {
-    "baseBranch": "main",
+    "baseBranch": "repository-default",
     "method": "merge",
     "requireFreshApproval": true,
     "requireExactHead": true,
@@ -242,7 +242,7 @@
     "waitWindowMinutes": 25,
     "additionalWaitWindows": 1,
     "maxFixPasses": 5,
-    "requireReportedChecks": true,
+    "requireReportedChecks": false,
     "acceptedCheckConclusions": [
       "success",
       "neutral",

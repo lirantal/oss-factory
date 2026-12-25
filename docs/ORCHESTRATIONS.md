@@ -61,12 +61,10 @@ A failed worker, missing decision or conflicting evidence blocks implementation.
 
 ## PR to Ready
 
-The [PR delivery candidate](../spec/pr-delivery.json) allows verified empty CI and uses the repository default branch for Merge after publication.
-
 The exact `/pr-to-ready` comment or newly applied `pr-to-ready` label authorizes an open, non-draft PR through the repository write-access gate. The internal `pr-to-ready-authorized` event starts intake security, then scope assessment and Verify CI. Review only a green head. After a confirmed push, request a fresh authorized run so intake security can assess the new head.
 
 - Verify CI checks the authorization label, scope result, causal predecessor and exact PR head. For pending GitHub Actions approvals, inspect the entire changed-file list including previous names. Any change under `.github/` requires manual approval. Otherwise approve matching pull request runs, without filtering by workflow name. Stop on missing or ambiguous evidence.
-- The candidate waits for reported check runs and statuses on the exact head. A successful, empty CI inventory can proceed to review. Failed or inaccessible evidence blocks.
+- Verify CI waits for reported check runs and commit statuses on the exact head. A successful, empty CI inventory can proceed to review. Failed or inaccessible evidence blocks.
 - A failed job goes to Fix CI Failures. Use public job and step names to reproduce a scoped problem. Stop for infrastructure, permissions, flakiness, insufficient evidence or a change that would weaken checks. No approval or delivery tokens go to the fixer. A failed run is never a green review input.
 
 - Fetch the repository's `refs/pull/<number>/head` and use that exact commit for review and fixes. A fork branch name alone does not identify a branch in the target repository.
@@ -80,15 +78,15 @@ The supervisor allows five fixes combined across CI and review. Stop on no progr
 
 ## PR to Merge
 
-The exact `/pr-to-merge` comment or the `pr-to-merge` label uses the same PR access rule and requires `main` as the target. The authorized request is consent to merge if the checks pass. The internal `pr-to-merge-authorized` event starts intake security, then scope assessment and Verify CI. Merge uses the [same CI and fork delivery rules as Ready](#pr-to-ready) in its own instance. Run only one command. The Merge request authorizes eligible Actions approvals and repairs, so there is no need to run Ready first.
+The exact `/pr-to-merge` comment or the `pr-to-merge` label uses the same PR access rule and requires the repository default branch as the target. The authorized request is consent to merge if the checks pass. The internal `pr-to-merge-authorized` event starts intake security, then scope assessment and Verify CI. Merge uses the [same CI and fork delivery rules as Ready](#pr-to-ready) in its own instance. Run only one command. The Merge request authorizes eligible Actions approvals and repairs, so there is no need to run Ready first.
 
 A green head goes to Code Review. Apply the same review and repair policy as Ready. The final verifier reports the result and reviewed SHA on the authorized PR, including the merge SHA on success or the reason it could not merge. The platform completion notice only signals the end of the run. A failed job with reproducible evidence goes directly to Fix CI Failures. After either fixer pushes or Deliver Fork Fix confirms the new commit, repeat Verify CI before review. Recheck a pending gate once. Stop on missing proof, manual approval, no progress or an unexpected head change. A patch by itself never qualifies for merge.
 
-**Verify and Merge PR to Main** requires an open non-draft PR targeting the same repository's `main`, a current internal label with trusted GitHub event provenance, a fresh approval from the configured review bot on the exact head after authorization, and no active review blockers or unresolved current review threads. An intentionally outdated review thread does not block. It verifies repository merge-commit support, effective branch rules and classic branch protection. A required merge queue or linear history is incompatible with this direct merge-commit flow.
+**Verify and Merge PR to Main** requires an open non-draft PR targeting the same repository's current default branch, a current internal label with trusted GitHub event provenance, a fresh approval from the configured review bot on the exact head after authorization, and no active review blockers or unresolved current review threads. An intentionally outdated review thread does not block. It verifies repository merge-commit support, effective branch rules and classic branch protection. A required merge queue or linear history is incompatible with this direct merge-commit flow.
 
 The final workflow checks the latest reported check runs and commit statuses on the exact SHA and matches required contexts and their configured issuing app where applicable. Missing, pending, failed, or unverified evidence cannot authorize a merge. GitHub's terminal neutral or skipped check conclusions are allowed by the published check policy. A green and mergeable result must hold across polls. The script polls roughly every 30 seconds for up to 25 minutes; the supervisor can request one more window for the same authorized head. On timeout it reports the blocker. A changed head requires a fresh request starting with intake security. A fork patch awaiting application cannot proceed to merge.
 
-The candidate accepts an empty check inventory at merge when the verified branch policy requires no checks. It rechecks the actual default branch and its rules before the merge request.
+The final verifier accepts an empty check inventory at merge when the verified branch policy requires no checks. It rechecks the actual default branch and its rules before the merge request.
 
 GitHub receives a merge request with the expected head SHA and `merge` method. The title is derived from the PR title and number. The body includes the PR description, URL and reviewed head; an empty description falls back to the title. A successful GitHub response supplies the actual merge commit SHA. Keep the merge identity subject to branch rules.
 

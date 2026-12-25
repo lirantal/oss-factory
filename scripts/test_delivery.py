@@ -107,7 +107,7 @@ def suite(tmp):
                     id=234,
                     number=number,
                     merged=False, draft=False, labels=[dict(name=label)],
-                    base=dict(repo=dict(full_name="demo/project", id=1), ref="main"),
+                    base=dict(repo=dict(full_name="demo/project", id=1, default_branch="main"), ref="main"),
                     state=state,
                     head=dict(
                         sha=sha,

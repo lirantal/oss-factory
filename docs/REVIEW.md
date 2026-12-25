@@ -37,7 +37,7 @@ The [authored worker](../spec/workflows.json) runs six steps in order. It clones
 | Standalone Review | Authorized request and current in-scope PR | End this request. No fixer. |
 | Issue to PR | Linked implementation PR | Check issue completion and any required security verification. |
 | PR to Ready | Green CI on this head | Check readiness evidence. Keep the PR open. |
-| PR to Merge | In-scope PR targeting main with green CI on the current head | Send the current head to the dedicated merge verifier. |
+| PR to Merge | In-scope PR targeting the repository default branch with green CI on the current head | Send the current head to the dedicated merge verifier. |
 
 A worker result alone cannot authorize a fix or merge. The caller owns those decisions. The [offline checks](../scripts/test_review_worker.py) compare the requested head with checkout and pre-submission evidence and require one matching successful submission. The saved checkout can fetch a newer head than the caller intended. A successful offline comparison preserves this behavior. Runtime enforcement at the point of posting remains unverified.
 
@@ -71,7 +71,7 @@ A pass ends at the first result that changes what the parent must do. A hidden r
 
 | Parent decision | Issue to PR | PR to Ready | PR to Merge |
 | --- | --- | --- | --- |
-| Enter | Use the linked implementation PR or a verified existing PR for the issue | Verify scope and green CI on the exact current head | Verify scope and green CI on the authorized PR targeting main |
+| Enter | Use the linked implementation PR or a verified existing PR for the issue | Verify scope and green CI on the exact current head | Verify scope and green CI on the authorized PR targeting the repository default branch |
 | No actionable findings | Check issue coverage, PR link and validation notes. A marked remediation still needs security proof. | Recheck latest head and checks. Leave the PR open. | Require fresh approval and send the head to the dedicated merge verifier. Only a confirmed merge SHA finishes the request. |
 | Confirmed push | Review the changed head | Verify CI first on every confirmed new head, including fork delivery | Verify CI on the new head, then review before any merge attempt |
 | Patch only | Keep the work unresolved until the change lands | Only a qualifying direct fixer result permits one isolated fork delivery. Otherwise end blocked and require fresh authorization after application. | Use the same fork rule as Ready. Stop on an unapplied patch. |

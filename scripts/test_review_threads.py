@@ -44,6 +44,7 @@ with tempfile.TemporaryDirectory() as tmp:
         (path/"posted").write_text("")
         subprocess.run(["bash", "-c", prefix + check + r'''
 head=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+target_branch=master
 authorized=verified
 api=https://api.github.com
 repo=$api/repos/sample/project
