@@ -19,7 +19,7 @@ def candidates():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for key in VERSIONED:
-        parser.add_argument("--" + key, type=int)
+        parser.add_argument("--" + key, dest=key, type=int)
     options = vars(parser.parse_args())
     if any(value is not None for value in options.values()):
         if any(value is None for value in options.values()):
