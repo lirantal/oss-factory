@@ -103,7 +103,7 @@ def api(p, method="GET", data=None):
         )
     if p == item + "/files?per_page=100":
         return [
-            dict(filename="chess.py", status="added", additions=1, deletions=0, patch="@@ -0,0 +1 @@\\n+def play_chess(): pass")
+            dict(filename="chess.py", status="added", additions=1, deletions=0, patch="@@ -0,0 +1 @@\n+def play_chess(): pass")
         ]
     if p == "/labels?per_page=100":
         return [dict(name="out-of-scope")]

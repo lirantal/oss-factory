@@ -19,7 +19,7 @@ class Inventory(unittest.TestCase):
         self.assertEqual(len(results), 13 + ("intake-security-assessor" in results))
         self.assertEqual(results.keys(), index["agents"].keys())
         self.assertEqual(set(workers), {k for k, v in index["workflows"].items() if v["agents"]})
-        self.assertEqual(len(workers), 14)
+        self.assertEqual(len(workers), 14 + ("intake-security-assessor" in results))
         unused = []
         for key, (candidate, plan, graph) in results.items():
             with self.subTest(role=key):
