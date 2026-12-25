@@ -1,7 +1,7 @@
 """Application policy for a trusted collector. It cannot restrict the underlying credential."""
 from fac_plan import digest
 from review import PROJECT
-from review_phase import ISSUE, READY, MERGE
+from review_phase import INTAKE_STEPS, ISSUE, READY, MERGE
 
 PARENTS = (ISSUE, READY, MERGE)
 STATE = ("id", "currentVersionId", "active", "hasUnpublishedChanges")
@@ -12,7 +12,19 @@ APPROVED = "1b1233097a84330536240bfa78e927c7143924ddad4d4ce5d9ebbff905d5709e"
 def bindings(index):
     scope = dict(project=PROJECT, workflows={k: v["sourceId"] for k, v in index["workflows"].items()},
                  parents={k: index["orchestrations"][k]["sourceId"] for k in PARENTS})
-    if digest(scope) != APPROVED:
+    intake_ids = {
+        INTAKE_STEPS[0]: "cmy3bd5oy002yhx2kqe3fmj8i",
+        INTAKE_STEPS[1]: "cmy3ark93003413tigj1doy7b",
+        INTAKE_STEPS[2]: "cmy3bd7kn00327czety6ovnim",
+    }
+    registered = set(scope["workflows"]) & set(intake_ids)
+    baseline = scope
+    if registered:
+        if registered != set(intake_ids) or any(scope["workflows"][key] != value for key, value in intake_ids.items()):
+            raise ValueError("Unreviewed intake reader scope")
+        baseline = dict(scope, workflows={key: value for key, value in scope["workflows"].items()
+                                         if key not in intake_ids})
+    if digest(baseline) != APPROVED:
         raise ValueError("Unreviewed reader scope")
     return scope
 

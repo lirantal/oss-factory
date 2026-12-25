@@ -24,7 +24,7 @@ def assess(args, baseline, change, parents):
         row = parents[key]
         impact = impacts(graph, index, spec, [key])
         triggers = spec["orchestrations"][key]["entries"]
-        if (row["ownership"] != "shadow" or len(triggers) != 1 or triggers[0]["first"] != "assess-repository-scope"
+        if (row["ownership"] != "shadow" or len(triggers) != 1 or triggers[0]["first"] not in ("assess-repository-scope", "collect-intake-security")
                 or (key != READY and (row["edits"] or row["baseline"] != row["candidate"]))):
             raise ValueError("Unexpected ownership, entry or additional change")
         assessment[key] = dict(ownership=row["ownership"], event=triggers[0]["event"],

@@ -32,13 +32,18 @@ def functions(source, names):
     return "\n\n".join(ast.get_source_segment(source, found[name]) for name in names)
 
 
-def core(policy):
-    source = (ADAPTER / "intake_security.py").read_text()
+def core(policy, adapter=ADAPTER):
+    source = (adapter / "intake_security.py").read_text()
     return "INTAKE_LIMITS = " + repr(policy["limits"]) + "\n" + source + "\n"
 
 
-def runtime():
-    return (ADAPTER / "intake_security_runtime.py").read_text() + "\n"
+def runtime(adapter=ADAPTER):
+    return (adapter / "intake_security_runtime.py").read_text() + "\n"
+
+
+def boundary_runtime(adapter=ADAPTER):
+    return "\nimport os, json, re, urllib.request\n" + functions(
+        runtime(adapter), ("public_evidence", "advisory_evidence")) + "\n"
 
 
 def workflow(index, key):
@@ -150,20 +155,25 @@ Never resume on a tracker comment. No supervisor approval overrides this gate.
 
 def parent(index, key, worker_ids, policy):
     export = read(ADAPTER / index["orchestrations"][key]["file"])
-    definition = export["orchestration"]["definition"]
+    apply_intake_parent(export["orchestration"]["definition"], index, key, worker_ids, policy)
+    export["refs"]["workflows"] = export["orchestration"]["definition"]["allowedWorkflows"].copy()
+    return export
+
+
+def apply_intake_parent(definition, index, key, worker_ids, policy):
     advisory = key == ADVISORY
     workers = [dict(id=worker_ids[phase], name=policy["workflows"][phase]["name"])
                for phase in ("collect", "assess", "validate")]
-    for collection in (definition["allowedWorkflows"], export["refs"]["workflows"]):
-        if {row["id"] for row in workers} & {row["id"] for row in collection}:
-            raise ValueError("Intake worker already present")
-        collection[:0] = workers
+    allowed = definition["allowedWorkflows"]
+    if {row["id"] for row in workers} & {row["id"] for row in allowed}:
+        raise ValueError("Intake worker already present")
+    definition["allowedWorkflows"] = workers + allowed
     expected = index["workflows"]["advisory-bind" if advisory else SCOPE]["sourceId"]
     for trigger in definition["entryTriggers"]:
         if trigger.get("firstWorkflowId") != expected:
             raise ValueError("Unexpected first workflow")
         trigger["firstWorkflowId"] = worker_ids["collect"]
-    definition["limits"]["maxSteps"] += 6 if advisory else 3
+    definition["limits"] = dict(definition["limits"], maxSteps=definition["limits"]["maxSteps"] + (6 if advisory else 3))
     old = "Run Authorize Advisory first." if advisory else "Run Assess Repository Scope first on the verified authorization event."
     next_step = "After the clear intake result run Authorize Advisory." if advisory else "After the clear intake result run Assess Repository Scope."
     instructions = replace(definition["instructions"], old, next_step)
@@ -188,7 +198,7 @@ def parent(index, key, worker_ids, policy):
                          "A merge result requiring intake security review also pauses the case. "
                          "Both holds take precedence over ordinary CI and merge completion rules.")
     definition["instructions"] = (ADVISORY_GATE if advisory else PUBLIC_GATE) + "\n" + instructions
-    return export
+    return definition
 
 
 def guard_scope(policy, index):
@@ -197,7 +207,7 @@ def guard_scope(policy, index):
         params = step_script(export, step)
         script = params["script"]
         start = "E=os.environ\n"
-        script = replace(script, start, core(policy) + runtime() + start)
+        script = replace(script, start, core(policy) + boundary_runtime() + start)
         risk_check = ("if label in " + repr(LABELS) + ":\n"
                       "    try:\n"
                       "        risk = public_evidence(api, kind, num, current()[0])\n"
@@ -217,6 +227,11 @@ def guard_scope(policy, index):
 def guard_advisory(policy, index, key):
     export = workflow(index, key)
     params = step_script(export, "receipt")
+    params["script"] = guard_advisory_script(params["script"], policy)
+    return export
+
+
+def guard_advisory_script(script, policy, adapter=ADAPTER):
     start = "def operate(stage, target, env, get, output=None):\n"
     hook = start + """    try:
         risk = advisory_evidence(get, target, env)
@@ -224,31 +239,55 @@ def guard_advisory(policy, index, key):
         raise Hold("intake-security-review") from None
     require(risk["status"] == "clear", "intake-security-review")
 """
-    params["script"] = replace(params["script"], start, core(policy) + runtime() + hook)
-    return export
+    return replace(script, start, core(policy, adapter) + boundary_runtime(adapter) + hook)
 
 
-def guard_ci(script, policy, worker_ids, version):
-    script = replace(script, '    scope=one(s for s in steps if s["workflowId"]==SCOPE)\n',
-                     '    scope=one(s for s in steps if s["workflowId"]==SCOPE)\n'
+def guard_ci(script, policy, worker_ids, version, prior, after, ids):
+    legacy = {ids[k]: prior[k] for k in PR_PARENTS if prior[k] != after[k]}
+    script = replace(script, "READS = {", f"LEGACY_CALLERS = {legacy!r}\nREADS = {{")
+    script = replace(script, '    require(i["id"]==instance and\n',
+                     '    legacy = i["orchestrationVersionNumber"] == LEGACY_CALLERS.get(i["orchestrationId"])\n'
+                     '    require(i["id"]==instance and\n')
+    script = replace(script, 'i["orchestrationVersionNumber"]==version and',
+                     '(legacy or i["orchestrationVersionNumber"]==version) and')
+    script = replace(script, 'r["status"]=="Completed" and r["version"]==version)',
+                     'r["status"]=="Completed" and r["version"] in ((version,) if isinstance(version, str) else version))')
+    scope_line = f'    decision=output(reader,scope,"{after[SCOPE]}","decide")'
+    script = replace(script, scope_line,
+                     f'    if legacy:\n'
+                     f'        decision=output(reader,scope,{(str(prior[SCOPE]), str(after[SCOPE]))!r},"decide")\n'
+                     f'    else:\n    {scope_line}')
+    script = replace(script, '    require(steps[0]["id"]==scope["id"] and all(',
+                     '    require(all(')
+    script = replace(script, '    return label, expected_head(reader, steps[-2], decision)',
+                     '    if legacy:\n'
+                     '        require(steps[0]["id"]==scope["id"])\n'
+                     '        return label, expected_head(reader, steps[-2], decision, legacy=True), None\n'
                      f'    risk=one(s for s in steps if s["workflowId"]=={worker_ids["validate"]!r})\n'
                      f'    assessed=output(reader,risk,{str(version)!r},"inspect")\n'
                      '    require(assessed["status"]=="clear" and assessed["assessment"]=="semantic" and assessed["kind"]=="pr"\n'
-                     '            and str(assessed["number"])==number)\n')
-    script = replace(script, '    require(steps[0]["id"]==scope["id"] and all(',
+                     '            and str(assessed["number"])==number)\n'
                      '    require(assessed["revision"]==decision["revision"] and assessed["head"]==decision["head"])\n'
                      f'    require([s["workflowId"] for s in steps[:2]]=={[worker_ids["collect"], worker_ids["assess"]]!r}\n'
-                     '            and steps[2]["id"]==risk["id"] and steps[3]["id"]==scope["id"] and all(')
-    script = replace(script, '    return label, expected_head(reader, steps[-2], decision)',
+                     '            and steps[2]["id"]==risk["id"] and steps[3]["id"]==scope["id"])\n'
                      '    head = expected_head(reader, steps[-2], decision)\n'
                      '    if head != assessed["head"]:\n'
                      '        raise IntakeReview("revision-changed")\n'
                      '    return label, head, assessed["base"]')
+    script = replace(script, 'def expected_head(reader, parent, decision):',
+                     'def expected_head(reader, parent, decision, legacy=False):')
+    for key, target, variable in ((VERIFY, "verify", "last"), (FORK, "deliver", "d")):
+        line = f'        {variable}=output(reader,parent,"{after[key]}","{target}")'
+        script = replace(script, line,
+                         f'        if legacy:\n'
+                         f'            {variable}=output(reader,parent,{(str(prior[key]), str(after[key]))!r},"{target}")\n'
+                         f'        else:\n    {line}')
     start = "def gate():\n"
     scan = """def check_current_risk():
     path = "/pulls/" + number
     item = github(path)
-    if item["head"]["sha"] != sha or item["base"]["sha"] != assessed_base or pr() != identity:
+    if (item["head"]["sha"] != sha or pr() != identity
+            or (assessed_base is not None and item["base"]["sha"] != assessed_base)):
         raise IntakeReview("revision-changed")
     try:
         risk = public_evidence(github, "pr", number, item)
@@ -259,7 +298,7 @@ def guard_ci(script, policy, worker_ids, version):
 
 
 """
-    script = replace(script, start, core(policy) + runtime() + scan + start)
+    script = replace(script, start, core(policy) + boundary_runtime() + scan + start)
     script = replace(script, '    label,sha=authorize(reader)', '    label,sha,assessed_base=authorize(reader)')
     script = replace(script, '    decision=gate()\n', '    check_current_risk()\n    decision=gate()\n')
     script = replace(script, '    github(path+"/approve",True)', '    check_current_risk()\n    github(path+"/approve",True)')
@@ -271,10 +310,24 @@ with open''')
     return script
 
 
+def guard_fork_overlap(script, prior, after, ids):
+    legacy = {ids[k]: prior[k] for k in PR_PARENTS if prior[k] != after[k]}
+    script = replace(script, "READS = {", f"LEGACY_CALLERS = {legacy!r}\nREADS = {{")
+    script = replace(script, '    require(instance["id"] == instance_id and instance["orchestrationVersionNumber"] == expected)',
+                     '    legacy = instance["orchestrationVersionNumber"] == LEGACY_CALLERS.get(instance["orchestrationId"])\n'
+                     '    require(instance["id"] == instance_id and (legacy or instance["orchestrationVersionNumber"] == expected))')
+    before = f'        require(gate["workflowId"]==review["workflowId"] and gate["runId"]==review["runId"] and gate["version"]=="{after[VERIFY]}" and gate["status"]=="Completed")'
+    return replace(script, before,
+                   f'        if legacy and gate["version"]=={str(prior[VERIFY])!r}:\n'
+                   '            require(gate["workflowId"]==review["workflowId"] and gate["runId"]==review["runId"] and gate["status"]=="Completed")\n'
+                   f'        else:\n    {before}')
+
+
 def guard_merge(policy, index):
     export = workflow(index, MERGE)
     params = step_script(export, "verify-and-merge")
-    source = (core(policy) + runtime() + """
+    source = (core(policy) + boundary_runtime() + functions(runtime(), ("intake_getter",)).replace(
+        "GITHUB_INTAKE_SECURITY_READ_TOKEN", "GITHUB_ISSUE_AUTOMATION_TOKEN") + "\n" + """
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
@@ -292,7 +345,7 @@ except Exception:
     raise SystemExit("Intake security review required") from None
 """)
     hook = 'status=$(github PUT "$pull/merge"'
-    guard = """if ! INTAKE_EXPECTED_HEAD="$head" GITHUB_INTAKE_SECURITY_READ_TOKEN="$token" python3 -I - <<'INTAKE'
+    guard = """if ! INTAKE_EXPECTED_HEAD="$head" python3 -I - <<'INTAKE'
 """ + source + """INTAKE
 then
   finish blocked 'Intake security review required.'
@@ -335,8 +388,8 @@ def candidates(bindings=None):
     params = {VERIFY: step_script(ready, "verify"), FORK: step_script(fork, "deliver")}
     ids = {key: row["sourceId"] for key, row in read(ADAPTER / "review-severity-observation.json")["versions"].items()}
     scripts = rebind({key: val["script"] for key, val in params.items()}, ids, known, after)
-    params[VERIFY]["script"] = guard_ci(scripts[VERIFY], policy, worker_ids, validator_version)
-    params[FORK]["script"] = scripts[FORK]
+    params[VERIFY]["script"] = guard_ci(scripts[VERIFY], policy, worker_ids, validator_version, known, after, ids)
+    params[FORK]["script"] = guard_fork_overlap(scripts[FORK], known, after, ids)
     docs.update({f"workflows/{VERIFY}": ready, f"workflows/{FORK}": fork,
                  f"workflows/{SCOPE}": guard_scope(policy, index),
                  f"workflows/{MERGE}": guard_merge(policy, index)})
