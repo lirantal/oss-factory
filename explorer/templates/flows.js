@@ -461,3 +461,13 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
   }
   return views;
 };
+
+window.advisoryRoute = (plan, results) => {
+  const path = ["bind"];
+  for (const outcome of results) {
+    const next = plan.steps[path.at(-1)]?.[outcome];
+    if (!next) throw Error("Invalid advisory outcome");
+    path.push(next);
+  }
+  return path;
+};

@@ -20,7 +20,7 @@ class GitHubTokens(unittest.TestCase):
         self.assertFalse(plan["deployable"])
         expected = {
             "issue-automation": dict(administration="read", contents="write", issues="write",
-                                     metadata="read", pull_requests="write", statuses="read"),
+                                     metadata="read", pull_requests="write", repository_advisories="write", statuses="read"),
             "ci-approval": dict(actions="write", metadata="read", pull_requests="read"),
         }
         for alias, permissions in expected.items():
@@ -30,7 +30,9 @@ class GitHubTokens(unittest.TestCase):
                              ("https", "github.com", "/settings/personal-access-tokens/new"))
             params = dict(permissions, target_name="lirantal", name=token["key"])
             self.assertCountEqual(parse_qsl(url.query), params.items())
-            self.assertEqual(token["selectedRepositories"], ["lirantal/create-node-lib", "lirantal/paperlens"])
+            expected_repos = (read(ROOT / "spec/factory.json")["repositories"]["advisoryIntake"]
+                              if alias == "issue-automation" else ["lirantal/create-node-lib", "lirantal/paperlens"])
+            self.assertEqual(token["selectedRepositories"], expected_repos)
         self.assertIn("verify-and-merge-pr-to-main", plan["tokens"]["issue-automation"]["workflows"])
         self.assertEqual(plan["tokens"]["ci-approval"]["workflows"], ["verify-ci"])
         fork = plan["tokens"]["fork-push"]
@@ -89,12 +91,13 @@ class GitHubTokens(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Plan or inputs changed"):
                 report(self.root, True)
             tokens = report(self.root)["tokens"]
-            for alias in ("issue-automation", "ci-approval"):
+            self.assertIn("lirantal/" + repo, tokens["issue-automation"]["selectedRepositories"])
+            for alias in ("ci-approval",):
                 self.assertNotIn("lirantal/" + repo, tokens[alias]["selectedRepositories"])
                 self.assertEqual("form" in tokens[alias], repo == "paperlens")
 
         summary = (self.root / "fac-out/github-tokens/summary.md").read_text()
-        self.assertNotIn("https://", summary)
+        self.assertNotIn("name=GITHUB_CI_AUTOMATION_TOKEN", summary)
 
     def test_inventory_cannot_contradict_the_branch_protection_requirement(self):
         path = self.root / "spec/factory.json"

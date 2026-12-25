@@ -180,7 +180,7 @@
       "file": "workflows/github-issue-intake.json",
       "exportedName": "Authorize Intake",
       "sourceId": "cmxqmlo6m02obcuwwgahgjb62",
-      "publishedVersionId": "cmy0nqly000xhcmefwy1h6wpu",
+      "publishedVersionId": "cmy22owox00fkce68vnz5ndp2",
       "agents": [],
       "secrets": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN"
@@ -275,6 +275,193 @@
       ],
       "secrets": [],
       "standaloneFilterIntentionallyImpossible": true
+    },
+    "advisory-bind": {
+      "file": "workflows/advisory-bind.json",
+      "sourceId": "cmy210vfr00fw13banxijc9wq",
+      "publishedVersionId": "cmy2tr2t6003lsue2vn3k4v1k",
+      "exportedName": "Authorize Advisory",
+      "agents": [],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "advisory-scope": {
+      "file": "workflows/advisory-scope.json",
+      "sourceId": "cmy210wp900fx13bamt5ezzur",
+      "publishedVersionId": "cmy2sg6v40020sue2zvehfl4k",
+      "exportedName": "Assess Advisory Scope",
+      "agents": [],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "advisory-scope-comment": {
+      "file": "workflows/advisory-scope-comment.json",
+      "sourceId": "cmy210xqn00f3n0am9cqs7c8y",
+      "publishedVersionId": "cmy2sg6w600237h46q8fazfj7",
+      "exportedName": "Explain Scope Exclusion",
+      "agents": [],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "advisory-verification": {
+      "file": "workflows/advisory-verification.json",
+      "sourceId": "cmy210yo300fy13ba1ndd0uz6",
+      "publishedVersionId": "cmy2tr38f004lm7ulf8lum5ol",
+      "exportedName": "Check Advisory Evidence",
+      "agents": [],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "advisory-invalid-comment": {
+      "file": "workflows/advisory-invalid-comment.json",
+      "sourceId": "cmy210zpg00f6ce68leiwc7l8",
+      "publishedVersionId": "cmy2sg7690025sue2k1tcaghe",
+      "exportedName": "Explain Unconfirmed Report",
+      "agents": [],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "advisory-close": {
+      "file": "workflows/advisory-close.json",
+      "sourceId": "cmy2110kx00f7ce68l0fpb7p8",
+      "publishedVersionId": "cmy2sg7940028sue2vyodvc67",
+      "exportedName": "Close Declined Advisory",
+      "agents": [],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "advisory-metadata": {
+      "file": "workflows/advisory-metadata.json",
+      "sourceId": "cmy2111kj00fz13ba0n6larg3",
+      "publishedVersionId": "cmy2sg7as00267h46pla48ms7",
+      "exportedName": "Reconcile Advisory Metadata",
+      "agents": [],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "advisory-accept": {
+      "file": "workflows/advisory-accept.json",
+      "sourceId": "cmy2112cz00f4n0amwyigk7xl",
+      "publishedVersionId": "cmy2sg7bc0038m7ul1sve6jtj",
+      "exportedName": "Accept Private Report",
+      "agents": [],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "advisory-request-cve": {
+      "file": "workflows/advisory-request-cve.json",
+      "sourceId": "cmy21135k00f5n0am8xirsy0j",
+      "publishedVersionId": "cmy2sg7is002bsue2lx63i06b",
+      "exportedName": "Request Advisory CVE",
+      "agents": [],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "advisory-public-fix": {
+      "file": "workflows/advisory-public-fix.json",
+      "sourceId": "cmy2113ys00f6n0amb5ogyn8o",
+      "publishedVersionId": "cmy2sg7ll00297h46xmk79vy5",
+      "exportedName": "Open Regression Fix PR",
+      "agents": [],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "advisory-merge": {
+      "file": "workflows/advisory-merge.json",
+      "sourceId": "cmy21153m00f8ce686i9ygn8x",
+      "publishedVersionId": "cmy2sg7nz002esue2b49iy6xu",
+      "exportedName": "Verify and Merge Advisory Fix",
+      "agents": [],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "advisory-release": {
+      "file": "workflows/advisory-release.json",
+      "sourceId": "cmy2115uw00f7n0amovpngtnl",
+      "publishedVersionId": "cmy2sg7oh003bm7ul1vo5veq1",
+      "exportedName": "Wait for Fixed Release",
+      "agents": [],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "advisory-fixed-version": {
+      "file": "workflows/advisory-fixed-version.json",
+      "sourceId": "cmy2116nd00f8n0amqza5lqvd",
+      "publishedVersionId": "cmy2sg7ub002c7h46aeja83u0",
+      "exportedName": "Record Fixed Version",
+      "agents": [],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "advisory-publish": {
+      "file": "workflows/advisory-publish.json",
+      "sourceId": "cmy2117fr00f9ce68mrl0zj0t",
+      "publishedVersionId": "cmy2sg7ym003em7ulcb5n452m",
+      "exportedName": "Publish Security Advisory",
+      "agents": [],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "advisory-thank": {
+      "file": "workflows/advisory-thank.json",
+      "sourceId": "cmy21189f00g013bapqjua1go",
+      "publishedVersionId": "cmy2sg80f002f7h46i2tmlms4",
+      "exportedName": "Thank Advisory Reporter",
+      "agents": [],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "advisory-remediation": {
+      "file": "workflows/advisory-remediation.json",
+      "sourceId": "cmy25ocpd00i113ba6zg9u3jn",
+      "publishedVersionId": "cmy2rwssl001dsue2o8cpuw82",
+      "exportedName": "Design and Implement Advisory Fix",
+      "agents": [
+        "backend-developer"
+      ],
+      "secrets": [],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "advisory-wake": {
+      "file": "workflows/advisory-wake.json",
+      "sourceId": "cmy2pqrvh00007h46ddakrxzc",
+      "publishedVersionId": "cmy2sg81s002hsue2uxji4ko5",
+      "exportedName": "Wake Pending Advisory Cases",
+      "agents": [],
+      "secrets": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": false
     }
   },
   "orchestrations": {
@@ -361,6 +548,12 @@
       "sourceId": "cmxudf35g002dukqm22afeh89",
       "publishedVersionId": "cmxuf3p58004214kyovg9gko7",
       "defaultModelKey": null
+    },
+    "advisory-intake": {
+      "file": "orchestrations/advisory-intake.json",
+      "sourceId": "cmy1yzpnn00ekce68wqzy75fj",
+      "publishedVersionId": "cmy2rwt56001h7h46ydmw0xnp",
+      "defaultModelKey": null
     }
   },
   "agents": {
@@ -421,7 +614,8 @@
       "file": "agents/backend-developer.json",
       "sourceId": "cmwi2o22u0187luxpf52ebhwz",
       "usedBy": [
-        "create-pr-from-design"
+        "create-pr-from-design",
+        "advisory-remediation"
       ],
       "requiredForRebuild": true
     },

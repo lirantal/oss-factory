@@ -42,12 +42,32 @@ class Onboarding(unittest.TestCase):
             "/actions/policies/1": next(iter(self.policies), None),
         }[route]
 
+    @patch.dict("os.environ", FAC_ADVISORY_URL="https://workflow-dispatcher.overcut.ai/trigger-event/" + "z"*24)
+    def test_advisory_opt_in(self):
+        hooks = []
+        def api(path, body=None):
+            if path.endswith("/private-vulnerability-reporting"):
+                return {"enabled": True}
+            if "/hooks" in path:
+                if body:
+                    hooks.append(dict(body, id=21))
+                return hooks
+            return dict(self.api(path, body), id=7) if path.endswith(self.repo) else self.api(path, body)
+        with patch.object(setup, "api", api):
+            self.assertFalse(setup.onboard(self.repo, True, True))
+            self.assertFalse(hooks[0]["active"])
+            self.assertFalse(setup.onboard(self.repo, True, True))
+            self.assertEqual(len(hooks), 1)
+            hooks[0]["active"] = True
+            self.assertTrue(setup.onboard(self.repo, False, True))
+
     def test_create_verify_repeat(self):
         self.assertFalse(setup.onboard(self.repo, False))
         self.assertEqual(self.writes, [])
         self.assertTrue(setup.onboard(self.repo, True))
         self.assertEqual(self.writes, ["/labels"] * len(setup.LABELS) + ["/actions/policies"])
         self.assertIn("no-action-needed", {label["name"] for label in self.labels})
+        self.assertIn("security-advisory-tracking", {label["name"] for label in self.labels})
         self.writes.clear()
         self.assertTrue(setup.onboard(self.repo, True))
         self.assertEqual(self.writes, [])

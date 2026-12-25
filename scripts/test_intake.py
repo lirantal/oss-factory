@@ -194,6 +194,17 @@ def suite():
             f.e, {op}, f.api, OVERRIDES if policy is None else {op: policy}
         )
 
+    for trigger in ("open", "comment"):
+        f = Fixture(route=trigger)
+        f.item["labels"].append({"name": "security-advisory-tracking"})
+        d = run(f)
+        verify(not d["authorized"] and d["reason"] == "security-advisory-tracking")
+        verify(route_issue(d, f.api, f.api)["dispatch"] == "skip" and not f.posts)
+    f = Fixture(route="open")
+    d = run(f)
+    f.item["labels"].append({"name": "Security-Advisory-Tracking"})
+    verify(route_issue(d, f.api, f.api)["dispatch"] == "skip" and not f.posts)
+
     for kind, ops in [("pr", PR), ("issue", ISSUE)]:
         for op in sorted(ops - {"security-scan"}):
             for role in ("read", "write"):

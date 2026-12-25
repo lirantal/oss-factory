@@ -16,6 +16,9 @@ jobs:
       - name: Check project settings and onboarding offline
         run: |
           python3 scripts/test_onboarding.py
+          python3 scripts/test_advisory.py
+          python3 scripts/test_native_advisory.py
+          python3 scripts/test_advisory_pilot.py
           python3 scripts/test_environment.py
           python3 scripts/test_github_tokens.py
           python3 scripts/compile_github_tokens.py

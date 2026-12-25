@@ -1072,6 +1072,13 @@
       "key": "issue-resolution-reporter",
       "path": "/secrets",
       "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "advisory-remediation",
+      "path": "/workflow/definition/steps",
+      "mode": "shadow"
     }
   ]
 }

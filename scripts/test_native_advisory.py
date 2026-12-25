@@ -1,0 +1,397 @@
+"""Exercise individual operations with synthetic responses. No credentials or network."""
+import json
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parents[1] / "adapters/overcut"
+sys.path.insert(0, str(HERE))
+import native_worker as w
+from native_advisory import load_native, definitions, supervisor
+
+CONFIG, PLAN = load_native()
+TARGET = CONFIG["targets"]["lirantal/daloradius"]
+GHSA = "GHSA-2345-6789-cfgh"
+HEAD = "a"*40
+ROOT = "/security-advisories/" + GHSA
+
+
+class Case(unittest.TestCase):
+    def test_compiled_assignment(self):
+        workers = dict(definitions(CONFIG))
+        self.created = True
+        for stage, path in (("bind", "/issues/1"), ("verification", "/issues/45")):
+            script = workers[stage]["steps"][0]["params"]["script"]
+            namespace = {"__name__": "fixture"}
+            exec(script.split("\n", 2)[2].rsplit("\nWORKER", 1)[0], namespace)
+            users = [{"id": 99, "login": "other"}]
+            writes = []
+
+            def request(url, method="GET", body=None):
+                if url == path + "/assignees":
+                    self.assertEqual((method, body), ("POST", {"assignees": ["lirantal"]}))
+                    writes.append(url)
+                    users.append({"id": TARGET["owner"], "login": "lirantal"})
+                    return {"assignees": users}
+                if url == path:
+                    return dict(self.request(url) if stage == "bind" else {}, assignees=users)
+                return self.request(url, method, body)
+
+            for expected in ("added", "present"):
+                output = {}
+                namespace["run"](stage, TARGET, self.env, request, output)
+                self.assertEqual(output["assignment"], expected)
+            self.assertEqual(writes, [path + "/assignees"])
+            self.assertEqual(users[0]["login"], "other")
+            with self.assertRaises(namespace["Hold"]):
+                namespace["run"](stage, TARGET, dict(self.env, ACTOR="other"), request, {})
+            self.assertEqual(len(writes), 1)
+
+    def setUp(self):
+        self.env = dict(REPO=TARGET["repo"], ACTOR="lirantal", COMMENT="71", ISSUE="1",
+                        BODY="/advisory-intake " + GHSA)
+        self.user = dict(user=dict(id=316371, type="User"), created_at="a", updated_at="a")
+        self.item = dict(ghsa_id=GHSA, state="triage", vulnerabilities=[dict(package=dict(name="demo"))])
+        self.proof = dict(command=71, verification="confirmed", metadata={"cwe_ids":["CWE-20"]})
+        self.comments = []
+        self.pr = dict(number=45, title="Correct rounding", body="https://github.com/lirantal/daloradius/issues/1", merged=False, state="open", mergeable=True, mergeable_state="clean",
+                       draft=False, head=dict(repo=dict(id=TARGET["id"]), ref="prbuilder/advisory-1", sha=HEAD),
+                       base=dict(repo=dict(id=TARGET["id"]), ref="master"))
+        self.created = False
+        self.writes = []
+        self.status = "ahead"
+        self.docs = False
+        self.checks = []
+        self.statuses = []
+        self.labels = set()
+
+    def request(self, path, method="GET", body=None):
+        if method != "GET":
+            self.writes.append((method, path))
+        if path == "":
+            return dict(full_name=TARGET["repo"], id=TARGET["id"], default_branch="master", archived=False, private=False, owner={"id":316371})
+        if path.startswith("/issues?"):
+            return [{"number":1}] if any(path.startswith("/issues?state=open&labels=security-advisory-tracking,"+label) for label in self.labels) else []
+        if path.startswith("/issues/1/comments?"):
+            return [self.request("/issues/comments/71")]
+        if path.startswith("/labels/"):
+            return {}
+        if path == "/issues/1/labels":
+            self.labels.update(body["labels"])
+            return [dict(name=l) for l in self.labels]
+        if method == "DELETE":
+            self.labels.remove(path.split("/")[-1])
+            return []
+        if path.startswith("/commits/" + HEAD + "/status?"):
+            return dict(sha=HEAD, statuses=self.statuses,total_count=len(self.statuses))
+        if path.startswith("/commits/" + HEAD + "/check-runs?"):
+            return dict(check_runs=self.checks,total_count=len(self.checks))
+        if path == "/issues/1":
+            return dict(user=self.user["user"], body="## Remediation\nCorrect rounding\n## Acceptance criteria\nTest rounding", url="issue", state="open", labels=[{"name":"security-advisory-tracking"}])
+        if path == "/issues/comments/71":
+            return dict(self.user, id=71, body=self.env["BODY"], issue_url="issue")
+        if path == ROOT:
+            if method == "PATCH":
+                self.item.update(body)
+            return self.item
+        if path.startswith(ROOT + "/comments"):
+            if method == "POST":
+                self.comments.append(dict(self.user, **body))
+                return self.comments[-1]
+            return self.comments + [dict(self.user, id=11, body="/advisory-evidence " + json.dumps(self.proof))]
+        if path == "/commits/master":
+            return {"sha": HEAD}
+        if path.startswith("/contents/"):
+            if self.docs:
+                return dict(type="file", encoding="base64", content="YWJj")
+            raise w.urllib.error.HTTPError("example", 404, "Missing", {}, None)
+        if path == ROOT + "/cve":
+            self.item["cve_id"] = "CVE-2026-0000"
+            return {}
+        if path.startswith("/pulls?"):
+            return [self.pr] if self.created else []
+        if path.startswith("/pulls/45/files?"):
+            return [dict(filename=f, additions=1) for f in ("code.py", "tests/test_code.py")]
+        if path == "/releases/latest":
+            return {"tag_name":"v1.1"}
+        if path == "/pulls/45":
+            return self.pr
+        if path == "/branches/master/protection":
+            return dict(required_status_checks=dict(strict=True, contexts=["test"]), enforce_admins=dict(enabled=True))
+        if path == "/pulls/45/merge":
+            self.assertEqual(body["sha"], HEAD)
+            self.pr.update(merged=True, merge_commit_sha="b"*40)
+            return {}
+        if path == "/releases/tags/v1.1":
+            return dict(tag_name="v1.1", draft=False, prerelease=False)
+        if path == "/compare/" + "b"*40 + "...v1.1":
+            return {"status": self.status}
+        self.fail(path)
+
+    def call(self, stage):
+        return w.run(stage, TARGET, self.env, self.request)
+
+    def test_success(self):
+        self.assertEqual(self.call("bind"), "bound")
+        self.created = True
+        stage = "scope"
+        while stage != "complete":
+            if stage == "public-fix":
+                self.created = True
+            result = self.call(stage)
+            stage = "public-fix" if result == "existing" else PLAN["steps"][stage][result]
+        self.assertEqual(self.item["state"], "published")
+        self.assertEqual(self.item["vulnerabilities"][0]["patched_versions"], "1.1")
+        self.assertIn("/pull/45", self.comments[-1]["body"])
+        self.call("thank")
+        self.assertEqual(len(self.comments), 6)
+
+    def test_decline(self):
+        self.proof["verification"] = "disproved"
+        with self.assertRaises(w.Hold):
+            self.call("close")
+        self.call("invalid-comment")
+        self.assertEqual(self.call("close"), "closed")
+
+    def test_policies(self):
+        self.proof.update(scope="excluded", citations={"SECURITY.md":"abc","THREAT_MODEL.md":"abc"}, policy_sha=HEAD)
+        self.assertEqual(self.call("scope"), "unclear")
+        self.docs = True
+        self.assertEqual(self.call("scope"), "excluded")
+        self.call("scope-comment")
+        self.assertEqual(self.call("close"), "closed")
+
+    def test_target_selection(self):
+        for repo, target in CONFIG["targets"].items():
+            def read(path):
+                if not path:
+                    return dict(full_name=repo, id=target["id"], default_branch=target["base"],
+                                archived=False, private=False, owner={"id":316371})
+                return self.request(path)
+            self.assertEqual(w.run("bind",target,dict(self.env,REPO=repo),read),"bound")
+            with self.assertRaises(w.Hold):
+                w.run("bind",dict(target,id=42),dict(self.env,REPO=repo),read)
+        with self.assertRaises(w.Hold):
+            w.run("bind",None,self.env,self.request)
+        with self.assertRaises(w.Hold):
+            w.run("bind",TARGET,self.env,lambda p: dict(self.request(p),labels=[]))
+
+    def test_untrusted(self):
+        self.user["user"]["id"] = 8
+        with self.assertRaises(w.Hold):
+            self.call("bind")
+        self.assertFalse(self.writes)
+
+    def test_ci_and_release(self):
+        self.created = True
+        self.call("verification")
+        for stage in ("metadata", "accept", "request-cve", "public-fix"):
+            self.call(stage)
+        self.pr["mergeable_state"] = "blocked"
+        self.assertEqual(self.call("merge"), "queued")
+        self.pr["mergeable_state"] = "clean"
+        self.call("merge")
+        self.status = "behind"
+        with self.assertRaises(w.Hold):
+            self.call("publish")
+        self.assertEqual(self.item["state"], "draft")
+
+    def test_accepted_and_changed_head(self):
+        self.item.update(state="draft", submission={"accepted":True}, cve_id="CVE-2026-0000")
+        self.proof = {}
+        self.created = True
+        self.assertEqual(self.call("verification"), "confirmed")
+        self.created = True
+        self.assertEqual(self.call("request-cve"), "existing")
+        self.call("public-fix")
+        self.pr["head"]["sha"] = "d"*40
+        with self.assertRaisesRegex(w.Hold, "unverified-head"):
+            self.call("merge")
+
+    def test_blank_tracking_issue(self):
+        self.proof = {}
+        def blank(path, *args):
+            row = self.request(path, *args)
+            if path == "/issues/1":
+                row["body"] = None
+            return row
+        with self.assertRaisesRegex(w.Hold, "insufficient-task"):
+            w.run("verification", TARGET, self.env, blank)
+        self.item.update(summary="Incorrect invoice rounding", description="src/billing.php PRIVATE")
+        output = {}
+        self.assertEqual(w.run("verification", TARGET, self.env, blank, output), "needs-remediation")
+        self.assertEqual(output["task"]["files"], ["src/billing.php"])
+        self.assertNotIn("PRIVATE", str(output))
+        self.assertEqual(len(self.comments), 1)
+        self.created = True
+        self.assertEqual(w.run("verification", TARGET, self.env, blank), "remediation-prepared")
+        self.assertEqual(w.run("verification", TARGET, self.env, blank), "remediation-prepared")
+        self.assertEqual(len(self.comments), 3)
+        with self.assertRaisesRegex(w.Hold, "missing-confirmation"):
+            w.run("accept", TARGET, self.env, blank)
+
+    def test_private_design(self):
+        self.proof = {}
+        self.created = True
+        self.comments = [dict(self.user, body="## Remediation\nRounding\n## Acceptance criteria\nRound totals")]
+        def blank(path, *args):
+            row = self.request(path, *args)
+            if path == "/issues/1":
+                row["body"] = None
+            return row
+        self.assertEqual(w.run("verification", TARGET, self.env, blank), "remediation-prepared")
+        with self.assertRaises(w.Hold):
+            w.run("accept", TARGET, self.env, blank)
+        self.assertEqual(self.comments[-1]["body"], "Proposed correction: https://github.com/lirantal/daloradius/pull/45")
+        self.item.update(state="draft", submission={"accepted":True}, cve_id="CVE-2026-0000")
+        self.assertEqual(w.run("metadata", TARGET, self.env, blank), "current")
+        self.assertEqual(w.run("request-cve", TARGET, self.env, blank), "existing")
+
+    def test_automatic_disposition_and_continuations(self):
+        self.proof = {}
+        self.item["summary"] = "Invoice totals rounded incorrectly"
+        self.assertEqual(self.call("verification"), "needs-remediation")
+        self.created = True
+        self.pr["user"] = {"id":214991067}
+        self.pr["head"]["ref"] = "prbuilder/advisory-1"
+        self.pr["base"]["sha"] = HEAD
+        self.pr["body"] += "\nRegression failed before and passed after: " + HEAD
+        self.assertEqual(self.call("verification"), "confirmed")
+        self.assertEqual(self.call("metadata"), "current")
+        self.assertEqual(self.call("accept"), "draft")
+        self.assertEqual(self.call("request-cve"), "existing")
+        self.item.pop("cve_id")
+        self.call("public-fix")
+        self.checks = [dict(head_sha=HEAD, status="completed", conclusion="failure")]
+        self.assertEqual(self.call("merge"), "queued")
+        self.assertEqual(w.wake(TARGET, self.request), 0)
+        self.checks[0].update(conclusion="success")
+        self.assertEqual(w.wake(TARGET, self.request), 1)
+        self.env["LABEL"] = w.WAITS["merge"]
+        self.assertEqual(self.call("bind"), "resume-merge")
+        self.assertEqual(self.call("merge"), "merged")
+        self.status = "behind"
+        self.assertEqual(self.call("release"), "queued")
+        self.assertEqual(w.wake(TARGET, self.request), 0)
+        self.status = "ahead"
+        self.assertEqual(w.wake(TARGET, self.request), 1)
+        self.env["LABEL"] = w.WAITS["release"]
+        self.assertEqual(self.call("bind"), "resume-release")
+        self.call("release")
+        self.call("fixed-version")
+        self.assertEqual(self.call("publish"), "queued")
+        self.assertEqual(w.wake(TARGET, self.request), 0)
+        self.item["cve_id"] = "CVE-2026-0000"
+        self.assertEqual(w.wake(TARGET, self.request), 1)
+        self.env["LABEL"] = w.WAITS["publish"]
+        self.assertEqual(self.call("bind"), "resume-publish")
+        self.assertEqual(self.call("publish"), "published")
+        self.assertEqual(self.call("thank"), "posted")
+        self.assertEqual(self.writes.count(("POST", ROOT + "/cve")), 1)
+        self.assertEqual(self.writes.count(("PUT", "/pulls/45/merge")), 1)
+
+    def test_status_and_untrusted_attestation(self):
+        self.statuses = [dict(state="pending")]
+        self.assertFalse(w.green(self.request, self.pr))
+        self.statuses = []
+        self.assertTrue(w.green(self.request, self.pr))
+        self.checks = [dict(head_sha="b"*40, status="completed", conclusion="success")]
+        self.assertFalse(w.green(self.request, self.pr))
+        self.proof = {}
+        self.item["summary"] = "Invoice totals rounded incorrectly"
+        self.call("verification")
+        self.created = True
+        self.pr["user"] = {"id":3}
+        self.pr["head"]["ref"] = "prbuilder/advisory-1"
+        self.pr["body"] += "\nRegression failed before and passed after: " + HEAD
+        self.assertEqual(self.call("verification"), "remediation-prepared")
+
+    def test_private_task_binding(self):
+        self.item.update(summary="Incorrect invoice rounding", description="billing.php")
+        output = {}
+        self.assertEqual(w.run("verification", TARGET, self.env, self.request, output), "needs-remediation")
+        self.assertEqual(output["task"]["advisory"], GHSA)
+        self.assertEqual(output["task"]["command"], "71")
+        self.assertEqual(output["task"]["files"], ["billing.php"])
+        self.assertIn("Base revision", self.comments[-1]["body"])
+        self.assertIn(GHSA, self.comments[-1]["body"])
+        self.created = True
+        self.pr["head"]["ref"] = "prbuilder/advisory-2"
+        self.assertFalse(w.linked(self.request, TARGET, "1"))
+        self.pr["head"]["ref"] = "prbuilder/advisory-1"
+        self.pr["body"] += "\nhttps://github.com/lirantal/daloradius/issues/2"
+        with self.assertRaisesRegex(w.Hold, "conflicting-pr-tracker"):
+            self.call("verification")
+        def conflicting(path, *args):
+            row = self.request(path, *args)
+            if path == "/issues/1":
+                row["title"] = "GHSA-cccc-cccc-cccc"
+            return row
+        with self.assertRaisesRegex(w.Hold, "conflicting-advisory"):
+            w.run("bind", TARGET, self.env, conflicting)
+
+    def test_asset_isolation(self):
+        from tempfile import TemporaryDirectory
+        from advisory_asset import check_task, save_task, validate_task
+        self.item.update(summary="Invoice rounding correction", description="src/billing.php")
+        output = {}
+        w.run("verification", TARGET, self.env, self.request, output)
+        task = output["task"]
+        with TemporaryDirectory() as work:
+            path = Path(work) / "advisory-task.json"
+            with self.assertRaises(ValueError):
+                check_task(self.env, CONFIG["targets"], path)
+            save_task(task, self.env, CONFIG["targets"], path)
+            check_task(self.env, CONFIG["targets"], path)
+            with self.assertRaises(FileExistsError):
+                save_task(task, self.env, CONFIG["targets"], path)
+            for key, value in [("ISSUE","2"), ("COMMENT","72"), ("REPO","lirantal/npq"),
+                               ("BODY","/advisory-intake GHSA-cccc-cccc-cccc")]:
+                with self.assertRaises(ValueError):
+                    check_task(dict(self.env, **{key:value}), CONFIG["targets"], path)
+            for change in [dict(extra="data"), dict(files=["../secret.txt"]), dict(base="other")]:
+                with self.assertRaises(ValueError):
+                    validate_task(dict(task, **change), self.env, CONFIG["targets"])
+
+    def test_merge_event_readback(self):
+        self.created = True
+        self.pr.update(merged=True, state="closed")
+        events = [dict(event="merged", commit_id="c"*40)]
+        def get(path, *args):
+            if path.startswith("/issues/45/events?"):
+                return events
+            return self.request(path, *args)
+        result = w.fix(get, TARGET, "1", "merge", lambda message: True)
+        self.assertEqual(result["merge_commit_sha"], "c"*40)
+        self.item.update(state="draft")
+        self.comments = [dict(self.user, body=m) for m in
+                         (w.receipt(self.pr), w.queue_key(self.env, self.pr))]
+        def release_get(path, *args):
+            if path == "/compare/" + "c"*40 + "...v1.1":
+                return {"status":"identical"}
+            return get(path, *args)
+        self.assertTrue(w.ready("release", self.env, TARGET, release_get))
+        self.env["LABEL"] = w.WAITS["release"]
+        self.assertEqual(w.run("bind", TARGET, self.env, release_get), "resume-release")
+        events.append(dict(event="merged", commit_id="d"*40))
+        with self.assertRaisesRegex(w.Hold, "ambiguous-merge-event"):
+            w.fix(get, TARGET, "1", "release", lambda message: True)
+        self.assertFalse(self.writes)
+
+    def test_compilation(self):
+        index = json.loads((HERE / "index.json").read_text())
+        ids = {k:index["workflows"]["advisory-"+k]["sourceId"] for k in CONFIG["workers"]}
+        parent = supervisor(CONFIG, PLAN, ids)
+        self.assertIn("result=remediation-prepared", parent["instructions"])
+        self.assertIn("Never request", parent["instructions"])
+        self.assertIn("Complete with outcome blocked", parent["instructions"])
+        self.assertEqual(parent["entryTriggers"][0]["firstWorkflowId"], ids["bind"])
+        for key, worker in definitions(CONFIG):
+            code = worker["steps"][0]["params"]["script"].split("\n", 2)[2].rsplit("\nWORKER", 1)[0]
+            compile(code, key, "exec")
+            self.assertIn("TARGETS=", code)
+            self.assertIn(worker["name"], parent["instructions"])
+
+
+if __name__ == "__main__":
+    unittest.main()

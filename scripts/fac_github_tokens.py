@@ -59,8 +59,13 @@ def resolve(root, spec, graph, names):
         for name, level in token["permissions"].items():
             if name not in row["readWrite" if level == "write" else "read"]:
                 raise ValueError(f"Credential inventory lacks {name} {level} for {alias}")
-        profile["selectedRepositories"] = repos
-        if repos:
+        selected = repos
+        if alias == "issue-automation":
+            selected = sorted(set(repos).union(spec["repositories"]["advisoryIntake"]))
+            if any(not re.fullmatch(re.escape(owner) + r"/[A-Za-z0-9_.-]+", repo) for repo in selected):
+                raise ValueError("Advisory repository outside token resource owner")
+        profile["selectedRepositories"] = selected
+        if selected:
             params = {"name": key, "target_name": owner, **token["permissions"]}
             profile["form"] = "https://github.com/settings/personal-access-tokens/new?" + urlencode(params)
     return dict(deployable=False, resourceOwner=owner, selectedRepositories=repos, tokens=profiles)

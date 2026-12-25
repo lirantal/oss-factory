@@ -1,0 +1,27 @@
+{
+  "key": "advisory-intake",
+  "name": "Advisory Intake",
+  "mode": "shadow",
+  "trigger": {
+    "slug": "github_advisory_reported_v1",
+    "event": "repository_advisory",
+    "action": "reported",
+    "resource": "repository_advisory.ghsa_id"
+  },
+  "steps": {
+    "scope": {"in_scope": "verification", "unclear": "verification", "excluded": "scope-comment"},
+    "scope-comment": {"posted": "close"},
+    "verification": {"confirmed": "metadata", "disproved": "invalid-comment"},
+    "invalid-comment": {"posted": "close"},
+    "close": {"closed": "declined"},
+    "metadata": {"current": "accept", "updated": "accept"},
+    "accept": {"draft": "request-cve"},
+    "request-cve": {"requested": "public-fix", "assigned": "public-fix"},
+    "public-fix": {"regression-tested": "merge"},
+    "merge": {"merged": "release"},
+    "release": {"exempt": "publish", "released": "fixed-version"},
+    "fixed-version": {"updated": "publish"},
+    "publish": {"published": "thank"},
+    "thank": {"posted": "complete"}
+  }
+}

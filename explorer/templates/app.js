@@ -1998,3 +1998,35 @@
     if (Math.abs(w - lastWidth) > 20 || Math.abs(h - lastHeight) > 25) { lastWidth = w; lastHeight = h; frameGuide(); }
   }).observe(viewport);
 })();
+
+(() => {
+  const plan = window.FACTORY_SNAPSHOT.advisoryPreview;
+  const dialog = document.querySelector("#advisory");
+  const label = key => key.replace(/[-_]/g, " ");
+  function draw(results) {
+    const path = window.advisoryRoute(plan, results);
+    dialog.querySelector("ol").replaceChildren(...path.map((stage, i) => {
+      const row = document.createElement("li");
+      row.textContent = (plan.workers[stage] || label(stage)) + (plan.gates[stage] ? " · " + plan.gates[stage] : "") + (results[i] ? " → " + label(results[i]) : "");
+      return row;
+    }));
+    const choices = dialog.querySelector("#advisory-next");
+    choices.replaceChildren();
+    function add(text, next) {
+      const button = document.createElement("button");
+      button.className = "button";
+      button.textContent = text;
+      button.onclick = () => draw(next);
+      choices.append(button);
+    }
+    for (const outcome of Object.keys(plan.steps[path.at(-1)] || {})) {
+      add(label(outcome), [...results, outcome]);
+    }
+    if (results.length) add("Restart", []);
+    dialog.scrollTop = dialog.scrollHeight;
+  }
+  document.querySelector("#advisory-preview").onclick = () => {
+    draw([]);
+    dialog.showModal();
+  };
+})();

@@ -4,5 +4,6 @@
   "typescript": "3178C6",
   "cli": "1D76DB",
   "test": "0E8A16",
-  "no-action-needed": "0E8A70"
+  "no-action-needed": "0E8A70",
+  "security-advisory-tracking": "6f42c1"
 }

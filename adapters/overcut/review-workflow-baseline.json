@@ -63,9 +63,9 @@
     "binding/projectRepositoryMode": "69769ba635897ed47000a8e5a7b9ad91e0b6fae12e2f77d64d7d4951496b6d5d",
     "code-review": "ea87002172a7caa992168e62335aa688b6ca632e23ee485925e249e749e157fb",
     "policy/access": "52cddd18f21e1e8e18eb731d55d69791064000b51c7ec0416a9af9749f2c6b57",
-    "policy/credentials": "5ca0bdb64eba982a24cfab350776de5d35e2a57450d0cbf648f059f4c096464a",
+    "policy/credentials": "027b1d8ad924cec11b0b70925a7c7179c67fba7c8221d49290a38844ada0348e",
     "policy/merge": "f386e35c9e247671e03bd4e93fd87b0c005ab521fefb1b96235fc05d234fcf90",
     "policy/parameters": "a2d740d7f9a58cb67ef2baf5dbc73737b1f7a8bfeff65a3f2df61105f0e7a2cc",
-    "policy/repositories": "3ea0fbd5b840900de7f45119104e6cd69a76747b8bc77be58a639f32bfed1264"
+    "policy/repositories": "8a97dafce8eafe2e9e2b9e92489ae3770274e7f111d357ada069d7b44021921f"
   }
 }

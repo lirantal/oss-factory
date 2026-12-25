@@ -24,13 +24,14 @@
             "permissions": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["administration", "contents", "issues", "metadata", "pull_requests", "statuses"],
+              "required": ["administration", "contents", "issues", "metadata", "pull_requests", "repository_advisories", "statuses"],
               "properties": {
                 "administration": {"const": "read"},
                 "contents": {"const": "write"},
                 "issues": {"const": "write"},
                 "metadata": {"const": "read"},
                 "pull_requests": {"const": "write"},
+                "repository_advisories": {"const": "write"},
                 "statuses": {"const": "read"}
               }
             }

@@ -274,6 +274,18 @@
         "kind": "agent",
         "role": "issue-resolution-reporter"
       }
+    ],
+    "advisory-remediation": [
+      {
+        "key": "design",
+        "kind": "agent",
+        "role": "backend-developer"
+      },
+      {
+        "key": "implement",
+        "kind": "agent",
+        "role": "backend-developer"
+      }
     ]
   }
 }
