@@ -266,7 +266,7 @@
     },
     "bug-verification": {
       "sourceId": "cmy181zxf0014vagv5ng8lyr0",
-      "publishedVersionId": "cmy2sjbzu002ksue2ernuo8u9",
+      "publishedVersionId": "cmy2tsv3g003osue2q459ri5h",
       "file": "workflows/bug-verification.json",
       "exportedName": "Bug Verification",
       "agents": [

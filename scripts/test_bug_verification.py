@@ -3,6 +3,7 @@ import io
 import json
 import os
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -38,7 +39,7 @@ class Verification(unittest.TestCase):
                         VERDICT="reproduced", COMMAND="node test.js", REGRESSION="assert exit zero",
                         EXPECTED="exit zero", OBSERVED="exits with error", CONDITIONS="empty input",
                         EVIDENCE="uncaught exception in parser", LIMITATIONS="Linux only",
-                        VERSIONS="reported v1, latest v2", LOCATION="lib/parser.js:31",
+                        VERSIONS="reported v1, latest v2", SOURCES="[]",
                         TRACE="empty input reaches throw", REASON="requires unsupported OS",
                         REFERENCE="merged fix in PR 17")
 
@@ -114,8 +115,65 @@ class Verification(unittest.TestCase):
                 self.assertEqual(params["env"][key], self.steps["decide"]["params"]["env"][key])
             self.assertNotIn("Invalid or stale verification evidence", params["script"])
 
+    def inspection_checkout(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(temp.name)
+        root = Path("paperlens")
+        root.mkdir()
+
+        def git(*args):
+            return subprocess.check_output(["git", *args], cwd=root).decode().strip()
+
+        git("init", "-q")
+        (root / "__tests__").mkdir()
+        (root / "saofile.js").write_bytes(b"line\n" * 116)
+        (root / "__tests__/generator.test.js").write_bytes(b"line\n" * 214 + b"last")
+        (root / "link").symlink_to("saofile.js")
+        (root / "binary").write_bytes(b"a\x00b")
+        git("add", ".")
+        git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "fixture")
+        self.sha = git("rev-parse", "HEAD")
+        base = self.run_step("baseline")
+        self.env.update(VERDICT="confirmed_by_inspection", BASE=base["case"], CASE=base["case"],
+                        SNAPSHOT=base["snapshot"], TESTED=self.sha)
+        return root
+
+    def test_multiple_source_ranges(self):
+        root = self.inspection_checkout()
+        refs = [dict(path="saofile.js", start=5, end=5), dict(path="saofile.js", start=115, end=116),
+                dict(path="__tests__/generator.test.js", start=99, end=99),
+                dict(path="__tests__/generator.test.js", start=215, end=215)]
+        (root / "saofile.js").write_text("working tree changed")
+        result = self.run_step(SOURCES=json.dumps(refs))
+        self.assertEqual(result["route"], "proceed")
+        self.assertEqual(result["evidence"]["sources"], refs)
+        with self.assertRaisesRegex(SystemExit, "reference 2: range exceeds"):
+            self.run_step(SOURCES=json.dumps([refs[0], dict(refs[1], end=117)]))
+        with self.assertRaisesRegex(SystemExit, "in trace"):
+            self.run_step(SOURCES=json.dumps(refs), TRACE="")
+
+    def test_invalid_sources(self):
+        root = self.inspection_checkout()
+        (root / "untracked").write_text("outside commit")
+        ref = dict(path="saofile.js", start=1, end=1)
+        for invalid in [[], {}, [None], [ref]*33, [dict(ref, extra=0)], [dict(ref, start=True)],
+                        [dict(ref, start=0)], [dict(ref, end="1")], [dict(ref, start=2)],
+                        *[[dict(ref, path=p)] for p in ("../secret", "/etc/passwd", "link", "binary",
+                                                         "untracked", "missing", "__tests__", "*.js")]]:
+            with self.subTest(invalid=invalid), self.assertRaises(SystemExit):
+                self.run_step(SOURCES=json.dumps(invalid))
+        with self.assertRaisesRegex(SystemExit, "Expected JSON"):
+            self.run_step(SOURCES="saofile.js:5 and saofile.js:115-116")
+        with self.assertRaisesRegex(SystemExit, "checkout HEAD mismatch"):
+            self.sha = "b"*40
+            base = self.run_step("baseline")
+            self.run_step(BASE=base["case"], CASE=base["case"], TESTED=self.sha,
+                          SNAPSHOT=base["snapshot"], SOURCES=json.dumps([ref]))
+
     def test_routes(self):
-        for verdict, route in dict(reproduced="proceed", confirmed_by_inspection="proceed",
+        for verdict, route in dict(reproduced="proceed",
                                    already_fixed="close", expected_behavior="close",
                                    cannot_reproduce="request_information", environment_blocked="report_blocker",
                                    inconclusive="maintainer_review").items():
@@ -127,7 +185,7 @@ class Verification(unittest.TestCase):
 
     def test_invalid_evidence(self):
         for change in [dict(COMMAND=""), dict(REGRESSION="unknown"), dict(VERDICT="pass"),
-                       dict(VERDICT="confirmed_by_inspection", LOCATION="missing"),
+                       dict(VERDICT="confirmed_by_inspection", SOURCES="missing"),
                        dict(VERDICT="confirmed_by_inspection", TRACE=""),
                        dict(VERDICT="already_fixed", REFERENCE=""), dict(EVIDENCE="x"*701),
                        dict(CASE="other"), dict(TESTED="b"*40), dict(EVENT="later"),
