@@ -39,8 +39,10 @@ def api(path, method="GET", body=None):
                     (method == "POST" and not label_write[1] and body == {"labels": [WAITS["publish"]]})),
                     "unexpected-write")
         elif STAGE == "thank" and method == "PATCH":
-            require(path == "/issues/" + os.environ["ISSUE"] and body == {"state": "closed"},
-                    "unexpected-close")
+            closing = path == "/issues/" + os.environ["ISSUE"] and body == {"state": "closed"}
+            acknowledgment = (re.fullmatch(r"/security-advisories/GHSA-[a-z0-9-]+", path)
+                              and set(body) == {"description"})
+            require(closing or acknowledgment, "unexpected-completion-write")
         elif STAGE == "publish" and method == "POST":
             require(re.fullmatch(r"/security-advisories/GHSA-[a-z0-9-]+/comments", path)
                     and set(body) == {"body"} and body["body"].startswith("Thank you for reporting this vulnerability."),
@@ -303,7 +305,7 @@ def wake(target, get):
                 removals = [e for e in pages(get, "/issues/" + number + "/events")
                             if e["event"] == "unlabeled" and e.get("label", {}).get("name") == label
                             and e["created_at"] >= item["published_at"]]
-                if len(removals) >= 2:
+                if len(removals) >= 3:
                     continue
             result = ready(stage, env, target, get)
             if not result or (not waits and result != "published"):
@@ -402,10 +404,25 @@ def operate(stage, target, env, get, output=None):
         require(state == "published", "await-publication")
         pr = fix(get, target, env["ISSUE"], stage, posted)
         require(posted(queue_key(env, pr)), "unbound-wait")
-        try:
-            post(acknowledgment(pr))
-        except urllib.error.HTTPError as error:
-            raise Hold("reporter-comment-http-" + str(error.code)) from None
+        message = acknowledgment(pr)
+        original = item.get("description") or ""
+        if message not in original.splitlines():
+            try:
+                post(message)
+            except urllib.error.HTTPError as error:
+                if error.code != 422:
+                    raise Hold("reporter-comment-http-" + str(error.code)) from None
+                # A published advisory may reject new comments. Append only
+                # the public PR acknowledgment, preserving the author's text.
+                current = get(path)
+                require(current["ghsa_id"] == item["ghsa_id"] and current["state"] == "published"
+                        and not current.get("withdrawn_at") and original.strip()
+                        and current["description"] == original, "changed-advisory")
+                updated = original + "\n\n## Acknowledgment\n\n" + message
+                get(path, "PATCH", {"description": updated})
+                saved = get(path)
+                require(saved["ghsa_id"] == item["ghsa_id"] and saved["state"] == "published"
+                        and saved["description"] == updated, "acknowledgment-unconfirmed")
         try:
             closed = get("/issues/" + env["ISSUE"], "PATCH", {"state": "closed"})
         except urllib.error.HTTPError as error:
