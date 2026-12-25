@@ -6,6 +6,8 @@ See the [project binding comparison](ENVIRONMENT.md) for selection, activation, 
 
 ## Deployment inventory
 
+**25 December 2026 · Bug Verification v5.** The baseline hashes each structured input separately and binds the resulting map to the case ID. Decision and closure confirmation compare the repository, issue ID and number, event, actor, default branch, commit SHA, title and body exactly. Comments and issue activity timestamps do not participate. Trigger edit checks and the final pre-closure freshness check still apply. Diagnostics list changed field names only. A read-only local replay against #49 with a fresh case ID and the prior investigation evidence returned `proceed`. A live v5 retry remains pending.
+
 **25 December 2026 · Bug Verification v4.** When `trigger.id` is empty, the verifier checks the original GitHub command or authorization label event and derives `comment-<id>` or `label-<id>`. The decision step repeats the lookup before comparing the case. Missing or conflicting identity stops verification. Each script now reports which check failed without printing evidence values. The active committed export matched the tested definition after publication. The comment and label paths have synthetic coverage. A live retry of create-node-lib #49 remains pending.
 
 **24 December 2026 · Resolved issues.** Bug Verification and Auto Root Cause Analysis now use Issue Resolution Reporter. The new Custom agent selects only `read_ticket`, `add_comment_to_ticket`, `update_ticket` and `task_completed`. No attached secrets, skills or MCP servers. Both Issue to PR Implementation and Standalone Auto Root Cause Analysis require the confirmed outcome for successful closure.
