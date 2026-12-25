@@ -279,7 +279,7 @@
     "advisory-bind": {
       "file": "workflows/advisory-bind.json",
       "sourceId": "cmy210vfr00fw13banxijc9wq",
-      "publishedVersionId": "cmy2ugdin00417h460zs4fj5j",
+      "publishedVersionId": "cmy2uv6c1004s7h46aw4rimc8",
       "exportedName": "Authorize Advisory",
       "agents": [],
       "secrets": [
@@ -290,7 +290,7 @@
     "advisory-scope": {
       "file": "workflows/advisory-scope.json",
       "sourceId": "cmy210wp900fx13bamt5ezzur",
-      "publishedVersionId": "cmy2ugdef003wsue2dbx63m6a",
+      "publishedVersionId": "cmy2uv6a6004msue2232zpjva",
       "exportedName": "Assess Advisory Scope",
       "agents": [],
       "secrets": [
@@ -301,7 +301,7 @@
     "advisory-scope-comment": {
       "file": "workflows/advisory-scope-comment.json",
       "sourceId": "cmy210xqn00f3n0am9cqs7c8y",
-      "publishedVersionId": "cmy2ugdi7003zsue2efm8cazb",
+      "publishedVersionId": "cmy2uv6cw004v7h46jhos15ss",
       "exportedName": "Explain Scope Exclusion",
       "agents": [],
       "secrets": [
@@ -312,7 +312,7 @@
     "advisory-verification": {
       "file": "workflows/advisory-verification.json",
       "sourceId": "cmy210yo300fy13ba1ndd0uz6",
-      "publishedVersionId": "cmy2ugdj70042sue22v49eo2h",
+      "publishedVersionId": "cmy2uv6by0055m7ulybdc4ye7",
       "exportedName": "Check Advisory Evidence",
       "agents": [],
       "secrets": [
@@ -323,7 +323,7 @@
     "advisory-invalid-comment": {
       "file": "workflows/advisory-invalid-comment.json",
       "sourceId": "cmy210zpg00f6ce68leiwc7l8",
-      "publishedVersionId": "cmy2uge8d00447h46l15l2mvy",
+      "publishedVersionId": "cmy2uv72t004psue2h4sbyos2",
       "exportedName": "Explain Unconfirmed Report",
       "agents": [],
       "secrets": [
@@ -334,7 +334,7 @@
     "advisory-close": {
       "file": "workflows/advisory-close.json",
       "sourceId": "cmy2110kx00f7ce68l0fpb7p8",
-      "publishedVersionId": "cmy2ugedm0045sue2vi1ryl2l",
+      "publishedVersionId": "cmy2uv735004y7h46y595n9xz",
       "exportedName": "Close Declined Advisory",
       "agents": [],
       "secrets": [
@@ -345,7 +345,7 @@
     "advisory-metadata": {
       "file": "workflows/advisory-metadata.json",
       "sourceId": "cmy2111kj00fz13ba0n6larg3",
-      "publishedVersionId": "cmy2ugebr004rm7ulfw5i4xa9",
+      "publishedVersionId": "cmy2uv73m0058m7ulwqhu06xo",
       "exportedName": "Reconcile Advisory Metadata",
       "agents": [],
       "secrets": [
@@ -356,7 +356,7 @@
     "advisory-accept": {
       "file": "workflows/advisory-accept.json",
       "sourceId": "cmy2112cz00f4n0amwyigk7xl",
-      "publishedVersionId": "cmy2ugee50048sue2k18qwvqr",
+      "publishedVersionId": "cmy2uv75v00517h46m7gvbxu7",
       "exportedName": "Accept Private Report",
       "agents": [],
       "secrets": [
@@ -367,7 +367,7 @@
     "advisory-request-cve": {
       "file": "workflows/advisory-request-cve.json",
       "sourceId": "cmy21135k00f5n0am8xirsy0j",
-      "publishedVersionId": "cmy2ugf1w004bsue2zthk75kx",
+      "publishedVersionId": "cmy2uv7td005bm7ulepljntvv",
       "exportedName": "Request Advisory CVE",
       "agents": [],
       "secrets": [
@@ -378,7 +378,7 @@
     "advisory-public-fix": {
       "file": "workflows/advisory-public-fix.json",
       "sourceId": "cmy2113ys00f6n0amb5ogyn8o",
-      "publishedVersionId": "cmy2ugf2y00477h46fbceqpdo",
+      "publishedVersionId": "cmy2uv7tp004ssue25p1j4sco",
       "exportedName": "Open Regression Fix PR",
       "agents": [],
       "secrets": [
@@ -389,7 +389,7 @@
     "advisory-merge": {
       "file": "workflows/advisory-merge.json",
       "sourceId": "cmy21153m00f8ce686i9ygn8x",
-      "publishedVersionId": "cmy2ugf2v004um7ul72ayu9gx",
+      "publishedVersionId": "cmy2uv7uc00547h46ibsfoctw",
       "exportedName": "Verify and Merge Advisory Fix",
       "agents": [],
       "secrets": [
@@ -400,7 +400,7 @@
     "advisory-release": {
       "file": "workflows/advisory-release.json",
       "sourceId": "cmy2115uw00f7n0amovpngtnl",
-      "publishedVersionId": "cmy2ugf5k004a7h46hoycgpyn",
+      "publishedVersionId": "cmy2uv7vf004vsue2561egmrj",
       "exportedName": "Wait for Fixed Release",
       "agents": [],
       "secrets": [
@@ -411,7 +411,7 @@
     "advisory-fixed-version": {
       "file": "workflows/advisory-fixed-version.json",
       "sourceId": "cmy2116nd00f8n0amqza5lqvd",
-      "publishedVersionId": "cmy2ugfp9004d7h46ii848qcp",
+      "publishedVersionId": "cmy2uv8jd004ysue2mrghihke",
       "exportedName": "Record Fixed Version",
       "agents": [],
       "secrets": [
@@ -422,7 +422,7 @@
     "advisory-publish": {
       "file": "workflows/advisory-publish.json",
       "sourceId": "cmy2117fr00f9ce68mrl0zj0t",
-      "publishedVersionId": "cmy2ugfrb004xm7uldxeua3vb",
+      "publishedVersionId": "cmy2uv8lm00577h46v3ahorp8",
       "exportedName": "Publish Security Advisory",
       "agents": [],
       "secrets": [
@@ -433,7 +433,7 @@
     "advisory-thank": {
       "file": "workflows/advisory-thank.json",
       "sourceId": "cmy21189f00g013bapqjua1go",
-      "publishedVersionId": "cmy2ugfsi004esue20bbxh8q0",
+      "publishedVersionId": "cmy2uv8m8005em7ulg63n6fko",
       "exportedName": "Thank Advisory Reporter",
       "agents": [],
       "secrets": [
@@ -455,7 +455,7 @@
     "advisory-wake": {
       "file": "workflows/advisory-wake.json",
       "sourceId": "cmy2pqrvh00007h46ddakrxzc",
-      "publishedVersionId": "cmy2ugggc004g7h46dz55crli",
+      "publishedVersionId": "cmy2uv997005a7h46ry7f8e9v",
       "exportedName": "Wake Pending Advisory Cases",
       "agents": [],
       "secrets": [
