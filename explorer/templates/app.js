@@ -2008,6 +2008,11 @@
     dialog.querySelector("ol").replaceChildren(...path.map((stage, i) => {
       const row = document.createElement("li");
       row.textContent = (plan.workers[stage] || label(stage)) + (plan.gates[stage] ? " · " + plan.gates[stage] : "") + (results[i] ? " → " + label(results[i]) : "");
+      if (stage === "advisory-remediation" && plan.privateEvidenceSteps) {
+        const steps = document.createElement("p");
+        steps.textContent = "Private evidence candidate · " + plan.privateEvidenceSteps.join(" → ");
+        row.append(steps);
+      }
       return row;
     }));
     const choices = dialog.querySelector("#advisory-next");

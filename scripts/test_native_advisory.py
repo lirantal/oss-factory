@@ -480,6 +480,72 @@ class Case(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     validate_task(dict(task, **change), self.env, CONFIG["targets"])
 
+    def test_private_report_preserves_markdown_and_limits_attachment_requests(self):
+        from tempfile import TemporaryDirectory
+        from advisory_report import check_report, write_report
+
+        first = "https://github.com/user-attachments/assets/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        second = "https://user-images.githubusercontent.com/123/synthetic.png"
+        foreign = "https://other.example/ignored.png"
+        markdown = ("# Synthetic report\n\n" + "Original observations. " * 300 + "\n\n"
+                    f"![primary]({first})\n![reference][fixture]\n"
+                    f"[fixture]: {second}\n<img src='{foreign}'>\n"
+                    f"![duplicate]({first})\n")
+        png = b"\x89PNG\r\n\x1a\nsynthetic payload"
+        calls = []
+
+        def download(url):
+            calls.append(url)
+            return ("png", png) if url == first else None
+
+        with TemporaryDirectory() as work:
+            task = Path(work) / "advisory-task.json"
+            task.write_bytes(b"case-bound synthetic brief")
+            write_report(markdown, task, download=download)
+            self.assertEqual(calls, [first, second])
+            manifest = check_report(task)
+            self.assertEqual([row["status"] for row in manifest["images"]],
+                             ["available", "unavailable", "unavailable"])
+            report = task.with_name("advisory-report")
+            self.assertEqual((report / "report.md").read_bytes(), markdown.encode())
+            self.assertNotIn(first, (report / "manifest.json").read_text())
+            sandbox = {"__name__": "advisory_image_canary"}
+            code = "\n".join((HERE / file).read_text() for file in
+                             ("advisory_report.py", "advisory_image_mcp.py"))
+            exec(code, sandbox)
+            from base64 import b64decode
+            content = sandbox["image_content"](1, task)
+            self.assertEqual((content["type"], content["mimeType"], b64decode(content["data"])),
+                             ("image", "image/png", png))
+            for index in (True, "../manifest.json", 2):
+                with self.assertRaises(ValueError):
+                    sandbox["image_content"](index, task)
+            with self.assertRaises(FileExistsError):
+                write_report("replacement", task, download=download)
+            image = report / manifest["images"][0]["file"]
+            image.write_bytes(png + b"changed")
+            with self.assertRaisesRegex(ValueError, "Changed private image"):
+                check_report(task)
+            image.write_bytes(png)
+            task.write_text("different case")
+            with self.assertRaisesRegex(ValueError, "Changed private report"):
+                check_report(task)
+
+    def test_private_report_candidate_does_not_change_production_binding(self):
+        from compile_advisory_evidence import build
+
+        candidate = build()
+        verifier = candidate["advisory-verification.json"]["workflow"]["definition"]["steps"][0]
+        code = verifier["params"]["script"].split("\n", 2)[2].rsplit("\nWORKER", 1)[0]
+        compile(code, "advisory-verification", "exec")
+        fix = candidate["advisory-remediation.json"]["workflow"]["definition"]
+        self.assertEqual([step["id"] for step in fix["steps"]],
+                         ["validate", "clone", "revision", "design", "cleanup", "implement"])
+        self.assertNotEqual(fix["steps"][3]["params"]["agentId"], fix["steps"][-1]["params"]["agentId"])
+        self.assertEqual(candidate["designer.json"]["secrets"], [])
+        self.assertEqual(candidate["image-server.json"]["allowedTools"], ["read_advisory_image"])
+        self.assertNotIn("advisory-report", dict(definitions(CONFIG))["verification"]["steps"][0]["params"]["script"])
+
     def test_merge_event_readback(self):
         self.created = True
         self.pr.update(merged=True, state="closed")

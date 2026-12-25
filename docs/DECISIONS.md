@@ -327,3 +327,9 @@ A citation establishes where the text came from. Scope also requires a judgment 
 **Accepted.** [daloRADIUS #784](https://github.com/lirantal/daloradius/pull/784) has a successful third-party check and no GitHub Actions runs. Ready stopped because it required an Actions run. Reconcile matching Actions runs, check runs and commit statuses for the exact head. Pass if all reported results are acceptable, including when GitHub successfully reports an empty set. Preserve the stop on failed, pending, incomplete or unverifiable evidence.
 
 Bind Merge to the current default branch reported by GitHub, including during CI and fix delivery. At the final merge gate, recheck the target branch, effective rules, required checks, approval and exact head. A verified empty check set can pass only when no branch policy requires checks.
+
+## 049 · Qualify full report and screenshot delivery in an isolated design step
+
+**Shadow.** Preserve the full Markdown and approved image attachments in assets bound to the original advisory and base revision. Give the design profile read-only repository and case tools. A script removes raw report assets before the implementation step receives the defensive plan. Keep the GitHub credential inside the existing evidence workflow.
+
+The synthetic Overcut run recovered Markdown, returned PNG bytes from the image tool and exposed a public status surface. It failed to demonstrate reliable model access to screenshot contents. Keep the candidate inactive until synthetic runs prove pixel input and private status handling. See the [candidate and release evidence](../adapters/overcut/ADVISORY_EVIDENCE.md).
