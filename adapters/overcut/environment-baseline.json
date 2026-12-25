@@ -26,7 +26,7 @@
       "deliver-fork-fix": "cmy0nsvl800x4l49cidng1um6",
       "verify-ci": "cmy0nsxjw00x7l49czctl9saq",
       "fix-ci-failures": "cmxz0bsyj00d224jvxjqokqj8",
-      "bug-verification": "cmy19suku004kf33gccsx6uq5",
+      "bug-verification": "cmy2sjbzu002ksue2ernuo8u9",
       "advisory-bind": "cmy2sg6ur0035m7uloid2ms48",
       "advisory-scope": "cmy2sg6v40020sue2zvehfl4k",
       "advisory-scope-comment": "cmy2sg6w600237h46q8fazfj7",
@@ -75,6 +75,6 @@
     "credentials": "027b1d8ad924cec11b0b70925a7c7179c67fba7c8221d49290a38844ada0348e",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },
-  "indexDigest": "a80acdd66ff64b305478e6fe4869d280a649842b599af4d8d9ce4ca2eed9ba92",
-  "roleBaselineDigest": "7d32294a6fb4786c385961d9ad0f6debd92a39756a10fe8203d759b910501a60"
+  "indexDigest": "e7b31d96c2c3ba3db1b7007c916720437bea328a11405538dcaef3796eeeeca2",
+  "roleBaselineDigest": "ce577a89ef30f484a534f442e3bbdd93f42166837c35d644522dee88e997c380"
 }
