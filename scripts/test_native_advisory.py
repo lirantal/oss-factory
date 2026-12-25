@@ -546,6 +546,31 @@ class Case(unittest.TestCase):
         self.assertEqual(candidate["image-server.json"]["allowedTools"], ["read_advisory_image"])
         self.assertNotIn("advisory-report", dict(definitions(CONFIG))["verification"]["steps"][0]["params"]["script"])
 
+    def test_compiled_private_report_receipt_omits_evidence(self):
+        import os
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        definition = dict(definitions(CONFIG, private_report=True))["verification"]
+        script = definition["steps"][0]["params"]["script"]
+        source = script.split("\n", 2)[2].rsplit("\nWORKER", 1)[0]
+        before, main = source.rsplit('if __name__ == "__main__":\n', 1)
+        namespace = {"__name__": "advisory_receipt_fixture"}
+        self.item.update(summary="Correct invoice rounding", description="Private synthetic report marker.")
+        with TemporaryDirectory() as work:
+            path = Path(work) / "advisory-task.json"
+            receipt = Path(work) / "receipt.json"
+            with patch.dict(os.environ, dict(self.env, OC_OUTPUT_FILE=str(receipt))):
+                exec(before, namespace)
+                save = namespace["save_task"]
+                namespace.update(api=self.request, ASSET=path,
+                                 save_task=lambda task, env, targets: save(task, env, targets, path))
+                exec('if True:\n' + main, namespace)
+            written = path.with_name("advisory-report") / "report.md"
+            self.assertEqual(written.read_text(), self.item["description"])
+            self.assertEqual(json.loads(receipt.read_text()), dict(stage="verification", result="needs-remediation",
+                                                                  asset="advisory-task.json"))
+
     def test_merge_event_readback(self):
         self.created = True
         self.pr.update(merged=True, state="closed")
