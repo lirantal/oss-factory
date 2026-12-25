@@ -58,14 +58,46 @@ class Case(unittest.TestCase):
         self.manual_publication()
         def denied(path, method="GET", body=None):
             if method == "POST":
-                raise w.urllib.error.HTTPError("private", 422, "private", {}, None)
+                raise w.urllib.error.HTTPError("private", 403, "private", {}, None)
             return self.request(path, method, body)
-        with self.assertRaisesRegex(w.Hold, "^reporter-comment-http-422$"):
+        with self.assertRaisesRegex(w.Hold, "^reporter-comment-http-403$"):
             w.run("thank", TARGET, self.env, denied)
         self.assertEqual(self.tracker, "open")
         self.events = [dict(event="unlabeled", label=dict(name=w.WAITS["publish"]),
-                            created_at="2021-01-01T00:00:00Z")] * 2
+                            created_at="2021-01-01T00:00:00Z")] * 3
         self.assertEqual(w.wake(TARGET, self.request), 0)
+        self.assertFalse(self.writes)
+
+    def test_published_comment_rejected(self):
+        self.manual_publication()
+        original = "Original text and whitespace.  \n"
+        self.item["description"] = original
+        def reject(path, method="GET", body=None):
+            if method == "POST":
+                self.assertEqual(path, ROOT + "/comments")
+                raise w.urllib.error.HTTPError("private", 422, "private", {}, None)
+            if path == ROOT and method == "PATCH":
+                self.assertEqual(set(body), {"description"})
+            return self.request(path, method, body)
+        self.assertEqual(w.run("thank", TARGET, self.env, reject), "posted")
+        self.assertTrue(self.item["description"].startswith(original))
+        self.assertIn("https://github.com/lirantal/daloradius/pull/45.", self.item["description"])
+        self.assertEqual(self.tracker, "closed")
+        self.tracker = "open"
+        self.call("thank")
+        self.assertEqual(self.writes.count(("PATCH", ROOT)), 1)
+        self.assertNotIn(("POST", ROOT + "/comments"), self.writes)
+
+    def test_changed_description_prevents_closure(self):
+        self.manual_publication()
+        self.item["description"] = "Initial"
+        def race(path, method="GET", body=None):
+            if method == "POST":
+                self.item["description"] = "Maintainer edit"
+                raise w.urllib.error.HTTPError("private", 422, "private", {}, None)
+            return self.request(path, method, body)
+        with self.assertRaisesRegex(w.Hold, "changed-advisory"):
+            w.run("thank", TARGET, self.env, race)
         self.assertFalse(self.writes)
 
     def test_close_retry_preserves_thanks(self):

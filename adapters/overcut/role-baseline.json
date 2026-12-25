@@ -147,72 +147,72 @@
       "sha256": "476f52164f88a848a462b936c9a1c24662a461a8fcf80e24afcf6c5ed8cbd184"
     },
     "advisory-bind": {
-      "binding": "adcccedf4364b9da88e71f082171e13624222c96ee3b1d193434853e9c71f5f1",
-      "sha256": "0a34818a8fb10c19e2462f106f4aac7c03ad2f8c9989cfb51ae32f0876c516e8"
+      "binding": "aeedb72ace0e87ee30bcaa5f227e1ede994a233bc807905a9bd61e793dcbb752",
+      "sha256": "8ae4716f7ac5300d8b6464085ca1142f21c1e3bfd9a53a32c132d3562ab21dad"
     },
     "advisory-scope": {
-      "binding": "db9658ef8e100634032d4039f0745f618f5987b455ac8483dba23d06d747c936",
-      "sha256": "c333f7b7a41a32a7ea5f74dcf4fa53046ffa183ceed1491c3d4eeb257b8c8a86"
+      "binding": "7e7c3de4317b9d698e6dc9a4e623373df7b0d3ed234fce8462f1deb7962c342f",
+      "sha256": "d454cd6ed9b3b441d53e15b6481053b751940f9b6438a4fb3af2d7fb22b8fc04"
     },
     "advisory-scope-comment": {
-      "binding": "0aecce1dfa1868cefae1ed61477a015c4b8c6477c6386bc40ed23b3e32409098",
-      "sha256": "5fddaa517becef670a2623025da3ec3d31137d53693d44842414b65a1f0f7044"
+      "binding": "b0b5dd063006cfb28c1317a30d5bdbe098b30eb2b9a3e2a400e863bf4b3e9423",
+      "sha256": "e33c529f7a511e2add38c7cb1f2f5493e2b90b7c2bd5ce6d9e0426326ece20e7"
     },
     "advisory-verification": {
-      "binding": "906d65b2cdf2a5e661972d3ace2f1c85d42485ab85ea8b8422d9eb962990af7c",
-      "sha256": "8ca5cf2b0336d4869e6fdaee9a8c480effae6541582938f7228f531126c4782b"
+      "binding": "8ea8ebbef8da8d81e2d56ec7de8e10648abc8dc12d309371e1122ae346cc6360",
+      "sha256": "dea1f50ff0bbb424fb9a4a0d36b3916bcb15e7fd6ad28641ce066f0d44fc16f7"
     },
     "advisory-invalid-comment": {
-      "binding": "198b15b970159bf12b6259c63c3617515f930bca900c2ef9b63dd37862d78edf",
-      "sha256": "27b006615042284252e87feff674f2fd2aba03634e57ea9911f1e3aa7f71ab52"
+      "binding": "c5c6637f0df23854d17f2234a25c3cc6be48d39b7af4b791bbedeee9495265e0",
+      "sha256": "dcaa6110c3066eeb290872a65f238ddf89ee6db0165059eca00131cd9894b38d"
     },
     "advisory-close": {
-      "binding": "6d2824ae539050530a0cd302050a3b4fa8dbb5fa8da26f8525203e8282804f6c",
-      "sha256": "d4fe02d2889976d4b7a219537484d13735af07dc59478de3d7589210d6f2dbfa"
+      "binding": "a43d8e484436cdc88cdea48ff96033a0d721d4d4d3b1ad5aa14553c6a09e881e",
+      "sha256": "42eb8255d0f57de60c0ac036f5b75d444a3863b6522235bc21258bb6506a437f"
     },
     "advisory-metadata": {
-      "binding": "e7902f09c451528abd1b14e4bf33138f1861f82e253d4c1fcc094f56c21108d4",
-      "sha256": "a11c03db739522541f7f17d0a71ddef018784c0999c48835b20361db9bd02e6d"
+      "binding": "0cc53614f5da839056d44e6db580b5f507d3c20894251d09261603c2dd3b59cd",
+      "sha256": "20d195069f6aa78a0588cfb0b086cfda2be8ac3b74c04ac76cae64763c5cf58f"
     },
     "advisory-accept": {
-      "binding": "9afa07d0551bf0a86f9bbfaae3b9c6d29e5ab70c5c96adf197151f703ed4a1df",
-      "sha256": "406223fcbb47f9bb5070ce44ba21fc7486629ef149843cc6108c082fab6bd640"
+      "binding": "1c44d20a46830e4b1dd883d5c5ac5462f6d6f375aa16bd88a8a727b5d3f0b005",
+      "sha256": "1ca6b67a1b6829e90d221a9202735ff312cb1fd5c090516ee5e2fb63cff8b471"
     },
     "advisory-request-cve": {
-      "binding": "1cfe71417056e789de622786470fa79a57b36ca3272835602bb5810f5283d23c",
-      "sha256": "446ae91c091356837a6adb2d3e99221005877cc2eb2c99eb0ea2887327604c1b"
+      "binding": "108db793a4e336dc6cc9f41a8c4d4a994cf087a524e909737c233b6456c785e6",
+      "sha256": "4ab35038782d5befefc1973f2ae29a1b33f1f0f50a5440940371b948f7984d51"
     },
     "advisory-public-fix": {
-      "binding": "300e944058658326b08d6b0abed29b49bb8230721f116d1e6fbd83f2e31cf93b",
-      "sha256": "feb78e973fff90b73c22d1a6ea11a99b8b8e12bde681749508e1a85f9ee7184e"
+      "binding": "d8c072ae4dda4504c568b464cd293ab355d360266ec289f93c2226a302512868",
+      "sha256": "a5186cc14256ad3ec512ee7255bb6916832944a97809e4d28c139459da871593"
     },
     "advisory-merge": {
-      "binding": "eb16b5be564f9f8fd1641152c90e54a65fb497e72ebcdc9e4820b7746a02398b",
-      "sha256": "6697efec61a6fa2ff8d9e917c37f2c2c686282de44be42db9492e11d338e5d6a"
+      "binding": "c63ecd6ca4bfe214cf2ccab9195b1d53c53737f054caa4d3c52a7e82f5ba3c55",
+      "sha256": "ae9b8509b06d8e5ba561bb4ded82c758257835ae2af668cdeb8ee36cf248b0ba"
     },
     "advisory-release": {
-      "binding": "b9450459b0128af6e38a50d80a7c6c0e782ba1b7d480f4b045e54e57d3d6da92",
-      "sha256": "64578617cde41c9d27dc674f2f4735638eaa6aea5d33ffb13475dda63cdf1413"
+      "binding": "d4f938a4eefa62a33479e73698d0c23330ac0ee5880c0e78011e56f3dac8b2c5",
+      "sha256": "351cce8c5189595122f1c276ad6c2da7bd18d712ae0815eeccd756585abbb654"
     },
     "advisory-fixed-version": {
-      "binding": "fced20392aaf337762c909cda40e6dd7913a7a7241be00b4b9c2dba8487a88a0",
-      "sha256": "b947d0c24f90030f0cb60020647689da47215971d1e2a5b7a740e4155c0d0524"
+      "binding": "8c88182fdf92301f02bb62787e7268a815a2a951c1fbdbbc21d7be933479f10f",
+      "sha256": "5476eaa2fb94fbdbb73ce9cbcfae76a48aabc4d4548e20726f67e20b34718b48"
     },
     "advisory-publish": {
-      "binding": "f7f8e34e4ceb6b0ce154f7940ba91a02a9f2dceba97099267b827f0bfb70f787",
-      "sha256": "34aae0fde546f5094daafa83389eff2793a8957e7585ed245cd7753c4790ed8c"
+      "binding": "08908e2b0442d73444ea81df04db78a4e673a8be32ec7541d0efd37bf2562911",
+      "sha256": "57041294dcd5070331d44ad8ecc9229974ac6e1df3ec34970a5882e33287ab0b"
     },
     "advisory-thank": {
-      "binding": "b85858befc3c7542256844d9d433f17c621f38dc016d74bc285059c145d9211c",
-      "sha256": "684840b994f28a943a4438ce093ab8946c3c4a8a9cbeff3b5f657dc3cb3ded51"
+      "binding": "df9c64c0b2a2aafb44cabb3f2f52590355cba09ba636565c4afaca045a14ff40",
+      "sha256": "2efa49aafc3e3b632966a8b0410aaee092908bdef47e607c6a9e8a5afbb3647c"
     },
     "advisory-remediation": {
       "binding": "3f969084416d0a395389f96bd108dc1e0958b36e9cc6d102e4127679698f1b51",
       "sha256": "2813f613299b33f6b5c3704f42f079d8b2470987632e66debb89c29881bec0e5"
     },
     "advisory-wake": {
-      "binding": "824d8baa4b0e3dd3da7f00b797c3ac7222e3d6d50468344275d5654fffcc6793",
-      "sha256": "28ef527d509f00c0752e0d93e9eddc688366c49f0a4f47f7439683ad822997e9"
+      "binding": "61093e09c317972228027b5ec760a77ac7a105e90ec6db156331aac94b0933d0",
+      "sha256": "ff2cc321d8b85059d532fbae5a353fc9704a587befddb21d27d5a33ac134e0a3"
     }
   },
   "orchestrations": {
