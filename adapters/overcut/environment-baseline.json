@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "projectId": "cmw9m5t5h00ep3s4azldg5b48",
-  "captured": "2026-12-24",
+  "captured": "2026-12-25",
   "verifiedSelections": [
     "lirantal/create-node-lib",
     "lirantal/paperlens"
@@ -18,7 +18,7 @@
       "break-down-ticket": "cmxuf370o003t14kyeao0g972",
       "snyk-evo-scan-merged-code": "cmxupd8q9008i14kyc4qxueen",
       "snyk-evo-verify-security-fix": "cmxupdpcy008lukqmcat1lbt0",
-      "github-issue-intake": "cmy0nqly000xhcmefwy1h6wpu",
+      "github-issue-intake": "cmy22owox00fkce68vnz5ndp2",
       "authorize-pr-to-ready": "cmxrlcyrc03ju54k1ukz3jn6c",
       "authorize-pr-to-merge": "cmxrsesmi03w754k1zlm26903",
       "verify-and-merge-pr-to-main": "cmxz6trte00fzsyvmsro8s6u3",
@@ -57,6 +57,6 @@
     "credentials": "5ca0bdb64eba982a24cfab350776de5d35e2a57450d0cbf648f059f4c096464a",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },
-  "indexDigest": "551b7174c3fd53eedb066c860af95eaee3a3a243e9629f830ca93e7ad03edac6",
-  "roleBaselineDigest": "1401f1ac570cee2e275f219f8b3079d338621ecad5783b8275ab328a99e3a3bb"
+  "indexDigest": "50391b689533fa8ed3bf88488d3bb66537add276246204e8b41f1c7921de10a3",
+  "roleBaselineDigest": "35382be0fd6951a355355c06d0254dba224ad42ac44668d4dee180ca59774152"
 }

@@ -25,6 +25,7 @@ window.deliveryExamples = function deliveryExamples(key) {
     add("blocked", "Implementation blocked", reuse + " validation");
     add("held", "Intake needs review", "opened intake review-hold");
     add("reopened", "Reopened issue", "opened intake reopen-stop");
+    add("advisory", "Advisory tracking issue", "opened intake advisory-stop");
     add("outside", "Out of scope", "command " + entry + " scope-stop");
     add("unclear", "Unclear scope", "command " + entry + " scope-stop");
   } else {

@@ -279,3 +279,7 @@ An investigation can find that a dependency warning affected older releases and 
 Record the outcome with `no-action-needed` after confirmed closure. This distinguishes resolved reports from active bugs with the same confidence and authorization labels.
 
 Keep the issue operation separate from reproduction. A narrow reporting role uses issue tools and a script checks the externally visible result. The earlier RCA on [create-node-lib #42](https://github.com/lirantal/create-node-lib/issues/42) illustrates the decision. It predates this change and is not evidence of a successful automatic close.
+
+## 040 · Exclude advisory tracking issues from ordinary intake
+
+Authorize Intake skips issues marked `security-advisory-tracking` during its decision and checks the current labels again before dispatch. The exclusion applies to automatic openings and manual issue requests. It avoids ordinary authorization labels, assignment, and downstream dispatch. The committed export and offline fixtures cover this boundary. Advisory workflows have a separate inventory review.

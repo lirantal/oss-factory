@@ -1,5 +1,5 @@
 {
-  "captured": "2026-12-24",
+  "captured": "2026-12-25",
   "project": "OSS Maintainer Factory",
   "projectRepositoryMode": "SELECTED",
   "model": {
@@ -180,7 +180,7 @@
       "file": "workflows/github-issue-intake.json",
       "exportedName": "Authorize Intake",
       "sourceId": "cmxqmlo6m02obcuwwgahgjb62",
-      "publishedVersionId": "cmy0nqly000xhcmefwy1h6wpu",
+      "publishedVersionId": "cmy22owox00fkce68vnz5ndp2",
       "agents": [],
       "secrets": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN"

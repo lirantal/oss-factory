@@ -111,8 +111,8 @@
       "sha256": "c16ca2ccbc348284361c0428c7722cece053c4fc5ca45e3a2108cf99e2fea3f7"
     },
     "github-issue-intake": {
-      "binding": "97c12e68aeee3068860ac3d0a39852d59c8542c3b15f817c68d4f97f2365e872",
-      "sha256": "bef8be1b7854c154e242821c4e50e84b0cd398e3887114c4707ae95752547b0a"
+      "binding": "3bf44ed3cd7924735a38624e26030dd7526d431071ce0f0f452566b1cebccb3c",
+      "sha256": "47c2cb0659f130eab1e0c12c81b03879f60eb9a1f446c47aa37f31bdaf05152a"
     },
     "authorize-pr-to-ready": {
       "binding": "91cfee68cb8586203d556dcd1e68af4edc18a65c4907a0296f545c1d5eba0be2",

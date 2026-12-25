@@ -74,7 +74,10 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       node("reopen-stop", 252, 191, "Reopened issue", "hold", "Await a fresh request", {
         width: 226, height: 59, detail: data.intake.reopen.explicitRequest,
       }),
-      node("review-hold", 515, 165, reviewLabel, "hold", "Review the issue or re-request", { width: 220, detail: "Failed automatic intake adds intake-needs-review. A denied command or label request cannot emit the authorized handoff." }),
+      node("advisory-stop", 515, 130, "Advisory tracking issue", "hold", "Skip ordinary intake", {
+        width: 220, height: 60, detail: "Authorize Intake checks for security-advisory-tracking at authorization and again before dispatch. An excluded issue keeps its labels and assignees.",
+      }),
+      node("review-hold", 515, 193, reviewLabel, "hold", "Review the issue or re-request", { width: 220, height: 58, detail: "Failed automatic intake adds intake-needs-review. A denied command or label request cannot emit the authorized handoff." }),
       node("decide", 24, 298, "Choose the next step", "decision", "Based on ticket triage", { width: 211, height: 82, detail: "Verify every actionable bug or regression before using any plan. Other issues can go directly to an appropriate row. After that job reports back, reevaluate the issue state. The rows are alternatives, not a queue." }),
       workflow("bug", 24, 396, "Bug Verification", "Check unchanged HEAD", {
         width: 211, height: 82, layer: "analysis", choices: ["rca", "design", "reuse", "wait"],
@@ -106,7 +109,8 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("scope", "scope-stop", { out: "bottom", input: "top", points: [[1065, 144], [864, 144]], caption: "Stop before further work" }),
       edge("scope", "triage", { out: "bottom", input: "top", caption: "Verified in scope" }),
       edge("intake", "reopen-stop", { out: "bottom", input: "top", type: "hold", path: "reopened", caption: "Reopened issue · no label changes" }),
-      edge("intake", "review-hold", { points: [[495, 139.5], [495, 206]], type: "hold", path: "held", caption: "Automatic intake needs review" }),
+      edge("intake", "advisory-stop", { start: [478, 147], points: [[490, 147], [490, 160]], type: "hold", path: "advisory-exclusion", caption: "Advisory tracking issue · skip without writes" }),
+      edge("intake", "review-hold", { start: [478, 161], points: [[483, 161], [483, 222]], type: "hold", path: "held", caption: "Automatic intake needs review" }),
       edge("triage", "decide", { out: "bottom", input: "top", points: [[1065, 253], [129.5, 253]], type: "choice", path: "decision-entry", caption: "Triage returns its findings" }),
       edge("decide", "bug", { out: "bottom", input: "top", caption: "Actionable bug or regression" }),
       edge("bug", "resolved", { out: "bottom", input: "top", start: [109,478], caption: "Already fixed or intended" }),

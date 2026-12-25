@@ -179,6 +179,8 @@ assert.equal(snapshot.intake.reopen.automatic, "skip");
 assert.equal(snapshot.intake.reopen.writeLabels, false);
 assert(views.journey.edges.some(e => e.from === "intake" && e.to === "reopen-stop"));
 assert(!views.journey.edges.some(e => e.from === "reopen-stop"));
+assert(views.journey.edges.some(e => e.from === "intake" && e.to === "advisory-stop"));
+assert(!views.journey.edges.some(e => e.from === "advisory-stop"));
 
 const changed = structuredClone(snapshot);
 changed.orchestrations[changed.prToMerge.id].routes.push({
@@ -362,7 +364,7 @@ for (const key of ["journey", "ready", "merge"]) {
           assert(lanes.edges.some(e => e.from === "results" && e.type === "manual"));
         }
       }
-      if (["denied", "outside", "unclear", "held", "reopened"].includes(name)) {
+      if (["denied", "outside", "unclear", "held", "reopened", "advisory"].includes(name)) {
         assert(!ids.has("review") && !ids.has("create"));
       }
       if (["stale", "patch", "limit", "pending", "blocked"].includes(name) && !(key === "merge" && name === "stale")) {

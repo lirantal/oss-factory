@@ -22,6 +22,7 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
           snapshot.intake.reviewLabel +
           ". Do not start Issue to PR.",
       ],
+      ["Advisory tracking issue", "Skip ordinary intake without changing labels or assignees."],
       ["Command or label denied", "No authorized handoff."],
     ],
     [
@@ -177,7 +178,7 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
   // Short labels for the canvas. Inspecting a stop opens the full reasons
   // above. A jump can only target an existing route or supervisor shortcut.
   const issueChoices = [
-    [["Reopened", "Reopened issue"], ["Denied or needs review", "Automatic intake denied", "Command or label denied"]],
+    [["Reopened", "Reopened issue"], ["Advisory tracking", "Advisory tracking issue"], ["Denied or needs review", "Automatic intake denied", "Command or label denied"]],
     [], // Scope uses the shared decisions below.
     [["Existing plan", 8], ["Existing PR", 9], ["Wait or stop"]],
     [["Investigate", 5], ["Design", 7], ["Reuse plan", 8], ["Stop or wait"]],
