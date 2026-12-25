@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "definitions": {
-    "scope": {"name": "Scope", "workflows": ["assess-repository-scope"]},
+    "scope": {"name": "Scope", "workflows": ["collect-intake-security", "assess-intake-security", "validate-intake-security", "assess-repository-scope"]},
     "triage": {"name": "Triage", "workflows": ["automated-ticket-triage"]},
     "plan": {"name": "Plan", "workflows": ["bug-verification", "generate-requirements", "auto-root-cause-analysis", "break-down-ticket", "generate-technical-design-proposal"]},
     "implement": {"name": "Implement", "workflows": ["create-pr-from-design"]},

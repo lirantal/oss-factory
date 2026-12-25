@@ -2,22 +2,22 @@
   "asOf": "2026-12-23",
   "versions": {
     "pr-to-ready": {
-      "number": 10,
-      "publishedVersionId": "cmxz6tj8500fwsyvmt1tfbprq",
+      "number": 11,
+      "publishedVersionId": "cmy3c21ck0048hx2kej3yk23i",
       "sourceId": "cmxre6zbf03946356bd2s9v5a",
-      "payload": "11ec8b015270afc6fae33631507d9af97cef12a143528fdbaac8a3d38a42adcd"
+      "payload": "d3828ec5020ee70e16c7fa9fcafded6f5894cb30784465e52a8f1130157e5d95"
     },
     "verify-ci": {
-      "number": 10,
-      "publishedVersionId": "cmy3bnqgu00367cze5pgnn6yh",
+      "number": 11,
+      "publishedVersionId": "cmy3c1nvw003hhx2kjxg5zjp9",
       "sourceId": "cmxwxj7ze00sa13z0laruzue1",
-      "payload": "e01d497addb25c118079e681bb88479077182d3fd1390c985f1077cb64b860ca"
+      "payload": "6e4e9d5d55d958cce792f2cf40d21958bd76917048dde699e974edfe73d2e2af"
     },
     "deliver-fork-fix": {
-      "number": 13,
-      "publishedVersionId": "cmy3bnr81003bhx2kc6ckgy6o",
+      "number": 14,
+      "publishedVersionId": "cmy3c1pvf003y13tiv2pzxv0h",
       "sourceId": "cmxw6456r00cr13z0jqcaemf6",
-      "payload": "ba7ef637ad4a1b36585b005588fb83a93a672d359375108ea292c69ea93f64cc"
+      "payload": "b113c9654a8c1a670b82d8fdc88f62cd3fd05b1796e433dcf1433affa7a302d6"
     },
     "fix-review-comments": {
       "number": 10,
@@ -38,16 +38,16 @@
       "payload": "17f17de912b671327e4a9499e5fd9315cb96ed23611dc4865aad9e8f4696eca6"
     },
     "assess-repository-scope": {
-      "number": 8,
-      "publishedVersionId": "cmy3bnppm003o13ti7umrt02j",
+      "number": 9,
+      "publishedVersionId": "cmy3c1py6003khx2ki3xyy9z3",
       "sourceId": "cmxu65g5x000l14ky0vywfa4w",
-      "payload": "fb108c92a39ac5ce9039e6f51e6a53d8949c29f8229f04b141da1aa7c8b14c7a"
+      "payload": "e463c3a6c87f8f4e645eddaf69cc22499a3157335fa1fac3374d32cb5f1f2214"
     },
     "pr-to-merge": {
       "sourceId": "cmxrpnxk903s454k1tayisjst",
-      "publishedVersionId": "cmxz6tn0k00hba7r2cptos3vy",
-      "number": 5,
-      "payload": "8760ec6590b88493ba03ad5151d9a4764e4f99e6769a602a2a59eb6a56ba8d82"
+      "publishedVersionId": "cmy3c215t003v7cze2t74evbe",
+      "number": 6,
+      "payload": "e7b34012bab6cffdcc30e62a3ebb85d33f3d8af3762ee33fe853b8477c5e5f80"
     }
   },
   "canary": {

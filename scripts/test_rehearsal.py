@@ -15,6 +15,7 @@ from fac_plan import digest, package, timestamp
 from fac_simulation import Blocked, LocalTarget, propose
 from fac_writer import run, simulate_operator
 from review import PROJECT, parse, render
+from fac_ownership import read
 from review_phase import ISSUE, READY, MERGE
 from review_reader import PARENTS
 from review_rehearsal import example, project
@@ -50,8 +51,9 @@ class Rehearsal(unittest.TestCase):
         self.assertEqual(original, (ROOT / "spec/phases.json").read_bytes())
         self.assertEqual(packet["blockers"], ["review-version-pin/deliver-fork-fix", "review-version-pin/verify-ci"])
         self.assertEqual(set(packet["impact"]["affected"]), {*PARENTS, "deliver-fork-fix", "verify-ci"})
+        ready_version = read(ROOT / "adapters/overcut/review-severity-observation.json")["versions"][READY]["number"]
         for consumer in ("verify-ci", "deliver-fork-fix"):
-            self.assertEqual(packet["impact"]["pins"][consumer][READY], 10)
+            self.assertEqual(packet["impact"]["pins"][consumer][READY], ready_version)
         for key, row in packet["parents"].items():
             self.assertEqual(row["candidate"], digest(compiled[key]))
             self.assertEqual(row["baseline"], digest(parse(args[-1][key])))

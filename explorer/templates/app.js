@@ -2061,6 +2061,10 @@
     }));
   }
   parent.onchange = () => draw();
+  if (plan.published) {
+    open.textContent = "Intake Security · Walkthrough";
+    dialog.querySelector("#intake-security-title").textContent = "Intake Security";
+  }
   open.hidden = false;
   open.onclick = () => {
     draw();

@@ -259,6 +259,19 @@
         "integrations": [],
         "credentials": []
       }
+    },
+    "intake-security-assessor": {
+      "name": "Intake Security Assessor",
+      "description": "Read-only assessment of bounded, untrusted intake evidence.",
+      "baseRole": "custom",
+      "model": "project-default",
+      "instructions": "Assess the supplied intake case and return only the requested JSON decision.",
+      "explicit": {
+        "tools": [],
+        "skills": [],
+        "integrations": [],
+        "credentials": []
+      }
     }
   }
 }

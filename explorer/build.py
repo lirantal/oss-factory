@@ -174,16 +174,21 @@ def build(spec_path, destination, *, review=None, intake_security=False):
         preview["steps"]["bind"]["resume-" + stage] = stage
     if all(t["release"] for t in native["targets"].values()):
         preview["steps"]["release"].pop("exempt")
-    if intake_security or "collect-intake-security" in spec["workflows"]:
+    published_intake = "collect-intake-security" in spec["workflows"]
+    if intake_security or published_intake:
         risk = json.loads((ROOT / "spec/intake-security.json").read_text())
-        snapshot["intakeSecurityPreview"] = risk
-        preview["entry"] = risk["key"]
-        preview["workers"][risk["key"]] = risk["name"]
-        preview["steps"][risk["key"]] = {"clear": "bind", "review": "maintainer-review"}
-        correction_review = "assess-advisory-correction"
-        preview["workers"][correction_review] = risk["name"]
-        preview["steps"][native["implementation"]]["ready"] = correction_review
-        preview["steps"][correction_review] = {"clear": "verification", "review": "maintainer-review"}
+        snapshot["intakeSecurityPreview"] = dict(risk, published=published_intake)
+
+        def advisory_security(suffix, on_clear):
+            keys = [row["key"] + suffix for row in risk["workflows"].values()]
+            for key, row in zip(keys, risk["workflows"].values()):
+                preview["workers"][key] = row["name"]
+            for key, result, following in zip(keys, ("ready", "sealed", "clear"), [*keys[1:], on_clear]):
+                preview["steps"][key] = {result: following, "review": "maintainer-review"}
+            return keys[0]
+
+        preview["entry"] = advisory_security("", "bind")
+        preview["steps"][native["implementation"]]["ready"] = advisory_security("-correction", "verification")
     if review is not None:
         snapshot["candidate"] = True
         (destination / "review.html").write_text(review, encoding="utf-8")

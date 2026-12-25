@@ -30,28 +30,28 @@
       "binding": {
         "file": "orchestrations/issue-to-pr-implementation.json",
         "sourceId": "cmwi35oyp018gluxpyp1d99gc",
-        "publishedVersionId": "cmy19na9m003bvagvbzjry3cf",
+        "publishedVersionId": "cmy3c219x003y7czehq6lkw6d",
         "defaultModelKey": null
       },
-      "sha256": "0b82bc516bb263f14a3bb10ae459723b8ffde32b8bc8e879bb42842e8a50a3bc"
+      "sha256": "154540c633d98f43b0818648ff5b9094b0dc0626f235934e7f56034fee3a5296"
     },
     "pr-to-ready": {
       "binding": {
         "file": "orchestrations/pr-to-ready.json",
         "sourceId": "cmxre6zbf03946356bd2s9v5a",
-        "publishedVersionId": "cmxz6tj8500fwsyvmt1tfbprq",
+        "publishedVersionId": "cmy3c21ck0048hx2kej3yk23i",
         "defaultModelKey": null
       },
-      "sha256": "aa7602b4b284290e929b9f85d4f67a81ce26493cdd60bd85dca89524fc63e531"
+      "sha256": "ca9a6d39cb3c63233370069a70cc7133d08e823094d69261f985e486c95d5453"
     },
     "pr-to-merge": {
       "binding": {
         "file": "orchestrations/pr-to-merge.json",
         "sourceId": "cmxrpnxk903s454k1tayisjst",
-        "publishedVersionId": "cmxz6tn0k00hba7r2cptos3vy",
+        "publishedVersionId": "cmy3c215t003v7cze2t74evbe",
         "defaultModelKey": null
       },
-      "sha256": "412378995edcde9af3b038f9ccf3f10dbed212bd009c0ce02e3cf50caea5821b"
+      "sha256": "e6f7be89a79c8f91c090a24d85648b31d3f5f3e1ec9aa80bc3f3579f602a8880"
     }
   },
   "fingerprints": {
@@ -59,7 +59,7 @@
     "agent/code-reviewer": "970ab4a22761bcd3238dd6f7fe51953b76df50e31b4eb90ca860de790ff8d906",
     "agent/senior-developer": "6b845f73bb23b6f0db200654e7f94bdeb7cc69acb50d4f228ad8546837e16647",
     "agent/technical-writer": "d3d72500d54d7fe2b037d1427a305bb920726713aca6d1ed0bb9f7fa42a53ed5",
-    "policy/credentials": "027b1d8ad924cec11b0b70925a7c7179c67fba7c8221d49290a38844ada0348e",
+    "policy/credentials": "069bd5eab354fa878b78c210ce90d61ba9ac47dd6d17e50977b8321b0c9d59b6",
     "policy/access": "52cddd18f21e1e8e18eb731d55d69791064000b51c7ec0416a9af9749f2c6b57",
     "policy/merge": "f386e35c9e247671e03bd4e93fd87b0c005ab521fefb1b96235fc05d234fcf90",
     "policy/repositories": "8a97dafce8eafe2e9e2b9e92489ae3770274e7f111d357ada069d7b44021921f",

@@ -210,7 +210,7 @@
       "file": "workflows/verify-and-merge-pr-to-main.json",
       "exportedName": "Verify and Merge PR to Main",
       "sourceId": "cmxrpnee203rv54k18k01ksp8",
-      "publishedVersionId": "cmxz6trte00fzsyvmsro8s6u3",
+      "publishedVersionId": "cmy3c1q00003nhx2kbgyeokuy",
       "agents": [],
       "secrets": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN"
@@ -221,7 +221,7 @@
       "file": "workflows/assess-repository-scope.json",
       "exportedName": "Assess Repository Scope",
       "sourceId": "cmxu65g5x000l14ky0vywfa4w",
-      "publishedVersionId": "cmy3bnppm003o13ti7umrt02j",
+      "publishedVersionId": "cmy3c1py6003khx2ki3xyy9z3",
       "agents": [
         "repository-scope-assessor"
       ],
@@ -233,7 +233,7 @@
       "file": "workflows/deliver-fork-fix.json",
       "exportedName": "Deliver Fork Fix",
       "sourceId": "cmxw6456r00cr13z0jqcaemf6",
-      "publishedVersionId": "cmy3bnr81003bhx2kc6ckgy6o",
+      "publishedVersionId": "cmy3c1pvf003y13tiv2pzxv0h",
       "agents": [],
       "secrets": [
         "GITHUB_FORK_PUSH_TOKEN",
@@ -245,7 +245,7 @@
       "file": "workflows/verify-ci.json",
       "exportedName": "Verify CI",
       "sourceId": "cmxwxj7ze00sa13z0laruzue1",
-      "publishedVersionId": "cmy3bnqgu00367cze5pgnn6yh",
+      "publishedVersionId": "cmy3c1nvw003hhx2kjxg5zjp9",
       "agents": [],
       "secrets": [
         "GITHUB_CI_AUTOMATION_TOKEN",
@@ -279,7 +279,7 @@
     "advisory-bind": {
       "file": "workflows/advisory-bind.json",
       "sourceId": "cmy210vfr00fw13banxijc9wq",
-      "publishedVersionId": "cmy2vx33l006csue2m15gmczt",
+      "publishedVersionId": "cmy3c1q3n003g7czeozdytqp5",
       "exportedName": "Authorize Advisory",
       "agents": [],
       "secrets": [
@@ -290,7 +290,7 @@
     "advisory-scope": {
       "file": "workflows/advisory-scope.json",
       "sourceId": "cmy210wp900fx13bamt5ezzur",
-      "publishedVersionId": "cmy2vx32o006sm7uluj6kxbnh",
+      "publishedVersionId": "cmy3c1s6h003qhx2kgbq3ni2x",
       "exportedName": "Assess Advisory Scope",
       "agents": [],
       "secrets": [
@@ -301,7 +301,7 @@
     "advisory-scope-comment": {
       "file": "workflows/advisory-scope-comment.json",
       "sourceId": "cmy210xqn00f3n0am9cqs7c8y",
-      "publishedVersionId": "cmy2vx34i006p7h46rgshrpj2",
+      "publishedVersionId": "cmy3c1s3j003j7cze613zh1gh",
       "exportedName": "Explain Scope Exclusion",
       "agents": [],
       "secrets": [
@@ -312,7 +312,7 @@
     "advisory-verification": {
       "file": "workflows/advisory-verification.json",
       "sourceId": "cmy210yo300fy13ba1ndd0uz6",
-      "publishedVersionId": "cmy2vx33i006asue29t4zjpv6",
+      "publishedVersionId": "cmy3c1s81004113tix5vt7e09",
       "exportedName": "Check Advisory Evidence",
       "agents": [],
       "secrets": [
@@ -323,7 +323,7 @@
     "advisory-invalid-comment": {
       "file": "workflows/advisory-invalid-comment.json",
       "sourceId": "cmy210zpg00f6ce68leiwc7l8",
-      "publishedVersionId": "cmy2vx3xo006s7h46o03ri5ye",
+      "publishedVersionId": "cmy3c1sg5003m7czea8wqer1h",
       "exportedName": "Explain Unconfirmed Report",
       "agents": [],
       "secrets": [
@@ -334,7 +334,7 @@
     "advisory-close": {
       "file": "workflows/advisory-close.json",
       "sourceId": "cmy2110kx00f7ce68l0fpb7p8",
-      "publishedVersionId": "cmy2vx404006vm7ulbk7rn553",
+      "publishedVersionId": "cmy3c1ubb003thx2k9xemijpp",
       "exportedName": "Close Declined Advisory",
       "agents": [],
       "secrets": [
@@ -345,7 +345,7 @@
     "advisory-metadata": {
       "file": "workflows/advisory-metadata.json",
       "sourceId": "cmy2111kj00fz13ba0n6larg3",
-      "publishedVersionId": "cmy2vx3za006v7h46c49lrhgd",
+      "publishedVersionId": "cmy3c1usc003whx2kzkya2j7m",
       "exportedName": "Reconcile Advisory Metadata",
       "agents": [],
       "secrets": [
@@ -356,7 +356,7 @@
     "advisory-accept": {
       "file": "workflows/advisory-accept.json",
       "sourceId": "cmy2112cz00f4n0amwyigk7xl",
-      "publishedVersionId": "cmy2vx44e006ym7uloxps7rft",
+      "publishedVersionId": "cmy3c1up5004413tia0pd8tlo",
       "exportedName": "Accept Private Report",
       "agents": [],
       "secrets": [
@@ -367,7 +367,7 @@
     "advisory-request-cve": {
       "file": "workflows/advisory-request-cve.json",
       "sourceId": "cmy21135k00f5n0am8xirsy0j",
-      "publishedVersionId": "cmy2vx4mx006fsue20pvigqmc",
+      "publishedVersionId": "cmy3c1uyp003p7czen0fuexo6",
       "exportedName": "Request Advisory CVE",
       "agents": [],
       "secrets": [
@@ -378,7 +378,7 @@
     "advisory-public-fix": {
       "file": "workflows/advisory-public-fix.json",
       "sourceId": "cmy2113ys00f6n0amb5ogyn8o",
-      "publishedVersionId": "cmy2vx4pg006y7h46al8xjc7s",
+      "publishedVersionId": "cmy3c1wms003s7czehnrct7hz",
       "exportedName": "Open Regression Fix PR",
       "agents": [],
       "secrets": [
@@ -389,7 +389,7 @@
     "advisory-merge": {
       "file": "workflows/advisory-merge.json",
       "sourceId": "cmy21153m00f8ce686i9ygn8x",
-      "publishedVersionId": "cmy2vx4qr006isue20b0fku0r",
+      "publishedVersionId": "cmy3c1x1z003zhx2kurtooikb",
       "exportedName": "Verify and Merge Advisory Fix",
       "agents": [],
       "secrets": [
@@ -400,7 +400,7 @@
     "advisory-release": {
       "file": "workflows/advisory-release.json",
       "sourceId": "cmy2115uw00f7n0amovpngtnl",
-      "publishedVersionId": "cmy2vx4w60071m7ulmtfj7hvk",
+      "publishedVersionId": "cmy3c1x37004713tifflkvn1c",
       "exportedName": "Wait for Fixed Release",
       "agents": [],
       "secrets": [
@@ -411,7 +411,7 @@
     "advisory-fixed-version": {
       "file": "workflows/advisory-fixed-version.json",
       "sourceId": "cmy2116nd00f8n0amqza5lqvd",
-      "publishedVersionId": "cmy2vx5c700717h46k0m2bx27",
+      "publishedVersionId": "cmy3c1x5v0042hx2kpla86f39",
       "exportedName": "Record Fixed Version",
       "agents": [],
       "secrets": [
@@ -422,7 +422,7 @@
     "advisory-publish": {
       "file": "workflows/advisory-publish.json",
       "sourceId": "cmy2117fr00f9ce68mrl0zj0t",
-      "publishedVersionId": "cmy2vx5ek006lsue2byxd6mfy",
+      "publishedVersionId": "cmy3c1yry0045hx2khsv1l2k4",
       "exportedName": "Publish Security Advisory",
       "agents": [],
       "secrets": [
@@ -433,7 +433,7 @@
     "advisory-thank": {
       "file": "workflows/advisory-thank.json",
       "sourceId": "cmy21189f00g013bapqjua1go",
-      "publishedVersionId": "cmy2vx5gv0074m7ula53fx0bk",
+      "publishedVersionId": "cmy3c1z52004a13ti0o5hyb1e",
       "exportedName": "Thank Advisory Reporter",
       "agents": [],
       "secrets": [
@@ -462,25 +462,58 @@
         "GITHUB_ISSUE_AUTOMATION_TOKEN"
       ],
       "standaloneFilterIntentionallyImpossible": false
+    },
+    "collect-intake-security": {
+      "file": "workflows/collect-intake-security.json",
+      "exportedName": "Collect Intake Security Evidence",
+      "sourceId": "cmy3bd5oy002yhx2kqe3fmj8i",
+      "publishedVersionId": "cmy3c1ns9003v13ti62jzacod",
+      "agents": [],
+      "secrets": [
+        "GITHUB_INTAKE_SECURITY_READ_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "assess-intake-security": {
+      "file": "workflows/assess-intake-security.json",
+      "exportedName": "Assess Intake Security",
+      "sourceId": "cmy3ark93003413tigj1doy7b",
+      "publishedVersionId": "cmy3c1ntc003d7cze8enqzmd8",
+      "agents": [
+        "intake-security-assessor"
+      ],
+      "secrets": [],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "validate-intake-security": {
+      "file": "workflows/validate-intake-security.json",
+      "exportedName": "Validate Intake Security Assessment",
+      "sourceId": "cmy3bd7kn00327czety6ovnim",
+      "publishedVersionId": "cmy3c1npm003a7czelppfhgdf",
+      "agents": [],
+      "secrets": [
+        "GITHUB_INTAKE_SECURITY_READ_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
     }
   },
   "orchestrations": {
     "pr-to-merge": {
       "file": "orchestrations/pr-to-merge.json",
       "sourceId": "cmxrpnxk903s454k1tayisjst",
-      "publishedVersionId": "cmxz6tn0k00hba7r2cptos3vy",
+      "publishedVersionId": "cmy3c215t003v7cze2t74evbe",
       "defaultModelKey": null
     },
     "issue-to-pr-implementation": {
       "file": "orchestrations/issue-to-pr-implementation.json",
       "sourceId": "cmwi35oyp018gluxpyp1d99gc",
-      "publishedVersionId": "cmy19na9m003bvagvbzjry3cf",
+      "publishedVersionId": "cmy3c219x003y7czehq6lkw6d",
       "defaultModelKey": null
     },
     "pr-to-ready": {
       "file": "orchestrations/pr-to-ready.json",
       "sourceId": "cmxre6zbf03946356bd2s9v5a",
-      "publishedVersionId": "cmxz6tj8500fwsyvmt1tfbprq",
+      "publishedVersionId": "cmy3c21ck0048hx2kej3yk23i",
       "defaultModelKey": null
     },
     "standalone-requirements": {
@@ -552,7 +585,7 @@
     "advisory-intake": {
       "file": "orchestrations/advisory-intake.json",
       "sourceId": "cmy1yzpnn00ekce68wqzy75fj",
-      "publishedVersionId": "cmy2rwt56001h7h46ydmw0xnp",
+      "publishedVersionId": "cmy3c219f004d13ti9jftlz4a",
       "defaultModelKey": null
     }
   },
@@ -667,6 +700,14 @@
       "usedBy": [
         "auto-root-cause-analysis",
         "bug-verification"
+      ],
+      "requiredForRebuild": true
+    },
+    "intake-security-assessor": {
+      "file": "agents/intake-security-assessor.json",
+      "sourceId": "cmy3arjt3002thx2k253w4taa",
+      "usedBy": [
+        "assess-intake-security"
       ],
       "requiredForRebuild": true
     }

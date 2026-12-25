@@ -1,6 +1,8 @@
-# Intake security candidate
+# Intake security rollout
 
-Run `python3 scripts/compile_intake_security.py`, `python3 scripts/test_intake_security.py` and `python3 scripts/rehearse_intake_release.py`. The compiler writes the proposed role, three intake workflows and coordinated parent and worker payloads to `fac-out/intake-security`. The default build uses placeholder identifiers and the recorded dependency pins. The candidate is outside the published export index.
+The split sequence is active in Issue to PR Implementation v13, PR to Ready v11, PR to Merge v6, and Advisory Intake v10. The three shared workflows are on v1. Verify CI v11, Deliver Fork Fix v14 and Assess Repository Scope v9 carry the coordinated pins. The [published export index](index.json) records the verified version IDs.
+
+Run `python3 scripts/test_intake_security.py` and `python3 scripts/rehearse_intake_release.py` to verify the published snapshot and environment. The compiler prepared the prepublication candidate from the earlier indexed versions.
 
 ## Workflow boundaries and data access
 
@@ -30,6 +32,6 @@ Before any activation, verify the assessor's effective permissions, inherited to
 
 Allocate the role and worker in that isolated instance before resolving IDs. For a bound candidate, pass a JSON file to `--bindings` with `agentId`, a `workerIds` map with `collect`, `assess` and `validate`, `validatorVersion`, and a `versions` map keyed by `pr-to-ready`, `pr-to-merge`, `assess-repository-scope`, `verify-ci`, and `deliver-fork-fix`. The compiler rebinds the exact lineage checks using the reviewed pin machinery. Verify coordinated versions and behavior before enabling any parent. Deployment and export sync remain separate from the shadow change.
 
-The [registration](intake-registration.json) binds the assessor and the three staged workflow IDs in the OSS Maintainer Factory project. It is separate from the published index until committed exports are captured. The release rehearsal registers the IDs in a temporary inventory, projects the four updated parents, checks the exact advisory definitions, preserves the reviewed Review prompt text and verifies the projected environment. For a live capture, supply the observed export bundle and verified version bindings together using `--bundle` and `--bindings`. Save the resulting snapshot to a new directory with `--output`. The rehearsal never writes to Overcut.
+The [registration](intake-registration.json) binds the assessor role and the three workflow IDs in the OSS Maintainer Factory project. The release added them to the published index using committed exports. The release rehearsal registers the IDs in a temporary inventory, projects the four updated parents, checks the exact advisory definitions, preserves the reviewed Review prompt text and verifies the projected environment. For a live capture, supply the observed export bundle and verified version bindings together using `--bundle` and `--bindings`. Save the resulting snapshot to a new directory with `--output`. The rehearsal never writes to Overcut.
 
 Follow the [pinned-worker cutover](README.md#rebuilding-ci-first-pr-to-ready) before changing live versions. Inspect pending and active instances, verify the committed versions and publish the matching FaC capture as part of the rollout.

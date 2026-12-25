@@ -50,7 +50,10 @@
       "advisory-publish": true,
       "advisory-thank": true,
       "advisory-remediation": true,
-      "advisory-wake": true
+      "advisory-wake": true,
+      "collect-intake-security": true,
+      "assess-intake-security": true,
+      "validate-intake-security": true
     },
     "orchestrations": {
       "pr-to-merge": true,
@@ -82,7 +85,8 @@
       "pr-review-fixer": true,
       "secure-coding": true,
       "repository-scope-assessor": true,
-      "issue-resolution-reporter": true
+      "issue-resolution-reporter": true,
+      "intake-security-assessor": true
     }
   },
   "credentials": {
@@ -122,6 +126,10 @@
     ],
     "ci-approval": [
       "verify-ci"
+    ],
+    "intake-security-read": [
+      "collect-intake-security",
+      "validate-intake-security"
     ]
   }
 }
