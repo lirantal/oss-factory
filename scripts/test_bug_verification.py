@@ -64,6 +64,52 @@ class Verification(unittest.TestCase):
                         raise
                 return json.loads(output.read_text())
 
+    def test_comment_fallback(self):
+        self.env.update(EVENT="", COMMENT="11", LABEL="")
+        self.request.update(id=11, body="/issue-to-pr ")
+        case = self.run_step("baseline")["case"]
+        self.assertEqual(self.run_step(BASE=case, CASE=case)["route"], "proceed")
+        self.assertNotEqual(case, self.run_step("baseline", EVENT="raw")["case"])
+        for change, message in [
+            (dict(updated_at="2"), "edited"), (dict(issue_url="other"), "another issue"),
+            (dict(user=dict(login="other")), "actor mismatch"), (dict(body="/other"), "command"),
+        ]:
+            with patch.dict(self.request, change), self.assertRaisesRegex(SystemExit, message):
+                self.run_step("baseline")
+        self.events.append(dict(event="reopened", created_at="2"))
+        with self.assertRaisesRegex(SystemExit, "Comment predates"):
+            self.run_step("baseline")
+
+    def test_label_fallback(self):
+        self.env.update(EVENT="")
+        self.events[0]["id"] = 81
+        case = self.run_step("baseline")["case"]
+        self.assertTrue(self.run_step(BASE=case, CASE=case)["proceed"])
+        self.events[0]["id"] = 82
+        with self.assertRaisesRegex(SystemExit, "changed since baseline"):
+            self.run_step(BASE=case, CASE=case)
+        self.events[0]["event"] = "unlabeled"
+        with self.assertRaisesRegex(SystemExit, "authorization label"):
+            self.run_step("baseline")
+
+    def test_validation_messages(self):
+        for change, message in [
+            (dict(EVENT="", LABEL=""), "Missing event ID"),
+            (dict(EVENT="", COMMENT="11"), "Conflicting"),
+            (dict(ACTOR=""), "actor"), (dict(ISSUE="0"), "issue number"),
+            (dict(REPO="other/repo"), "Repository outside"),
+            (dict(CASE="other"), "Agent case mismatch"),
+            (dict(TESTED="b"*40), "Tested commit mismatch"),
+            (dict(COMMAND=""), "in command"),
+        ]:
+            with self.subTest(change=change), self.assertRaisesRegex(SystemExit, message):
+                self.run_step(**change)
+        for name in ("baseline", "decide", "confirm"):
+            params = self.steps[name]["params"]
+            for key in ("COMMENT", "LABEL", "EVENT"):
+                self.assertEqual(params["env"][key], self.steps["decide"]["params"]["env"][key])
+            self.assertNotIn("Invalid or stale verification evidence", params["script"])
+
     def test_routes(self):
         for verdict, route in dict(reproduced="proceed", confirmed_by_inspection="proceed",
                                    already_fixed="close", expected_behavior="close",

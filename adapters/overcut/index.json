@@ -1,5 +1,5 @@
 {
-  "captured": "2026-12-24",
+  "captured": "2026-12-25",
   "project": "OSS Maintainer Factory",
   "projectRepositoryMode": "SELECTED",
   "model": {
@@ -266,7 +266,7 @@
     },
     "bug-verification": {
       "sourceId": "cmy181zxf0014vagv5ng8lyr0",
-      "publishedVersionId": "cmy19suku004kf33gccsx6uq5",
+      "publishedVersionId": "cmy2s15ni002im7ulkosegeh1",
       "file": "workflows/bug-verification.json",
       "exportedName": "Bug Verification",
       "agents": [

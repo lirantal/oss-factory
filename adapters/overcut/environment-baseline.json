@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "projectId": "cmw9m5t5h00ep3s4azldg5b48",
-  "captured": "2026-12-24",
+  "captured": "2026-12-25",
   "verifiedSelections": [
     "lirantal/create-node-lib",
     "lirantal/paperlens"
@@ -26,7 +26,7 @@
       "deliver-fork-fix": "cmy0nsvl800x4l49cidng1um6",
       "verify-ci": "cmy0nsxjw00x7l49czctl9saq",
       "fix-ci-failures": "cmxz0bsyj00d224jvxjqokqj8",
-      "bug-verification": "cmy19suku004kf33gccsx6uq5"
+      "bug-verification": "cmy2s15ni002im7ulkosegeh1"
     },
     "orchestrations": {
       "pr-to-merge": "cmxz6tn0k00hba7r2cptos3vy",
@@ -57,6 +57,6 @@
     "credentials": "5ca0bdb64eba982a24cfab350776de5d35e2a57450d0cbf648f059f4c096464a",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },
-  "indexDigest": "551b7174c3fd53eedb066c860af95eaee3a3a243e9629f830ca93e7ad03edac6",
-  "roleBaselineDigest": "1401f1ac570cee2e275f219f8b3079d338621ecad5783b8275ab328a99e3a3bb"
+  "indexDigest": "8f31d46aee540e29a84684587eaca623bcb86c9b997d1e6babf83f3d5b9028e8",
+  "roleBaselineDigest": "918f3c7d8ff8c36329e5e5fee2a0a97b42566bad0849d8ecd8e24eaa86e73904"
 }

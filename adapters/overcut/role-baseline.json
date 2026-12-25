@@ -143,8 +143,8 @@
       "sha256": "22d40d13dcc99b739ece12154f213dcc8c5d901719772a607ce377e6b0a2192c"
     },
     "bug-verification": {
-      "binding": "802e6cc02782a5470648417cb0fd37a993fecfe4387a4d307abe1e2da9c6e7ae",
-      "sha256": "1119d1ccdf7b3e98ad7c17182b77aee947c0fcdf0e690160b9d153c520518d70"
+      "binding": "673ffe3fe1b1dda56c89086273c54b1715c3447cbc65e7f0ef51a832a33addcf",
+      "sha256": "e2af876fa8c4f8d9cba2b81dc63aabac4afd176546bf777f99a633fa5af4bb14"
     }
   },
   "orchestrations": {
