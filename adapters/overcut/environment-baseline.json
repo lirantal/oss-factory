@@ -27,23 +27,23 @@
       "verify-ci": "cmy0nsxjw00x7l49czctl9saq",
       "fix-ci-failures": "cmxz0bsyj00d224jvxjqokqj8",
       "bug-verification": "cmy2tsv3g003osue2q459ri5h",
-      "advisory-bind": "cmy2tr2t6003lsue2vn3k4v1k",
-      "advisory-scope": "cmy2sg6v40020sue2zvehfl4k",
-      "advisory-scope-comment": "cmy2sg6w600237h46q8fazfj7",
-      "advisory-verification": "cmy2tr38f004lm7ulf8lum5ol",
-      "advisory-invalid-comment": "cmy2sg7690025sue2k1tcaghe",
-      "advisory-close": "cmy2sg7940028sue2vyodvc67",
-      "advisory-metadata": "cmy2sg7as00267h46pla48ms7",
-      "advisory-accept": "cmy2sg7bc0038m7ul1sve6jtj",
-      "advisory-request-cve": "cmy2sg7is002bsue2lx63i06b",
-      "advisory-public-fix": "cmy2sg7ll00297h46xmk79vy5",
-      "advisory-merge": "cmy2sg7nz002esue2b49iy6xu",
-      "advisory-release": "cmy2sg7oh003bm7ul1vo5veq1",
-      "advisory-fixed-version": "cmy2sg7ub002c7h46aeja83u0",
-      "advisory-publish": "cmy2sg7ym003em7ulcb5n452m",
-      "advisory-thank": "cmy2sg80f002f7h46i2tmlms4",
+      "advisory-bind": "cmy2ugdin00417h460zs4fj5j",
+      "advisory-scope": "cmy2ugdef003wsue2dbx63m6a",
+      "advisory-scope-comment": "cmy2ugdi7003zsue2efm8cazb",
+      "advisory-verification": "cmy2ugdj70042sue22v49eo2h",
+      "advisory-invalid-comment": "cmy2uge8d00447h46l15l2mvy",
+      "advisory-close": "cmy2ugedm0045sue2vi1ryl2l",
+      "advisory-metadata": "cmy2ugebr004rm7ulfw5i4xa9",
+      "advisory-accept": "cmy2ugee50048sue2k18qwvqr",
+      "advisory-request-cve": "cmy2ugf1w004bsue2zthk75kx",
+      "advisory-public-fix": "cmy2ugf2y00477h46fbceqpdo",
+      "advisory-merge": "cmy2ugf2v004um7ul72ayu9gx",
+      "advisory-release": "cmy2ugf5k004a7h46hoycgpyn",
+      "advisory-fixed-version": "cmy2ugfp9004d7h46ii848qcp",
+      "advisory-publish": "cmy2ugfrb004xm7uldxeua3vb",
+      "advisory-thank": "cmy2ugfsi004esue20bbxh8q0",
       "advisory-remediation": "cmy2rwssl001dsue2o8cpuw82",
-      "advisory-wake": "cmy2sg81s002hsue2uxji4ko5"
+      "advisory-wake": "cmy2ugggc004g7h46dz55crli"
     },
     "orchestrations": {
       "pr-to-merge": "cmxz6tn0k00hba7r2cptos3vy",
@@ -75,6 +75,6 @@
     "credentials": "027b1d8ad924cec11b0b70925a7c7179c67fba7c8221d49290a38844ada0348e",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },
-  "indexDigest": "bd0a69c27da89a16ba6a739568f4a9ee498b6a55c514a4e2b7b0e912a49b8d83",
-  "roleBaselineDigest": "b44f84b8252afd5e3c6174b00af62c9866d10b7faef87ce8239de70aaca76c06"
+  "indexDigest": "c8d5485d57ee3bd9c9c403513a861896ea825ff53bb7380cd9ebfac7f4ccf3b7",
+  "roleBaselineDigest": "a8bdcc3c87ef7b3a025b1d5092ecc20e64073048d428950557cf9cb3c2c0a018"
 }
