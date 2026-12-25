@@ -6,6 +6,8 @@
 
 [Founding conversation](FAC_THESIS.md) · [Target architecture](docs/FAC_ARCHITECTURE.md) · [Review contract](docs/REVIEW.md) · [Overcut pilot](adapters/overcut/FAC_PILOT.md) · [Fresh session prompt](FAC_HANDOFF.md)
 
+[Native Advisory Intake · published supervisor and 15 workers](adapters/overcut/advisory-pilot/NATIVE.md)
+
 ## Where we are
 
 **Current priority** · [Build the requested OSS factory capabilities](docs/CONTRIBUTING.md) for selected repositories on Overcut. Keep the system and its first instance distinct as [decision 031](docs/DECISIONS.md#031--keep-the-factory-instance-distinct-from-the-fac-system) describes. The phases below record scope and evidence. The portability study is closed.

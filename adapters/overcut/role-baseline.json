@@ -41,7 +41,7 @@
       "sha256": "bbc656040a9987783b6b334f3b1680c9b885d6e76014cd3db95e69d241239611"
     },
     "backend-developer": {
-      "binding": "c7619532d2e01d931152687bead61da8585b16f19304279725783049a1851272",
+      "binding": "c680b7c2ba2d8b4c9743227adaf2fc25eecb07a125e32c39711c9498b74a10cf",
       "sha256": "e9785a8ba621a9ffe13448cdfef1af6af98fc7f52b8a8cc44012883370353bcc"
     },
     "frontend-developer": {
@@ -111,8 +111,8 @@
       "sha256": "c16ca2ccbc348284361c0428c7722cece053c4fc5ca45e3a2108cf99e2fea3f7"
     },
     "github-issue-intake": {
-      "binding": "97c12e68aeee3068860ac3d0a39852d59c8542c3b15f817c68d4f97f2365e872",
-      "sha256": "bef8be1b7854c154e242821c4e50e84b0cd398e3887114c4707ae95752547b0a"
+      "binding": "3bf44ed3cd7924735a38624e26030dd7526d431071ce0f0f452566b1cebccb3c",
+      "sha256": "47c2cb0659f130eab1e0c12c81b03879f60eb9a1f446c47aa37f31bdaf05152a"
     },
     "authorize-pr-to-ready": {
       "binding": "91cfee68cb8586203d556dcd1e68af4edc18a65c4907a0296f545c1d5eba0be2",
@@ -145,6 +145,74 @@
     "bug-verification": {
       "binding": "20f92d89c008d9d1b81edf56dcb65e0acce9a60adb368be7f921765b50033206",
       "sha256": "ff464faaf9c46784279ba887764ee59c3822a219beec9651d1a6671da7ee8d85"
+    },
+    "advisory-bind": {
+      "binding": "614794f11f8975114110221fe03ab414efae955ddf957acb905c6bb36313d8d7",
+      "sha256": "c22f1637909e2b6c585231ccfcd1375ff2dfe1ede3b1255365164388f70041cc"
+    },
+    "advisory-scope": {
+      "binding": "5b386fc5f51f06ecb83b96c19d92b1be0843d6f7dfeae7f29a53de781d3f9cb3",
+      "sha256": "9d1842f293ce886d6ec73729a8eff418ce1b33d139785cd7fd20f02630424bcb"
+    },
+    "advisory-scope-comment": {
+      "binding": "f24984585bba2a35eba827f917f96ae7c147542912aafe15eb95d7fc4ee45a5b",
+      "sha256": "670d898b82df7ae11388bc4c83103dd3849736163cebf6b8bb3bbe0f2c637a2d"
+    },
+    "advisory-verification": {
+      "binding": "1d70e174bba0a277f056fa2747f33bf14cc89372440188c12a913832b97e07e0",
+      "sha256": "994e8cfa2b86c055168454a86365a8f375b2f56b985e33fcb4f05838a627f357"
+    },
+    "advisory-invalid-comment": {
+      "binding": "05f59f212fd6c8a4374c8b087cb6a04050a55a726b4c35b1b7c8fc0e6d2ff8c9",
+      "sha256": "6d33e489052ef827b1d1ee49a400eb13888e30cdfcd73a09da3c0f8f2bc8177c"
+    },
+    "advisory-close": {
+      "binding": "3ab806ddcb68147b35333c91e3c56873798376a22f970f600d7f06c4b552a131",
+      "sha256": "f37110af1fb10b392d5d0f186394ca65cc34f31397842919f999f0f466a14ff4"
+    },
+    "advisory-metadata": {
+      "binding": "f0f70f47bf7997914fdbd1791ba96d9b71f611ee3bea763eac973260fa28160d",
+      "sha256": "f2438f409e6d309e0f342ce35d721c8d123302ebf124558c0f5053441b5acf2e"
+    },
+    "advisory-accept": {
+      "binding": "b17760316b51a66e577e5b87f129a0d72b4699ca7eb6cc951ee40149b8a0ba9a",
+      "sha256": "c146f17e4cacc09c4785c465e7ac989730c2aaae535f7f22e55b1fc7f09c7de9"
+    },
+    "advisory-request-cve": {
+      "binding": "4e270f78578b6bd16b13f1c05d57d4adabaeaafc6c89d3009d26c6bd5b5e8ca8",
+      "sha256": "6da5273c91c05f56c38b4eb414b1379b23d1a76b3d65953bde978ba4ac78e2bf"
+    },
+    "advisory-public-fix": {
+      "binding": "a07d388666d7f7936629398127d4161da611b0348e85964a049934ba0ca31784",
+      "sha256": "885dfc1d143a8e8d81c698cc317c4644031cf94aba734e9ff2a9d8aeabdd0195"
+    },
+    "advisory-merge": {
+      "binding": "02d8ceeb15553e12d9c143296fe13953465d704f0aa75db7b09a51d65ae56309",
+      "sha256": "411a5a63622403bede6d9033262458eea7c59a5404628f59757f138151578563"
+    },
+    "advisory-release": {
+      "binding": "21b673ad457d73dac107d751448b59401aa7376de5efaf12d4f73b9fbca5ba0d",
+      "sha256": "9ec942a6dad0f964297595440a01229407806dc13cdedf035e790c68f5e870bb"
+    },
+    "advisory-fixed-version": {
+      "binding": "1fad5d7cb7e4fc96a1337766b02bead305c38dcf449daa7085c3faea35c2e4d3",
+      "sha256": "ecf6b1702b3a440737b97567ccd3563b34d2f072fba3c80c461b38430fbb89ec"
+    },
+    "advisory-publish": {
+      "binding": "0a9608f9e1a95ece12b5ff12c146f48fa60ec0ecc80cac0444206fa15f66dda0",
+      "sha256": "4af4afd001fee3218e7732232f33dbbe90f601816b7667c796fb485e2c3a7224"
+    },
+    "advisory-thank": {
+      "binding": "bdeba4547df1ef4958fdba58457c05e87c6a5b73fc5bd92501b7018ce97fbe2b",
+      "sha256": "f554de0e5d004f936c917897a39ffd3e42da3d70d22a06adf0d7444909a07be3"
+    },
+    "advisory-remediation": {
+      "binding": "3f969084416d0a395389f96bd108dc1e0958b36e9cc6d102e4127679698f1b51",
+      "sha256": "2813f613299b33f6b5c3704f42f079d8b2470987632e66debb89c29881bec0e5"
+    },
+    "advisory-wake": {
+      "binding": "48dfd99926d966604a84c37bdf08a478039e534402589dc83aca590f245628ef",
+      "sha256": "5f38fc178b9931599076ac3824253f537f00d1c47f8d636d8d80f178dbeb6dfc"
     }
   },
   "orchestrations": {
@@ -203,6 +271,10 @@
     "standalone-security-verify": {
       "binding": "be139bdc4efa8905b1d84ce09e689261b302c2dcf4a196d648a4d97dce98a9d7",
       "sha256": "d54b3cab43426e1b716d9ff27e1843cde3c6de6e0b3d1d7c43678137467a1d34"
+    },
+    "advisory-intake": {
+      "binding": "e5223fba65e4eed981ee1c66bc665ffb1f31f657c3431a880b07953d98ed229e",
+      "sha256": "08820408e4413e2c85c9fab0dfac26a14c771076bd33c7a264dfbbe39c328f4b"
     }
   }
 }

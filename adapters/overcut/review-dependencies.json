@@ -1,6 +1,6 @@
 {
   "fingerprints": {
-    "agent/backend-developer": "a6a8c5d7e5bcec1792ea13423aa9fd9e10b4728aed5144fd7685f0d7846093ee",
+    "agent/backend-developer": "2b6ed3e250dd7b05d97f35d735dc2e11de322948a85b016230c2b3d9d63d943f",
     "agent/code-reviewer": "970ab4a22761bcd3238dd6f7fe51953b76df50e31b4eb90ca860de790ff8d906",
     "agent/frontend-developer": "77e2186480aca0f3a6f062a162739e6a5eea5d7626d34d133237c483424370b8",
     "agent/issue-resolution-reporter": "6199b6b7c3d2f1e8a3bcbc678410b65495721fc61bed779a2b1a30d59650a2fc",
@@ -29,12 +29,12 @@
     "fix-review-comments": "b6b4a915fef47750a13d34fcc3eed904622de762a0387d56f6aa4f3afd6d2350",
     "generate-requirements": "5831f5bffc7d81482ce9aee414c1a77d65e5d980897783d9a295fbf67056e060",
     "generate-technical-design-proposal": "19d6ead75b7d5a8952247a896e3a1b9f7944b080b8623168a50fc440ea8eafeb",
-    "github-issue-intake": "dc1513bf2c5e5b5666aa31a355fa006dd1da06216ca91dc9510134928de043b7",
+    "github-issue-intake": "3791dc054efb4550e8de350485867224d946edea4218a3e405a27f495d28486f",
     "policy/access": "52cddd18f21e1e8e18eb731d55d69791064000b51c7ec0416a9af9749f2c6b57",
-    "policy/credentials": "5ca0bdb64eba982a24cfab350776de5d35e2a57450d0cbf648f059f4c096464a",
+    "policy/credentials": "027b1d8ad924cec11b0b70925a7c7179c67fba7c8221d49290a38844ada0348e",
     "policy/merge": "f386e35c9e247671e03bd4e93fd87b0c005ab521fefb1b96235fc05d234fcf90",
     "policy/parameters": "a2d740d7f9a58cb67ef2baf5dbc73737b1f7a8bfeff65a3f2df61105f0e7a2cc",
-    "policy/repositories": "3ea0fbd5b840900de7f45119104e6cd69a76747b8bc77be58a639f32bfed1264",
+    "policy/repositories": "8a97dafce8eafe2e9e2b9e92489ae3770274e7f111d357ada069d7b44021921f",
     "snyk-evo-verify-security-fix": "d5479a7487bf60e2e1a510c5a73079d698602854276ab9609130abcf3545e9f2",
     "verify-and-merge-pr-to-main": "e71260dddfe370540f0925f06bac497a2c411fab094846ae3ced2b4b0d8014a9",
     "verify-ci": "3b5b0979e26e1f948a696a02a29135113b050d053e84e03485a873d84597490c"

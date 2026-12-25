@@ -33,7 +33,24 @@
       "deliver-fork-fix": true,
       "verify-ci": true,
       "fix-ci-failures": true,
-      "bug-verification": true
+      "bug-verification": true,
+      "advisory-bind": true,
+      "advisory-scope": true,
+      "advisory-scope-comment": true,
+      "advisory-verification": true,
+      "advisory-invalid-comment": true,
+      "advisory-close": true,
+      "advisory-metadata": true,
+      "advisory-accept": true,
+      "advisory-request-cve": true,
+      "advisory-public-fix": true,
+      "advisory-merge": true,
+      "advisory-release": true,
+      "advisory-fixed-version": true,
+      "advisory-publish": true,
+      "advisory-thank": true,
+      "advisory-remediation": true,
+      "advisory-wake": true
     },
     "orchestrations": {
       "pr-to-merge": true,
@@ -49,7 +66,8 @@
       "standalone-breakdown": true,
       "standalone-security-scan": true,
       "standalone-security-scan-merged": true,
-      "standalone-security-verify": true
+      "standalone-security-verify": true,
+      "advisory-intake": true
     },
     "agents": {
       "senior-developer": true,
@@ -73,7 +91,23 @@
       "authorize-pr-to-ready",
       "authorize-pr-to-merge",
       "verify-and-merge-pr-to-main",
-      "assess-repository-scope"
+      "assess-repository-scope",
+      "advisory-bind",
+      "advisory-scope",
+      "advisory-scope-comment",
+      "advisory-verification",
+      "advisory-invalid-comment",
+      "advisory-close",
+      "advisory-metadata",
+      "advisory-accept",
+      "advisory-request-cve",
+      "advisory-public-fix",
+      "advisory-merge",
+      "advisory-release",
+      "advisory-fixed-version",
+      "advisory-publish",
+      "advisory-thank",
+      "advisory-wake"
     ],
     "scanner": [
       "snyk-evo-scan-merged-code",

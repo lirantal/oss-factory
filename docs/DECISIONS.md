@@ -279,3 +279,27 @@ An investigation can find that a dependency warning affected older releases and 
 Record the outcome with `no-action-needed` after confirmed closure. This distinguishes resolved reports from active bugs with the same confidence and authorization labels.
 
 Keep the issue operation separate from reproduction. A narrow reporting role uses issue tools and a script checks the externally visible result. The earlier RCA on [create-node-lib #42](https://github.com/lirantal/create-node-lib/issues/42) illustrates the decision. It predates this change and is not evidence of a successful automatic close.
+
+## 040 · Treat direct private report deliveries as untrusted
+
+**Shadow.** A repository subscription identifies a possible private report. Require independent repository and report readback, a durable case claim and trusted evidence for each consequential action. Preserve native notifications. A public fix can disclose the problem before publication. Keep this route separate from public ticket processing and qualify confidentiality before activation.
+
+## 041 · Give the advisory lifecycle to one native supervisor
+
+**Accepted.** Use a separate authorization worker, single-operation workers and explicit approval gates. Keep lifecycle decisions and waiting in the supervisor. The proposed tracking issue must not contain confidential findings. An identifier can itself disclose a report. The owner accepts public identifiers. Require the tracking label at issue creation and the original unedited owner command. Recheck the target against the shared repository inventory in every worker. Keep scheduled discovery and synthetic tests outside this supervisor.
+
+## 042 · Separate private remediation from the advisory disposition
+
+**Accepted.** Allow an empty tracking issue. Check private owner design comments and a linked, ready regression PR inside the advisory workers. A prepared remediation may be recorded while disposition is pending. It grants no authority to request a CVE, merge, publish or decline. Never forward private text or the advisory credential to the public issue builder. Keep blocked-case behavior scoped to the advisory supervisor.
+
+## 043 · Design missing fixes in the private advisory workflow
+
+**Accepted.** Give the dedicated design and implementation workflow a bounded private task for a known defect. Keep the advisory token in the script workers. A public fix may precede confirmation. Require a GitHub readback before continuing and keep the disposition independent of the proposed change. The regular issue builder and its instructions remain unchanged.
+
+## 044 · Resume pending advisory operations through readiness events
+
+**Accepted.** A recorded task and matching authorized regression statement can confirm the functional defect for the exact revision. This trusts the implementation author's report of the unit test. Record the PR URL privately even when a design already exists. Respect repository mergeability and all available checks without imposing a minimum check count. Allow a scheduled reader to remove a wait label only for a bound case that is ready. The native supervisor retains authority over the next operation.
+
+## 045 · Bind the private remediation task to one orchestration instance
+
+**Accepted.** A routing decision can omit the next step's brief, even when the previous step recorded the full task. Pass the minimum task through a private instance file instead. The sender writes once. The receiver checks the original trigger, case identity, repository and allowed fields before design. The design agent checks the base SHA against the checkout. No new credential grant or shared external store is needed.

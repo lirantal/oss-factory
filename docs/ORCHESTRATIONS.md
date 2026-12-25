@@ -88,3 +88,7 @@ The final workflow checks the latest reported check runs and commit statuses on 
 GitHub receives a merge request with the expected head SHA and `merge` method. The title is derived from the PR title and number. The body includes the PR description, URL and reviewed head; an empty description falls back to the title. A successful GitHub response supplies the actual merge commit SHA. Keep the merge identity subject to branch rules.
 
 Merge allows the same five combined fix attempts as Ready. The 31 serial steps cover Ready’s 29-step worst case plus the final merge check and one additional wait window. The engine allows twelve runs per workflow and five active instances. The supervisor enforces the smaller combined repair budget.
+
+## Advisory Intake
+
+The native supervisor consumes an owner command on one open issue with the security-advisory-tracking label. Each operation verifies repository identity and advisory membership again. The [route table](../spec/advisory-intake.json) includes both decline paths and the acceptance, release and disclosure path. The [native configuration](../spec/advisory-native.json) routes a missing fix to Design and Implement Advisory Fix, then rechecks the linked PR before deciding how to proceed. [Operational instructions](OPERATIONS.md#advisory-tracking) cover issue creation and private owner evidence.
