@@ -20,7 +20,7 @@ class Verification(unittest.TestCase):
         self.worker = definition("bug-verification")
         self.steps = {s["id"]: s for s in self.worker["steps"]}
         self.sha = "a" * 40
-        self.issue = dict(number=7, state="open", updated_at="today", title="Crash", body="data")
+        self.issue = dict(id=123, number=7, state="open", updated_at="today", title="Crash", body="data")
         self.env = dict(REPO="lirantal/paperlens", ISSUE="7", EVENT="event", ACTOR="lirantal", TYPE="User",
                         LABEL="issue-to-pr-authorized", COMMENT="", SCOPE="entire_issue", CONFIDENCE="high")
         self.url = "https://github.com/lirantal/paperlens/issues/7"
@@ -34,7 +34,7 @@ class Verification(unittest.TestCase):
         self.bot = dict(login="overcut-ai[bot]")
         self.comment = dict(html_url=self.url + "#issuecomment-42", user=self.bot, updated_at="2")
         base = self.run_step("baseline")
-        self.env.update(BASE=base["case"], CASE=base["case"], TESTED=self.sha,
+        self.env.update(SNAPSHOT=base["snapshot"], BASE=base["case"], CASE=base["case"], TESTED=self.sha,
                         VERDICT="reproduced", COMMAND="node test.js", REGRESSION="assert exit zero",
                         EXPECTED="exit zero", OBSERVED="exits with error", CONDITIONS="empty input",
                         EVIDENCE="uncaught exception in parser", LIMITATIONS="Linux only",
@@ -64,6 +64,56 @@ class Verification(unittest.TestCase):
                         raise
                 return json.loads(output.read_text())
 
+    def test_comment_fallback(self):
+        self.env.update(EVENT="", COMMENT="11", LABEL="")
+        self.request.update(id=11, body="/issue-to-pr ")
+        base = self.run_step("baseline")
+        self.env["SNAPSHOT"] = base["snapshot"]
+        case = base["case"]
+        self.assertEqual(self.run_step(BASE=case, CASE=case)["route"], "proceed")
+        self.assertNotEqual(case, self.run_step("baseline", EVENT="raw")["case"])
+        for change, message in [
+            (dict(updated_at="2"), "edited"), (dict(issue_url="other"), "another issue"),
+            (dict(user=dict(login="other")), "actor mismatch"), (dict(body="/other"), "command"),
+        ]:
+            with patch.dict(self.request, change), self.assertRaisesRegex(SystemExit, message):
+                self.run_step("baseline")
+        self.events.append(dict(event="reopened", created_at="2"))
+        with self.assertRaisesRegex(SystemExit, "Comment predates"):
+            self.run_step("baseline")
+
+    def test_label_fallback(self):
+        self.env.update(EVENT="")
+        self.events[0]["id"] = 81
+        base = self.run_step("baseline")
+        self.env["SNAPSHOT"] = base["snapshot"]
+        case = base["case"]
+        self.assertTrue(self.run_step(BASE=case, CASE=case)["proceed"])
+        self.events[0]["id"] = 82
+        with self.assertRaisesRegex(SystemExit, "changed since baseline"):
+            self.run_step(BASE=case, CASE=case)
+        self.events[0]["event"] = "unlabeled"
+        with self.assertRaisesRegex(SystemExit, "authorization label"):
+            self.run_step("baseline")
+
+    def test_validation_messages(self):
+        for change, message in [
+            (dict(EVENT="", LABEL=""), "Missing event ID"),
+            (dict(EVENT="", COMMENT="11"), "Conflicting"),
+            (dict(ACTOR=""), "actor"), (dict(ISSUE="0"), "issue number"),
+            (dict(REPO="other/repo"), "Repository outside"),
+            (dict(CASE="other"), "Agent case mismatch"),
+            (dict(TESTED="b"*40), "Tested commit mismatch"),
+            (dict(COMMAND=""), "in command"),
+        ]:
+            with self.subTest(change=change), self.assertRaisesRegex(SystemExit, message):
+                self.run_step(**change)
+        for name in ("baseline", "decide", "confirm"):
+            params = self.steps[name]["params"]
+            for key in ("COMMENT", "LABEL", "EVENT"):
+                self.assertEqual(params["env"][key], self.steps["decide"]["params"]["env"][key])
+            self.assertNotIn("Invalid or stale verification evidence", params["script"])
+
     def test_routes(self):
         for verdict, route in dict(reproduced="proceed", confirmed_by_inspection="proceed",
                                    already_fixed="close", expected_behavior="close",
@@ -84,6 +134,42 @@ class Verification(unittest.TestCase):
                        dict(ACTOR="other"), dict(REPO="evil/repo"), dict(ISSUE="../7")]:
             with self.subTest(change=change), self.assertRaises(SystemExit):
                 self.run_step(**change)
+
+    def test_status_comment_does_not_invalidate_investigation(self):
+        self.env.update(EVENT="", LABEL="", COMMENT="11")
+        self.request.update(id=11, body="/issue-to-pr")
+        base = self.run_step("baseline")
+        self.comments.append(dict(user=self.bot, body="Verifying"))
+        self.issue.update(updated_at="later", comments=1)
+        self.comments[0]["body"] = "Investigated"
+        self.issue["updated_at"] = "later still"
+        self.assertEqual(base, self.run_step("baseline"))
+        result = self.run_step(BASE=base["case"], CASE=base["case"], SNAPSHOT=base["snapshot"])
+        self.assertTrue(result["proceed"])
+        self.assertEqual(result["case"], base["case"])
+
+    def test_exact_field_diagnostics(self):
+        for edits, names in [
+            (dict(title="Crash "), "issue.title"),
+            (dict(body=None), "issue.body"),
+            (dict(id=124), "issue.id"),
+            (dict(title="secret", body="secret"), "issue.title, issue.body"),
+        ]:
+            with patch.dict(self.issue, edits), self.assertRaises(SystemExit) as error:
+                self.run_step()
+            self.assertEqual(str(error.exception), "Fields changed since baseline: " + names + ". Stop for review.")
+        with self.assertRaisesRegex(SystemExit, "baseline: event, actor"):
+            self.run_step(EVENT="other", ACTOR="other")
+        self.sha = "b"*40
+        with self.assertRaisesRegex(SystemExit, "baseline: commit.sha"):
+            self.run_step(TESTED=self.sha)
+
+    def test_snapshot_integrity(self):
+        tampered = json.loads(self.env["SNAPSHOT"])
+        tampered["actor"] = "0"*64
+        for snapshot in ("", "{}", "null", json.dumps(tampered)):
+            with self.subTest(snapshot=snapshot), self.assertRaises(SystemExit):
+                self.run_step(SNAPSHOT=snapshot)
 
     def test_stale(self):
         self.sha = "b" * 40
@@ -113,6 +199,9 @@ class Verification(unittest.TestCase):
                 self.assertTrue(value.startswith("{{trigger."))
             elif key in ("SCOPE", "CONFIDENCE"):
                 self.assertEqual(value, "{{outputs.investigate." + key.lower() + "}}")
+            elif key == "SNAPSHOT":
+                self.assertEqual(value, "{{{outputs.baseline.output.snapshot}}}")
+                self.assertEqual(value, self.steps["confirm"]["params"]["env"][key])
             elif key != "BASE":
                 self.assertEqual(value, "{{{outputs.investigate." + key.lower() + "}}}")
         settings = json.loads((ADAPTER / "index.json").read_text())["workflows"]["bug-verification"]
