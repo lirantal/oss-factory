@@ -86,6 +86,9 @@ def bind(env, target, get):
     match = re.fullmatch(r"/advisory-intake (GHSA-(?:[23456789cfghjmpqrvwx]{4}-){2}[23456789cfghjmpqrvwx]{4})", c["body"].strip())
     require(match, "missing-advisory-id")
     ghsa = match[1]
+    references = set(re.findall(r"GHSA-(?:[a-z0-9]{4}-){2}[a-z0-9]{4}",
+                                (issue.get("title") or "") + " " + (issue.get("body") or "")))
+    require(not references or references == {ghsa}, "conflicting-advisory")
     path = "/security-advisories/" + ghsa
     item = get(path)
     require(item["ghsa_id"] == ghsa and item["state"] in ("triage", "draft", "published", "closed")
@@ -148,9 +151,21 @@ def has_design(body):
 
 def linked(get, target, issue):
     url = "https://github.com/" + target["repo"] + "/issues/" + issue
-    return [row for row in pages(get, "/pulls?state=all&base=" + target["base"])
-            if row["head"]["ref"].startswith("prbuilder/")
-            and re.search(re.escape(url) + r"(?=\s|$|[)>])", row.get("body") or "")]
+    hits = []
+    for row in pages(get, "/pulls?state=all&base=" + target["base"]):
+        if row["head"]["ref"] != "prbuilder/advisory-" + issue:
+            continue
+        body = row.get("body") or ""
+        require(url in body.splitlines() and set(re.findall(re.escape(url.rsplit("/", 1)[0]) +
+                r"/[0-9]+", body)) == {url}, "conflicting-pr-tracker")
+        hits.append(row)
+    return hits
+
+
+def task_marker(item, env, target, sha):
+    return (f"Starting point for {item['ghsa_id']} on {target['repo']} issue #{env['ISSUE']} "
+            f"(command {env['COMMENT']}). Base revision of {target['base']} before remediation: "
+            f"`{sha}`. This records the checkout only. A fix will be linked separately.")
 
 
 def fix(get, target, issue, stage, posted):
@@ -267,7 +282,7 @@ def remediation_task(item, target, issue, get):
     require(8 <= len(summary) <= 240 and not re.search(r"https?://|[<>`]|[@]", summary),
             "insufficient-task")
     paths = sorted(set(re.findall(
-        r"(?<![\w./-])(?:[a-zA-Z0-9_-]+/){1,8}[a-zA-Z0-9_-]+[.](?:php|js|ts|py|go|rb|java|rs|tsx|jsx)\b",
+        r"(?<![\w./-])(?:[a-zA-Z0-9_-]+/){0,8}[a-zA-Z0-9_-]+[.](?:php|js|ts|py|go|rb|java|rs|tsx|jsx)\b",
         item.get("description") or "")))
     sha = get("/commits/" + target["base"])["sha"]
     require(re.fullmatch("[0-9a-f]{40}", sha), "invalid-base")
@@ -358,8 +373,9 @@ def operate(stage, target, env, get, output=None):
         require(verification in (None, "confirmed"), "await-independent-verification")
         if not linked(get, target, env["ISSUE"]):
             task = remediation_task(item, target, env["ISSUE"], get)
-            post("Remediation task " + env["COMMENT"] + " on issue #" + env["ISSUE"] + " at " + task["sha"])
+            post(task_marker(item, env, target, task["sha"]))
             if output is not None:
+                task.update(command=env["COMMENT"], advisory=item["ghsa_id"])
                 output["task"] = task
             return "needs-remediation"
         pr = fix(get, target, env["ISSUE"], "public-fix", posted)
@@ -373,11 +389,10 @@ def operate(stage, target, env, get, output=None):
                  + " to pass. This records a proposed fix, not an advisory disposition.")
         sha = pr["head"]["sha"]
         author = pr.get("user") or {}
-        source = "Remediation task " + env["COMMENT"] + " on issue #" + env["ISSUE"] + " at "
         attestation = "Regression failed before and passed after: " + sha
         if (not verification and not pr["merged"] and pr["head"]["ref"] == "prbuilder/advisory-" + env["ISSUE"]
                 and author.get("id") in (target["owner"], 214991067)
-                and posted(source + pr["base"]["sha"])
+                and posted(task_marker(item, env, target, pr["base"]["sha"]))
                 and attestation in pr["body"].splitlines()
                 and re.fullmatch("[a-f0-9]{40}", sha)):
             post("Confirmed correction " + queue_key(env, pr))

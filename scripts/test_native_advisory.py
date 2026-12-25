@@ -25,7 +25,7 @@ class Case(unittest.TestCase):
         self.proof = dict(command=71, verification="confirmed", metadata={"cwe_ids":["CWE-20"]})
         self.comments = []
         self.pr = dict(number=45, title="Correct rounding", body="https://github.com/lirantal/daloradius/issues/1", merged=False, state="open", mergeable=True, mergeable_state="clean",
-                       draft=False, head=dict(repo=dict(id=TARGET["id"]), ref="prbuilder/example", sha=HEAD),
+                       draft=False, head=dict(repo=dict(id=TARGET["id"]), ref="prbuilder/advisory-1", sha=HEAD),
                        base=dict(repo=dict(id=TARGET["id"]), ref="master"))
         self.created = False
         self.writes = []
@@ -275,6 +275,30 @@ class Case(unittest.TestCase):
         self.pr["head"]["ref"] = "prbuilder/advisory-1"
         self.pr["body"] += "\nRegression failed before and passed after: " + HEAD
         self.assertEqual(self.call("verification"), "remediation-prepared")
+
+    def test_private_task_binding(self):
+        self.item.update(summary="Incorrect invoice rounding", description="billing.php")
+        output = {}
+        self.assertEqual(w.run("verification", TARGET, self.env, self.request, output), "needs-remediation")
+        self.assertEqual(output["task"]["advisory"], GHSA)
+        self.assertEqual(output["task"]["command"], "71")
+        self.assertEqual(output["task"]["files"], ["billing.php"])
+        self.assertIn("Base revision", self.comments[-1]["body"])
+        self.assertIn(GHSA, self.comments[-1]["body"])
+        self.created = True
+        self.pr["head"]["ref"] = "prbuilder/advisory-2"
+        self.assertFalse(w.linked(self.request, TARGET, "1"))
+        self.pr["head"]["ref"] = "prbuilder/advisory-1"
+        self.pr["body"] += "\nhttps://github.com/lirantal/daloradius/issues/2"
+        with self.assertRaisesRegex(w.Hold, "conflicting-pr-tracker"):
+            self.call("verification")
+        def conflicting(path, *args):
+            row = self.request(path, *args)
+            if path == "/issues/1":
+                row["title"] = "GHSA-cccc-cccc-cccc"
+            return row
+        with self.assertRaisesRegex(w.Hold, "conflicting-advisory"):
+            w.run("bind", TARGET, self.env, conflicting)
 
     def test_compilation(self):
         index = json.loads((HERE / "index.json").read_text())
