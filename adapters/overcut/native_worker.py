@@ -293,7 +293,13 @@ def wake(target, get):
                     continue
                 last = max(datetime.fromisoformat(x.replace("Z", "+00:00"))
                            for x in (issue["updated_at"], item["published_at"]))
-                if (datetime.now(timezone.utc) - last).total_seconds() < 900:
+                if (datetime.now(timezone.utc) - last).total_seconds() < 600:
+                    continue
+                # Bound missed-event recovery even if a permanent error persists.
+                removals = [e for e in pages(get, "/issues/" + number + "/events")
+                            if e["event"] == "unlabeled" and e.get("label", {}).get("name") == label
+                            and e["created_at"] >= item["published_at"]]
+                if len(removals) >= 2:
                     continue
             result = ready(stage, env, target, get)
             if not result or (not waits and result != "published"):
@@ -389,9 +395,15 @@ def operate(stage, target, env, get, output=None):
         require(state == "published", "await-publication")
         pr = fix(get, target, env["ISSUE"], stage, posted)
         require(posted(queue_key(env, pr)), "unbound-wait")
-        post("Thank you for reporting this vulnerability. Fixed in https://github.com/" +
-             target["repo"] + "/pull/" + str(pr["number"]) + ".")
-        closed = get("/issues/" + env["ISSUE"], "PATCH", {"state": "closed"})
+        try:
+            post("Thank you for reporting this vulnerability. Fixed in https://github.com/" +
+                 target["repo"] + "/pull/" + str(pr["number"]) + ".")
+        except urllib.error.HTTPError as error:
+            raise Hold("reporter-comment-http-" + str(error.code)) from None
+        try:
+            closed = get("/issues/" + env["ISSUE"], "PATCH", {"state": "closed"})
+        except urllib.error.HTTPError as error:
+            raise Hold("tracker-close-http-" + str(error.code)) from None
         require(closed["state"] == "closed", "tracker-close-unconfirmed")
         return "posted"
     if stage == "publish" and state == "published":
@@ -523,6 +535,9 @@ if __name__ == "__main__":
         result = run(STAGE, TARGET, os.environ, api, output)
     except Hold as err:
         result = "hold-" + str(err)
+    except urllib.error.HTTPError as error:
+        # Expose no URLs, response bodies, credentials or reporter details.
+        result = "hold-github-" + str(error.code)
     except Exception:
         result = "hold-check-evidence-or-access"
     with open(os.environ["OC_OUTPUT_FILE"], "w") as out:
