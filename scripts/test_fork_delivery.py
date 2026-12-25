@@ -64,7 +64,7 @@ with tempfile.TemporaryDirectory() as directory:
         data = dict(status="patch", reviewedHead=parent, forkDelivery=ticket | changes)
         reads = {("get_orchestration_instance","instance"): instance, ("get_workflow_run","producer"): run,
                  ("get_run_step","output"): dict(delivery, output=dict(exitCode=0, output=data))}
-        reads["get_workflow_run","reviewed"] = dict(workflowId=review["workflowId"],version="8",
+        reads["get_workflow_run","reviewed"] = dict(workflowId=review["workflowId"],version="10",
             runId="reviewed",status="Completed",steps=[dict(id="verify-id",stepId="verify")])
         reads["get_run_step","verify-id"] = dict(id="verify-id",runId="reviewed",stepId="verify",
             action="script.run",status="Completed",output=dict(exitCode=0,output=dict(head=parent,status=gate_status)))

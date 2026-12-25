@@ -12,7 +12,7 @@
     "agent/senior-developer": "6b845f73bb23b6f0db200654e7f94bdeb7cc69acb50d4f228ad8546837e16647",
     "agent/system-architect": "b708ca6458f3b2d5dc3f92aaca56ef5c2a76b624aca042109a73243e02d5a3e1",
     "agent/technical-writer": "d3d72500d54d7fe2b037d1427a305bb920726713aca6d1ed0bb9f7fa42a53ed5",
-    "assess-repository-scope": "1bcb710834fced3cd3100f46663b6bc520a8954702ec6c4ee621dd90fea8cc96",
+    "assess-repository-scope": "963361b3b08d7ed9e3546ede725d948624f376b14a42f1d470f0c8525da9995d",
     "authorize-pr-to-merge": "3ef6c4c836ccf8f14fe04f1e6d7bf106255994718d8557ec35b44ba6d93cb867",
     "authorize-pr-to-ready": "ead07c28fcf7a61d32865182ade89015183970560de53bab9f8fd4f7b33f154d",
     "auto-root-cause-analysis": "35db3e8f1867084f45792f3c8c5cf3b932631f9487171a04d03320ed07afc1fe",
@@ -24,7 +24,7 @@
     "bug-verification": "7bdc39fef49f14bab1324fbc58a8d13aefd3a38ee75a2a5cb05c2bcf21c4fd49",
     "code-review": "ea87002172a7caa992168e62335aa688b6ca632e23ee485925e249e749e157fb",
     "create-pr-from-design": "e110641621e8fafc4471b7ecba027c70c78aa35031e399c3ddf37f7de804deea",
-    "deliver-fork-fix": "de32f82670759640883d487a1e0b33ce984ebff97be3102e13fc7aae9f0ca3f3",
+    "deliver-fork-fix": "87fb369d247dacaabbea1eec5e510207b87c5d3866ea8af4dda96f1a35966178",
     "fix-ci-failures": "ef55e00e556e8d9c28b6b11a3b94d99fbbb7e88ce245c6131262f3d8efa79753",
     "fix-review-comments": "b6b4a915fef47750a13d34fcc3eed904622de762a0387d56f6aa4f3afd6d2350",
     "generate-requirements": "5831f5bffc7d81482ce9aee414c1a77d65e5d980897783d9a295fbf67056e060",
@@ -37,7 +37,7 @@
     "policy/repositories": "8a97dafce8eafe2e9e2b9e92489ae3770274e7f111d357ada069d7b44021921f",
     "snyk-evo-verify-security-fix": "d5479a7487bf60e2e1a510c5a73079d698602854276ab9609130abcf3545e9f2",
     "verify-and-merge-pr-to-main": "e71260dddfe370540f0925f06bac497a2c411fab094846ae3ced2b4b0d8014a9",
-    "verify-ci": "3b5b0979e26e1f948a696a02a29135113b050d053e84e03485a873d84597490c"
+    "verify-ci": "27ca6fff292737cc31a0c9eb3f47791bfaa7dd4893d4028b9768fcbb85703f57"
   },
   "formatVersion": 1
 }

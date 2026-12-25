@@ -58,11 +58,11 @@ def test(case, expected, writes=0, *, merge=False):
             return instance
         job = next(s for s in steps if s["runId"] == key)
         action, version, data = {
-            "before": ("decide", "5" if case=="old_scope" else "6", decision),
+            "before": ("decide", "7" if case=="old_scope" else "8", decision),
             "fixed": ("deliver-fix", {"review_fix": "10", "old_review_fix": "9"}.get(case, "2"),
                       dict(status="patch" if case.startswith("fork") else "pushed", preparedHead=sha)),
-            "first": ("verify", "7" if case=="old_retry" else "8", dict(status="pending", head=sha)),
-            "fork": ("deliver", "11", dict(stage="verified", dryRun=case=="fork_dry_run", commit=sha)),
+            "first": ("verify", "9" if case=="old_retry" else "10", dict(status="pending", head=sha)),
+            "fork": ("deliver", "13", dict(stage="verified", dryRun=case=="fork_dry_run", commit=sha)),
         }[key]
         step=dict(id=key,stepId=action,action="script.run",runId=key,status="Completed")
         if op=="get_workflow_run":

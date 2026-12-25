@@ -303,3 +303,13 @@ Keep the issue operation separate from reproduction. A narrow reporting role use
 ## 045 · Bind the private remediation task to one orchestration instance
 
 **Accepted.** A routing decision can omit the next step's brief, even when the previous step recorded the full task. Pass the minimum task through a private instance file instead. The sender writes once. The receiver checks the original trigger, case identity, repository and allowed fields before design. The design agent checks the base SHA against the checkout. No new credential grant or shared external store is needed.
+
+## 046 · Validate scope evidence independently of Markdown emphasis
+
+**Accepted.** The assessor on [daloRADIUS #784](https://github.com/lirantal/daloradius/pull/784#issuecomment-8063451825) returned an in-scope verdict and copied the README's opening sentence as it appears to a reader. The decision step rejected the citation because the raw README wrapped the project name in asterisks.
+
+Keep exact matching and allow a second literal comparison against a source line with ordinary paired Markdown emphasis removed. Keep the original snapshot, policy digest, revision checks and permitted outcomes. A changed phrase, unsupported formatting or incomplete evidence still follows the existing stop rules.
+
+The retry exposed a separate completeness limit. Its serialized diff was 24,585 characters, so the collector truncated it and the verifier withheld a pass. Raise the patch limit from 24,000 to 32,000 characters. Inputs beyond the new limit still require maintainer review.
+
+A citation establishes where the text came from. Scope also requires a judgment about how the proposal relates to the repository's purpose. A future version can assign IDs to bounded passages of default-branch guidance and retain the path, revision and line range. The assessor can select passage IDs and explain the relationship. The verifier can recover citations directly from the snapshot. Reserve automatic exclusion for clear policy conflicts and send ambiguous cases to a maintainer.

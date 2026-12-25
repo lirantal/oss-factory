@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-23",
+  "asOf": "2026-12-25",
   "versions": {
     "pr-to-ready": {
       "number": 10,
@@ -8,16 +8,16 @@
       "payload": "11ec8b015270afc6fae33631507d9af97cef12a143528fdbaac8a3d38a42adcd"
     },
     "verify-ci": {
-      "number": 8,
-      "publishedVersionId": "cmy0nsxjw00x7l49czctl9saq",
+      "number": 10,
+      "publishedVersionId": "cmy3bnqgu00367cze5pgnn6yh",
       "sourceId": "cmxwxj7ze00sa13z0laruzue1",
-      "payload": "fc347aff3f7b57af40c01fde5572ceda59e983cba2df5e5c3c21ca6c610a176f"
+      "payload": "e01d497addb25c118079e681bb88479077182d3fd1390c985f1077cb64b860ca"
     },
     "deliver-fork-fix": {
-      "number": 11,
-      "publishedVersionId": "cmy0nsvl800x4l49cidng1um6",
+      "number": 13,
+      "publishedVersionId": "cmy3bnr81003bhx2kc6ckgy6o",
       "sourceId": "cmxw6456r00cr13z0jqcaemf6",
-      "payload": "1340d5797eaf81495cfd6e2d4c8c681944c768198d45d0745850f62bbe1bad09"
+      "payload": "ba7ef637ad4a1b36585b005588fb83a93a672d359375108ea292c69ea93f64cc"
     },
     "fix-review-comments": {
       "number": 10,
@@ -38,10 +38,10 @@
       "payload": "17f17de912b671327e4a9499e5fd9315cb96ed23611dc4865aad9e8f4696eca6"
     },
     "assess-repository-scope": {
-      "number": 6,
-      "publishedVersionId": "cmy0nqg7s00vhtmiwljtvqpm7",
+      "number": 8,
+      "publishedVersionId": "cmy3bnppm003o13ti7umrt02j",
       "sourceId": "cmxu65g5x000l14ky0vywfa4w",
-      "payload": "2d251ab133e0f280f99fd8ff9f2e2053e69870515ff1ef5aec8be828e6c3a4ae"
+      "payload": "fb108c92a39ac5ce9039e6f51e6a53d8949c29f8229f04b141da1aa7c8b14c7a"
     },
     "pr-to-merge": {
       "sourceId": "cmxrpnxk903s454k1tayisjst",

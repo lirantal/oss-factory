@@ -157,9 +157,15 @@ Remap project, orchestration and workflow IDs and version pins in both isolated 
 
 The gate matches pull_request runs on the base repository, head SHA, fork and ref. Empty PR associations require a unique open source match before approval. It rechecks each run and PR before POST. Missing evidence, 100 or more matching query results or more than 3,000 changed files stop automation. It polls for up to eight minutes per invocation, with one pending recheck per head. Only completed success with no unresolved failures qualifies, allowing skipped or neutral companions. Missing runs, cancelled checks and stale heads cannot pass. Required checks still apply at readiness and merge.
 
-### Scope explanation changes
+### Scope evidence and explanation changes
 
-[Scope composition](scope_candidate.py) embeds the [plain-text policy](../../scripts/scope_explanation.py) into the decision step. It verifies the indexed exports and rebinds the scope producer, CI retry and fork dependencies together. Run `python3 -I scripts/test_scope.py` and `python3 scripts/test_planning.py` from the repository root. Compare the decision script and the version-only edits to the two dependent scripts. Use the coordinated release procedure below. For recovery, republish prior behavior with fresh version numbers and recheck the entire group before reopening both entry points.
+[Scope composition](scope_candidate.py) embeds the [explanation policy](../../scripts/scope_explanation.py) and [citation check](../../scripts/scope_evidence.py) into the candidate decision step. The citation check first searches the raw snapshot. Its fallback compares the quote literally with one source line after removing paired inline emphasis markers. It skips normalization in fenced or indented code and conservatively handles escaped lines. Other Markdown constructs still require a raw match.
+
+Assess Repository Scope v8 includes the 32,000-character patch limit. It was published with Verify CI v10 and Deliver Fork Fix v13 after draining both entry points. Both entry points were active again on readback.
+
+On the [fresh daloRADIUS #784 request](https://github.com/lirantal/daloradius/pull/784#issuecomment-8073415766), [Scope v8](https://app.overcut.ai/r/8a24f029-3222-4b2d-b635-11a22f48f225) returned an in-scope verdict with permission to proceed for the same PR head. The [Ready instance](https://app.overcut.ai/cmw9m5slf00ed3s4ajf9ip0im/cmw9m5t5h00ep3s4azldg5b48/orchestration-instances/cmy3bo5k50icl4kv0zasp4wjl) started Verify CI.
+
+Use `python3 scripts/compile_scope.py --help` for the three version arguments. Use observed version numbers when preparing an authorized release. The compiler writes three drafts to `fac-out/scope/` and rebinds the scope producer, CI retry and fork dependencies together. Run `python3 -I scripts/test_scope.py` and `python3 scripts/test_planning.py` from the repository root. Compare the scope scripts and the version-only edits to the two dependent scripts. Use the coordinated release procedure below. For recovery, republish prior behavior with fresh version numbers and recheck the entire group before reopening both entry points.
 
 ### Publishing or recovering the shared CI path
 
