@@ -238,7 +238,9 @@ def ready(stage, env, target, get):
     require(item["state"] == "draft", "inactive")
     comments = list(pages(get, path + "/comments"))
     posted = lambda msg: any(c["body"] == msg and owner(c, target) for c in comments)
-    pr = fix(get, target, env["ISSUE"], "public-fix", posted)
+    # Release readiness needs the landed commit. CI polling must never execute a merge.
+    mode = "release" if stage == "release" else "public-fix"
+    pr = fix(get, target, env["ISSUE"], mode, posted)
     require(posted(receipt(pr)) and posted(queue_key(env, pr)), "unbound-wait")
     if stage == "merge":
         return pr["merged"] or green(get, pr)

@@ -78,3 +78,7 @@ Two isolated synthetic runs on the closed routing fixture used temporary workflo
 ## Live asset and release evidence
 
 The [owner command](https://github.com/lirantal/daloradius/issues/840#issuecomment-8061976809) started instance `cmy2rx5u94b7u4eptbbwhztzi`. The [receiver](https://app.overcut.ai/r/7305f28b-2c1e-440e-935e-f29ecfea0a14) validated the asset, read it and opened [PR #841](https://github.com/lirantal/daloradius/pull/841). The report moved to draft and the CVE request was recorded. The merge succeeded but the worker held on readback because the 2026-03-10 pull response omitted merge_commit_sha. The worker now resolves one distinct merged event commit and rejects ambiguous events. A separate restricted invocation checked the exact head and merge and queued release waiting on the original tracker. Release 2.4 did not contain the fix. This run does not verify release-event delivery, publication or thanks.
+
+## Release readiness preflight
+
+The scheduled reader and resumed bind must use the release readback path to resolve the actual merge commit from issue events. The public-fix path intentionally returns before that lookup. Overcut rehearsal `cmy2sfo85000401hydi6fgu42` used case #840 with a simulated latest release 2.5 at master and intercepted every write. The worker resolved the merge, selected resume-release, simulated fixed-version update and queued the CVE wait. A simulated CVE then selected resume-publish and publication. Real label delivery and GitHub write acceptance remain unverified.

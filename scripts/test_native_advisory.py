@@ -333,6 +333,16 @@ class Case(unittest.TestCase):
             return self.request(path, *args)
         result = w.fix(get, TARGET, "1", "merge", lambda message: True)
         self.assertEqual(result["merge_commit_sha"], "c"*40)
+        self.item.update(state="draft")
+        self.comments = [dict(self.user, body=m) for m in
+                         (w.receipt(self.pr), w.queue_key(self.env, self.pr))]
+        def release_get(path, *args):
+            if path == "/compare/" + "c"*40 + "...v1.1":
+                return {"status":"identical"}
+            return get(path, *args)
+        self.assertTrue(w.ready("release", self.env, TARGET, release_get))
+        self.env["LABEL"] = w.WAITS["release"]
+        self.assertEqual(w.run("bind", TARGET, self.env, release_get), "resume-release")
         events.append(dict(event="merged", commit_id="d"*40))
         with self.assertRaisesRegex(w.Hold, "ambiguous-merge-event"):
             w.fix(get, TARGET, "1", "release", lambda message: True)
