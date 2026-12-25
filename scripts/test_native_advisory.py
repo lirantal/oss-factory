@@ -54,6 +54,20 @@ class Case(unittest.TestCase):
             self.call("thank")
         self.assertFalse(self.writes)
 
+    def test_bounded_recovery_and_safe_comment_failure(self):
+        self.manual_publication()
+        def denied(path, method="GET", body=None):
+            if method == "POST":
+                raise w.urllib.error.HTTPError("private", 422, "private", {}, None)
+            return self.request(path, method, body)
+        with self.assertRaisesRegex(w.Hold, "^reporter-comment-http-422$"):
+            w.run("thank", TARGET, self.env, denied)
+        self.assertEqual(self.tracker, "open")
+        self.events = [dict(event="unlabeled", label=dict(name=w.WAITS["publish"]),
+                            created_at="2021-01-01T00:00:00Z")] * 2
+        self.assertEqual(w.wake(TARGET, self.request), 0)
+        self.assertFalse(self.writes)
+
     def test_close_retry_preserves_thanks(self):
         self.manual_publication()
         def fail_close(path, method="GET", body=None):
@@ -114,6 +128,7 @@ class Case(unittest.TestCase):
         self.statuses = []
         self.labels = set()
         self.tracker = "open"
+        self.events = []
 
     def request(self, path, method="GET", body=None):
         if method != "GET":
@@ -123,6 +138,8 @@ class Case(unittest.TestCase):
         if path.startswith("/issues?"):
             return [dict(number=1, labels=[dict(name=l) for l in self.labels],
                          updated_at="2020-01-01T00:00:00Z")] if self.tracker == "open" else []
+        if path.startswith("/issues/1/events?"):
+            return self.events
         if path.startswith("/issues/1/comments?"):
             return [self.request("/issues/comments/71")]
         if path.startswith("/labels/"):
