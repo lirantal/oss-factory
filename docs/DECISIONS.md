@@ -311,3 +311,19 @@ Keep the issue operation separate from reproduction. A narrow reporting role use
 Keep private advisory summaries, descriptions and correspondence inside the scripts. In Advisory Intake the agent assesses the relevant public tracker and linked PR evidence. Keep the final receipt categorical and verify actual runtime isolation before activation. Repeat deterministic checks at existing gates and require a new semantic receipt before CI on an unassessed head. Preserve branch rules, exact-SHA checks, advisory evidence and existing authorization.
 
 Register the staged Overcut IDs separately from the last published inventory. Rehearse registration, vendor export projection, and advisory sequence validation together. Preserve Review ownership spans when refreshing their positions after inserting the new intake sequence.
+
+## 047 · Validate scope evidence independently of Markdown emphasis
+
+**Accepted.** The assessor on [daloRADIUS #784](https://github.com/lirantal/daloradius/pull/784#issuecomment-8063451825) returned an in-scope verdict and copied the README's opening sentence as it appears to a reader. The decision step rejected the citation because the raw README wrapped the project name in asterisks.
+
+Keep exact matching and allow a second literal comparison against a source line with ordinary paired Markdown emphasis removed. Keep the original snapshot, policy digest, revision checks and permitted outcomes. A changed phrase, unsupported formatting or incomplete evidence still follows the existing stop rules.
+
+The retry exposed a separate completeness limit. Its serialized diff was 24,585 characters, so the collector truncated it and the verifier withheld a pass. Raise the patch limit from 24,000 to 32,000 characters. Inputs beyond the new limit still require maintainer review.
+
+A citation establishes where the text came from. Scope also requires a judgment about how the proposal relates to the repository's purpose. A future version can assign IDs to bounded passages of default-branch guidance and retain the path, revision and line range. The assessor can select passage IDs and explain the relationship. The verifier can recover citations directly from the snapshot. Reserve automatic exclusion for clear policy conflicts and send ambiguous cases to a maintainer.
+
+## 048 · Allow verified empty CI and use the repository default branch for Merge
+
+**Shadow.** [daloRADIUS #784](https://github.com/lirantal/daloradius/pull/784) has a successful third-party check and no GitHub Actions runs. Ready stopped because it required an Actions run. Reconcile matching Actions runs, check runs and commit statuses for the exact head. Pass if all reported results are acceptable, including when GitHub successfully reports an empty set. Preserve the stop on failed, pending, incomplete or unverifiable evidence.
+
+Bind Merge to the current default branch reported by GitHub, including during CI and fix delivery. At the final merge gate, recheck the target branch, effective rules, required checks, approval and exact head. A verified empty check set can pass only when no branch policy requires checks.

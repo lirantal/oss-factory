@@ -21,7 +21,7 @@ window.factoryComponents = (() => {
     "advisory-thank": ["Published advisory and merged PR", "Thank the reporter with the PR link."],
     "github-issue-intake": ["Event sender, request and issue history", "Skip security-advisory-tracking issues. Check writer access. Apply a trusted label only on a verified Issue to PR request."],
     "authorize-pr-to-ready": ["PR, event sender and target access", "Apply the Ready handoff label if eligible. This grants no merge authority."],
-    "authorize-pr-to-merge": ["PR, sender, target access and base branch", "Apply the Merge handoff label only for an eligible request targeting main."],
+    "authorize-pr-to-merge": ["PR, sender, target access and base branch", "Apply the Merge handoff label only for an eligible request on the configured target branch."],
     "collect-intake-security": ["Authorized trigger and current GitHub submission", "Saves bounded evidence in this orchestration and returns ready or maintainer review."],
     "assess-intake-security": ["Instance-bound evidence packet", "A credential-free agent returns a categorical verdict. A script seals it to the packet."],
     "validate-intake-security": ["Sealed verdict and fresh GitHub evidence", "Only an unchanged case can receive a single-use clear receipt. Findings or missing evidence pause for review."],
@@ -38,7 +38,7 @@ window.factoryComponents = (() => {
     "fix-ci-failures": ["Failed jobs and steps for the current head", "Prepare a minimal local fix and use verified branch delivery."],
     "deliver-fork-fix": ["Direct fixer run and unchanged editable fork", "One verified fast-forward or a stop with the existing patch."],
     "fix-review-comments": ["Current findings, verified source branch and head SHA", "Prepare fixes. A script checks delivery authority before pushing or offering a patch. Missing evidence stops delivery."],
-    "verify-and-merge-pr-to-main": ["Authorization, approval, threads, checks and branch policy", "Ask GitHub to merge the exact approved SHA into main. Record the confirmed merge SHA."],
+    "verify-and-merge-pr-to-main": ["Authorization, approval, threads, checks and branch policy", "Ask GitHub to merge the exact approved SHA into the verified target branch. Record the confirmed merge SHA."],
     "snyk-evo-verify-security-fix": ["Linked finding and remediation PR head", "Verify the target and record the result on the issue and PR."],
     "snyk-evo-scan-merged-code": ["Confirmed Paperlens merge SHA", "Scan the verified revision and create or update issue evidence."]
   };

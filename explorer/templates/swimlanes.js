@@ -37,7 +37,10 @@ window.deliveryExamples = function deliveryExamples(key) {
     const finish = gate + " " + p + "-done";
     const fix = review + " fix pr-branch";
     const again = fix + " pr-push verifyCI review";
-    add("normal", merge ? "Green CI · merge into main" : "Clean review", review + finish);
+    add("normal", merge ? "Green CI · guarded merge" : "Clean review", review + finish);
+    if (window.FACTORY_SNAPSHOT?.prToMerge?.ci.requireReportedChecks === false) {
+      add("noChecks", "No reported checks · continue", review + finish);
+    }
     add("label", "Label request", review.replace("-command", "-label") + finish);
     add("denied", "Authorization denied", p + "-command " + p + "Auth " + p + "-denied");
     add("outside", "Out of scope", entry + " scope-stop");

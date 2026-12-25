@@ -95,6 +95,8 @@ def to_snapshot(spec):
                     stages.append({"workflow": workflow["id"], "label": stage["active"],
                                    "waiting": stage["waiting"], "result": "Output recorded on the issue"})
     policy = spec["merge"]
+    target_branch = ("the repository default branch" if policy["baseBranch"] == "repository-default"
+                     else policy["baseBranch"])
     return {
         "phaseModel": json.loads((ROOT / "spec/phases.json").read_text(encoding="utf-8")),
         "lifecycle": json.loads((ROOT / "spec/pr-lifecycle.json").read_text(encoding="utf-8")),
@@ -122,8 +124,8 @@ def to_snapshot(spec):
             **orchestrations["pr-to-merge"], "authorizationWorkflow": "authorize-pr-to-merge",
             "mergeWorkflow": "verify-and-merge-pr-to-main",
             "requestLabel": merge["request"], "handoffLabel": merge["authorized"],
-            "access": f"The requester needs {role_names} access on the target repo. The PR must target {policy['baseBranch']}.",
-            "baseBranch": policy["baseBranch"],
+            "access": f"The requester needs {role_names} access on the target repo. The PR must target {target_branch}.",
+            "baseBranch": target_branch,
             "ci": policy,
         },
         "stages": stages,

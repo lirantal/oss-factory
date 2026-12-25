@@ -40,6 +40,7 @@ jobs:
           python3 scripts/test_ready_review.py
           python3 scripts/test_review_threads.py
           python3 scripts/test_ci_first.py
+          python3 scripts/test_pr_delivery.py
           python3 scripts/test_intake_security.py
           python3 scripts/rehearse_intake_release.py
           python3 scripts/test_fork_delivery.py

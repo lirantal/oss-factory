@@ -1,16 +1,21 @@
-"""Exercise the exported scope scripts offline with synthetic GitHub responses."""
+"""Exercise the published scope snapshot and candidate decision offline."""
 
 import base64
 import json
 from pathlib import Path
+import sys
 
-source = (
-    Path(__file__).resolve().parents[1]
-    / "adapters/overcut/workflows/assess-repository-scope.json"
-)
+root = Path(__file__).resolve().parents[1]
+adapter = root / "adapters/overcut"
+sys.path[:0] = [str(adapter), str(root / "scripts")]
+from pr_delivery_candidate import SCOPE, VERSIONED, compose, release_baseline
+
+index = json.loads((adapter / "index.json").read_text())
+published = release_baseline(root, index)
+release = {key: published[key] + 1 for key in VERSIONED}
 steps = {
     s["id"]: s["params"]
-    for s in json.loads(source.read_text())["workflow"]["definition"]["steps"]
+    for s in compose(root, index, release)[0][SCOPE]["workflow"]["definition"]["steps"]
 }
 
 
@@ -78,9 +83,9 @@ def api(p, method="GET", data=None):
     if p == "/readme":
         return dict(
             encoding="base64",
-            content=base64.b64encode(
-                b"A command line PDF parser and report generator."
-            ).decode(),
+            content=base64.b64encode(E.get(
+                "README", "A command line PDF parser and report generator."
+            ).encode()).decode(),
         )
     if p == item and method == "GET":
         return dict(
@@ -97,13 +102,14 @@ def api(p, method="GET", data=None):
             user=dict(type="User", login=E.get("AUTHOR", "lirantal")),
             created_at="2026-01-01",
             draft=E.get("DRAFT", False),
-            base=dict(repo=dict(full_name="demo/sample"), ref="main", sha="a" * 40),
+            base=dict(repo=dict(full_name="demo/sample", default_branch=E.get("DEFAULT_BRANCH", "main")),
+                      ref=E.get("BASE_BRANCH", "main"), sha="a" * 40),
             head=dict(sha=E.get("SHA", "b" * 40), ref="topic"),
             changed_files=1,
         )
     if p == item + "/files?per_page=100":
         return [
-            dict(filename="chess.py", status="added", additions=1, deletions=0, patch="@@ -0,0 +1 @@\n+def play_chess(): pass")
+            dict(filename="chess.py", status="added", additions=1, deletions=0, patch=E.get("PATCH", "@@ -0,0 +1 @@\n+def play_chess(): pass"))
         ]
     if p == "/labels?per_page=100":
         return [dict(name="out-of-scope")]
@@ -186,6 +192,41 @@ fallback = {
     "uncertain": "A maintainer needs to clarify how this proposal fits the repository.",
     "out_of_scope": "The proposed change falls outside the purpose described in the repository documentation.",
 }
+
+# Reproduce the emitted quote and raw README excerpt from daloRADIUS PR 784.
+dalo_quote = (
+    "daloRADIUS is an advanced RADIUS web management application "
+    "for managing hotspots and general-purpose ISP deployments."
+)
+dalo_readme = dalo_quote.replace("daloRADIUS", "**daloRADIUS**") + " It features user management."
+ready = "pr-to-ready-authorized"
+for quote in (dalo_quote, dalo_quote.replace("daloRADIUS", "**daloRADIUS**")):
+    check(ready, "pr", decision={"QUOTE": quote}, README=dalo_readme)
+    assert output["evidence"] == quote and not calls
+
+check(ready, "pr", decision={"QUOTE": "Existing MariaDB integration."},
+      README="Existing *MariaDB* _integration_.")
+for quote, readme in (
+    (dalo_quote.replace("hotspots", "firewalls"), dalo_readme),
+    ("Does support MariaDB.", "**Does not** support MariaDB."),
+    ("Setting scope mode", "Setting scope_mode"),
+    ("Setting scope mode", "Setting scope* mode"),
+    ("Setting strict mode", "Setting `**strict**` mode"),
+    ("Setting strict mode", "```text\nSetting **strict** mode\n```"),
+    ("Setting strict mode", r"Setting \*\*strict\*\* mode"),
+    (dalo_quote, "x" * 18000 + "\n" + dalo_readme),
+    ("MariaDB", "**MariaDB** support"),
+    ("x" * 241, "**" + "x" * 241 + "**"),
+):
+    check(ready, "pr", "out_of_scope", "Missing target evidence", {"QUOTE": quote}, README=readme)
+
+# Replay the 24,585-character payload size observed on PR 784, plus the new boundary.
+patch = "@@ -0,0 +1 @@\n+"
+overhead = len(json.dumps([["chess.py", patch]]))
+for size, expected_complete in ((24585, "yes"), (32000, "yes"), (32001, "no")):
+    check(ready, "pr", PATCH=patch + "x" * (size - overhead))
+    assert E["COMPLETE"] == expected_complete and output["proceed"] == (expected_complete == "yes")
+
 # Verbatim explanation from create-node-lib PR 67, plus other dotted technical names.
 for text in (
     "The proposed bug fix adjusts generated package manager configuration for scaffolded Node.js library "
@@ -236,6 +277,11 @@ check("", "pr", fail="Invalid request", COMMENT_ID="bogus")
 check("", "issue", fail="Invalid actor", TYPE="Bot")
 check("needs-scope", "pr", fail="Invalid actor", TYPE="Bot")
 check("pr-to-merge-authorized", "pr", fail="Wrong handoff", ACTOR="other")
+check("pr-to-merge-authorized", "pr", DEFAULT_BRANCH="master", BASE_BRANCH="master")
+assert output["base"] == "master" and output["proceed"]
+check("pr-to-merge-authorized", "pr", fail="Ineligible PR", DEFAULT_BRANCH="master")
+check("pr-to-merge-authorized", "pr", fail="Ineligible PR",
+      decision={"DEFAULT_BRANCH": "main"}, DEFAULT_BRANCH="master", BASE_BRANCH="master")
 check("needs-scope", "issue", fail="Invalid target", REPO="../repo")
 check("pr-to-ready-authorized", "issue", fail="Invalid request")
 check("issue-to-pr-authorized", "pr", fail="Invalid request")
@@ -266,7 +312,7 @@ check("", "pr", fail="Comment no longer matches", COMMAND="/review")
 
 # Reuse the portable decisions against the actual scope scripts. The fake API
 # retains its own comment and item IDs, which check() verifies on readback.
-suite = json.loads((source.parents[3] / "spec/standalone-review-cases.json").read_text())
+suite = json.loads((root / "spec/standalone-review-cases.json").read_text())
 def replay_review_case(case):
     if case["name"] not in {"command", "opening", "draft-command", "untrusted-context",
                              "out-of-scope", "ambiguous", "scope-stale"}:
