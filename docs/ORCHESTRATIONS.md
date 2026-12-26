@@ -45,6 +45,8 @@ A reused result requires a matching current release and a successful structured 
 
 ### Bug Verification
 
+For an actionable bug or regression, the supervisor requires a successful Bug Verification decision from the current Issue to PR instance before handing off to investigation, planning, or implementation. A previous run may provide context. A triage recommendation, checkpoint, or prior verification link cannot satisfy this rule. If the current instance has no qualifying result, run Bug Verification. If the worker fails, report the blocker.
+
 Triage identifies bugs. Verification establishes whether the behavior still occurs. RCA explains the cause only when it remains unknown. The standalone commands retain their single-job scope.
 
 The verifier binds the original event and actor to the selected repository, open issue revision, default branch and exact SHA. It compares the reported and released versions, expected behavior, prerequisites, history, merged fixes and tests. Attempt the smallest safe reproduction in an isolated disposable copy. Keep HEAD unchanged. Record a failing test when practical, or document the specific check and limitations. Recheck the issue and branch after investigation.

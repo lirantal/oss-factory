@@ -350,3 +350,9 @@ A synthetic private GitHub draft established Markdown readback, pixel-only text 
 Use a comment review for PRs the factory authored on the issue path, preserving the findings and review receipt. Route missing or ambiguous evidence to the existing blocker path. Preserve the deterministic delivery checks and their support for in-flight receipt versions. Pass the builder's prep-context decision directly to each guard that depends on it, including finalization.
 
 Read up to five consecutive GitHub pages for issue events, cross-references and PR review receipts. Refuse redirected, malformed or truncated evidence, including any next page beyond the cap. PR-triggered reviews of a factory-authored PR also submit a comment review to preserve the findings and receipt.
+
+## 053 · Require current-instance Bug Verification after triage
+
+**Accepted.** Triage reports the bug classification and recommends fresh Bug Verification for every actionable bug or regression. The supervisor checks for a qualifying verification run in the current instance before using RCA, requirements, design, breakdown, or implementation. Previous run links and reused scope or triage receipts can provide context. They do not satisfy verification. Check the current event, revision and head and stop on a failed or missing result after verification runs.
+
+Keep v15 scope and triage receipts compatible during the supervisor rollout. Overcut evaluates the supervisor's routing instructions. Its native gates require human approval.

@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from compile_issue_progress import PARENT, SECURITY, candidate
 from compile_intake_security import ADAPTER, read, step_script
+from fresh_bug_routing import RULE, TRIAGE_AFTER, require_fresh_bug, require_fresh_triage
 
 REPO = "lirantal/create-node-lib"
 ITEM = f"Github:issue:{REPO}#49"
@@ -32,6 +33,8 @@ class Reader:
                 if not live_only or row["status"] in {"Active", "Queued", "WaitingForDecision", "WaitingForHuman"}]
 
     def add_output(self, step, version, name, value):
+        if isinstance(version, tuple):
+            version = version[-1]
         run = step["runId"]
         provider_step = run + "-" + name
         receipt = dict(id=provider_step, runId=run, stepId=name, action="script.run", status="Completed",
@@ -82,6 +85,30 @@ class IssueProgress(TestCase):
         self.fingerprint = self.runtime["digest"](evidence)
         self.put("previous", 5, "triage", "verify",
                  self.previous | dict(route="bug-verification", fingerprint=self.fingerprint))
+
+    def test_verification_rule_overrides_historical_triage_recommendations(self):
+        parent = self.docs["orchestrations/" + PARENT]["orchestration"]["definition"]
+        policy = parent["instructions"]
+        self.assertEqual(policy.count(RULE.rstrip()), 1)
+        self.assertEqual(require_fresh_bug(policy), policy)
+        self.assertNotIn("honor the existing Automated Ticket Triage result and routes", policy)
+        self.assertIn("Never use an old clear intake result", policy)
+        worker = read(ADAPTER / "workflows/automated-ticket-triage.json")["workflow"]["definition"]
+        triage = next(step["instruction"] for step in worker["steps"] if step["id"] == "triage-ticket")
+        updated = require_fresh_triage(triage)
+        self.assertIn(TRIAGE_AFTER, updated)
+        self.assertEqual(require_fresh_triage(updated), updated)
+        # Current checkout evidence must never advance a bug to RCA or design directly.
+        self.previous["verifiedByOldRun"] = True
+        self.assertEqual(self.route(), "bug-verification")
+
+    def test_v16_compiles_with_v15_scope_and_triage_compatibility(self):
+        bindings = BINDINGS | {"parentVersion": 16, "versions": BINDINGS["versions"] | {"progress": 4, "triage": 4}}
+        documents = candidate(bindings)
+        script = step_script(documents["workflows/check-issue-progress"], "progress")["script"]
+        self.assertIn("PROGRESS_PARENT_VERSIONS = (15, 16)", script)
+        self.assertIn("('fixtureProgress01', (2, 3, 4))", script)
+        self.assertIn("('fixtureTriage001', (2, 3, 4))", script)
 
     def github(self, route):
         path = route.removeprefix("/repos/" + REPO)
