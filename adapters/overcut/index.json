@@ -1,5 +1,5 @@
 {
-  "captured": "2026-12-25",
+  "captured": "2026-12-26",
   "project": "OSS Maintainer Factory",
   "projectRepositoryMode": "SELECTED",
   "model": {
@@ -235,7 +235,7 @@
       "file": "workflows/deliver-fork-fix.json",
       "exportedName": "Deliver Fork Fix",
       "sourceId": "cmxw6456r00cr13z0jqcaemf6",
-      "publishedVersionId": "cmy3dh6t6004mhx2kpq2o1jge",
+      "publishedVersionId": "cmy489q670041mpi5l0cap4fk",
       "agents": [],
       "secrets": [
         "GITHUB_FORK_PUSH_TOKEN",
@@ -247,7 +247,7 @@
       "file": "workflows/verify-ci.json",
       "exportedName": "Verify CI",
       "sourceId": "cmxwxj7ze00sa13z0laruzue1",
-      "publishedVersionId": "cmy3dh7jd004phx2kjzwug6av",
+      "publishedVersionId": "cmy489qdu002umtxhwf590cdk",
       "agents": [],
       "secrets": [
         "GITHUB_CI_AUTOMATION_TOKEN",
@@ -470,7 +470,7 @@
       "file": "workflows/collect-intake-security.json",
       "exportedName": "Collect Intake Security Evidence",
       "sourceId": "cmy3bd5oy002yhx2kqe3fmj8i",
-      "publishedVersionId": "cmy3dh3u9004u13ti7vhj2mwq",
+      "publishedVersionId": "cmy489qq0003d1bwraydjof87",
       "agents": [],
       "secrets": [
         "GITHUB_INTAKE_SECURITY_READ_TOKEN"
@@ -492,7 +492,7 @@
       "file": "workflows/validate-intake-security.json",
       "exportedName": "Validate Intake Security Assessment",
       "sourceId": "cmy3bd7kn00327czety6ovnim",
-      "publishedVersionId": "cmy3dh4jc004g7czeobf5gknl",
+      "publishedVersionId": "cmy489ql10044mpi5ijz2ir20",
       "agents": [],
       "secrets": [
         "GITHUB_INTAKE_SECURITY_READ_TOKEN"
@@ -510,7 +510,7 @@
     "issue-to-pr-implementation": {
       "file": "orchestrations/issue-to-pr-implementation.json",
       "sourceId": "cmwi35oyp018gluxpyp1d99gc",
-      "publishedVersionId": "cmy3c219x003y7czehq6lkw6d",
+      "publishedVersionId": "cmy489qvw0047mpi5hajeui4m",
       "defaultModelKey": null
     },
     "pr-to-ready": {
