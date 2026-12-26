@@ -123,7 +123,9 @@ def matching_steps(rows, chain):
 
 
 def receipt(reader, step, key, output_key):
-    return output(reader, step, str(PROGRESS_WORKFLOWS[key][1]), output_key)
+    version = PROGRESS_WORKFLOWS[key][1]
+    versions = tuple(map(str, version)) if isinstance(version, tuple) else str(version)
+    return output(reader, step, versions, output_key)
 
 
 def clear_intake(reader, steps):

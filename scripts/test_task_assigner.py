@@ -38,6 +38,14 @@ class Assignment(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.env["assign_task"]("pr", self.item, "lirantal", lambda body: self.item)
 
+    def test_bot_opener_falls_back_to_maintainer(self):
+        for user in (dict(login="overcut-ai[bot]", type="Bot"), dict(login="build[bot]"),
+                     dict(login="factory", type="Bot")):
+            target = dict(self.item, user=user, assignees=[dict(login="bob")])
+            add = Mock(return_value=target | {"assignees": [dict(login="bob"), dict(login="lirantal")]})
+            self.assertEqual(self.env["assign_task"]("pr", target, "lirantal", add), "assigned")
+            add.assert_called_once_with({"assignees": ["lirantal"]})
+
     def test_route(self):
         for op, allowed, stale, repo, writes in [
             ("triage", True, False, "lirantal/paperlens", 1),
