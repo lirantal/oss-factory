@@ -35,6 +35,14 @@ All three signed label events start the shared intake security sequence. A valid
 
 The published limits are 16 steps, up to three runs of a workflow, one step in flight, and 25 active instances. Human-wait reminders are after 24 hours and the idle limit is 168 hours. The supervisor's auto-approval floor is 0.75.
 
+### Reuse scope and triage on a fresh request
+
+The [checkpoint candidate](../spec/issue-progress.json) runs only after a new authorized request clears intake security. A prior positive scope decision can be reused when the issue lifecycle, proposal, repository guidance, workflow version, and assignment match. A prior bounded triage decision can also be reused when the current classification, discussion and duplicate-search results match. Either result can expire independently. Start at scope on an unverified scope result, or at triage when scope matches and triage is absent or stale.
+
+Bounded triage covers preclassified actionable issues with no blocker, linked work, or existing implementation. It evaluates a fixed issue snapshot and bounded duplicate candidates without tools. Other cases use ordinary Automated Ticket Triage. An actionable bug always runs fresh Bug Verification. For other eligible work the recorded result identifies the planning step to run again. A previous PR creation attempt requires full triage before any new delivery. Reconcile any existing branch or PR before implementation. The checkpoint covers no branch, comment, closure or merge writes.
+
+A reused result requires a matching current release and a successful structured receipt from an earlier finished instance on the same issue. Reopening the issue, changing scope inputs or losing the confirmed assignment forces fresh scope. New discussion, candidates, or a linked PR or issue can require full triage. A fresh request remains subject to the current authorization handoff. An existing internal label does not emit a new event, so reconcile and clear a stale label under the [recovery procedure](OPERATIONS.md#inspect-and-recover). Keep the existing instance active until the maintainer ends it or it reaches a terminal state.
+
 ### Bug Verification
 
 Triage identifies bugs. Verification establishes whether the behavior still occurs. RCA explains the cause only when it remains unknown. The standalone commands retain their single-job scope.

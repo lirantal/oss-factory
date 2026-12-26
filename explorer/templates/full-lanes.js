@@ -12,6 +12,7 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
   }
   const source = new Map(guide.nodes.map(n => [n.id, n]));
   const splitIntake = source.has("collect-intake-security");
+  const issueProgress = issue && source.has("issue-progress");
   function intakeCards(line, start) {
     put("collect-intake-security", start, line);
     put("assess-intake-security", start + 1, line);
@@ -70,13 +71,19 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
     });
   }
   if (issue) {
-    lane("ISSUE   /   REQUEST AND AUTHORIZATION", "purple", splitIntake ? 5 : 3, "entry");
+    lane("ISSUE   /   REQUEST AND AUTHORIZATION", "purple", issueProgress ? 6 : splitIntake ? 5 : 3, "entry");
     put("opened", 0); put("command", 0, 1); put("issue-label", 0, 2);
     put("intake", 1, 1); put("pass", 2, 1, 1, "Trusted label"); put("orchestrate", 3, 1);
     if (splitIntake) intakeCards(3, 1);
-    put("scope", 4, splitIntake ? 4 : 1, 1, "Check repository fit");
-    put("triage", 5, splitIntake ? 4 : 1, 1, "Find existing work");
-    put("reopen-stop", 1, 0); put("review-hold", 1, 2, 1, "Seek clarification"); put("scope-stop", splitIntake ? 3 : 4, splitIntake ? 4 : 2);
+    const scopeLine = issueProgress ? 5 : splitIntake ? 4 : 1;
+    if (issueProgress) {
+      put("issue-progress", 2, 4);
+      put("bounded-triage", 4, 4);
+    }
+    put("scope", 4, scopeLine, 1, "Check repository fit");
+    put("triage", 5, scopeLine, 1, "Find existing work");
+    put("reopen-stop", 1, 0); put("review-hold", 1, 2, 1, "Seek clarification");
+    put("scope-stop", splitIntake ? 3 : 4, splitIntake ? scopeLine : 2);
     put("advisory-stop", 2, 0);
     wire("intake", "advisory-stop", (a, b) => {
       const x = a.x + a.width - 20, y = b.y + b.height + 25;
@@ -269,7 +276,7 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
       return { out: "bottom", input: "top", points: [[cx(a), y], [cx(b), y]] };
     };
     wire(enter, "collect-intake-security", drop);
-    wire("validate-intake-security", "scope", drop);
+    wire("validate-intake-security", issueProgress ? "issue-progress" : "scope", drop);
     if (issue) wire("scope", "scope-stop", () => ({ out: "left", input: "right" }));
     else wire("scope", "verifyCI", drop);
   }

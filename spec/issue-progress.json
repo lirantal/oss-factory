@@ -1,0 +1,14 @@
+{
+  "mode": "shadow",
+  "orchestration": "issue-to-pr-implementation",
+  "after": "validate-intake-security",
+  "routes": {
+    "scope": "assess-repository-scope",
+    "triage": "assess-preclassified-issue",
+    "full-triage": "automated-ticket-triage",
+    "bug-verification": "bug-verification",
+    "design": "generate-technical-design-proposal",
+    "requirements": "generate-requirements",
+    "breakdown": "break-down-ticket"
+  }
+}

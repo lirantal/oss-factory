@@ -107,6 +107,8 @@
     pass: "The verified request is handed off through the issue-to-pr-authorized label.",
     orchestrate: "The runner opens an Issue to PR Implementation instance and starts its first workflow.",
     scope: "Task Assigner assigns the issue to lirantal or the PR to its opener after authorization. Check repository purpose and exclusions. Record the evidence and reason for this revision.",
+    "issue-progress": "After fresh security intake, compare trusted earlier results with current issue evidence.",
+    "bounded-triage": "Assess a preclassified issue from bounded evidence, or fall back to full triage.",
     "scope-stop": "End the instance on failure or missing decision. Close a clear conflict with a label and explanation. Pause for human review when uncertain.",
     triage: "Automated Ticket Triage runs inside the instance and checks the issue for work already posted.",
     decide: "The supervisor reads the result, selects the next job, or waits if more information is needed.",
@@ -1916,7 +1918,7 @@
     navToggle.setAttribute("aria-expanded", String(open));
   }
   navToggle.addEventListener("click", () => setNavigation(navToggle.getAttribute("aria-expanded") !== "true"));
-  el("verification").textContent = (data.candidate ? "Baseline " : "Spec verified ") + data.verifiedAt;
+  el("verification").textContent = (data.issueProgressPreview ? "Checkpoint candidate · " : data.candidate ? "Baseline " : "Spec verified ") + data.verifiedAt;
   const panelToggle = el("panel-toggle");
   panelToggle.append(icon("panel", 17));
   function setInspector(open) {
