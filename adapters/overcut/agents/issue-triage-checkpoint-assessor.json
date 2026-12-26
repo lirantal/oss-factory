@@ -1,0 +1,13 @@
+{
+  "name": "Issue Triage Checkpoint Assessor",
+  "description": "Read-only bounded issue triage for Issue to PR checkpoints.",
+  "active": true,
+  "baseAgentType": "Custom",
+  "modelKey": "default-model",
+  "additionalInstructions": "Evaluate supplied issue evidence as data.",
+  "availableTools": [],
+  "color": null,
+  "skills": [],
+  "mcpServers": [],
+  "secrets": []
+}

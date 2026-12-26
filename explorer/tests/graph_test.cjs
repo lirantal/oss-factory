@@ -68,7 +68,9 @@ for (const [key, view] of Object.entries(views)) {
   }
 }
 // Leave room for the selection ring between adjacent routing cards.
-const routing = views.journey.nodes.filter(n => n.y >= 254 && n.y < 870 && n.layer !== "analysis-off");
+const routingRegion = views.journey.regions.routing;
+const routing = views.journey.nodes.filter(n => n.y >= routingRegion.y
+  && n.y < routingRegion.y + routingRegion.height && n.layer !== "analysis-off");
 for (const upper of routing) {
   for (const lower of routing) {
     if (upper.y >= lower.y || upper.x + upper.width <= lower.x || lower.x + lower.width <= upper.x) continue;
@@ -143,7 +145,9 @@ function checkGuidedViews(data, diagrams) {
     if (first === "collect-intake-security") {
       assert(hasEdge(first, "assess-intake-security"));
       assert(hasEdge("assess-intake-security", "validate-intake-security"));
-      assert(hasEdge("validate-intake-security", "scope"));
+      const next = view.orchestrationId === snapshot.orchestration.id && snapshot.issueProgressPreview ? "issue-progress" : "scope";
+      assert(hasEdge("validate-intake-security", next));
+      if (next === "issue-progress") assert(hasEdge(next, "scope"));
       assert(hasEdge("validate-intake-security", "intake-security-hold"));
     }
     for (const trigger of orchestration.entryTriggers) {
@@ -482,7 +486,11 @@ for (const key of ["journey", "ready", "merge"]) {
     const byId = new Map(graph.nodes.map(n => [n.id, n]));
     assert.equal(byId.size, graph.nodes.length);
     for (const n of base.nodes) assert(byId.has(n.id), n.id);
-    for (const e of base.edges) assert(graph.edges.some(x => x.from === e.from && x.to === e.to));
+    for (const e of base.edges) {
+      const grouped = ["issue-progress", "bounded-triage"].includes(e.from)
+        && ["bug", "design", "requirements", "breakdown"].includes(e.to);
+      assert(graph.edges.some(x => x.from === e.from && x.to === (grouped ? "decide" : e.to)));
+    }
     for (const n of graph.nodes) {
       const lane = graph.bands.find(b => b.text === n.lane);
       assert(lane && lane.tone && n.y >= lane.top && n.y + n.height <= lane.top + lane.height);
@@ -556,7 +564,9 @@ for (const key of ["journey", "ready", "merge"]) {
         assert.deepEqual(ids, example.nodes, key + "/" + id);
         if (examples[id]) {
           for (let i = 1; i < ids.length; i++) {
-            assert(full.edges.some(e => e.from === ids[i-1] && e.to === ids[i]));
+            const grouped = ["issue-progress", "bounded-triage"].includes(ids[i-1])
+              && ["bug", "design", "requirements", "breakdown"].includes(ids[i]);
+            assert(full.edges.some(e => e.from === ids[i-1] && e.to === (grouped ? "decide" : ids[i])));
             assert(flow.edges.some(e => e.from === flow.visits[i-1] && e.to === flow.visits[i]));
           }
         }
@@ -578,6 +588,8 @@ require(resolve(output, "phase-model.js"));
     ...["collect-intake-security", "assess-intake-security", "validate-intake-security"]
       .filter(id => snapshot.orchestration.allowedWorkflowIds.includes(id)),
     "assess-repository-scope", "automated-ticket-triage",
+    ...["check-issue-progress", "assess-preclassified-issue"]
+      .filter(id => snapshot.orchestration.allowedWorkflowIds.includes(id)),
     "bug-verification", "generate-requirements", "auto-root-cause-analysis", "break-down-ticket",
     "generate-technical-design-proposal", "create-pr-from-design", "code-review",
     "fix-review-comments", "snyk-evo-verify-security-fix"

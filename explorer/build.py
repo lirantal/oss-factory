@@ -203,8 +203,10 @@ def build(spec_path, destination, *, review=None, intake_security=False, advisor
 
         preview["entry"] = advisory_security("", "bind")
         preview["steps"][native["implementation"]]["ready"] = advisory_security("-correction", "verification")
-    if issue_progress:
-        snapshot["issueProgressPreview"] = json.loads((ROOT / "spec/issue-progress.json").read_text())
+    published_progress = "check-issue-progress" in spec["workflows"]
+    if issue_progress or published_progress:
+        progress = json.loads((ROOT / "spec/issue-progress.json").read_text())
+        snapshot["issueProgressPreview"] = dict(progress, published=published_progress)
     if review is not None:
         snapshot["candidate"] = True
         (destination / "review.html").write_text(review, encoding="utf-8")

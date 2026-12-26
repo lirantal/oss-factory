@@ -277,6 +277,38 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
     };
     wire(enter, "collect-intake-security", drop);
     wire("validate-intake-security", issueProgress ? "issue-progress" : "scope", drop);
+    if (issueProgress) {
+      // The guided map has exact destinations. The lane view joins verified
+      // results at the routing decision so its four parallel exits stay readable.
+      const exits = new Set(["bug", "design", "requirements", "breakdown"]);
+      for (let i = connections.length - 1; i >= 0; i--) {
+        const edge = connections[i];
+        if (["issue-progress", "bounded-triage"].includes(edge.from) && exits.has(edge.to))
+          connections.splice(i, 1);
+      }
+      branch("issue-progress", "decide", "Reuse verified triage");
+      branch("bounded-triage", "decide", "Verified triage");
+      const down = (inset, gap) => (a, b) => {
+        const x = cx(a) + inset, end = cx(b) + inset, y = b.y - gap;
+        return { out: "bottom", input: "top", start: [x, a.y + a.height],
+          toOffset: [inset, 0], points: [[x, y], [end, y]] };
+      };
+      wire("issue-progress", "scope", down(-24, 36));
+      wire("issue-progress", "triage", down(0, 22));
+      wire("bounded-triage", "triage", down(24, 48));
+      wire("scope", "bounded-triage", () => ({ out: "top", input: "bottom", toOffset: [0, 0] }));
+      wire("issue-progress", "decide", (a, b) => {
+        const x = cx(a) + 35, y = a.y + a.height + 18, end = cy(b) - 18;
+        return { out: "bottom", input: "left", start: [x, a.y + a.height], toOffset: [0, -18],
+          points: [[x, y], [12, y], [12, end]] };
+      });
+      wire("bounded-triage", "decide", (a, b) => {
+        const x = width - 12, y = b.y - 23, end = cx(b) + 34;
+        return { out: "right", input: "top", toOffset: [34, 0],
+          points: [[x, cy(a)], [x, y], [end, y]] };
+      });
+    }
+
     if (issue) wire("scope", "scope-stop", () => ({ out: "left", input: "right" }));
     else wire("scope", "verifyCI", drop);
   }

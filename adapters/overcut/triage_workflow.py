@@ -47,7 +47,11 @@ def build(root):
         if (value == "true") != (binding["routingLabels"] == "parent"):
             raise ValueError("Caller label ownership mismatch")
         values[key] = value
-    return build_shadow(root, spec, graph, SOURCES, "triage-workflow-baseline.json",
+    adapter = root / "adapters/overcut"
+    row = read(adapter / "index.json")["workflows"][WORKER]
+    definition = read(adapter / row["file"])["workflow"]["definition"]
+    sources = {key: value for key, value in SOURCES.items() if key != BASE + "flow" or "flow" in definition}
+    return build_shadow(root, spec, graph, sources, "triage-workflow-baseline.json",
                         lambda g, agents, base: render(g, prompt, agents, base),
                         ["inherited-access", "repository-selection", "agent-label-effects", "runtime-provenance"],
                         parameters=values)

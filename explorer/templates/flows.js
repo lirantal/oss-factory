@@ -415,14 +415,12 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       if (progress) {
         const validator = intakeSequence[2];
         const fromValidator = view.edges.find(e => e.from === validator && e.to === "scope");
-        const fromScope = view.edges.find(e => e.from === "scope" && e.to === "triage");
         view.edges.splice(view.edges.indexOf(fromValidator), 1);
-        view.edges.splice(view.edges.indexOf(fromScope), 1);
         view.nodes.push(
           node("issue-progress", 595, 130, "Check Issue to PR Progress", "workflow",
-            "Verify earlier results", { width: 252 }),
+            "Verify earlier results", { width: 252, workflow: w["check-issue-progress"] }),
           node("bounded-triage", 918, 130, "Assess Preclassified Issue", "workflow",
-            "Use bounded issue evidence", { width: 226 }),
+            "Use bounded issue evidence", { width: 226, workflow: w["assess-preclassified-issue"] }),
         );
         view.edges.push(
           edge(validator, "issue-progress", { out: "bottom", input: "top", caption: "Clear and current" }),
@@ -437,15 +435,17 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
           const next = { "bug-verification": "bug", requirements: "requirements",
             design: "design", breakdown: "breakdown" }[outcome];
           view.edges.push(edge("issue-progress", next, { out: "bottom", input: "top", caption: "Triage reused" }));
-          view.routeMappings.push(route("issue-progress", destination, outcome, ["issue-progress", next]));
+          view.routeMappings.push(route("check-issue-progress", destination, outcome, ["issue-progress", next]));
           view.edges.push(edge("bounded-triage", next, { out: "bottom", input: "top", caption: "Verified triage" }));
-          view.routeMappings.push(route("bounded-triage", destination, outcome, ["bounded-triage", next]));
+          view.routeMappings.push(route("assess-preclassified-issue", destination, outcome, ["bounded-triage", next]));
         }
         view.routeMappings.push(
           route(validator, "check-issue-progress", "clear-current-assessment", [validator, "issue-progress"]),
-          route("issue-progress", names.scope, "scope", ["issue-progress", "scope"]),
-          route("issue-progress", "assess-preclassified-issue", "triage", ["issue-progress", "bounded-triage"]),
-          route("issue-progress", names.triage, "full-triage", ["issue-progress", "triage"]),
+          route("check-issue-progress", names.scope, "scope", ["issue-progress", "scope"]),
+          route("check-issue-progress", "assess-preclassified-issue", "triage", ["issue-progress", "bounded-triage"]),
+          route("check-issue-progress", names.triage, "full-triage", ["issue-progress", "triage"]),
+          route(names.scope, "assess-preclassified-issue", "verified-in-scope-bounded-triage", ["scope", "bounded-triage"]),
+          route("assess-preclassified-issue", names.triage, "full-triage", ["bounded-triage", "triage"]),
         );
       } else {
         view.routeMappings.push(

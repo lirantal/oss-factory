@@ -17,10 +17,12 @@ class Inventory(unittest.TestCase):
         results, workers, settings = build_all(ROOT)
         index = read(ADAPTER / "index.json")
         self.assertEqual(len(results), 13 + ("intake-security-assessor" in results)
-                         + ("advisory-private-designer" in results))
+                         + ("advisory-private-designer" in results)
+                         + ("issue-triage-checkpoint-assessor" in results))
         self.assertEqual(results.keys(), index["agents"].keys())
         self.assertEqual(set(workers), {k for k, v in index["workflows"].items() if v["agents"]})
-        self.assertEqual(len(workers), 14 + ("intake-security-assessor" in results))
+        self.assertEqual(len(workers), 14 + ("intake-security-assessor" in results)
+                         + ("issue-triage-checkpoint-assessor" in results))
         unused = []
         for key, (candidate, plan, graph) in results.items():
             with self.subTest(role=key):
@@ -205,8 +207,10 @@ class Inventory(unittest.TestCase):
             plan = inventory(mirror.root)
             split = "intake-security-assessor" in read(ROOT / "spec/roles.json")["roles"]
             private_designer = "advisory-private-designer" in plan["roles"]
-            self.assertEqual(plan["counts"], dict(profiles=13 + split + private_designer, unused=1, workflows=14 + split,
-                                                  tasks=22 + split, sessions=13))
+            progress = "issue-triage-checkpoint-assessor" in plan["roles"]
+            self.assertEqual(plan["counts"], dict(profiles=13 + split + private_designer + progress,
+                                                  unused=1, workflows=14 + split + progress,
+                                                  tasks=22 + split + progress, sessions=13))
             self.assertEqual(len(plan["callers"]), 15)
             self.assertIn("advisory-intake", plan["callers"])
             model = plan["models"]["project-default"]

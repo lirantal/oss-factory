@@ -18,9 +18,11 @@ def compile_fixer(original, script):
     # Replace only the two bounded script bodies on a subsequent compile.
     if "FAC_SCOPE" in checkout["script"]:
         for params in (checkout, delivery):
-            before, start, tail = params["script"].partition("python3 -I - \"$")
-            old, end, after = tail.partition("\nFAC_SCOPE\n")
-            if not start or not end or "<<'FAC_SCOPE'" not in old or "FAC_SCOPE" in after:
+            args = '"$head"' if params is checkout else '"$base_head" "$fixed_head"'
+            start_line = f"python3 -I - {args} <<'FAC_SCOPE'\n"
+            before, start, tail = params["script"].partition(start_line)
+            _, end, after = tail.partition("\nFAC_SCOPE\n")
+            if not start or not end or "FAC_SCOPE" in after:
                 raise ValueError("Missing or ambiguous fixer guard")
             params["script"] = before + (after.removeprefix("\n") if params is delivery else after)
     checkout["script"] += 'python3 -I - "$head"' + block

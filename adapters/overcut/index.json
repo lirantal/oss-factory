@@ -60,7 +60,7 @@
       "file": "workflows/code-review.json",
       "exportedName": "Code Review",
       "sourceId": "cmwi2gjdg017ri4v4pkkb3lra",
-      "publishedVersionId": "cmxypdi3y00ax10nrpa1ott9e",
+      "publishedVersionId": "cmy4fpwid002u5nwkpopz3p7c",
       "agents": [
         "senior-developer",
         "code-reviewer",
@@ -73,7 +73,7 @@
       "file": "workflows/automated-ticket-triage.json",
       "exportedName": "Automated Ticket Triage ",
       "sourceId": "cmwi2i2kx017si4v4rn08g43v",
-      "publishedVersionId": "cmy18498e001e11r4qa64vswh",
+      "publishedVersionId": "cmy4ota5h0058dv458koig2bj",
       "agents": [
         "product-manager"
       ],
@@ -84,7 +84,7 @@
       "file": "workflows/create-pr-from-design.json",
       "exportedName": "Create PR from Design",
       "sourceId": "cmwi2o24j0189luxp79c9x59l",
-      "publishedVersionId": "cmy184e7h001jvagvjrqt9pvt",
+      "publishedVersionId": "cmy4fpvqy002r5nwkxplugzzx",
       "agents": [
         "backend-developer",
         "frontend-developer"
@@ -121,7 +121,7 @@
       "file": "workflows/fix-review-comments.json",
       "exportedName": "Fix Review Comments",
       "sourceId": "cmwi2y5jy018bi4v4f1e275w9",
-      "publishedVersionId": "cmy0gg6j800sjtmiwvaotmjdh",
+      "publishedVersionId": "cmy4fpxd5003kg2nsyc8xuxl0",
       "agents": [
         "pr-review-fixer"
       ],
@@ -182,7 +182,7 @@
       "file": "workflows/github-issue-intake.json",
       "exportedName": "Authorize Intake",
       "sourceId": "cmxqmlo6m02obcuwwgahgjb62",
-      "publishedVersionId": "cmy22owox00fkce68vnz5ndp2",
+      "publishedVersionId": "cmy4fpv7q002ay8xdt6xd9m06",
       "agents": [],
       "secrets": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN"
@@ -223,7 +223,7 @@
       "file": "workflows/assess-repository-scope.json",
       "exportedName": "Assess Repository Scope",
       "sourceId": "cmxu65g5x000l14ky0vywfa4w",
-      "publishedVersionId": "cmy3dh59y004j7cze9fyvhhwn",
+      "publishedVersionId": "cmy4fpukk0027y8xd26rt9vpb",
       "agents": [
         "repository-scope-assessor"
       ],
@@ -235,7 +235,7 @@
       "file": "workflows/deliver-fork-fix.json",
       "exportedName": "Deliver Fork Fix",
       "sourceId": "cmxw6456r00cr13z0jqcaemf6",
-      "publishedVersionId": "cmy4ajtt70017g2nswpkll9n2",
+      "publishedVersionId": "cmy4fpsav003eg2nsjfbguxm6",
       "agents": [],
       "secrets": [
         "GITHUB_FORK_PUSH_TOKEN",
@@ -247,7 +247,7 @@
       "file": "workflows/verify-ci.json",
       "exportedName": "Verify CI",
       "sourceId": "cmxwxj7ze00sa13z0laruzue1",
-      "publishedVersionId": "cmy4aju1g001ag2nsm8dg00my",
+      "publishedVersionId": "cmy4fpriy003bg2nssvmvgfvw",
       "agents": [],
       "secrets": [
         "GITHUB_CI_AUTOMATION_TOKEN",
@@ -498,6 +498,28 @@
         "GITHUB_INTAKE_SECURITY_READ_TOKEN"
       ],
       "standaloneFilterIntentionallyImpossible": true
+    },
+    "check-issue-progress": {
+      "file": "workflows/check-issue-progress.json",
+      "exportedName": "Check Issue to PR Progress",
+      "sourceId": "cmy4b7f5u00165nwkc7q5711v",
+      "publishedVersionId": "cmy4ot8h3004tw3bfbsnljyqi",
+      "agents": [],
+      "secrets": [
+        "OVERCUT_FORK_DELIVERY_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "assess-preclassified-issue": {
+      "file": "workflows/assess-preclassified-issue.json",
+      "exportedName": "Assess Preclassified Issue",
+      "sourceId": "cmy4b7qny001lg2ns4bj88it6",
+      "publishedVersionId": "cmy4ot9dv005b5pxoiocj4ozb",
+      "agents": [
+        "issue-triage-checkpoint-assessor"
+      ],
+      "secrets": [],
+      "standaloneFilterIntentionallyImpossible": true
     }
   },
   "orchestrations": {
@@ -510,7 +532,7 @@
     "issue-to-pr-implementation": {
       "file": "orchestrations/issue-to-pr-implementation.json",
       "sourceId": "cmwi35oyp018gluxpyp1d99gc",
-      "publishedVersionId": "cmy489qvw0047mpi5hajeui4m",
+      "publishedVersionId": "cmy4otaxe005bdv45h3460v6p",
       "defaultModelKey": null
     },
     "pr-to-ready": {
@@ -719,6 +741,14 @@
       "sourceId": "cmy3eo657004x7cze71zqqw4e",
       "usedBy": [
         "advisory-remediation"
+      ],
+      "requiredForRebuild": true
+    },
+    "issue-triage-checkpoint-assessor": {
+      "file": "agents/issue-triage-checkpoint-assessor.json",
+      "sourceId": "cmy4b7edm000jy8xd7lm3v11s",
+      "usedBy": [
+        "assess-preclassified-issue"
       ],
       "requiredForRebuild": true
     }
