@@ -62,6 +62,34 @@ def merge_intake(reader, steps, initial):
     raise ValueError("Missing CI step")
 
 
+def review_resolution(reader, fixer, head):
+    checkout = output(reader, fixer, MERGE_REVIEW_FIX_VERSION, "checkout-pr-head")
+    require(checkout["head"] == head)
+    verified = json.loads(checkout["forkInspection"])
+    require(isinstance(verified, list) and len(verified) <= 20
+            and all(type(number) is int and number > 0 for number in verified))
+    if not verified:
+        return []
+    run = reader.read("get_workflow_run", fixer["runId"])
+    require(run["runId"] == fixer["runId"] and run["workflowId"] == FIX
+            and run["version"] == MERGE_REVIEW_FIX_VERSION and run["status"] == "Completed")
+    step = one(x for x in run["steps"] if x["stepId"] == "report-fix")
+    report = reader.read("get_run_step", step["id"])
+    require(report["id"] == step["id"] and report["runId"] == run["runId"]
+            and report["stepId"] == "report-fix" and report["action"] == "agent.run"
+            and report["status"] == "Completed")
+    message = report["output"]["message"]
+    require(isinstance(message, str) and len(message) <= 2048)
+    matches = re.findall(r"(?m)^FAC_ADDRESSED_ROOTS: (\[[0-9, ]*\])$", message)
+    if not matches:
+        return []
+    candidates = json.loads(one(matches))
+    require(isinstance(candidates, list) and len(candidates) <= 20
+            and all(type(number) is int and number in verified for number in candidates)
+            and len(set(candidates)) == len(candidates))
+    return candidates
+
+
 def merge_outcome(reader):
     instance = os.environ["ORCHESTRATION_INSTANCE_ID"]
     item = reader.read("get_orchestration_instance", instance)
@@ -80,11 +108,16 @@ def merge_outcome(reader):
         at -= 1
         before = steps[at]
     kind = before["workflowId"]
+    candidates = []
     if kind == FIX and before["runStatus"] == "Completed":
         fix = output(reader, before, MERGE_REVIEW_FIX_VERSION, "deliver-fix")
         if fix["status"] == "no-changes":
             expected = os.environ["INTAKE_EXPECTED_HEAD"]
             require(at >= 2 and fix["reviewedHead"] == fix["preparedHead"] == expected)
+            try:
+                candidates = review_resolution(reader, before, expected)
+            except (ValueError, KeyError, TypeError, OSError, RuntimeError):
+                candidates = []
             at -= 1
             before = steps[at]
             require(before["workflowId"] == REVIEW)
@@ -95,7 +128,7 @@ def merge_outcome(reader):
         require(gate["workflowId"] == VERIFY)
         evidence = output(reader, gate, MERGE_CI_VERSION, "verify")
         require(evidence["status"] == "green" and evidence["head"] == os.environ["INTAKE_EXPECTED_HEAD"])
-        return evidence
+        return evidence | {"reviewResolution": candidates} if candidates else evidence
     if kind == VERIFY and before["runStatus"] == "Completed":
         evidence = output(reader, before, MERGE_CI_VERSION, "verify")
         return {"blocked": {

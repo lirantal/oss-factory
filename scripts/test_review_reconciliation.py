@@ -27,8 +27,35 @@ class ReconciliationTests(unittest.TestCase):
         steps = self.workers[REVIEW]["workflow"]["definition"]["steps"]
         prompt = next(s["instruction"] for s in steps if s["id"] == "submit-review")
         for text in ("For false, explicitly pass event APPROVE", "For true, explicitly pass event COMMENT",
-                     "Read back the submitted review from GitHub", "Do not substitute a COMMENT"):
+                     "Use the GitHub submission result", "Do not substitute a COMMENT"):
             self.assertIn(text, prompt)
+
+    def test_thread_selection_must_match_the_checkout_proof(self):
+        verifier = self.workers["verify-and-merge-pr-to-main"]["workflow"]["definition"]["steps"][0]["params"]["script"]
+        namespace = {}
+        exec(verifier.split("<<'LINEAGE'\n", 1)[1].split("\ntry:\n    reader = Reader(", 1)[0], namespace)
+        head = "a" * 40
+        message = {"message": "FAC_ADDRESSED_ROOTS: [7]"}
+        fixer = {"runId": "fixer"}
+        namespace["output"] = lambda *_: {"head": head, "forkInspection": "[7]"}
+
+        class History:
+            def read(self, name, identifier):
+                if name == "get_workflow_run":
+                    return {"runId": "fixer", "workflowId": namespace["FIX"], "status": "Completed",
+                            "version": namespace["MERGE_REVIEW_FIX_VERSION"],
+                            "steps": [{"id": "report", "stepId": "report-fix"}]}
+                return {"id": "report", "runId": "fixer", "stepId": "report-fix", "action": "agent.run",
+                        "status": "Completed", "output": message}
+
+        select = lambda: namespace["review_resolution"](History(), fixer, head)
+        self.assertEqual(select(), [7])
+        message["message"] = "FAC_ADDRESSED_ROOTS: [9]"
+        with self.assertRaises(ValueError):
+            select()
+        message["message"] = "FAC_ADDRESSED_ROOTS: [7]\nFAC_ADDRESSED_ROOTS: []"
+        with self.assertRaises(ValueError):
+            select()
 
     def test_verifies_prior_fork_delivery_and_causal_fixer(self):
         head, old = "a" * 40, "b" * 40

@@ -108,7 +108,8 @@ def compose(bundle, policy, skill_body):
              "` exactly once with the event selected by the factory authorship flag. For false, explicitly pass "
              "event APPROVE, even when an earlier thread is still open. For true, explicitly pass event COMMENT. "
              "Pass the literal flag, event, repository, PR number, checked-out SHA, and receipt marker to the delegate. "
-             "Read back the submitted review from GitHub and return the confirmed reviewId, event and commit. "
+             "Use the GitHub submission result to confirm the reviewId and event. Recheck the PR head after "
+             "submission and return it with the receipt. The final merge verifier reads the recorded review from GitHub. "
              "An unexpected event is a blocked review. Do not substitute a COMMENT when APPROVE fails."])
     replace(submit, "   - After the delegation returns,",
             ["   - Require a successful submission and review ID. Use the `", {"slot": "task-completed"},

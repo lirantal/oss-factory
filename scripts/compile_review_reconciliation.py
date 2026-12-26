@@ -19,8 +19,8 @@ def build_release():
     current = release_baseline(ROOT, index) | {
         FINAL: merge_candidates()[2][FINAL],
     }
-    existing = step_script(workflow(index, VERIFY), "verify")["script"]
-    if "def delivery_proof(reader" in existing:
+    existing = step_script(workflow(index, FINAL), "verify-and-merge")["script"]
+    if "reconcile_review_threads()" in existing:
         return ({key: workflow(index, key) for key in RELEASE if key != MERGE},
                 read(ADAPTER / index["orchestrations"][MERGE]["file"]),
                 {key: current[key] for key in RELEASE})
@@ -51,55 +51,44 @@ def build_release():
             source = replace(source, f"{constant} = {old}\n", f"{constant} = {new}\n")
         steps[key]["script"] = source
     source = steps[VERIFY]["script"]
-    source = replace(source, '        args = {"name": name, "projectId": PROJECT, "arguments": {READS[name]: identifier}}',
-        '''        return self.tool(name, {READS[name]: identifier})
-
-    def tool(self, name, arguments):
-        require(name in READS or name == "list_orchestration_instances")
-        args = {"name": name, "projectId": PROJECT, "arguments": arguments}''')
-    history = (ADAPTER / "scripts/review-fix-history.py").read_text()
-    policy = f"HISTORY_FIX_VERSIONS = ('10', '11', '12', '{versions[FIX]}')\n"
-    policy += f"HISTORY_FORK_VERSIONS = ('17', '18', '19', '20', '{versions[FORK]}')\n"
-    source = replace(source, 'repo,number=os.environ["PR_REPO"],os.environ["PR_NUMBER"]',
-                     policy + functions(guard, ("trusted_delivery_comment",)) + "\n" + history
-                     + '\nrepo,number=os.environ["PR_REPO"],os.environ["PR_NUMBER"]')
-    source = replace(source, '    del reader\n', '')
-    source = replace(source, '        decision["openReviewThreads"]=open_threads(read_threads,repo,number,sha)',
-        '''        decision["openReviewThreads"]=open_threads(read_threads,repo,number,sha)
-        if decision["openReviewThreads"]:
-            try:
-                record_previous_fix(reader, github("/pulls/" + number),
-                                    os.environ.get("GITHUB_ISSUE_AUTOMATION_TOKEN", ""))
-            except Exception:
-                print("Verified earlier delivery could not be recorded.")''')
+    for name in ("HISTORY_FIX_VERSIONS", "HISTORY_FORK_VERSIONS"):
+        line, = [line for line in source.splitlines() if line.startswith(name + " = ")]
+        dependency = FIX if name == "HISTORY_FIX_VERSIONS" else FORK
+        source = replace(source, line, line[:-1] + ", " + repr(str(versions[dependency])) + ")")
     steps[VERIFY]["script"] = source
+
     source = steps[FINAL]["script"]
     outcome_start = source.index("def merge_outcome(reader):")
     outcome_end = source.index("\ntry:\n    reader = Reader(", outcome_start)
     final = (ADAPTER / "scripts/pr_merge_intake.py").read_text()
-    source = source[:outcome_start] + functions(final, ("merge_outcome",)) + "\n" + source[outcome_end:]
-    source = replace(source, '  local reviews\n  reviews=$(pages', """  local reviews marker
-  marker=$(printf '%s/%s' "$ORCHESTRATION_INSTANCE_ID" "$head" | sha256sum)
-  marker="<!-- fac-review ${marker%% *} -->"
-  reviews=$(pages""")
-    source = replace(source, 'jq -e --arg sha "$head" --arg since "$authorized"', 
-                     'jq -e --arg sha "$head" --arg since "$authorized" --arg marker "$marker"')
-    source = replace(source, '(.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED")',
-                     '(.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED" or .state == "COMMENTED")')
-    source = replace(source, '.state == "APPROVED" and .commit_id == $sha and .submitted_at >= $since',
-                     '.state == "APPROVED" and .commit_id == $sha and .submitted_at >= $since and\n'
-                     '    ((.body // "") | split("\\n") | index($marker)) != null')
+    outcome = functions(final, ("review_resolution", "merge_outcome"))
+    source = source[:outcome_start] + outcome + "\n" + source[outcome_end:]
+    reconcile = (ADAPTER / "scripts/reconcile-review-threads.sh").read_text()
+    source = replace(source, "review_clear() {", reconcile + "\nreview_clear() {")
+    source = replace(source, 'deadline=$((SECONDS + 1500))',
+                     """resolution_ids=$(jq -ce '.reviewResolution // []' <<< "$receipt") ||
+  finish blocked 'The review reconciliation evidence is unavailable.'
+deadline=$((SECONDS + 1500))""")
+    guard = """  review_reason='Review evidence unavailable. Recheck GitHub reviews.'
+  review_clear || finish blocked "$review_reason"
+"""
+    source = replace(source, guard, "")
+    source = replace(source, """  [[ "$check" != unknown ]] || finish blocked 'GitHub check results could not be matched to the exact head.'""",
+                     """  [[ "$check" != unknown ]] || finish blocked 'GitHub check results could not be matched to the exact head.'
+  if [[ "$check" == green && "$resolution_ids" != '[]' ]]; then
+    reconcile_review_threads "$resolution_ids" ||
+      finish blocked 'The verifier could not confirm resolution of a previously addressed review thread.'
+    resolution_ids='[]'
+  fi
+""" + guard.rstrip())
     steps[FINAL]["script"] = source
     parent = read(ADAPTER / index["orchestrations"][MERGE]["file"])
     instructions = parent["orchestration"]["definition"]["instructions"]
     parent["orchestration"]["definition"]["instructions"] = replace(
-        instructions, "Blocked reporting: If assessment holds,",
-        """After Fix Review Comments reports no-changes, run the final verifier once. It may verify a
-merge only if the immediately preceding review has a fresh exact-head approval, the CI gate was
-green for that head, and GitHub confirms all current review threads are resolved. Otherwise it
-posts the blocker. The fixer may reconcile an earlier factory fix without a new commit.
-
-Blocked reporting: If assessment holds,""")
+        instructions, "posts the blocker. The fixer may reconcile an earlier factory fix without a new commit.",
+        """posts the blocker. The fixer may identify an earlier factory fix without a new commit.
+The final verifier can resolve the verified and addressed bot threads after rechecking current
+approval, checks and comment state. Let GitHub confirm each resolution before merging.""")
     return docs, parent, versions
 
 
