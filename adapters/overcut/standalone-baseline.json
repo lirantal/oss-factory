@@ -11,7 +11,7 @@
   "sha256": "062b3e5c7487bdec29942d73e52987fc143a2b55172122e9bc00eadd9bf4e1d1",
   "fingerprints": {
     "assess-repository-scope": "d442ec8ec63a62165217c2995e8080912fe3978308c498046b6d8e4035843df8",
-    "code-review": "0309ab152db1408c0e41d578f9a0cabb82b0ede4deebc480f0bdfa446271cb4d",
+    "code-review": "a776355b7543ef1182edd6e22fdb4aedd89fd41ad3f26f961506be9fcb2248de",
     "github-issue-intake": "6ec97a30ba4d2de846535cf1f1ba2fc0a422fb02e99544d5442f8421e8d7d3f5",
     "agent/code-reviewer": "970ab4a22761bcd3238dd6f7fe51953b76df50e31b4eb90ca860de790ff8d906",
     "agent/repository-scope-assessor": "50e431a122422500706f5fb8ca9a2f30caf39777c3cedb41bb3ed8c4d1c7536b",
