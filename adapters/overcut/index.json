@@ -212,7 +212,7 @@
       "file": "workflows/verify-and-merge-pr-to-main.json",
       "exportedName": "Verify and Merge PR to Main",
       "sourceId": "cmxrpnee203rv54k18k01ksp8",
-      "publishedVersionId": "cmy4qnjye0063w3bfadum1laf",
+      "publishedVersionId": "cmy4r2srp007zdv45vrg3jq0o",
       "agents": [],
       "secrets": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN",

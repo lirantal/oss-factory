@@ -20,6 +20,10 @@ class MergeIntakeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.workers, cls.parent, cls.versions = candidates()
+        # A published v6 snapshot can render its credentialed reporter repair separately.
+        final = cls.workers[FINAL]["workflow"]["definition"]["steps"][0]["params"]["script"]
+        if "PROJECT = " not in final:
+            cls.workers, cls.parent, cls.versions = candidates({FINAL: cls.versions[FINAL] + 1})
         cls.scripts = {key: item["workflow"]["definition"]["steps"][0]["params"]["script"]
                        for key, item in cls.workers.items()}
         for key, script in cls.scripts.items():
@@ -184,6 +188,20 @@ class MergeIntakeTests(unittest.TestCase):
         self.delivery(fork=True)
         self.add("collect", run_status="Failed")
         self.assertIn("Intake security", self.outcome(FIXED)["blocked"])
+
+    def test_final_reader_binds_the_project(self):
+        reader = self.final["Reader"]("fixture")
+        with patch.object(reader, "_send", return_value={"content": [
+            {"text": '{"tool":"get_orchestration_instance","result":{"id":"instance"}}'}
+        ]}) as send:
+            self.assertEqual(reader.read("get_orchestration_instance", "instance"), {"id": "instance"})
+        self.assertEqual(send.call_args.args[1]["arguments"]["projectId"], self.ci["PROJECT"])
+
+    def test_final_reports_review_fixer_no_changes(self):
+        self.add("VERIFY", "verify", self.ci["MERGE_CI_VERSION"], dict(status="green", head=HEAD))
+        self.add("REVIEW")
+        self.add("FIX", "deliver-fix", self.ci["MERGE_REVIEW_FIX_VERSION"], dict(status="no-changes"))
+        self.assertIn("open review threads", self.outcome(HEAD)["blocked"])
 
     def test_final_uses_green_ci_and_current_review(self):
         self.delivery(fork=True)

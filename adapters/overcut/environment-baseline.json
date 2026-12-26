@@ -21,7 +21,7 @@
       "github-issue-intake": "cmy4fpv7q002ay8xdt6xd9m06",
       "authorize-pr-to-ready": "cmxrlcyrc03ju54k1ukz3jn6c",
       "authorize-pr-to-merge": "cmy3dh8z3004x13tiuk6cp02a",
-      "verify-and-merge-pr-to-main": "cmy4qnjye0063w3bfadum1laf",
+      "verify-and-merge-pr-to-main": "cmy4r2srp007zdv45vrg3jq0o",
       "assess-repository-scope": "cmy4fpukk0027y8xd26rt9vpb",
       "deliver-fork-fix": "cmy4qnjff006o5pxoxm79k9rn",
       "verify-ci": "cmy4qniyv006ydv45n1c98hg9",
@@ -81,6 +81,6 @@
     "credentials": "b4f3e10b592c9aac39f82b98636a921510b84b39d7b0d898d5562226e16a2acb",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },
-  "indexDigest": "1694cc61e947b683b6133a904c7231928ba408709cf4ff646edb08f283f3bc56",
-  "roleBaselineDigest": "5582f25fa0da0779c6305c3d6869e70532c512cc3cdb37da2152e8de3e2b4319"
+  "indexDigest": "86bdf1858d76ffaf009316c6b3c848624fb26e1e35fe67bdcc1d38e665ca8f2d",
+  "roleBaselineDigest": "ed3a2ff8f4b4a77426442ffb20e8fc062b8d61f746618b4404af6c9055c02370"
 }

@@ -137,8 +137,8 @@
       "sha256": "e8ddda7f2f17d5950c797a5acfe2453a89a6d2d02fe45fc48f3d96af88115615"
     },
     "verify-and-merge-pr-to-main": {
-      "binding": "216b97d6cf196dc94aa9e7b33f04b36e0709ed607a447155effb01440e58841f",
-      "sha256": "943a89b015a0e18258920cc2394810eb4642d5ed87a90cb38e9cedd39d2d7610"
+      "binding": "455e6628406c67c8e307ec0b720709c68b1ad7b9bc2571593ed3cab72a90222d",
+      "sha256": "62c8dba93e4b95ee788c0c8ebf07f681e6cd1e5099cf6ebc89e939a54d7203a9"
     },
     "assess-repository-scope": {
       "binding": "cc968dec3d946692f71a843963f0a727a1b792c97a02ee0a42bbef919178e469",

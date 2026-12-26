@@ -71,6 +71,7 @@ def definitions(index, versions, baseline):
     final = params[FINAL]["script"]
     ci_source = verify.split("<<'PY'\n", 1)[1].rsplit("\nPY", 1)[0]
     reader = ("import http.client, json, os, re, ssl\n"
+              + ci_source[ci_source.index("PROJECT = "):ci_source.index("CALLERS = {")]
               + ci_source[ci_source.index("READS = {"):ci_source.index("\ndef require(")]
               + functions(ci_source, ("require", "one", "Reader", "output")) + "\n")
     final_ids = "".join(f"{key.upper()} = {ids[value]!r}\n" for key, value in (
@@ -160,17 +161,35 @@ PR reports the blockage or the confirmed merge commit SHA.
     return parent
 
 
+def refresh_final(workers, baseline, number):
+    params = step_script(workers[FINAL], "verify-and-merge")
+    script = params["script"]
+    ci = step_script(workers[VERIFY], "verify")["script"]
+    project = ci[ci.index("PROJECT = "):ci.index("CALLERS = {")]
+    script = replace(script, "import http.client, json, os, re, ssl\n",
+                     "import http.client, json, os, re, ssl\n" + project) if project not in script else script
+    start = script.index("def merge_outcome(reader):")
+    end = script.index("\ntry:\n    reader = Reader(", start)
+    shared = (ADAPTER / "scripts/pr_merge_intake.py").read_text()
+    script = script[:start] + functions(shared, ("merge_outcome",)) + "\n" + script[end:]
+    params["script"] = replace(script, f"MERGE_FINAL_VERSION = '{baseline}'", f"MERGE_FINAL_VERSION = '{number}'")
+
+
 def candidates(next_versions=None):
     index = read(ADAPTER / "index.json")
     baseline = release_baseline(ROOT, index)
     # The final workflow checks its own waiting receipts by the assigned release version.
     if read(ROOT / "spec/factory.json")["merge"].get("reassessVerifiedFixes"):
-        if next_versions is not None:
-            raise ValueError("Reassessment is published; qualify a new release before assigning versions")
         workers = {key: workflow(index, key) for key in RELEASE if key != MERGE}
         parent = read(ADAPTER / index["orchestrations"][MERGE]["file"])
         version = workers[FINAL]["workflow"]["definition"]["steps"][0]["params"]["script"]
         baseline[FINAL] = int(version.split("MERGE_FINAL_VERSION = '", 1)[1].split("'", 1)[0])
+        if next_versions is not None:
+            if (set(next_versions) != {FINAL} or type(next_versions[FINAL]) is not int
+                    or next_versions[FINAL] <= baseline[FINAL]):
+                raise ValueError("Supply the next final verifier version")
+            refresh_final(workers, baseline[FINAL], next_versions[FINAL])
+            baseline[FINAL] = next_versions[FINAL]
         return workers, parent, {key: baseline[key] for key in RELEASE}
     expected = "cmy3dh89d004shx2k8mwpd5cx"
     if index["workflows"][FINAL]["publishedVersionId"] != expected:

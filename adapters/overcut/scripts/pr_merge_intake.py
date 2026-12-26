@@ -109,6 +109,11 @@ def merge_outcome(reader):
             elif reasons & {"evidence-unavailable", "handoff-unavailable", "assessment-unavailable"}:
                 message = "Intake security could not verify its evidence or assessment receipt."
         return {"blocked": message}
+    if kind == FIX and before["runStatus"] == "Completed":
+        evidence = output(reader, before, MERGE_REVIEW_FIX_VERSION, "deliver-fix")
+        if evidence["status"] == "no-changes":
+            return {"blocked": "The review fixer produced no new commit. Check the open review threads "
+                               "and the fresh bot approval required for merge."}
     if kind in (FIX, REPAIR, FORK):
         return {"blocked": "The factory could not verify delivery of the proposed fix."}
     if kind == SCOPE:

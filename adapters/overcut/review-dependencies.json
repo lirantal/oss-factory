@@ -22,7 +22,7 @@
     "verify-ci": "4650f3fe59988c6dc689c5a431f85c711fc01074d127edc947a3ce1323b7558d",
     "fix-ci-failures": "27c24d70ced83710c194d328929887a6b5c4f33618422a88d0b50864bf9a1aaf",
     "authorize-pr-to-merge": "9b7157ed3092ec3858a06a343b559ba9672c48e19b208cc0ad06a68da7b9b94c",
-    "verify-and-merge-pr-to-main": "6efdf866432daf58b8c203ee289f1e6f5495ff0723bc16ac73a361535b9c40a4",
+    "verify-and-merge-pr-to-main": "c2801d557dd845cbc59920106c60245b4f12dfab40c92fc1ade83d06d6a72c83",
     "agent/backend-developer": "2b6ed3e250dd7b05d97f35d735dc2e11de322948a85b016230c2b3d9d63d943f",
     "agent/code-reviewer": "970ab4a22761bcd3238dd6f7fe51953b76df50e31b4eb90ca860de790ff8d906",
     "agent/frontend-developer": "77e2186480aca0f3a6f062a162739e6a5eea5d7626d34d133237c483424370b8",
