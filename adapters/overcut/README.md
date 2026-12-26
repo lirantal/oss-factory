@@ -46,6 +46,8 @@ For an earlier snapshot, generate the drafts locally with `python3 scripts/compi
 
 **26 December 2026 · Published.** Collect Intake Security Evidence and Validate Intake Security Assessment are active at v3. Verify CI is active at v13, Deliver Fork Fix at v16, and Issue to PR Implementation at v14. The committed exports and version pins were read back after publication.
 
+**26 December 2026 · Progress notification fix.** The next #49 run cleared collection and assessment. Validation saw a change because the collector's initializing notification was included in its first snapshot and excluded after Overcut edited it to the completed template. Collector and validator v4 exclude the same app's exact initializing template as well. Verify CI v14 and Deliver Fork Fix v17 pin the new versions. A read-only replay used the initializing body saved in the assessor's packet and reproduced the hold on v3. The v4 replay cleared with a simulated assessor result.
+
 Reconcile the paused #49 instance before one fresh authorized request. Confirm the validator clears, Bug Verification v6 produces a valid `decide.output`, and GitHub shows the resulting PR if the issue remains actionable. The local replay with issue #49's GitHub history supplied a simulated assessor decision. It did not exercise live Overcut field interpolation, the agent or GitHub writes.
 
 ## Offline maintenance

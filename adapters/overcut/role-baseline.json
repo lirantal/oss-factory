@@ -141,12 +141,12 @@
       "sha256": "8bf69bceaa8d831d2bf6eeb380d8597ae7bb0472452fe355abf4f98ff36efd2f"
     },
     "deliver-fork-fix": {
-      "binding": "40d013e38aa88506b41f5388e299c3be0fbd9d4706785cd9369bfe3eba5bd0b5",
-      "sha256": "53013ae9342cfe28f2c6e692a3eae1562329c916f10205069acee2bcaa65da48"
+      "binding": "87972c4fe100d28d5a7872f6b1f97d56ec3a882fd3ea46d01951e1a76f3c68c8",
+      "sha256": "c60730b834f34a4fc9666dfa79ea8837fd788ebee07cdabad2943c37f2197a3c"
     },
     "verify-ci": {
-      "binding": "a2aed27d6cf29c7719ec5bd2a8dd753f99b92c89646679e9173803f81782b011",
-      "sha256": "7f4df19294391c7292203a69eb5c7cfdc72ae953cc4ab6c7042d693b2f60681d"
+      "binding": "05f8f416b0cea232f788c3f4c5b18cfdd094905b64d351ab814e45891b5a97d5",
+      "sha256": "d281adc8aba404f88fe3a14e1ea22e2b0ff95f6f1edfcdfa0b00752ff88a5021"
     },
     "fix-ci-failures": {
       "binding": "eb987095a756fa6e1e255ece70229de3bc05ab1d5c9081545932ec2c7d7f96fa",
@@ -225,16 +225,16 @@
       "sha256": "ff2cc321d8b85059d532fbae5a353fc9704a587befddb21d27d5a33ac134e0a3"
     },
     "collect-intake-security": {
-      "binding": "d894fe079404035d0407704ed71f044333dffca0b5bdca762f2fcea6f42b4d9d",
-      "sha256": "449677864dcb9bd3a469587e313db0dbea2d26b937ed822fc59e3c4a8457b742"
+      "binding": "d81bf4f988b39224594cbc3d093ae37b8ef66dda6d52a18bbed2938a8a2adccf",
+      "sha256": "47c463df1fa5785c81197f59e3643a212238160d4ca5f63fcec8f25a4dba5c48"
     },
     "assess-intake-security": {
       "binding": "3d282047fdcefd8a84ca3e51b9bb0f31f6692bbdac52faeb6bfe77fd6bdcf2ef",
       "sha256": "3601eb323ee7de3d9699ea5b380f0d0af9b6db0f6177ff8cff0a8e416d0ba0ea"
     },
     "validate-intake-security": {
-      "binding": "29ed8059c84ab2c5e0d1097e9c16a690acbcce50fd1fc7c099f2187fb873b7aa",
-      "sha256": "f0237b5ea7613b82b1c405c93aceb15e6c98287ce46ee7ad2e9cd0c5779dcc87"
+      "binding": "9ac1760f518dd3a0279e2004e0902d6286868b7b6722842ee56b6d0db10c6d1d",
+      "sha256": "3e7ed5ddce831234cfe9bda1fae11b86cf0d1189d9228a3d174954234e98b425"
     }
   },
   "orchestrations": {
