@@ -38,11 +38,21 @@ def assemble(graph, baseline, agents, actions, event, label):
     candidate = deepcopy(baseline)
     definition = candidate["workflow"]["definition"]
     # Native arrays have a different storage order from execution order. Preserve both.
-    definition["steps"] = [steps[s["id"]] for s in definition["steps"]]
-    definition["flow"] = [edges[e["to"]] for e in definition["flow"]]
+    if "flow" in definition:
+        definition["steps"] = [steps[s["id"]] for s in definition["steps"]]
+        definition["flow"] = [edges[e["to"]] for e in definition["flow"]]
+    else:
+        definition["steps"] = list(steps.values())
     rules = [dict(field="context.trigger.label", value=label, operator=op)
              for op in ("equals", "notEquals")]
-    definition["triggers"] = [dict(event=event, conditions=dict(rules=rules, combinator="and"))]
+    trigger = dict(event=event, conditions=dict(rules=rules, combinator="and"))
+    if "flow" not in definition:
+        saved, = definition["triggers"]
+        for key in ("schedule", "settings", "customEvent", "slashCommand"):
+            if key in saved and saved[key] is None:
+                trigger[key] = None
+        trigger = {key: trigger[key] for key in (*saved, *trigger) if key in trigger}
+    definition["triggers"] = [trigger]
     candidate["refs"]["agents"] = agents
     return candidate
 

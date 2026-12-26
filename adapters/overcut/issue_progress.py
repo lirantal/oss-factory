@@ -123,7 +123,9 @@ def matching_steps(rows, chain):
 
 
 def receipt(reader, step, key, output_key):
-    return output(reader, step, str(PROGRESS_WORKFLOWS[key][1]), output_key)
+    version = PROGRESS_WORKFLOWS[key][1]
+    versions = tuple(map(str, version)) if isinstance(version, tuple) else str(version)
+    return output(reader, step, versions, output_key)
 
 
 def clear_intake(reader, steps):
@@ -208,7 +210,7 @@ def plan_resume(reader, issue, labels):
     item_key = f"Github:issue:{repo}#{num}"
     require(active["id"] == instance_id and active["itemKey"] == item_key
             and active["orchestrationId"] == PROGRESS_PARENT[0]
-            and active["orchestrationVersionNumber"] == PROGRESS_PARENT[1])
+            and active["orchestrationVersionNumber"] in PROGRESS_PARENT_VERSIONS)
     matching_steps(active["steps"], ("collect", "assess", "validate", "progress"))
     require(len(active["steps"]) == 4 and active["steps"][3]["runId"] == current_run)
     try:
@@ -240,8 +242,8 @@ def plan_resume(reader, issue, labels):
         old = reader.read("get_orchestration_instance", row["id"])
         require(old["id"] == row["id"] and old["itemKey"] == item_key
                 and old["orchestrationId"] == PROGRESS_PARENT[0] and old["status"] in TERMINAL)
-        # Only receipts from this release can satisfy the bounded triage contract.
-        if old["orchestrationVersionNumber"] != PROGRESS_PARENT[1] or (old["startedAt"] or "") <= reopened:
+        # Only compatible scope and triage receipts can satisfy the checkpoint contract.
+        if old["orchestrationVersionNumber"] not in PROGRESS_PARENT_VERSIONS or (old["startedAt"] or "") <= reopened:
             continue
         delivery_started = any(step["workflowId"] == PROGRESS_CREATE_PR for step in old["steps"])
         route = select_resume(reader, old, issue, policy, fingerprint)

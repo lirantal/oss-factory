@@ -133,7 +133,8 @@ window.makeSwimlanes = function makeSwimlanes(key, graph, requested, columns = 4
     return append(ref, title, tone, i);
   });
   function connect(a, b) {
-    const edge = full.edges.find(e => e.from === a.ref && e.to === b.ref);
+    const edge = full.edges.find(e => e.from === a.ref && e.to === b.ref)
+      ?? graph.edges.find(e => e.from === a.ref && e.to === b.ref);
     if (!edge) throw new Error("Missing transition " + a.ref + " → " + b.ref);
     edges.push({ from: a.id, to: b.id, type: edge.type, caption: edge.caption || b.note, detail: edge.detail });
   }

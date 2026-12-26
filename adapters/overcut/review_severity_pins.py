@@ -29,6 +29,26 @@ def sites(ids):
     }
 
 
+def rollover_sites(ids, second=False):
+    """Match the alternate operands while older production receipts drain."""
+    first_verify = '"14", "15", "@' if second else '"14", "@'
+    first_fork = '"17", "18", "@' if second else '"17", "@'
+    first_fix = '"10", "11", "@' if second else '"10", "@'
+    fix = "'10', '11', '@'" if second else "'10', '@'"
+    return {
+        VERIFY: {
+            SCOPE: 'decision=output(reader,scope,("10", "@"),"decide")',
+            VERIFY: f'last=output(reader,parent,({first_verify}"),"verify")',
+            FORK: f'd=output(reader,parent,({first_fork}"),"deliver")',
+            FIX: f'd=output(reader,parent,({first_fix}") if kind==FIX else',
+        },
+        FORK: {
+            FIX: f"'{ids[FORK]}','{ids[FIX]}',({fix}),'deliver-fix')",
+            VERIFY: f'gate["version"] in ({first_verify}") and gate["status"]=="Completed"',
+        },
+    }
+
+
 def rebind(scripts, ids, before, after):
     """Render the reviewed version changes in memory. Leave every non-version byte intact."""
     if set(before) != set(after) or any(type(n) is not int or n < 1 for n in after.values()):
@@ -39,9 +59,14 @@ def rebind(scripts, ids, before, after):
         if set(checks) != set(PINS[consumer]):
             raise ValueError("Unaccounted dependency")
         for key, pattern in checks.items():
-            old = pattern.replace("@", str(before[key]))
-            if script.count(old) != 1:
+            alternatives = {pattern, *(rollover_sites(ids, second).get(consumer, {}).get(key)
+                                       for second in (False, True))}
+            matches = [item for item in alternatives if item
+                       for _ in range(script.count(item.replace("@", str(before[key]))))]
+            if len(matches) != 1:
                 raise ValueError("Missing or ambiguous version operand")
+            pattern = matches[0]
+            old = pattern.replace("@", str(before[key]))
             script = script.replace(old, pattern.replace("@", str(after[key])))
         result[consumer] = script
     return result

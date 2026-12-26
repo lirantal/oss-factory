@@ -35,6 +35,10 @@ INTAKE_EDGES = {
     (INTAKE_STEPS[1], "sealed", INTAKE_STEPS[2]),
     (INTAKE_STEPS[2], "clear-current-assessment", "assess-repository-scope"),
 }
+PROGRESS = "check-issue-progress"
+BOUNDED_TRIAGE = "assess-preclassified-issue"
+CHECKPOINT_INTAKE = (INTAKE_STEPS[2], "clear-current-assessment", PROGRESS)
+INTAKE_TO_SCOPE = (INTAKE_STEPS[2], "clear-current-assessment", "assess-repository-scope")
 LIMITS = {ISSUE: (16, 3), READY: (29, 12), MERGE: (31, 12)}
 ADJACENT = {
     ISSUE: {("assess-repository-scope", "verified-in-scope", "automated-ticket-triage")},
@@ -107,7 +111,17 @@ def check_phases(spec, model):
         edges = [edge for edge in routes if edge[0] in members or edge[2] in members]
         require(sorted(edges) == sorted(BOUNDARIES[key] | {COMMON}), f"{key}: Review boundary drift")
         split = tuple(parent["workflows"][:3]) == INTAKE_STEPS
+        checkpoint = key == ISSUE and PROGRESS in flat
+        require(not checkpoint or (split and BOUNDED_TRIAGE in flat), f"{key}: incomplete checkpoint route")
         adjacent = ADJACENT[key] | (INTAKE_EDGES if split else set())
+        if checkpoint:
+            adjacent = (adjacent - {INTAKE_TO_SCOPE}) | {
+                CHECKPOINT_INTAKE,
+                (PROGRESS, "scope", "assess-repository-scope"),
+                (PROGRESS, "triage", BOUNDED_TRIAGE),
+                (PROGRESS, "full-triage", "automated-ticket-triage"),
+                (BOUNDED_TRIAGE, "full-triage", "automated-ticket-triage"),
+            }
         expected_steps, expected_repeats = LIMITS[key]
         require(len(set(routes)) == len(routes) and adjacent <= set(routes)
                 and all(a in flat and b in flat for a, _, b in routes)
@@ -115,7 +129,7 @@ def check_phases(spec, model):
                 f"{key}: invalid adjacent routes")
         limits = parent["limits"]
         require((limits["maxSteps"], limits["maxRepeatsPerWorkflow"]) ==
-                (expected_steps + (3 if split else 0), expected_repeats)
+                (expected_steps + (3 if split else 0) + (2 if checkpoint else 0), expected_repeats)
                 and len(parent["entries"]) == 1
                 and parent["entries"][0]["first"] == (INTAKE_STEPS[0] if split else "assess-repository-scope"),
                 f"{key}: entry or limits drift")

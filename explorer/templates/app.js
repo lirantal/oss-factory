@@ -1918,7 +1918,7 @@
     navToggle.setAttribute("aria-expanded", String(open));
   }
   navToggle.addEventListener("click", () => setNavigation(navToggle.getAttribute("aria-expanded") !== "true"));
-  el("verification").textContent = (data.issueProgressPreview ? "Checkpoint candidate · " : data.candidate ? "Baseline " : "Spec verified ") + data.verifiedAt;
+  el("verification").textContent = (data.issueProgressPreview && !data.issueProgressPreview.published ? "Checkpoint candidate · " : data.candidate ? "Baseline " : "Spec verified ") + data.verifiedAt;
   const panelToggle = el("panel-toggle");
   panelToggle.append(icon("panel", 17));
   function setInspector(open) {

@@ -8,23 +8,23 @@
   ],
   "activeVersions": {
     "workflows": {
-      "code-review": "cmxypdi3y00ax10nrpa1ott9e",
-      "automated-ticket-triage": "cmy18498e001e11r4qa64vswh",
-      "create-pr-from-design": "cmy184e7h001jvagvjrqt9pvt",
+      "code-review": "cmy4fpwid002u5nwkpopz3p7c",
+      "automated-ticket-triage": "cmy4ota5h0058dv458koig2bj",
+      "create-pr-from-design": "cmy4fpvqy002r5nwkxplugzzx",
       "generate-requirements": "cmxueq8z400354ghajmafl8pf",
       "auto-root-cause-analysis": "cmy4d6o0u0021g2nsyvncdtnx",
-      "fix-review-comments": "cmy0gg6j800sjtmiwvaotmjdh",
+      "fix-review-comments": "cmy4fpxd5003kg2nsyc8xuxl0",
       "generate-technical-design-proposal": "cmxuf32m7003d4ghallloy06d",
       "break-down-ticket": "cmxuf370o003t14kyeao0g972",
       "snyk-evo-scan-merged-code": "cmxupd8q9008i14kyc4qxueen",
       "snyk-evo-verify-security-fix": "cmxupdpcy008lukqmcat1lbt0",
-      "github-issue-intake": "cmy22owox00fkce68vnz5ndp2",
+      "github-issue-intake": "cmy4fpv7q002ay8xdt6xd9m06",
       "authorize-pr-to-ready": "cmxrlcyrc03ju54k1ukz3jn6c",
       "authorize-pr-to-merge": "cmy3dh8z3004x13tiuk6cp02a",
       "verify-and-merge-pr-to-main": "cmy3dh89d004shx2k8mwpd5cx",
-      "assess-repository-scope": "cmy3dh59y004j7cze9fyvhhwn",
-      "deliver-fork-fix": "cmy4ajtt70017g2nswpkll9n2",
-      "verify-ci": "cmy4aju1g001ag2nsm8dg00my",
+      "assess-repository-scope": "cmy4fpukk0027y8xd26rt9vpb",
+      "deliver-fork-fix": "cmy4fpsav003eg2nsjfbguxm6",
+      "verify-ci": "cmy4fpriy003bg2nssvmvgfvw",
       "fix-ci-failures": "cmy3dh613004m7czef0qn25qx",
       "bug-verification": "cmy2tsv3g003osue2q459ri5h",
       "advisory-bind": "cmy3c1q3n003g7czeozdytqp5",
@@ -46,11 +46,13 @@
       "advisory-wake": "cmy2vx68u00747h46iwtcvdl0",
       "collect-intake-security": "cmy4ajuim000gy8xdwu4gkm3e",
       "assess-intake-security": "cmy3c1ntc003d7cze8enqzmd8",
-      "validate-intake-security": "cmy4aju9i000dy8xd9kgcnfjh"
+      "validate-intake-security": "cmy4aju9i000dy8xd9kgcnfjh",
+      "check-issue-progress": "cmy4ot8h3004tw3bfbsnljyqi",
+      "assess-preclassified-issue": "cmy4ot9dv005b5pxoiocj4ozb"
     },
     "orchestrations": {
       "pr-to-merge": "cmy3dhaf8005313tiskdmfkgm",
-      "issue-to-pr-implementation": "cmy489qvw0047mpi5hajeui4m",
+      "issue-to-pr-implementation": "cmy4otaxe005bdv45h3460v6p",
       "pr-to-ready": "cmy3dh9q1005013tiyyp24s7w",
       "standalone-requirements": "cmxueqhcj003b14ky92fmhuqp",
       "standalone-review": "cmxw4gmod00bvqlcyg2oim7za",
@@ -76,9 +78,9 @@
   },
   "policy": {
     "repositories": "8a97dafce8eafe2e9e2b9e92489ae3770274e7f111d357ada069d7b44021921f",
-    "credentials": "069bd5eab354fa878b78c210ce90d61ba9ac47dd6d17e50977b8321b0c9d59b6",
+    "credentials": "b4f3e10b592c9aac39f82b98636a921510b84b39d7b0d898d5562226e16a2acb",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },
-  "indexDigest": "3e7a674d5ce1e6cbeb33c51211ccc45374bcdf8e8a6b7f32fa12e66c39ca384f",
-  "roleBaselineDigest": "e0d19ed582e8ca27453a9932239c939229b3e5cab81203b56d1cf8a4e790dd49"
+  "indexDigest": "029fb1c097bca9023eeb39e152e4734558ea4e29162f96e344394ea9295fad00",
+  "roleBaselineDigest": "d34090fafb0924380fcf80499fcb5aa3c0bd7fe2c34cf0aab3ba7816b7e60588"
 }

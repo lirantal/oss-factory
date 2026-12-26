@@ -51,7 +51,20 @@ def render(graph, prompts, script, agents, baseline):
                                             userSignals=dict(explicit=step["stopSignals"])),
                           listenToComments=step["listenToComments"], keepSessionOpenForComments=step["keepOpen"])
         actions[step["key"]] = (action, params, text)
-    return assemble(graph, baseline, agents, actions, "pull_request_labeled", "standalone-review")
+    rendered = assemble(graph, baseline, agents, actions, "pull_request_labeled", "standalone-review")
+    checkout_baseline = next(item for item in baseline["workflow"]["definition"]["steps"]
+                             if item["id"] == "checkout-pr-head")
+    if "SOURCE_ISSUE" in checkout_baseline["params"]["env"]:
+        from compile_issue_pr_handoff import bind_review
+        bind_review(rendered, "code-review")
+        definition = rendered["workflow"]["definition"]
+        trigger, = definition["triggers"]
+        saved, = baseline["workflow"]["definition"]["triggers"]
+        for key in ("schedule", "slashCommand"):
+            if key in saved and saved[key] is None:
+                trigger[key] = None
+        definition["triggers"] = [{key: trigger[key] for key in (*saved, *trigger) if key in trigger}]
+    return rendered
 
 
 def build(root):

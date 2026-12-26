@@ -53,7 +53,9 @@
       "advisory-wake": true,
       "collect-intake-security": true,
       "assess-intake-security": true,
-      "validate-intake-security": true
+      "validate-intake-security": true,
+      "check-issue-progress": true,
+      "assess-preclassified-issue": true
     },
     "orchestrations": {
       "pr-to-merge": true,
@@ -87,7 +89,8 @@
       "repository-scope-assessor": true,
       "issue-resolution-reporter": true,
       "intake-security-assessor": true,
-      "advisory-private-designer": true
+      "advisory-private-designer": true,
+      "issue-triage-checkpoint-assessor": true
     }
   },
   "credentials": {
@@ -123,7 +126,8 @@
     ],
     "fork-evidence": [
       "deliver-fork-fix",
-      "verify-ci"
+      "verify-ci",
+      "check-issue-progress"
     ],
     "ci-approval": [
       "verify-ci"
