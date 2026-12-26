@@ -139,7 +139,7 @@ def to_snapshot(spec):
     }
 
 
-def build(spec_path, destination, *, review=None, intake_security=False, advisory_evidence=None):
+def build(spec_path, destination, *, review=None, intake_security=False, advisory_evidence=None, issue_progress=False):
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     if spec.get("formatVersion") != 1:
         raise ValueError("Unsupported factory spec version")
@@ -203,6 +203,8 @@ def build(spec_path, destination, *, review=None, intake_security=False, advisor
 
         preview["entry"] = advisory_security("", "bind")
         preview["steps"][native["implementation"]]["ready"] = advisory_security("-correction", "verification")
+    if issue_progress:
+        snapshot["issueProgressPreview"] = json.loads((ROOT / "spec/issue-progress.json").read_text())
     if review is not None:
         snapshot["candidate"] = True
         (destination / "review.html").write_text(review, encoding="utf-8")
@@ -222,6 +224,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, default=DIRECTORY / "dist")
     parser.add_argument("--intake-security", action="store_true", help="show proposed intake routing")
     parser.add_argument("--advisory-evidence", type=Path, help="show the compiled private remediation candidate")
+    parser.add_argument("--issue-progress", action="store_true", help="show proposed Issue to PR checkpoint routing")
     options = parser.parse_args()
     build(options.spec, options.output, intake_security=options.intake_security,
-          advisory_evidence=options.advisory_evidence)
+          advisory_evidence=options.advisory_evidence, issue_progress=options.issue_progress)

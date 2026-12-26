@@ -7,8 +7,15 @@ window.deliveryExamples = function deliveryExamples(key) {
   const prefix = split ? "collect-intake-security assess-intake-security validate-intake-security " : "";
   const add = (id, name, route) => { examples[id] = { name, nodes: route.split(" ") }; };
   if (issue) {
-    const entry = "intake pass orchestrate " + prefix + "scope";
-    const start = entry + " triage decide";
+    const progress = window.FACTORY_SNAPSHOT?.issueProgressPreview;
+    const verifiedIntake = "intake pass orchestrate " + prefix;
+    const entry = verifiedIntake + (progress ? "issue-progress " : "") + "scope";
+    const start = entry + (progress ? " bounded-triage" : "") + " triage decide";
+    if (progress) {
+      add("resumeIssue", "Reuse scope and triage", "command " + verifiedIntake + "issue-progress bug");
+      add("resumeTriage", "Reuse scope · reassess triage",
+        "command " + verifiedIntake + "issue-progress bounded-triage bug");
+    }
     const plan = "design design-handoff create";
     const reuse = "command " + start + " reuse reuse-handoff create";
     add("normal", "Reuse a posted design", reuse + " review done");

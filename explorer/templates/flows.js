@@ -385,7 +385,8 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
     for (const view of [journey, ready, merge]) {
       const entry = view.nodes.find(n => n.orchestration?.id === view.orchestrationId);
       const first = view.edges.find(e => e.from === entry.id && e.to === "scope");
-      const offset = 128;
+      const progress = view === journey ? data.issueProgressPreview : null;
+      const offset = progress ? 234 : 128;
       const move = p => Array.isArray(p) ? [p[0], p[1] + offset] : p;
       view.height += offset;
       for (const n of view.nodes) n.y += offset;
@@ -411,10 +412,48 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
         edge(intakeSequence[1], intakeSequence[2], { caption: "Decision sealed" }),
         edge(intakeSequence[2], "scope", { out: "bottom", input: "top", caption: "Clear and current" }),
         edge(intakeSequence[2], "intake-security-hold", { type: "hold", caption: "Review required" }));
+      if (progress) {
+        const validator = intakeSequence[2];
+        const fromValidator = view.edges.find(e => e.from === validator && e.to === "scope");
+        const fromScope = view.edges.find(e => e.from === "scope" && e.to === "triage");
+        view.edges.splice(view.edges.indexOf(fromValidator), 1);
+        view.edges.splice(view.edges.indexOf(fromScope), 1);
+        view.nodes.push(
+          node("issue-progress", 595, 130, "Check Issue to PR Progress", "workflow",
+            "Verify earlier results", { width: 252 }),
+          node("bounded-triage", 918, 130, "Assess Preclassified Issue", "workflow",
+            "Use bounded issue evidence", { width: 226 }),
+        );
+        view.edges.push(
+          edge(validator, "issue-progress", { out: "bottom", input: "top", caption: "Clear and current" }),
+          edge("issue-progress", "scope", { out: "bottom", input: "left", caption: "Scope missing or stale" }),
+          edge("issue-progress", "bounded-triage", { caption: "Scope reused" }),
+          edge("issue-progress", "triage", { out: "bottom", input: "left", caption: "Reconcile prior delivery" }),
+          edge("scope", "bounded-triage", { out: "top", input: "bottom", caption: "Fresh scope passed" }),
+          edge("bounded-triage", "triage", { out: "right", input: "right", caption: "Full triage required" }),
+        );
+        for (const [outcome, destination] of Object.entries(progress.routes)) {
+          if (["scope", "triage", "full-triage"].includes(outcome)) continue;
+          const next = { "bug-verification": "bug", requirements: "requirements",
+            design: "design", breakdown: "breakdown" }[outcome];
+          view.edges.push(edge("issue-progress", next, { out: "bottom", input: "top", caption: "Triage reused" }));
+          view.routeMappings.push(route("issue-progress", destination, outcome, ["issue-progress", next]));
+          view.edges.push(edge("bounded-triage", next, { out: "bottom", input: "top", caption: "Verified triage" }));
+          view.routeMappings.push(route("bounded-triage", destination, outcome, ["bounded-triage", next]));
+        }
+        view.routeMappings.push(
+          route(validator, "check-issue-progress", "clear-current-assessment", [validator, "issue-progress"]),
+          route("issue-progress", names.scope, "scope", ["issue-progress", "scope"]),
+          route("issue-progress", "assess-preclassified-issue", "triage", ["issue-progress", "bounded-triage"]),
+          route("issue-progress", names.triage, "full-triage", ["issue-progress", "triage"]),
+        );
+      } else {
+        view.routeMappings.push(
+          route(intakeSequence[2], names.scope, "clear-current-assessment", [intakeSequence[2], "scope"]));
+      }
       view.routeMappings.push(
         route(intakeSequence[0], intakeSequence[1], "ready", intakeSequence.slice(0, 2)),
-        route(intakeSequence[1], intakeSequence[2], "sealed", intakeSequence.slice(1)),
-        route(intakeSequence[2], names.scope, "clear-current-assessment", [intakeSequence[2], "scope"]));
+        route(intakeSequence[1], intakeSequence[2], "sealed", intakeSequence.slice(1)));
     }
   }
   const views = { journey, ready, merge, manual, pr };

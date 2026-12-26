@@ -333,3 +333,8 @@ Bind Merge to the current default branch reported by GitHub, including during CI
 **Accepted.** Preserve the full Markdown and approved image attachments in assets bound to the original advisory and base revision. Give the design profile read-only repository and case tools. Transcribe screenshot text locally and suppress automatic public remediation status. A script removes the raw evidence before implementation receives the defensive plan. Keep the GitHub credential in the evidence workflow.
 
 A synthetic private GitHub draft established Markdown readback, pixel-only text readback through OCR and zero private output on the public issue. This qualifies screenshot text. See the [published adapter and verification record](../adapters/overcut/ADVISORY_EVIDENCE.md).
+
+
+## 050 · Reuse verified Issue to PR checkpoints after intake
+
+**Shadow.** A fresh authorized request runs the full intake security sequence. Only the current cleared instance can consider previously verified scope and bounded triage. Preserve separate fingerprints for proposal and repository guidance, and for triage evidence with discussion, labels and duplicate candidates. Use committed execution provenance and validated structured results from the same issue. Require ordinary workers when the store is unavailable or evidence is missing, ambiguous or changed. Keep Bug Verification and delivery side effects outside checkpoint reuse.

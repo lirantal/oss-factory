@@ -42,6 +42,7 @@ jobs:
           python3 scripts/test_ci_first.py
           python3 scripts/test_pr_delivery.py
           python3 scripts/test_intake_security.py
+          python3 scripts/test_issue_progress.py
           python3 scripts/rehearse_intake_release.py
           python3 scripts/test_fork_delivery.py
           python3 scripts/test_scanner.py
@@ -96,6 +97,9 @@ jobs:
       - run: python3 explorer/tests/build_test.py
       - run: python3 explorer/build.py
       - run: node explorer/tests/graph_test.cjs
+      - run: |
+          python3 explorer/build.py --issue-progress --output fac-out/issue-progress-explorer
+          node explorer/tests/issue_progress_test.cjs
       - uses: actions/upload-artifact@v7
         if: github.event_name == 'pull_request'
         with:
@@ -111,6 +115,7 @@ jobs:
             fac-out/explorer/
             fac-out/review-severity/summary.md
             fac-out/review-severity/explorer/
+            fac-out/issue-progress-explorer/
           if-no-files-found: error
       - name: Report a blocked plan after attaching the preview
         if: steps.plan.outputs.status == '2'
