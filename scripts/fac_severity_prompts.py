@@ -105,11 +105,15 @@ def compose(bundle, policy, skill_body):
             '2. Only if `chunks_created` is "no" AND both counts are zero AND the chunk list is empty:')
     replace(submit, '   - Delegate to the **Code Reviewer** agent with the following instruction:',
             ["   - Delegate once to Code Reviewer. Call `", {"slot": "submit-review"},
-             "` exactly once with APPROVE for a verified empty review. Return the confirmed reviewId and event. "
-             "If submission fails, return the error only."])
+             "` exactly once with the event selected by the factory authorship flag. For false, explicitly pass "
+             "event APPROVE, even when an earlier thread is still open. For true, explicitly pass event COMMENT. "
+             "Pass the literal flag, event, repository, PR number, checked-out SHA, and receipt marker to the delegate. "
+             "Read back the submitted review from GitHub and return the confirmed reviewId, event and commit. "
+             "An unexpected event is a blocked review. Do not substitute a COMMENT when APPROVE fails."])
     replace(submit, "   - After the delegation returns,",
             ["   - Require a successful submission and review ID. Use the `", {"slot": "task-completed"},
-             "` tool to return the reviewed head, reviewId, event APPROVE and an empty findings list."])
+             "` tool to return the reviewed head, reviewId, the confirmed event and an empty findings list. "
+             "If the recorded event or commit differs from the expected value, report the mismatch and stop."])
     replace(submit, "   - **Fallback**:", ["   - Use `", {"slot": "list-scratchpads"},
             "` to verify the named chunks. Never substitute chunks from a different review."])
     replace(submit, "   - If line resolution returned", "   - For a missing diff file follow Case 2 below.")

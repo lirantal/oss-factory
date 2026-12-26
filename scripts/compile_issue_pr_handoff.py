@@ -41,8 +41,10 @@ APP_REVIEW = (
     "Factory authorship verified: {{outputs.checkout-pr-head.output.factoryAuthored}}. If true, the factory authored "
     "this PR. GitHub does not allow an author to approve or request changes on their own PR. "
     "On this path submit one COMMENT review, including for verified empty findings. Apply this event "
-    "rule wherever the instructions below select APPROVE or REQUEST_CHANGES. A clean result requires "
-    "a confirmed review ID and an empty findings list. Preserve blocking findings. End the review body "
+    "rule wherever the instructions below select APPROVE or REQUEST_CHANGES. For a verified false flag, "
+    "publish a clean review as APPROVE even with earlier open discussions. Stop on missing or ambiguous "
+    "authorship. A clean result requires a confirmed review ID and an empty findings list. Preserve "
+    "blocking findings. End the review body "
     "with this exact receipt line: <!-- fac-review {{outputs.checkout-pr-head.output.receipt}} -->.\n\n"
 )
 BUILDER_ASSIGN = (
@@ -147,6 +149,8 @@ def candidates():
         for before, after in replacements:
             current = after.replace('"16"', f'"{observed["verify-ci"]["number"]}"')
             current = current.replace('"19"', f'"{observed["deliver-fork-fix"]["number"]}"')
+            current = current.replace('"12") if', f'"{observed["fix-review-comments"]["number"]}") if')
+            current = current.replace("'12'),'deliver-fix'", f"'{observed['fix-review-comments']['number']}'),'deliver-fix'")
             if after not in step["params"]["script"] and current not in step["params"]["script"]:
                 step["params"]["script"] = update(step["params"]["script"], before, after)
     return documents

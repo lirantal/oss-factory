@@ -72,20 +72,27 @@ def merge_outcome(reader):
     require(len(steps) >= 2 and steps[-1]["workflowId"] == FINAL
             and steps[-1]["runId"] == os.environ["AGENT_RUN_ID"]
             and all(b["causedByStepIds"] == [a["id"]] for a, b in zip(steps, steps[1:])))
-    before = steps[-2]
-    kind = before["workflowId"]
-    if kind == FINAL:
-        require(len(steps) >= 4 and steps[-3]["workflowId"] == REVIEW)
+    at = len(steps) - 2
+    before = steps[at]
+    if before["workflowId"] == FINAL:
         result = output(reader, before, MERGE_FINAL_VERSION, "verify-and-merge")
         require(result["status"] == "waiting" and result["head"] == os.environ["INTAKE_EXPECTED_HEAD"])
-        before = steps[-3]
-        kind = REVIEW
-        gate = steps[-4]
-    elif kind == REVIEW:
-        require(len(steps) >= 3)
-        gate = steps[-3]
+        at -= 1
+        before = steps[at]
+    kind = before["workflowId"]
+    if kind == FIX and before["runStatus"] == "Completed":
+        fix = output(reader, before, MERGE_REVIEW_FIX_VERSION, "deliver-fix")
+        if fix["status"] == "no-changes":
+            expected = os.environ["INTAKE_EXPECTED_HEAD"]
+            require(at >= 2 and fix["reviewedHead"] == fix["preparedHead"] == expected)
+            at -= 1
+            before = steps[at]
+            require(before["workflowId"] == REVIEW)
+            kind = REVIEW
     if kind == REVIEW:
-        require(before["runStatus"] == "Completed" and gate["workflowId"] == VERIFY)
+        require(at >= 1 and before["runStatus"] == "Completed")
+        gate = steps[at - 1]
+        require(gate["workflowId"] == VERIFY)
         evidence = output(reader, gate, MERGE_CI_VERSION, "verify")
         require(evidence["status"] == "green" and evidence["head"] == os.environ["INTAKE_EXPECTED_HEAD"])
         return evidence
@@ -109,11 +116,6 @@ def merge_outcome(reader):
             elif reasons & {"evidence-unavailable", "handoff-unavailable", "assessment-unavailable"}:
                 message = "Intake security could not verify its evidence or assessment receipt."
         return {"blocked": message}
-    if kind == FIX and before["runStatus"] == "Completed":
-        evidence = output(reader, before, MERGE_REVIEW_FIX_VERSION, "deliver-fix")
-        if evidence["status"] == "no-changes":
-            return {"blocked": "The review fixer produced no new commit. Check the open review threads "
-                               "and the fresh bot approval required for merge."}
     if kind in (FIX, REPAIR, FORK):
         return {"blocked": "The factory could not verify delivery of the proposed fix."}
     if kind == SCOPE:

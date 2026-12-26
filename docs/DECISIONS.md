@@ -362,3 +362,7 @@ Keep v15 scope and triage receipts compatible during the supervisor rollout. Ove
 ## Reassess verified factory fixes within PR to Merge
 
 **Accepted.** A successful delivery receipt from a pinned fixer or fork-delivery worker allows the current Merge request to reassess that exact commit. Reuse the original scope only while the PR metadata, branch identities, base commit and authorization still match. CI validates the causal delivery and intake receipts before approving a run. The final verifier requires a green CI receipt for the current head and checks the live approval and branch rules again. A changed description, unrecognized push or new authorization requires a fresh request until there is a trusted receipt that covers that change. Report blocked and merged outcomes from the final verifier with fixed public reasons.
+
+## Reconcile review threads across delivery runs
+
+**Accepted.** A clean review selects an approval for PRs authored by others and confirms the recorded event and head on GitHub. A no-change fixer may reconcile an earlier bot thread when a deterministic CI worker recovers the exact historical delivery and records a receipt on the same PR. The fixer matches the original review, parent and delivered head, requires fresh green CI and bot approval, and checks the change and live discussion before resolving. The final worker requires a current-instance approval and independently checks for unresolved threads.

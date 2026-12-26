@@ -65,7 +65,7 @@ def compile_fixer(original, script):
     report["instruction"] = report["instruction"].split(marker)[0] + marker + (
         " For status pushed require independent confirmation of the prepared SHA on this PR. "
         "For status no-changes only, the following numeric root comment IDs are eligible for inspection "
-        "after an earlier fork delivery: {{outputs.checkout-pr-head.output.forkInspection}}. "
+        "after a verified earlier factory delivery: {{outputs.checkout-pr-head.output.forkInspection}}. "
         "An empty or missing list permits no resolution on no-changes. Match each ID to exactly one "
         "live root. Require the reviewed SHA still on the open PR, fresh factory approval and green CI "
         "on that exact SHA. Inspect the parent-to-head diff and actual current code. Only resolve if "

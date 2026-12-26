@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 
 from compile_review import ROOT
 from compile_pr_delivery import candidates
-from compile_pr_merge_intake import candidates as reassessment_candidates
+from compile_review_reconciliation import build_release as reconciliation_candidates
 from fac_environment import resolve
 from pr_delivery_candidate import AUTHORIZE, FINAL, VERIFY, final_merge, render_ci
 
@@ -66,7 +66,10 @@ github() {
     "GET $repo/issues/2/events?per_page=100&page=1")
       echo '[{"id":1,"event":"labeled","label":{"name":"pr-to-merge-authorized"},"actor":{"login":"lirantal","type":"User"},"created_at":"2026-01-01"}]' > "$response" ;;
     "GET $pull/reviews?per_page=100&page=1")
-      jq -nc --arg sha "$head" '[{id:1,user:{login:"overcut-ai[bot]",type:"Bot"},state:"APPROVED",commit_id:$sha,submitted_at:"2026-01-02"}]' > "$response" ;;
+      review_key=$(printf '%s/%s' "$ORCHESTRATION_INSTANCE_ID" "$head" | sha256sum)
+      event=APPROVED
+      if [[ "$CASE" == comment-only ]]; then event=COMMENTED; fi
+      jq -nc --arg sha "$head" --arg event "$event" --arg marker "<!-- fac-review ${review_key%% *} -->" '[{id:1,user:{login:"overcut-ai[bot]",type:"Bot"},state:$event,commit_id:$sha,submitted_at:"2026-01-02",body:$marker}]' > "$response" ;;
     "POST $api/graphql")
       jq -nc --arg sha "$head" '{data:{repository:{pullRequest:{headRefOid:$sha,reviewDecision:"APPROVED",reviewThreads:{nodes:[],pageInfo:{hasNextPage:false}}}}}}' > "$response" ;;
     "GET $repo/commits/$head/check-runs?per_page=100&filter=latest&page=1")
@@ -113,6 +116,7 @@ def run(directory, script, case, branch, *, authorized=False):
     env = dict(PATH=os.environ["PATH"], REQUEST_REPO="demo/project", REQUEST_ACTOR="writer",
                REQUEST_ACTOR_TYPE="User", REQUEST_PR="2", REQUEST_LABEL="",
                PR_REPO="demo/project", PR_NUMBER="2", GITHUB_ISSUE_AUTOMATION_TOKEN="fixture",
+               ORCHESTRATION_INSTANCE_ID="fixture-instance",
                OC_OUTPUT_FILE="output", PULL=json.dumps(pr), CASE=case)
     result = subprocess.run(["bash", "-c", script], env=env, cwd=directory,
                             capture_output=True, text=True, timeout=15)
@@ -145,19 +149,21 @@ with TemporaryDirectory() as directory:
             assert payload["sha"] == "a"*40 and payload["merge_method"] == "merge"
             assert "release/stable" in (writes.parent / "comments").read_text()
 
-workers, _, _ = reassessment_candidates()
+workers, _, _ = reconciliation_candidates()
 reassessed = workers[FINAL]["workflow"]["definition"]["steps"][0]["params"]["script"]
 reassessed = reassessed[:reassessed.index("github() {")] + merge_stub + reassessed[reassessed.index("get() {"):]
 reassessed = mock + reassessed.replace("python3 -I - <<'LINEAGE'", "mock_lineage <<'LINEAGE'")
 reassessed = reassessed.replace("python3 -I - <<'INTAKE'", "mock_intake <<'INTAKE'")
 with TemporaryDirectory() as directory:
-    for case, expected in (("held", "blocked"), ("assessed", "merged")):
+    for case, expected in (("held", "blocked"), ("comment-only", "blocked"), ("assessed", "merged")):
         process, output, writes = run(Path(directory) / case, reassessed, case, "release/stable", authorized=True)
         assert process.returncode == 0 and output["status"] == expected, (output, process.stderr)
         comment = json.loads((writes.parent / "comments").read_text())["body"]
         assert "**PR to Merge · " + expected + "**" in comment
         if case == "held":
             assert "Intake security could not clear the current revision." in comment and not writes.exists()
+        elif case == "comment-only":
+            assert "approval" in comment and not writes.exists()
         else:
             assert "d" * 40 in comment and json.loads(writes.read_text())["sha"] == "a" * 40
 
