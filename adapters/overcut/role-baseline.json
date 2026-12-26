@@ -77,6 +77,10 @@
     "advisory-private-designer": {
       "binding": "accee8c381dd094d7cbd33d256504cbae633eadeb3ce8d3e9318ae269a715c24",
       "sha256": "2606ee5d3b652c7532f576d8344471be7e572d8b9d2be88f91685cd0ae347856"
+    },
+    "issue-triage-checkpoint-assessor": {
+      "binding": "096c6966be0d9c83877c3d060bd7b101ba089feed2e6083f1ed679b40b349cad",
+      "sha256": "0319d32aa527ee7ce116ba00707166818dd12800bbbd125f23932499c09941ba"
     }
   },
   "workflows": {
@@ -235,6 +239,14 @@
     "validate-intake-security": {
       "binding": "9ac1760f518dd3a0279e2004e0902d6286868b7b6722842ee56b6d0db10c6d1d",
       "sha256": "3e7ed5ddce831234cfe9bda1fae11b86cf0d1189d9228a3d174954234e98b425"
+    },
+    "check-issue-progress": {
+      "binding": "9b01072003da462c3028002b29fe5a9b9ccc65cbf2dcaba3d24d4b683a3553d0",
+      "sha256": "4f4e247347b322e47f558463e802ebabdd309754a5d6ea87eb4d2196a9e06a69"
+    },
+    "assess-preclassified-issue": {
+      "binding": "eeabb21df10e31c710185a41d572ec19e24878a1cb2b45d95263ad70ca2d26d0",
+      "sha256": "cb2d63fc3eb694e8ebac704c761306d21d5ad3f905bf8de7c10f5e2571600901"
     }
   },
   "orchestrations": {
@@ -243,8 +255,8 @@
       "sha256": "f5cfc1dddb8ad00725bd35733fd70fac3d9ae1209a5fcea6eaf55f17ff785952"
     },
     "issue-to-pr-implementation": {
-      "binding": "ce09abaf1ad9c535034aafc823beb2414a79d96f27a3a9ca8677a7f6e557bf70",
-      "sha256": "11ef73f7a17d07bb7fb9b3c4bb284f1a06cde068a9457c47f55de53a9ffc8a4a"
+      "binding": "c60f0cc3f4fd092f6ada00a587be9bf081feb1fc9fc0edae00e9edfb74fa1725",
+      "sha256": "af49f42832ef50b1de34b80ceb1fd327bca668f1de2d69b9a18cbe19973e9007"
     },
     "pr-to-ready": {
       "binding": "aa30e274a9d8edfdafe2e2d2a75d9ab22a29eef6ef478a836d92a4c80b3b3c9e",

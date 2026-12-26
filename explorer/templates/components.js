@@ -19,6 +19,8 @@ window.factoryComponents = (() => {
     "advisory-fixed-version": ["Affected package and verified release", "Record its patched version."],
     "advisory-publish": ["CVE and verified release", "Publish the advisory."],
     "advisory-thank": ["Published advisory and merged PR", "Thank the reporter with the PR link."],
+    "check-issue-progress": ["Current clear intake receipt and versioned execution history", "Resume with verified scope or triage, or run the first missing step"],
+    "assess-preclassified-issue": ["Bounded current issue and duplicate evidence", "Verified next step or full triage"],
     "github-issue-intake": ["Event sender, request and issue history", "Skip security-advisory-tracking issues. Check writer access. Apply a trusted label only on a verified Issue to PR request."],
     "authorize-pr-to-ready": ["PR, event sender and target access", "Apply the Ready handoff label if eligible. This grants no merge authority."],
     "authorize-pr-to-merge": ["PR, sender, target access and base branch", "Apply the Merge handoff label only for an eligible request on the configured target branch."],

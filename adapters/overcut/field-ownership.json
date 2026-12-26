@@ -1212,6 +1212,76 @@
       "key": "advisory-private-designer",
       "path": "/secrets",
       "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "issue-triage-checkpoint-assessor",
+      "path": "/name",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "issue-triage-checkpoint-assessor",
+      "path": "/description",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "issue-triage-checkpoint-assessor",
+      "path": "/baseAgentType",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "issue-triage-checkpoint-assessor",
+      "path": "/modelKey",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "issue-triage-checkpoint-assessor",
+      "path": "/additionalInstructions",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "issue-triage-checkpoint-assessor",
+      "path": "/availableTools",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "issue-triage-checkpoint-assessor",
+      "path": "/skills",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "issue-triage-checkpoint-assessor",
+      "path": "/mcpServers",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "issue-triage-checkpoint-assessor",
+      "path": "/secrets",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "assess-preclassified-issue",
+      "path": "/workflow/definition/steps",
+      "mode": "shadow"
     }
   ]
 }

@@ -232,7 +232,9 @@ class IssueProgress(TestCase):
         old = read(ADAPTER / f"orchestrations/{PARENT}.json")["orchestration"]["definition"]
         new = self.docs[f"orchestrations/{PARENT}"]["orchestration"]["definition"]
         self.assertEqual(old["entryTriggers"], new["entryTriggers"])
-        self.assertEqual(old["allowedWorkflows"], new["allowedWorkflows"][:-2])
+        self.assertEqual([row for row in old["allowedWorkflows"]
+                          if row["name"] not in {"Check Issue to PR Progress", "Assess Preclassified Issue"}],
+                         new["allowedWorkflows"][:-2])
         self.assertEqual(old["instructions"].split("Only status=clear")[0],
                          new["instructions"].split("Only status=clear")[0])
         self.assertEqual(set(self.docs), {f"orchestrations/{PARENT}", "workflows/check-issue-progress",

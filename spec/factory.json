@@ -208,7 +208,7 @@
     },
     {
       "key": "OVERCUT_FORK_DELIVERY_TOKEN",
-      "scope": "Owner access with three reads allowed by the delivery script"
+      "scope": "Owner access. Scoped scripts limit runtime calls to history reads."
     },
     {
       "key": "GITHUB_CI_AUTOMATION_TOKEN",
@@ -1475,6 +1475,48 @@
       "credentials": [
         "GITHUB_INTAKE_SECURITY_READ_TOKEN"
       ]
+    },
+    "check-issue-progress": {
+      "name": "Check Issue to PR Progress",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "progress",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "OVERCUT_FORK_DELIVERY_TOKEN"
+      ]
+    },
+    "assess-preclassified-issue": {
+      "name": "Assess Preclassified Issue",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "snapshot",
+          "kind": "script"
+        },
+        {
+          "key": "assess",
+          "kind": "agent"
+        },
+        {
+          "key": "verify",
+          "kind": "script"
+        }
+      ],
+      "agents": [
+        "issue-triage-checkpoint-assessor"
+      ],
+      "stepAgents": {
+        "assess": [
+          "issue-triage-checkpoint-assessor"
+        ]
+      },
+      "credentials": []
     }
   },
   "orchestrations": {
@@ -1656,10 +1698,12 @@
         "code-review",
         "fix-review-comments",
         "snyk-evo-verify-security-fix",
-        "assess-repository-scope"
+        "assess-repository-scope",
+        "check-issue-progress",
+        "assess-preclassified-issue"
       ],
       "limits": {
-        "maxSteps": 19,
+        "maxSteps": 21,
         "maxRepeatsPerWorkflow": 3,
         "maxActiveInstances": 25,
         "idleTimeoutHours": 24,
@@ -1681,7 +1725,7 @@
         },
         {
           "from": "validate-intake-security",
-          "to": "assess-repository-scope",
+          "to": "check-issue-progress",
           "when": "clear-current-assessment"
         },
         {
@@ -1753,6 +1797,71 @@
           "from": "code-review",
           "to": "snyk-evo-verify-security-fix",
           "when": "marked-paperlens-remediation"
+        },
+        {
+          "from": "check-issue-progress",
+          "to": "assess-repository-scope",
+          "when": "scope"
+        },
+        {
+          "from": "check-issue-progress",
+          "to": "assess-preclassified-issue",
+          "when": "triage"
+        },
+        {
+          "from": "check-issue-progress",
+          "to": "automated-ticket-triage",
+          "when": "full-triage"
+        },
+        {
+          "from": "check-issue-progress",
+          "to": "bug-verification",
+          "when": "bug-verification"
+        },
+        {
+          "from": "check-issue-progress",
+          "to": "generate-technical-design-proposal",
+          "when": "design"
+        },
+        {
+          "from": "check-issue-progress",
+          "to": "generate-requirements",
+          "when": "requirements"
+        },
+        {
+          "from": "check-issue-progress",
+          "to": "break-down-ticket",
+          "when": "breakdown"
+        },
+        {
+          "to": "assess-preclassified-issue",
+          "when": "verified-in-scope-bounded-triage",
+          "from": "assess-repository-scope"
+        },
+        {
+          "to": "automated-ticket-triage",
+          "when": "full-triage",
+          "from": "assess-preclassified-issue"
+        },
+        {
+          "to": "bug-verification",
+          "when": "bug-verification",
+          "from": "assess-preclassified-issue"
+        },
+        {
+          "to": "generate-technical-design-proposal",
+          "when": "design",
+          "from": "assess-preclassified-issue"
+        },
+        {
+          "to": "generate-requirements",
+          "when": "requirements",
+          "from": "assess-preclassified-issue"
+        },
+        {
+          "to": "break-down-ticket",
+          "when": "breakdown",
+          "from": "assess-preclassified-issue"
         }
       ]
     },
@@ -3002,6 +3111,12 @@
       "name": "Advisory Private Designer",
       "usedBy": [
         "advisory-remediation"
+      ]
+    },
+    "issue-triage-checkpoint-assessor": {
+      "name": "Issue Triage Checkpoint Assessor",
+      "usedBy": [
+        "assess-preclassified-issue"
       ]
     }
   },

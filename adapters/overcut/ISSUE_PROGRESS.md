@@ -1,6 +1,6 @@
-# Issue to PR checkpoint candidate
+# Issue to PR checkpoints
 
-This draft uses native run history as the checkpoint store. It changes Issue to PR routing and adds two workers and one tool-free role. It leaves the authorization and intake security definitions untouched, including their triggers, assets, credential bindings and receipt consumption. PR delivery and standalone callers keep their published definitions.
+Issue to PR v15 uses native run history as the checkpoint store. The release adds Check Issue to PR Progress v2, Assess Preclassified Issue v2 and one tool-free role. It leaves the authorization and intake security definitions untouched, including their triggers, assets, credential bindings and receipt consumption. PR delivery and standalone callers keep their published definitions.
 
 Generate drafts and the guided preview:
 
@@ -21,7 +21,7 @@ Only exact command-only comments from GitHub users and exact platform boilerplat
 
 ## Deployment prerequisites
 
-Keep this release in shadow until a maintainer authorizes deployment. Do not install preview IDs. Register the new role and two inactive workflows, then render reviewed drafts with `--bindings` using their real IDs and the exact version numbers planned or observed:
+For a new deployment, use reviewed drafts with the real Overcut IDs. Register the new role and two inactive workflows, then render reviewed drafts with `--bindings` using their real IDs and the exact version numbers planned or observed:
 
 ```json
 {
@@ -29,7 +29,8 @@ Keep this release in shadow until a maintainer authorizes deployment. Do not ins
   "triage": "<Bounded triage workflow ID>",
   "agent": "<Bounded assessor role ID>",
   "parentVersion": 15,
-  "versions": {"collect": 4, "assess": 1, "validate": 4, "progress": 1, "triage": 1}
+  "versions": {"collect": 4, "assess": 1, "validate": 4, "progress": 2, "triage": 2},
+  "historySecret": "OVERCUT_FORK_DELIVERY_TOKEN"
 }
 ```
 
@@ -41,4 +42,6 @@ The current factory explicitly reuses the existing Vault entry `OVERCUT_FORK_DEL
 
 Missing credentials or unreadable history fall back to ordinary scope. Issue comments and agent prose cannot select a historical source or API destination.
 
-Check the runtime metadata, provider paging, output interpolation and isolation on a disposable issue before enabling production reuse. Exercise a scope-only checkpoint, a complete checkpoint, a stale issue, a changed duplicate candidate, an unauthorized request, and a denied intake. Verify a repeated run performs no extra label or PR writes. For existing issue instances reconcile ownership and the authorization label before retrying. This draft does not rearm an existing handoff label. Roll back by republishing the previous Issue to PR orchestration; the new workers have deliberately impossible standalone triggers. After any approved rollout, sync the published definitions and version bindings together.
+Check the runtime metadata, provider paging, output interpolation and isolation on a disposable issue before enabling production reuse. Exercise a scope-only checkpoint, a complete checkpoint, a stale issue, a changed duplicate candidate, an unauthorized request, and a denied intake. Verify a repeated run performs no extra label or PR writes. For existing issue instances reconcile ownership and the authorization label before retrying. Remove any leftover handoff label after reconciling the active instance so a fresh command can emit a new label event. Roll back by republishing the previous Issue to PR orchestration; the new workers have deliberately impossible standalone triggers. After any approved rollout, sync the published definitions and version bindings together.
+
+The production Vault smoke run verified the four history reads. A new issue retry is required to verify checkpoint reuse end to end. [Overcut smoke run](https://app.overcut.ai/cmw9m5slf00ed3s4ajf9ip0im/cmw9m5t5h00ep3s4azldg5b48/runs/cmy4c6kud000001m60fume9a2)

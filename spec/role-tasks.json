@@ -293,6 +293,13 @@
         "kind": "agent",
         "role": "intake-security-assessor"
       }
+    ],
+    "assess-preclassified-issue": [
+      {
+        "key": "assess",
+        "kind": "agent",
+        "role": "issue-triage-checkpoint-assessor"
+      }
     ]
   }
 }
