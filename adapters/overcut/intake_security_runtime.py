@@ -74,8 +74,38 @@ def advisory_evidence(get, target, env, *, collect=False):
     return evidence.result()
 
 
+# Only fixed successful notifications from the installed Overcut app are ignored
+# when binding a snapshot. Any free-form workflow summary is still evidence.
+INTAKE_STATUS = re.compile(
+    r'<!-- overcut:workflow-status-comment -->\n'
+    r'### Completed Working on "(?:Collect Intake Security Evidence|Assess Intake Security|'
+    r'Validate Intake Security Assessment)"\n\n'
+    r'✅ Workflow completed successfully\.\n\n---\n'
+    r'👉 \[View complete log\]\(https://app\.overcut\.ai/r/[0-9a-f-]{36}\)'
+)
+
+
+def intake_status_comment(row):
+    author = row.get("user") or {}
+    app = row.get("performed_via_github_app") or {}
+    body = row.get("body")
+    return (author.get("id") == 214991067 and author.get("type") == "Bot"
+            and app.get("id") == 1367736 and isinstance(body, str)
+            and INTAKE_STATUS.fullmatch(body) is not None)
+
+
 def intake_snapshot(env):
-    get = intake_getter(env["REPO"])
+    github = intake_getter(env["REPO"])
+
+    def get(path):
+        rows = github(path)
+        if re.fullmatch(r"/issues/[1-9][0-9]*/comments\?per_page=[1-9][0-9]*", path):
+            # Preserve the incomplete-history hold even if filtering would hide the full page.
+            require_intake(isinstance(rows, list) and len(rows) < INTAKE_LIMITS["commentsPerSurface"])
+            return [row for row in rows if not intake_status_comment(row)]
+        return rows
+
+    event = env["EVENT"]
     if env["LABEL"] in WAITS.values() or env["COMMAND"].strip().startswith("/advisory-intake "):
         target = ADVISORY_TARGETS.get(env["REPO"])
         require_intake(env["TYPE"] == "User" and target and not env["PR"], "unverified-request")
@@ -83,9 +113,20 @@ def intake_snapshot(env):
             get, target, dict(env, BODY=env["COMMAND"], COMMENT=env["COMMENT_ID"]), collect=True)
         identity.update(kind="advisory", number=int(env["ISSUE"]))
     else:
-        require_intake(env["LABEL"] in PUBLIC_LABELS and env["EVENT"], "unverified-request")
-        public_bind()
-        authorize()
+        require_intake(env["LABEL"] in PUBLIC_LABELS, "unverified-request")
+        try:
+            public_bind()
+            # Overcut can omit its delivery ID for a genuine label trigger.
+            # Recover the provider request only for the original label entry.
+            if not event:
+                expected_event = "pull_request_labeled" if kind == "pr" else "issue_labeled"
+                require_intake(env.get("REVIEW_EVENT") == expected_event
+                               and not env["COMMAND"] and not env["COMMENT_ID"], "unverified-request")
+            authorize()
+        except Hold:
+            raise IntakeReview("unverified-request") from None
+        require_intake(re.fullmatch(r"label-[1-9][0-9]*", request_key), "unverified-request")
+        event = event or request_key
         item, _ = current()
         initial = revision(item)
         evidence = public_evidence(get, kind, num, item, collect=True)
@@ -94,7 +135,7 @@ def intake_snapshot(env):
         identity = dict(revision=initial, kind=kind, number=int(num),
                         head=item["head"]["sha"] if kind == "pr" else None,
                         base=item["base"]["sha"] if kind == "pr" else None)
-    identity.update(repository=env["REPO"], event=env["EVENT"])
+    identity.update(repository=env["REPO"], event=event)
     result = evidence.result()
     if result["status"] == "review":
         return result

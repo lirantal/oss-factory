@@ -9,6 +9,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTER = ROOT / "adapters/overcut"
 sys.path.insert(0, str(ADAPTER))
+from pr_delivery_candidate import VALIDATE, release_baseline
 from review_severity_pins import FORK, SCOPE, VERIFY, qualify, rebind
 
 LABELS = ("issue-to-pr-authorized", "pr-to-ready-authorized", "pr-to-merge-authorized")
@@ -401,12 +402,72 @@ def candidates(bindings=None):
     return docs
 
 
+ISSUE_PARENT = "issue-to-pr-implementation"
+ISSUE_OUTCOME = """When a required worker fails or its validated result is missing, record the
+terminal outcome as blocked. Lead with “Blocked — no pull request confirmed” if no PR
+was confirmed, or include the existing PR link and say which requirement is blocked.
+Include the failed workflow and step, a safe reason if available, and its run link.
+A successful implementation requires a confirmed PR URL and the required checks.
+Keep verified closures and intentional non-implementation outcomes distinct.
+"""
+
+
+def recovery_candidates(versions=None):
+    """Refresh only the published scripts and their pinned delivery consumers."""
+    index = read(ADAPTER / "index.json")
+    policy = read(ROOT / "spec/intake-security.json")
+    registration = read(ADAPTER / "intake-registration.json")
+    before = release_baseline(ROOT, index)
+    changed = (VALIDATE, VERIFY, FORK)
+    if versions is None:
+        versions = {key: before[key] + 1 for key in changed}
+    if set(versions) != set(changed) or any(type(v) is not int or v <= before[k] for k, v in versions.items()):
+        raise ValueError("Supply increasing validator, Verify CI and fork delivery versions")
+    refreshed = scanner(policy, index, registration["agentId"])
+    result = {}
+    for phase in ("collect", "validate"):
+        key = policy["workflows"][phase]["key"]
+        step, = policy["workflows"][phase]["steps"]
+        export = workflow(index, key)
+        params = step_script(export, step)
+        rendered = step_script(refreshed[key], step)
+        if params["env"] != rendered["env"]:
+            raise ValueError(f"Unexpected trigger binding for {key}")
+        params["script"] = rendered["script"]
+        result[f"workflows/{key}"] = export
+
+    consumers = {VERIFY: workflow(index, VERIFY), FORK: workflow(index, FORK)}
+    params = {key: step_script(consumers[key], step)
+              for key, step in ((VERIFY, "verify"), (FORK, "deliver"))}
+    ids = {key: row["sourceId"] for section in ("workflows", "orchestrations")
+           for key, row in index[section].items()}
+    scripts = rebind({key: item["script"] for key, item in params.items()}, ids, before, before | versions)
+    for key, item in params.items():
+        item["script"] = scripts[key]
+    params[VERIFY]["script"] = replace(params[VERIFY]["script"],
+        f"    assessed=output(reader,risk,'{before[VALIDATE]}',\"inspect\")",
+        f"    assessed=output(reader,risk,'{versions[VALIDATE]}',\"inspect\")")
+    result.update({f"workflows/{key}": doc for key, doc in consumers.items()})
+
+    parent = read(ADAPTER / index["orchestrations"][ISSUE_PARENT]["file"])
+    parent["orchestration"]["definition"]["instructions"] += "\n" + ISSUE_OUTCOME
+    result[f"orchestrations/{ISSUE_PARENT}"] = parent
+    return result
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--bindings", type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--bindings", type=Path)
+    mode.add_argument("--recovery", action="store_true")
+    parser.add_argument("--versions", type=Path)
     parser.add_argument("--output", type=Path, default=ROOT / "fac-out/intake-security")
     args = parser.parse_args()
-    for key, doc in candidates(read(args.bindings) if args.bindings else None).items():
+    if args.versions and not args.recovery:
+        parser.error("--versions requires --recovery")
+    docs = (recovery_candidates(read(args.versions) if args.versions else None) if args.recovery
+            else candidates(read(args.bindings) if args.bindings else None))
+    for key, doc in docs.items():
         path = args.output / (key + ".json")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(doc, indent=2) + "\n")
