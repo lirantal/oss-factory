@@ -25,7 +25,7 @@ def require_fresh_bug(instructions):
     updated = instructions[:start] + RULE.rstrip() + instructions[finish:]
     return updated.replace(
         "For every other case honor the existing Automated Ticket Triage result and routes.",
-        "Treat Automated Ticket Triage's recommendation as advisory. For every actionable bug "
+        "Treat Automated Ticket Triage's recommendation as advisory. For every actionable bug\n"
         "or regression the mandatory current-instance Bug Verification rule takes precedence.",
     )
 
