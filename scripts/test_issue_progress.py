@@ -32,6 +32,8 @@ class Reader:
                 if not live_only or row["status"] in {"Active", "Queued", "WaitingForDecision", "WaitingForHuman"}]
 
     def add_output(self, step, version, name, value):
+        if isinstance(version, tuple):
+            version = version[-1]
         run = step["runId"]
         provider_step = run + "-" + name
         receipt = dict(id=provider_step, runId=run, stepId=name, action="script.run", status="Completed",

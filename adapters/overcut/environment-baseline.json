@@ -8,23 +8,23 @@
   ],
   "activeVersions": {
     "workflows": {
-      "code-review": "cmxypdi3y00ax10nrpa1ott9e",
+      "code-review": "cmy4fpwid002u5nwkpopz3p7c",
       "automated-ticket-triage": "cmy18498e001e11r4qa64vswh",
-      "create-pr-from-design": "cmy184e7h001jvagvjrqt9pvt",
+      "create-pr-from-design": "cmy4fpvqy002r5nwkxplugzzx",
       "generate-requirements": "cmxueq8z400354ghajmafl8pf",
       "auto-root-cause-analysis": "cmy19srhh004hf33gcfm9egxn",
-      "fix-review-comments": "cmy0gg6j800sjtmiwvaotmjdh",
+      "fix-review-comments": "cmy4fpxd5003kg2nsyc8xuxl0",
       "generate-technical-design-proposal": "cmxuf32m7003d4ghallloy06d",
       "break-down-ticket": "cmxuf370o003t14kyeao0g972",
       "snyk-evo-scan-merged-code": "cmxupd8q9008i14kyc4qxueen",
       "snyk-evo-verify-security-fix": "cmxupdpcy008lukqmcat1lbt0",
-      "github-issue-intake": "cmy22owox00fkce68vnz5ndp2",
+      "github-issue-intake": "cmy4fpv7q002ay8xdt6xd9m06",
       "authorize-pr-to-ready": "cmxrlcyrc03ju54k1ukz3jn6c",
       "authorize-pr-to-merge": "cmy3dh8z3004x13tiuk6cp02a",
       "verify-and-merge-pr-to-main": "cmy3dh89d004shx2k8mwpd5cx",
-      "assess-repository-scope": "cmy3dh59y004j7cze9fyvhhwn",
-      "deliver-fork-fix": "cmy4ajtt70017g2nswpkll9n2",
-      "verify-ci": "cmy4aju1g001ag2nsm8dg00my",
+      "assess-repository-scope": "cmy4fpukk0027y8xd26rt9vpb",
+      "deliver-fork-fix": "cmy4fpsav003eg2nsjfbguxm6",
+      "verify-ci": "cmy4fpriy003bg2nssvmvgfvw",
       "fix-ci-failures": "cmy3dh613004m7czef0qn25qx",
       "bug-verification": "cmy2tsv3g003osue2q459ri5h",
       "advisory-bind": "cmy3c1q3n003g7czeozdytqp5",
@@ -47,8 +47,8 @@
       "collect-intake-security": "cmy4ajuim000gy8xdwu4gkm3e",
       "assess-intake-security": "cmy3c1ntc003d7cze8enqzmd8",
       "validate-intake-security": "cmy4aju9i000dy8xd9kgcnfjh",
-      "check-issue-progress": "cmy4ca2ea001c5nwknabuodjp",
-      "assess-preclassified-issue": "cmy4ca3gn001f5nwkgdrcwl60"
+      "check-issue-progress": "cmy4fpt1g002o5nwkv9kuldt7",
+      "assess-preclassified-issue": "cmy4fpttc003hg2nsujn3thgm"
     },
     "orchestrations": {
       "pr-to-merge": "cmy3dhaf8005313tiskdmfkgm",
@@ -81,6 +81,6 @@
     "credentials": "b4f3e10b592c9aac39f82b98636a921510b84b39d7b0d898d5562226e16a2acb",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },
-  "indexDigest": "71fdc44dfd2fa57cebb702e82917220d3596d4c27ca01d562f165e0b84615637",
-  "roleBaselineDigest": "6be249dc9a18b2987c29843ea7f2282f06f6e827e68e4cd29f1ac48c2cd8e012"
+  "indexDigest": "84bb2fe4ebafbb8c534f51a993c0f432b741fe8462d13a97e1e8751ba5a7842f",
+  "roleBaselineDigest": "d7a105611157b310195b494a9304d2ce3000ea31145f564d21da69bc9e74473e"
 }
