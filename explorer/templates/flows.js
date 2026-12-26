@@ -367,6 +367,33 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("merge-ci", "merge-blocked", { type: "hold", caption: "Unresolved policy or GitHub rejection" }),
     ],
   };
+  if (m.ci.reassessVerifiedFixes) {
+    const reassess = "merge-reassess";
+    merge.nodes.push(node(reassess, 502, 535, "Reassess intake security", "handoff",
+      "Collect, assess and validate the delivered commit", { width: 235, choices: ["collect-intake-security"] }));
+    merge.edges = merge.edges.filter(e => !(e.from === "pr-push" && e.to === "verifyCI"));
+    merge.edges.push(
+      edge("pr-push", reassess, { out: "bottom", input: "top", type: "loop", caption: "Verified factory delivery" }),
+      edge(reassess, "collect-intake-security", { out: "left", input: "bottom", type: "loop", caption: "Assess the delivered commit" }),
+      edge("validate-intake-security", "verifyCI", { out: "left", input: "left", type: "loop", caption: "Clear assessment on the delivered commit" }),
+      edge("validate-intake-security", "mergeVerify", { out: "right", input: "left", type: "hold", caption: "Report the intake blocker" }),
+    );
+    merge.routeMappings = merge.routeMappings.filter(r => !r.paths.some(path => path.includes("pr-push")));
+    for (const [name, path] of [
+      [names.fix, ["fix", "pr-branch", "pr-push"]],
+      [names.repair, ["repair", "pr-branch", "pr-push"]],
+      [names.deliver, ["deliver", "pr-push"]],
+    ]) {
+      merge.routeMappings.push(route(name, "collect-intake-security", "verified-fix-delivery", [...path, reassess, "collect-intake-security"]));
+    }
+    merge.routeMappings.push(
+      route("validate-intake-security", names.verifyCI, "verified-fix-intake-clear", ["validate-intake-security", "verifyCI"]),
+      route("validate-intake-security", names.mergeVerify, "verified-fix-intake-blocked", ["validate-intake-security", "mergeVerify"]),
+    );
+    const pushed = merge.nodes.find(n => n.id === "pr-push");
+    pushed.choices = [reassess];
+    pushed.detail = "The existing PR branch advanced through a verified factory push. Reassess that commit and pass CI before review.";
+  }
   // These are intended worker results. Only the provider can confirm delivery.
   const outcomes = {
     [names.requirements]: "Requirements posted on the issue",
@@ -412,6 +439,10 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
         edge(intakeSequence[1], intakeSequence[2], { caption: "Decision sealed" }),
         edge(intakeSequence[2], "scope", { out: "bottom", input: "top", caption: "Clear and current" }),
         edge(intakeSequence[2], "intake-security-hold", { type: "hold", caption: "Review required" }));
+      if (view === merge && m.ci.reassessVerifiedFixes) {
+        view.nodes.find(n => n.id === intakeSequence[2]).choices = ["scope", "verifyCI", "mergeVerify"];
+        view.nodes.find(n => n.id === "ci-stop").choices = ["mergeVerify"];
+      }
       if (progress) {
         const validator = intakeSequence[2];
         const fromValidator = view.edges.find(e => e.from === validator && e.to === "scope");

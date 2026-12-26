@@ -358,3 +358,7 @@ Read up to five consecutive GitHub pages for issue events, cross-references and 
 **Accepted.** Triage reports the bug classification and recommends fresh Bug Verification for every actionable bug or regression. The supervisor checks for a qualifying verification run in the current instance before using RCA, requirements, design, breakdown, or implementation. Previous run links and reused scope or triage receipts can provide context. They do not satisfy verification. Check the current event, revision and head and stop on a failed or missing result after verification runs.
 
 Keep v15 scope and triage receipts compatible during the supervisor rollout. Overcut evaluates the supervisor's routing instructions. Its native gates require human approval.
+
+## Reassess verified factory fixes within PR to Merge
+
+**Proposed.** A successful delivery receipt from a pinned fixer or fork-delivery worker allows the current Merge request to reassess that exact commit. Reuse the original scope only while the PR metadata, branch identities, base commit and authorization still match. CI validates the causal delivery and intake receipts before approving a run. The final verifier requires a green CI receipt for the current head and checks the live approval and branch rules again. A changed description, unrecognized push or new authorization requires a fresh request until there is a trusted receipt that covers that change. Report blocked and merged outcomes from the final verifier with fixed public reasons.

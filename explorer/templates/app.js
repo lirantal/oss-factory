@@ -154,6 +154,7 @@
     "merge-handoff": "The automation identity applies pr-to-merge-authorized.",
     "merge-orchestration": "The internal label starts the orchestration. Scope and CI must pass before review.",
     mergeVerify: "The merge workflow verifies the exact reviewed commit, current approval, open threads, branch rules, and CI.",
+    "merge-reassess": "A verified factory push goes through intake security again. Clear evidence leads to CI on that commit. A hold posts a blocker on the PR.",
     "merge-ci": "The exact-head review, green checks, and GitHub mergeability determine whether the workflow can merge.",
     "merge-done": "GitHub confirms a merge commit on " + data.prToMerge.baseBranch + ". The run records the merge commit SHA.",
     "merge-wait": "Pending, failed, or missing checks can clear on a later poll. The runner waits and checks again.",

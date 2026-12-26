@@ -41,6 +41,7 @@ jobs:
           python3 scripts/test_review_threads.py
           python3 scripts/test_ci_first.py
           python3 scripts/test_pr_delivery.py
+          python3 scripts/test_pr_merge_intake.py
           python3 scripts/test_issue_pr_handoff.py
           python3 scripts/test_intake_security.py
           python3 scripts/test_issue_progress.py
@@ -98,6 +99,11 @@ jobs:
       - run: python3 explorer/tests/build_test.py
       - run: python3 explorer/build.py
       - run: node explorer/tests/graph_test.cjs
+      - name: Verify the proposed PR to Merge reassessment path
+        run: |
+          python3 scripts/compile_pr_merge_intake.py
+          python3 explorer/build.py --spec fac-out/pr-merge-intake/factory.json --output fac-out/pr-merge-intake/explorer
+          node explorer/tests/graph_test.cjs fac-out/pr-merge-intake/explorer
       - run: |
           python3 explorer/build.py --issue-progress --output fac-out/issue-progress-explorer
           node explorer/tests/issue_progress_test.cjs
@@ -117,6 +123,7 @@ jobs:
             fac-out/review-severity/summary.md
             fac-out/review-severity/explorer/
             fac-out/issue-progress-explorer/
+            fac-out/pr-merge-intake/explorer/
           if-no-files-found: error
       - name: Report a blocked plan after attaching the preview
         if: steps.plan.outputs.status == '2'

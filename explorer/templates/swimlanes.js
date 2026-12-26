@@ -44,7 +44,10 @@ window.deliveryExamples = function deliveryExamples(key) {
     const gate = merge ? " mergeVerify merge-ci" : " pr-checks";
     const finish = gate + " " + p + "-done";
     const fix = review + " fix pr-branch";
-    const again = fix + " pr-push verifyCI review";
+    const reassess = merge && window.FACTORY_SNAPSHOT?.prToMerge?.ci.reassessVerifiedFixes
+      ? " merge-reassess collect-intake-security assess-intake-security validate-intake-security" : "";
+    const againAfterPush = " pr-push" + reassess + " verifyCI review";
+    const again = fix + againAfterPush;
     add("normal", merge ? "Green CI · guarded merge" : "Clean review", review + finish);
     if (window.FACTORY_SNAPSHOT?.prToMerge?.ci.requireReportedChecks === false) {
       add("noChecks", "No reported checks · continue", review + finish);
@@ -55,18 +58,19 @@ window.deliveryExamples = function deliveryExamples(key) {
     add("unclear", "Unclear scope", entry + " scope-stop");
     add("fix", "Fix pushed · review again", again + finish);
     add("patch", "Fork patch · await contributor", fix + " pr-patch pr-wait");
+    if (reassess) add("intakeBlocked", "Reassessment held · report the blocker", fix + " pr-push" + reassess + " mergeVerify");
     add("stale", "Head changed", merge ? review + " mergeVerify merge-stale" : fix + " pr-stale");
     add("pending", "Checks pending or red", review + gate + (merge ? " merge-wait" : " pending"));
     if (merge) {
       add("blocked", "Merge blocked", review + gate + " merge-blocked");
       add("recheck", "Pending CI · wait and recheck", review + gate + " merge-wait" + finish);
     }
-    add("ciFix", "CI failure · fix before review", entry + " verifyCI repair pr-branch pr-push verifyCI review" + finish);
+    add("ciFix", "CI failure · fix before review", entry + " verifyCI repair pr-branch" + againAfterPush + finish);
     add("ciManual", "CI needs manual approval", entry + " verifyCI ci-stop");
-    add("limit", "Fix limit reached", review + " fix pr-branch deliver pr-push verifyCI review".repeat(5) + " limit");
-    add("forkFallback", "Fork permission denied · deliver and review", fix + " deliver pr-push verifyCI review" + finish);
+    add("limit", "Fix limit reached", review + (" fix pr-branch deliver" + againAfterPush).repeat(5) + " limit");
+    add("forkFallback", "Fork permission denied · deliver and review", fix + " deliver" + againAfterPush + finish);
     add("fork", "Fork with write access", again.replace("-command", "-label") + finish);
-    add("ciFork", "CI repair · fork delivery", entry + " verifyCI repair pr-branch deliver pr-push verifyCI review" + finish);
+    add("ciFork", "CI repair · fork delivery", entry + " verifyCI repair pr-branch deliver" + againAfterPush + finish);
   }
   return examples;
 };

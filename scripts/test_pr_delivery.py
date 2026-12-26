@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 
 from compile_review import ROOT
 from compile_pr_delivery import candidates
+from compile_pr_merge_intake import candidates as reassessment_candidates
 from fac_environment import resolve
 from pr_delivery_candidate import AUTHORIZE, FINAL, VERIFY, final_merge, render_ci
 
@@ -133,5 +134,30 @@ with TemporaryDirectory() as directory:
             payload = json.loads(writes.read_text())
             assert payload["sha"] == "a"*40 and payload["merge_method"] == "merge"
             assert "release/stable" in (writes.parent / "comments").read_text()
+
+workers, _, _ = reassessment_candidates()
+reassessed = workers[FINAL]["workflow"]["definition"]["steps"][0]["params"]["script"]
+reassessed = reassessed[:reassessed.index("github() {")] + merge_stub + reassessed[reassessed.index("get() {"):]
+mock = r'''
+mock_lineage() {
+  if [[ "$CASE" == held ]]; then
+    echo '{"blocked":"Intake security could not clear the current revision."}'
+  else
+    jq -nc '{targetBinding:("f"*64),base:("b"*40),request:"label-1"}'
+  fi
+}
+'''
+reassessed = mock + reassessed.replace("python3 -I - <<'LINEAGE'", "mock_lineage <<'LINEAGE'")
+reassessed = reassessed.replace("python3 -I - <<'INTAKE'", "mock_intake <<'INTAKE'")
+with TemporaryDirectory() as directory:
+    for case, expected in (("held", "blocked"), ("assessed", "merged")):
+        process, output, writes = run(Path(directory) / case, reassessed, case, "release/stable", authorized=True)
+        assert process.returncode == 0 and output["status"] == expected, (output, process.stderr)
+        comment = json.loads((writes.parent / "comments").read_text())["body"]
+        assert "**PR to Merge · " + expected + "**" in comment
+        if case == "held":
+            assert "Intake security could not clear the current revision." in comment and not writes.exists()
+        else:
+            assert "d" * 40 in comment and json.loads(writes.read_text())["sha"] == "a" * 40
 
 print("Verified merge authorization, encoded default branch, empty CI, required checks and stale branch")
