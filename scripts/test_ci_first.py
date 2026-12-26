@@ -20,6 +20,10 @@ source = verify["params"]["script"].split("<<'PY'\n")[1].rsplit("\nPY", 1)[0]
 compile(source, "verify", "exec")
 source = source[:source.index("def github(")] + source[source.index("def open_threads("):]
 source = source.replace("reader.start()", "reader.read = read")
+if "def record_previous_fix(" in source:
+    start = source.index("def record_previous_fix(")
+    end = source.index('repo,number=os.environ["PR_REPO"]', start)
+    source = source[:start] + "def record_previous_fix(*unused): pass\n\n" + source[end:]
 reassessment = "def merge_intake(reader, steps, initial):" in source
 assert "HTTPSConnection(\"api.github.com\"" not in source and "reader.start()" not in source
 sha = "a"*40

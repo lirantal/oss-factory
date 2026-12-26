@@ -76,7 +76,9 @@ class ProjectSettings(unittest.TestCase):
         progress = "check-issue-progress" in self.index["workflows"]
         final_id = self.index["workflows"]["verify-and-merge-pr-to-main"]["sourceId"]
         reassessment = int("OVERCUT_FORK_DELIVERY_TOKEN" in bindings[final_id])
-        self.assertEqual(sum(map(len, bindings.values())), 27 + 2 * split + progress + reassessment)
+        verify_id = self.index["workflows"]["verify-ci"]["sourceId"]
+        earlier_fix = int("GITHUB_ISSUE_AUTOMATION_TOKEN" in bindings[verify_id])
+        self.assertEqual(sum(map(len, bindings.values())), 27 + 2 * split + progress + reassessment + earlier_fix)
         self.assertEqual(sum(bool(v) for v in bindings.values()), 25 + 2 * split + progress)
         if progress:
             self.assertEqual(graph["credentials"]["fork-evidence"]["scriptSteps"]["check-issue-progress"],

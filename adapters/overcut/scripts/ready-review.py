@@ -31,6 +31,22 @@ def bot(row):
     return user["type"] == "Bot" and user["login"] == "overcut-ai[bot]" and user["id"] == 214991067
 
 
+def trusted_delivery_comment(row):
+    user = row.get("user") or {}
+    return (user.get("id") == 316371 and user.get("login") == "lirantal" and user.get("type") == "User"
+            and row.get("created_at") and row.get("created_at") == row.get("updated_at"))
+
+
+def prior_review_marker(get, repo, number, old, head):
+    prefix = f"<!-- fac-verified-review-fix v1 {old} {head} "
+    receipt = re.compile(re.escape(prefix) + r"([0-9a-f]{64}) -->\nVerified earlier factory fix for this PR head\.")
+    items = get(f"/repos/{repo}/issues/{number}/comments?per_page=100")
+    markers = {match[1] for row in items if trusted_delivery_comment(row)
+               if (match := receipt.fullmatch(row.get("body") or ""))}
+    require(len(markers) == 1)
+    return "<!-- fac-review " + markers.pop() + " -->"
+
+
 def fork_candidates(repo, number, head, instance, label, get=github):
     """Bound inspection after fork delivery. No write token, edits or resolution here."""
     require(instance and re.fullmatch("[a-f0-9]{40}", head))
@@ -38,7 +54,7 @@ def fork_candidates(repo, number, head, instance, label, get=github):
     path = "/repos/" + repo + "/pulls/" + number
     pr = get(path)
     require(pr["base"]["repo"]["full_name"] == repo and str(pr["number"]) == number
-            and pr["head"]["repo"]["full_name"] != repo and pr["head"]["sha"] == head
+            and pr["head"]["sha"] == head
             and pr["state"] == "open" and pr["draft"] is False
             and label in [x["name"] for x in pr["labels"]])
     commit = get("/repos/" + repo + "/commits/" + head)
@@ -48,14 +64,22 @@ def fork_candidates(repo, number, head, instance, label, get=github):
     changed = {f["filename"] for f in commit["files"] if f["status"] == "modified" and f.get("patch")}
     reviews = [r for r in get(path + "/reviews?per_page=100") if bot(r)]
 
-    def receipt(sha):
-        marker = "<!-- fac-review " + sha256((instance + "/" + sha).encode()).hexdigest() + " -->"
+    def receipt(sha, marker):
         matches = [r for r in reviews if r["commit_id"] == sha]
         row, = [r for r in matches if marker in (r.get("body") or "").splitlines()]
         require(row == matches[-1] and row["submitted_at"])
         return row
 
-    before, approval = receipt(old), receipt(head)
+    def current_marker(commit_sha):
+        return "<!-- fac-review " + sha256((instance + "/" + commit_sha).encode()).hexdigest() + " -->"
+
+    approval = receipt(head, current_marker(head))
+    current_old = current_marker(old)
+    if pr["head"]["repo"]["full_name"] != repo and any(
+            r["commit_id"] == old and current_old in (r.get("body") or "").splitlines() for r in reviews):
+        before = receipt(old, current_old)
+    else:
+        before = receipt(old, prior_review_marker(get, repo, number, old, head))
     require(approval == reviews[-1] and approval["state"] == "APPROVED"
             and before["state"] in ("APPROVED", "COMMENTED", "CHANGES_REQUESTED")
             and before["submitted_at"] < approval["submitted_at"])

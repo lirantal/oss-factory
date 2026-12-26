@@ -60,7 +60,7 @@
       "file": "workflows/code-review.json",
       "exportedName": "Code Review",
       "sourceId": "cmwi2gjdg017ri4v4pkkb3lra",
-      "publishedVersionId": "cmy4fpwid002u5nwkpopz3p7c",
+      "publishedVersionId": "cmy4tsejc00166ort5huzis31",
       "agents": [
         "senior-developer",
         "code-reviewer",
@@ -121,7 +121,7 @@
       "file": "workflows/fix-review-comments.json",
       "exportedName": "Fix Review Comments",
       "sourceId": "cmwi2y5jy018bi4v4f1e275w9",
-      "publishedVersionId": "cmy4fpxd5003kg2nsyc8xuxl0",
+      "publishedVersionId": "cmy4tsf0m0011140rvoe2inpr",
       "agents": [
         "pr-review-fixer"
       ],
@@ -212,7 +212,7 @@
       "file": "workflows/verify-and-merge-pr-to-main.json",
       "exportedName": "Verify and Merge PR to Main",
       "sourceId": "cmxrpnee203rv54k18k01ksp8",
-      "publishedVersionId": "cmy4r2srp007zdv45vrg3jq0o",
+      "publishedVersionId": "cmy4tsgbx0014140rlnte61ln",
       "agents": [],
       "secrets": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN",
@@ -236,7 +236,7 @@
       "file": "workflows/deliver-fork-fix.json",
       "exportedName": "Deliver Fork Fix",
       "sourceId": "cmxw6456r00cr13z0jqcaemf6",
-      "publishedVersionId": "cmy4qnjff006o5pxoxm79k9rn",
+      "publishedVersionId": "cmy4tsfvp00196ort6932fyh0",
       "agents": [],
       "secrets": [
         "GITHUB_FORK_PUSH_TOKEN",
@@ -248,11 +248,12 @@
       "file": "workflows/verify-ci.json",
       "exportedName": "Verify CI",
       "sourceId": "cmxwxj7ze00sa13z0laruzue1",
-      "publishedVersionId": "cmy4qniyv006ydv45n1c98hg9",
+      "publishedVersionId": "cmy4tsfft0014ikhejr9revqj",
       "agents": [],
       "secrets": [
         "GITHUB_CI_AUTOMATION_TOKEN",
-        "OVERCUT_FORK_DELIVERY_TOKEN"
+        "OVERCUT_FORK_DELIVERY_TOKEN",
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
       ],
       "standaloneFilterIntentionallyImpossible": true
     },
@@ -527,7 +528,7 @@
     "pr-to-merge": {
       "file": "orchestrations/pr-to-merge.json",
       "sourceId": "cmxrpnxk903s454k1tayisjst",
-      "publishedVersionId": "cmy4qnki90071dv45hgnhzlkm",
+      "publishedVersionId": "cmy4tsgoq0017ikheskjfiokb",
       "defaultModelKey": null
     },
     "issue-to-pr-implementation": {

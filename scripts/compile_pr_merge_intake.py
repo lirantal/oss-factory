@@ -168,10 +168,10 @@ def refresh_final(workers, baseline, number):
     project = ci[ci.index("PROJECT = "):ci.index("CALLERS = {")]
     script = replace(script, "import http.client, json, os, re, ssl\n",
                      "import http.client, json, os, re, ssl\n" + project) if project not in script else script
-    start = script.index("def merge_outcome(reader):")
+    start = script.index("def review_resolution(" if "def review_resolution(" in script else "def merge_outcome(reader):")
     end = script.index("\ntry:\n    reader = Reader(", start)
     shared = (ADAPTER / "scripts/pr_merge_intake.py").read_text()
-    script = script[:start] + functions(shared, ("merge_outcome",)) + "\n" + script[end:]
+    script = script[:start] + functions(shared, ("review_resolution", "merge_outcome")) + "\n" + script[end:]
     params["script"] = replace(script, f"MERGE_FINAL_VERSION = '{baseline}'", f"MERGE_FINAL_VERSION = '{number}'")
 
 

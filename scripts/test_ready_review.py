@@ -149,7 +149,8 @@ class ReviewScope(unittest.TestCase):
         path = "/repos/sample/project/pulls/110"
         data = {path: self.pr, path + "/reviews?per_page=100": self.reviews,
                 path + "/comments?per_page=100": [root], path + "/reviews/9/comments?per_page=100": [],
-                "/repos/sample/project/commits/" + self.head: commit}
+                "/repos/sample/project/commits/" + self.head: commit,
+                "/repos/sample/project/issues/110/comments?per_page=100": []}
         for label in ["pr-to-merge-authorized", "pr-to-ready-authorized"]:
             self.pr["labels"] = [dict(name=label)]
 
@@ -169,6 +170,19 @@ class ReviewScope(unittest.TestCase):
                                     (self.pr, "labels", []), (self.pr["head"]["repo"], "full_name", "sample/project")]:
                 with patch.dict(row, {field: bad}), self.assertRaises(ValueError):
                     candidates()
+        # The marker links the prior instance while approval still belongs to the current one.
+        historical = sha256(("previous/" + old).encode()).hexdigest()
+        before["body"] = f"<!-- fac-review {historical} -->"
+        provenance = dict(user=dict(login="lirantal", id=316371, type="User"),
+                          created_at="2026-12-21T12:03:00Z", updated_at="2026-12-21T12:03:00Z",
+                          body=f"<!-- fac-verified-review-fix v1 {old} {self.head} {historical} -->\n"
+                               "Verified earlier factory fix for this PR head.")
+        data["/repos/sample/project/issues/110/comments?per_page=100"] = [provenance]
+        self.assertEqual(candidates(), [7])
+        with patch.dict(provenance, user=dict(provenance["user"], id=9)), self.assertRaises(ValueError):
+            candidates()
+        with patch.dict(provenance, updated_at="2026-12-21T12:05:00Z"), self.assertRaises(ValueError):
+            candidates()
         # Ready may inspect historical IDs. A delivery recheck cannot use them to justify any edit.
         args = ("sample/project", "110", self.head, "instance", "run", data.__getitem__)
         self.assertEqual(guard["scope"](*args, inspection=True)["allowed"], [])

@@ -153,7 +153,7 @@
     mergeAuth: "The runner checks the sender's write access on the destination repository and verifies the PR targets " + data.prToMerge.baseBranch + ".",
     "merge-handoff": "The automation identity applies pr-to-merge-authorized.",
     "merge-orchestration": "The internal label starts the orchestration. Scope and CI must pass before review.",
-    mergeVerify: "The merge workflow verifies the exact reviewed commit, current approval, open threads, branch rules, and CI.",
+    mergeVerify: "The merge workflow verifies the exact commit, an approval from this run, open threads, branch rules, and CI. A verified earlier fix can clear an addressed thread without another push.",
     "merge-reassess": "A verified factory push goes through intake security again. Clear evidence leads to CI on that commit. A hold posts a blocker on the PR.",
     "merge-ci": "The exact-head review, green checks, and GitHub mergeability determine whether the workflow can merge.",
     "merge-done": "GitHub confirms a merge commit on " + data.prToMerge.baseBranch + ". The run records the merge commit SHA.",

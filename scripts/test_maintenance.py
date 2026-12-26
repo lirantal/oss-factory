@@ -208,7 +208,11 @@ class Restore(unittest.TestCase):
             self.assertNotIn(credential["key"], raw)
         for field in ("additionalInstructions", "script", "activeVersion", "held", "approval", "runs", "secrets"):
             self.assertNotIn('"' + field + '":', raw)
-        self.assertEqual(self.snapshot["resources"]["verify-ci"]["credentials"], ["ci-approval", "fork-evidence"])
+        expected = ["ci-approval", "fork-evidence"]
+        intent = read(ROOT / "spec/environment.json")["credentials"]
+        if "verify-ci" in intent["issue-automation"]:
+            expected.append("issue-automation")
+        self.assertEqual(self.snapshot["resources"]["verify-ci"]["credentials"], expected)
         state = deepcopy(self.final)
         state["rows"][OTHER]["dump"] = "sensitive-fixture"
         with self.assertRaisesRegex(ValueError, "unreviewed-backup") as error:
