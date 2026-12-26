@@ -10,7 +10,7 @@
   },
   "sha256": "be21b723a699d6c6334765946900f9176ac5a7bf41fd7b065cd178fbc7c963a8",
   "fingerprints": {
-    "automated-ticket-triage": "bca41104fe389012aa3945b1f096cf451cc51c3597a6fc6c874ae73d330d2dc1",
+    "automated-ticket-triage": "e943627b5c75a05cb563740137a79c24117843e785a3308121c4fd0fbb216b1a",
     "github-issue-intake": "6ec97a30ba4d2de846535cf1f1ba2fc0a422fb02e99544d5442f8421e8d7d3f5",
     "agent/product-manager": "a82b0e9c5d83bd09a11e2c2b1193977e8a1bd5f329cc34a9888b824bb9b58db4",
     "policy/credentials": "b4f3e10b592c9aac39f82b98636a921510b84b39d7b0d898d5562226e16a2acb",

@@ -132,13 +132,6 @@
       "surface": "export",
       "section": "workflows",
       "key": "automated-ticket-triage",
-      "path": "/workflow/definition/flow",
-      "mode": "shadow"
-    },
-    {
-      "surface": "export",
-      "section": "workflows",
-      "key": "automated-ticket-triage",
       "path": "/workflow/definition/triggers",
       "mode": "shadow"
     },

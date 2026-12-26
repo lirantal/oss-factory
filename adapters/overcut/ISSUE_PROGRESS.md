@@ -1,6 +1,8 @@
 # Issue to PR checkpoints
 
-Issue to PR v15 uses native run history as the checkpoint store. The release adds Check Issue to PR Progress v2, Assess Preclassified Issue v2 and one tool-free role. It leaves the authorization and intake security definitions untouched, including their triggers, assets, credential bindings and receipt consumption. PR delivery and standalone callers keep their published definitions.
+Issue to PR v16 requires fresh Bug Verification in the current instance after actionable bug triage. Check Issue to PR Progress v4 and Assess Preclassified Issue v4 accept compatible v15 scope and triage receipts. Previous verification runs remain context only. Automated Ticket Triage v8 recommends fresh verification even when an older RCA or design exists.
+
+Issue to PR uses native run history as the checkpoint store. The checkpoint workers share one tool-free assessor. The authorization and intake security sequence still runs for each new request.
 
 Generate drafts and the guided preview:
 
@@ -13,7 +15,7 @@ node explorer/tests/issue_progress_test.cjs
 
 ## What a retry can reuse
 
-Check Issue to PR Progress runs after validation. The script verifies the active instance ID, exact item, causal worker sequence and current validator receipt through the provider. A record from another repository, issue, version or active instance cannot supply a checkpoint. It only considers a bounded page of recent instances using the same checkpoint release. It compares the earlier scope proposal and full guidance fingerprint to current data, checks the assignment, and rejects reuse across reopen. The prior pass must come from the original scope decision script or a verified progress receipt that already performed these checks.
+Check Issue to PR Progress runs after validation. The script verifies the active instance ID, exact item, causal worker sequence and current validator receipt through the provider. It considers a bounded page of earlier terminal instances for the same repository and issue with a compatible checkpoint release. It compares the earlier scope proposal and full guidance fingerprint to current data, checks the assignment, and rejects reuse across reopen. The prior pass must come from the original scope decision script or a verified progress receipt that already performed these checks.
 
 Bounded triage captures the current preclassified issue, discussion, labels and a fixed top-ten repository issue search. It supplies that evidence to a separate role with no selected tools, secrets, skills, or servers. Its script checks the approved route, case fingerprint and current issue revision. The worker makes no label writes. The full triage workflow remains the fallback for unclassified, linked, blocked or ambiguous items, incomplete search or discussion, missing evidence, and failed workers. The new scope and triage choices never authorize a closure, transfer ownership or skip mandatory Bug Verification. A new issue or materially changed inputs run the required work again.
 
@@ -28,8 +30,8 @@ For a new deployment, use reviewed drafts with the real Overcut IDs. Register th
   "progress": "<Checkpoint workflow ID>",
   "triage": "<Bounded triage workflow ID>",
   "agent": "<Bounded assessor role ID>",
-  "parentVersion": 15,
-  "versions": {"collect": 4, "assess": 1, "validate": 4, "progress": 2, "triage": 2},
+  "parentVersion": 16,
+  "versions": {"collect": 4, "assess": 1, "validate": 4, "progress": 4, "triage": 4},
   "historySecret": "OVERCUT_FORK_DELIVERY_TOKEN"
 }
 ```

@@ -30,10 +30,10 @@
       "binding": {
         "file": "orchestrations/issue-to-pr-implementation.json",
         "sourceId": "cmwi35oyp018gluxpyp1d99gc",
-        "publishedVersionId": "cmy4ca4xc000vy8xdyx53ts0q",
+        "publishedVersionId": "cmy4otaxe005bdv45h3460v6p",
         "defaultModelKey": null
       },
-      "sha256": "af49f42832ef50b1de34b80ceb1fd327bca668f1de2d69b9a18cbe19973e9007"
+      "sha256": "14dfbcb78b1ced354047d491217f807729821be172f196923d7041165606a50e"
     },
     "pr-to-ready": {
       "binding": {

@@ -27,7 +27,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual(plan["affected"], [])
         self.assertEqual(plan["credentials"], [])
         self.assertEqual(set(plan["callers"]), set(CALLERS))
-        self.assertEqual(len(plan["sources"]), 4)
+        self.assertEqual(len(plan["sources"]), 4 if "flow" in candidate["workflow"]["definition"] else 3)
         self.assertNotIn("{{", encode(graph) + encode(self.prompt))
         self.assertNotIn(candidate["refs"]["agents"][0]["id"], encode(graph))
         steps = ordered_steps(candidate["workflow"]["definition"])
