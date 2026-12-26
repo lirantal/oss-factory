@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from compile_intake_security import ADVISORY, ADAPTER, FORK, PR_PARENTS, ROOT, SCOPE, VERIFY, candidates, qualify, read, step_script
+from compile_intake_security import ADVISORY, ADAPTER, FORK, PR_PARENTS, ROOT, SCOPE, VERIFY, candidates, qualify, read, recovery_candidates, step_script
 
 REPO = "lirantal/demo"
 HEAD = "1" * 40
@@ -330,6 +330,92 @@ class IntakeSecurity(unittest.TestCase):
             }[name]
             with self.assertRaisesRegex(namespace["IntakeReview"], "revision-changed"):
                 namespace["authorize"](Reader())
+
+
+@unittest.skipUnless(PUBLISHED, "Recovery candidates require the published intake workers")
+class IntakeRecovery(unittest.TestCase):
+    simulate = IntakeSecurity.simulate
+    run_scan = IntakeSecurity.run_scan
+
+    @classmethod
+    def setUpClass(cls):
+        recovery = recovery_candidates()
+        script = step_script(recovery["workflows/validate-intake-security"], "inspect")["script"]
+        cls.source = embedded(script, "INTAKE").rsplit("\ninspect_intake()", 1)[0]
+        cls.recovery = recovery
+
+    def test_verified_label_can_supply_missing_delivery_id(self):
+        cases = (
+            (ENV | {"EVENT": "", "REVIEW_EVENT": "pull_request_labeled"}, fixture),
+            (ENV | {"EVENT": "", "PR": "", "ISSUE": "7", "LABEL": "issue-to-pr-authorized",
+                    "REVIEW_EVENT": "issue_labeled"}, self.issue_fixture),
+        )
+        for env, get in cases:
+            with self.subTest(event=env["REVIEW_EVENT"]):
+                result = self.run_scan(get, env)
+                self.assertEqual((result["status"], result["event"]), ("clear", "label-2"))
+                for change in ({"ACTOR": "outsider"}, {"REVIEW_EVENT": ""},
+                               {"COMMENT_ID": "11"}, {"COMMAND": "/issue-to-pr"}):
+                    self.assertEqual(self.run_scan(get, env | change)["status"], "review")
+                for event in ("unlabeled", "reopened", "relabeled"):
+                    def changed(path):
+                        rows = get(path)
+                        if path.endswith("/events?per_page=100"):
+                            newer = rows[0] | {"id": 3, "created_at": "2026-01-03"}
+                            return [*rows, newer | {"event": event if event != "relabeled" else "labeled"}]
+                        return rows
+                    self.assertEqual(self.run_scan(get, env, refresh=changed)["status"], "review")
+
+    @staticmethod
+    def issue_fixture(path):
+        if path == "/issues/7":
+            return dict(id=77, title="Minimum package manager version", body="Update the generated manifest.",
+                        number=7, state="open", labels=[{"name": "issue-to-pr-authorized"}],
+                        html_url=f"https://github.com/{REPO}/issues/7")
+        rows = fixture(path)
+        if path.endswith("/events?per_page=100"):
+            rows[0]["label"]["name"] = "issue-to-pr-authorized"
+        return rows
+
+    def test_intake_status_notifications_do_not_change_evidence(self):
+        status = ('<!-- overcut:workflow-status-comment -->\n'
+                  '### Completed Working on "Collect Intake Security Evidence"\n\n'
+                  '✅ Workflow completed successfully.\n\n---\n'
+                  '👉 [View complete log](https://app.overcut.ai/r/12345678-1234-1234-1234-123456789abc)')
+        notice = dict(body=status, user={"id": 214991067, "type": "Bot"},
+                      performed_via_github_app={"id": 1367736})
+
+        def with_comment(comment):
+            return lambda path: [comment] if path == "/issues/7/comments?per_page=100" else fixture(path)
+
+        self.assertEqual(self.run_scan(fixture, refresh=with_comment(notice))["status"], "clear")
+        spoof = notice | {"user": {"id": 42, "type": "User"}}
+        self.assertEqual(self.run_scan(fixture, refresh=with_comment(spoof))["reasons"], ["revision-changed"])
+        def full_page(path):
+            return [notice] * 100 if path == "/issues/7/comments?per_page=100" else fixture(path)
+
+        self.assertEqual(self.run_scan(fixture, refresh=full_page)["reasons"], ["incomplete-evidence"])
+        prose = notice | {"body": status + "\n" + PROMPT_EXAMPLE}
+        self.assertEqual(self.run_scan(fixture, refresh=with_comment(prose))["reasons"],
+                         ["possible-prompt-injection"])
+
+    def test_recovery_drafts_preserve_published_metadata_and_repin_consumers(self):
+        for key, export in self.recovery.items():
+            section, name = key.split("/")
+            original = read(ADAPTER / INDEX[section][name]["file"])
+            if section == "orchestrations":
+                actual = export["orchestration"]["definition"]
+                self.assertIn("terminal outcome as blocked", actual["instructions"])
+                actual = actual | {"instructions": original["orchestration"]["definition"]["instructions"]}
+                self.assertEqual(actual, original["orchestration"]["definition"])
+                continue
+            new_steps = export["workflow"]["definition"]["steps"]
+            for new, old in zip(new_steps, original["workflow"]["definition"]["steps"], strict=True):
+                self.assertNotEqual(new["params"]["script"], old["params"]["script"])
+                subprocess.run(["bash", "-n"], input=new["params"]["script"], text=True, check=True)
+                for marker in re.findall(r"<<'(PY|INTAKE|WORKER|SCOPE)'", new["params"]["script"]):
+                    compile(embedded(new["params"]["script"], marker), key, "exec")
+                self.assertEqual(new["params"] | {"script": old["params"]["script"]}, old["params"])
 
 
 if __name__ == "__main__":
