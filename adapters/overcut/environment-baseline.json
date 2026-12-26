@@ -8,12 +8,12 @@
   ],
   "activeVersions": {
     "workflows": {
-      "code-review": "cmy4fpwid002u5nwkpopz3p7c",
+      "code-review": "cmy4tnpub000xikheq40e6qff",
       "automated-ticket-triage": "cmy4ota5h0058dv458koig2bj",
       "create-pr-from-design": "cmy4fpvqy002r5nwkxplugzzx",
       "generate-requirements": "cmxueq8z400354ghajmafl8pf",
       "auto-root-cause-analysis": "cmy4d6o0u0021g2nsyvncdtnx",
-      "fix-review-comments": "cmy4fpxd5003kg2nsyc8xuxl0",
+      "fix-review-comments": "cmy4tnqa4000z6ortsliwp4gp",
       "generate-technical-design-proposal": "cmxuf32m7003d4ghallloy06d",
       "break-down-ticket": "cmxuf370o003t14kyeao0g972",
       "snyk-evo-scan-merged-code": "cmxupd8q9008i14kyc4qxueen",
@@ -21,10 +21,10 @@
       "github-issue-intake": "cmy4fpv7q002ay8xdt6xd9m06",
       "authorize-pr-to-ready": "cmxrlcyrc03ju54k1ukz3jn6c",
       "authorize-pr-to-merge": "cmy3dh8z3004x13tiuk6cp02a",
-      "verify-and-merge-pr-to-main": "cmy4r2srp007zdv45vrg3jq0o",
+      "verify-and-merge-pr-to-main": "cmy4tns2o00136ortmplk8bqd",
       "assess-repository-scope": "cmy4fpukk0027y8xd26rt9vpb",
-      "deliver-fork-fix": "cmy4qnjff006o5pxoxm79k9rn",
-      "verify-ci": "cmy4qniyv006ydv45n1c98hg9",
+      "deliver-fork-fix": "cmy4tnrhv0010ikhem5nk67b8",
+      "verify-ci": "cmy4tnr09000t140rb2gvyhdp",
       "fix-ci-failures": "cmy3dh613004m7czef0qn25qx",
       "bug-verification": "cmy2tsv3g003osue2q459ri5h",
       "advisory-bind": "cmy3c1q3n003g7czeozdytqp5",
@@ -51,7 +51,7 @@
       "assess-preclassified-issue": "cmy4ot9dv005b5pxoiocj4ozb"
     },
     "orchestrations": {
-      "pr-to-merge": "cmy4qnki90071dv45hgnhzlkm",
+      "pr-to-merge": "cmy4tnsn0000w140r9iefh6p0",
       "issue-to-pr-implementation": "cmy4otaxe005bdv45h3460v6p",
       "pr-to-ready": "cmy3dh9q1005013tiyyp24s7w",
       "standalone-requirements": "cmxueqhcj003b14ky92fmhuqp",
@@ -81,6 +81,6 @@
     "credentials": "b4f3e10b592c9aac39f82b98636a921510b84b39d7b0d898d5562226e16a2acb",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },
-  "indexDigest": "86bdf1858d76ffaf009316c6b3c848624fb26e1e35fe67bdcc1d38e665ca8f2d",
-  "roleBaselineDigest": "ed3a2ff8f4b4a77426442ffb20e8fc062b8d61f746618b4404af6c9055c02370"
+  "indexDigest": "aa9c54de0f8476de58cc2a32f61ba55eb513e532f915324f791c9e1ab6fecb6b",
+  "roleBaselineDigest": "970f8cc020737ae3d284f9b5e2f7f881d8a27b78c56f6c9f74ba1a1a021c870e"
 }

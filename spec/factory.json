@@ -1033,7 +1033,8 @@
       "agents": [],
       "credentials": [
         "GITHUB_CI_AUTOMATION_TOKEN",
-        "OVERCUT_FORK_DELIVERY_TOKEN"
+        "OVERCUT_FORK_DELIVERY_TOKEN",
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
       ],
       "stepAgents": {}
     },

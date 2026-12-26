@@ -115,7 +115,8 @@
       "advisory-fixed-version",
       "advisory-publish",
       "advisory-thank",
-      "advisory-wake"
+      "advisory-wake",
+      "verify-ci"
     ],
     "scanner": [
       "snyk-evo-scan-merged-code",

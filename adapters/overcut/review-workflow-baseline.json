@@ -6,7 +6,7 @@
     "file": "workflows/code-review.json",
     "exportedName": "Code Review",
     "sourceId": "cmwi2gjdg017ri4v4pkkb3lra",
-    "publishedVersionId": "cmy4fpwid002u5nwkpopz3p7c",
+    "publishedVersionId": "cmy4tnpub000xikheq40e6qff",
     "agents": [
       "senior-developer",
       "code-reviewer",
@@ -15,7 +15,7 @@
     "secrets": [],
     "standaloneFilterIntentionallyImpossible": true
   },
-  "sha256": "4608c58c969eb4c60ae77aa22ac7bf7e1a4c746d5bd5e4edeeb6a4d0619a8c7e",
+  "sha256": "370c3efb5b75edad4b89b7f9ad9caef3ac568d0381745039e377a745f1c9f2e7",
   "callers": {
     "standalone-review": {
       "binding": {
@@ -48,14 +48,14 @@
       "binding": {
         "file": "orchestrations/pr-to-merge.json",
         "sourceId": "cmxrpnxk903s454k1tayisjst",
-        "publishedVersionId": "cmy4qnki90071dv45hgnhzlkm",
+        "publishedVersionId": "cmy4tnsn0000w140r9iefh6p0",
         "defaultModelKey": null
       },
-      "sha256": "a5c7b96de3556d5d4aa0fc35222fe98ca466d7c54bf97410f89681832ce898b6"
+      "sha256": "4911b8d9a0269d6b3c7e99573aa148709fc28e989361bb74e0bc4bd31ff048b8"
     }
   },
   "fingerprints": {
-    "code-review": "36596ad1dd6d914a5be65cd66149931c9d888db1c81e183061db73aa8d43846f",
+    "code-review": "0309ab152db1408c0e41d578f9a0cabb82b0ede4deebc480f0bdfa446271cb4d",
     "agent/code-reviewer": "970ab4a22761bcd3238dd6f7fe51953b76df50e31b4eb90ca860de790ff8d906",
     "agent/senior-developer": "6b845f73bb23b6f0db200654e7f94bdeb7cc69acb50d4f228ad8546837e16647",
     "agent/technical-writer": "d3d72500d54d7fe2b037d1427a305bb920726713aca6d1ed0bb9f7fa42a53ed5",
