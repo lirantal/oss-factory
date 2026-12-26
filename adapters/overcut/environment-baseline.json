@@ -8,12 +8,12 @@
   ],
   "activeVersions": {
     "workflows": {
-      "code-review": "cmxypdi3y00ax10nrpa1ott9e",
+      "code-review": "cmy4dtvrx0028g2nsdsh27vwi",
       "automated-ticket-triage": "cmy18498e001e11r4qa64vswh",
-      "create-pr-from-design": "cmy184e7h001jvagvjrqt9pvt",
+      "create-pr-from-design": "cmy4dtusx0018y8xdgs9jamvn",
       "generate-requirements": "cmxueq8z400354ghajmafl8pf",
       "auto-root-cause-analysis": "cmy19srhh004hf33gcfm9egxn",
-      "fix-review-comments": "cmy0gg6j800sjtmiwvaotmjdh",
+      "fix-review-comments": "cmy4dtwns001k5nwku0ueo1yj",
       "generate-technical-design-proposal": "cmxuf32m7003d4ghallloy06d",
       "break-down-ticket": "cmxuf370o003t14kyeao0g972",
       "snyk-evo-scan-merged-code": "cmxupd8q9008i14kyc4qxueen",
@@ -23,8 +23,8 @@
       "authorize-pr-to-merge": "cmy3dh8z3004x13tiuk6cp02a",
       "verify-and-merge-pr-to-main": "cmy3dh89d004shx2k8mwpd5cx",
       "assess-repository-scope": "cmy3dh59y004j7cze9fyvhhwn",
-      "deliver-fork-fix": "cmy4ajtt70017g2nswpkll9n2",
-      "verify-ci": "cmy4aju1g001ag2nsm8dg00my",
+      "deliver-fork-fix": "cmy4dtu050025g2nsfut058fd",
+      "verify-ci": "cmy4dtt1s0015y8xdmbhklaho",
       "fix-ci-failures": "cmy3dh613004m7czef0qn25qx",
       "bug-verification": "cmy2tsv3g003osue2q459ri5h",
       "advisory-bind": "cmy3c1q3n003g7czeozdytqp5",
@@ -79,6 +79,6 @@
     "credentials": "069bd5eab354fa878b78c210ce90d61ba9ac47dd6d17e50977b8321b0c9d59b6",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },
-  "indexDigest": "2ce62edb23eb7e61de958df55ea396ad192ba1f9ceacd8f9a4eb8b679ea84fb3",
-  "roleBaselineDigest": "8a4c4721020cd76c90010bb65fcae0b8f4ca806a9922d339b24eb49698c31a64"
+  "indexDigest": "3dfe01df939155930af9e20c941319666aa69153e22e74e6a9fcf5cb9bea8da7",
+  "roleBaselineDigest": "2a8a1f013dbc16c5a3c660e670fd143746be3fc1124261bbaa06f299feb7718d"
 }

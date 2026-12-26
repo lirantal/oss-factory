@@ -6,7 +6,7 @@
     "file": "workflows/code-review.json",
     "exportedName": "Code Review",
     "sourceId": "cmwi2gjdg017ri4v4pkkb3lra",
-    "publishedVersionId": "cmxypdi3y00ax10nrpa1ott9e",
+    "publishedVersionId": "cmy4dtvrx0028g2nsdsh27vwi",
     "agents": [
       "senior-developer",
       "code-reviewer",
@@ -15,7 +15,7 @@
     "secrets": [],
     "standaloneFilterIntentionallyImpossible": true
   },
-  "sha256": "f04f7141a32faa7a3108195ec7bfdcbdd91023c40715b6a7a7876bbb2a8372c5",
+  "sha256": "a7be16df8ef52a6b5dac41934b0b7efd0140881fa3cdef78402c8639055bd7d4",
   "callers": {
     "standalone-review": {
       "binding": {
@@ -55,7 +55,7 @@
     }
   },
   "fingerprints": {
-    "code-review": "ea87002172a7caa992168e62335aa688b6ca632e23ee485925e249e749e157fb",
+    "code-review": "7b14b92b07ef2e21182c4e45618872c4062a86e5b5c1a855ab875d5de5e1148d",
     "agent/code-reviewer": "970ab4a22761bcd3238dd6f7fe51953b76df50e31b4eb90ca860de790ff8d906",
     "agent/senior-developer": "6b845f73bb23b6f0db200654e7f94bdeb7cc69acb50d4f228ad8546837e16647",
     "agent/technical-writer": "d3d72500d54d7fe2b037d1427a305bb920726713aca6d1ed0bb9f7fa42a53ed5",

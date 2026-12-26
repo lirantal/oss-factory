@@ -57,6 +57,14 @@ def render(graph, prompts, script, agents, baseline):
     if "SOURCE_ISSUE" in checkout_baseline["params"]["env"]:
         from compile_issue_pr_handoff import bind_review
         bind_review(rendered, "code-review")
+        definition = rendered["workflow"]["definition"]
+        trigger, = definition["triggers"]
+        saved, = baseline["workflow"]["definition"]["triggers"]
+        # Overcut includes these null fields in the published export.
+        for key in ("schedule", "slashCommand"):
+            if key in saved and saved[key] is None:
+                trigger[key] = None
+        definition["triggers"] = [{key: trigger[key] for key in (*saved, *trigger) if key in trigger}]
     return rendered
 
 

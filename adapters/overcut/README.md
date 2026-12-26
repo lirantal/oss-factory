@@ -6,6 +6,10 @@ See the [project binding comparison](ENVIRONMENT.md) for selection, activation, 
 
 ## Deployment inventory
 
+**26 December 2026 · Issue to PR review handoff.** Code Review v5 and Fix Review Comments v11 resolve the authorized issue to a single verified factory pull request. Reused pull requests must satisfy the same author, repository, branch and cross-link checks. Fixes require the current review receipt from the same orchestration instance. Create PR from Design v5 passes the prep-context result to finalization. Verify CI v15 and Deliver Fork Fix v18 accept the current and previous linked workflow receipts during rollout.
+
+The compiled checkout resolved Paperlens #105 to PR #126 and fetched its exact head in a read-only replay. The active definitions matched the compiled drafts after publication. The production issue-to-PR review and fix cycle still needs a fresh run. [Implementation PR](https://github.com/lirantal/oss-factory/pull/74)
+
 **25 December 2026 · Bug Verification v6.** For inspection verdicts, the investigator supplies a JSON-encoded array in `sources`. Each entry names a tracked text file and an inclusive range, for example `{"path":"lib/parser.js","start":12,"end":15}`. The decision script checks the checkout HEAD and reads committed blobs by object ID. It accepts up to 32 references and files up to 2 MiB. The validated array travels in `evidence.sources`. A local replay of create-node-lib #49 with the prior evidence converted to four entries returned `proceed`. A fresh run must still exercise the agent output and runtime bindings.
 
 **24 December 2026 · Shared Advisory Intake.** The [operating guide and live evidence](advisory-pilot/NATIVE.md) cover eight selected repositories. The native supervisor calls 15 workers. Authorize Intake skips labeled advisory issues. All 34 indexed workflow versions and 15 indexed orchestration versions were checked against active Overcut objects. The diagnostic exports under advisory-pilot are outside this count. Disable the supervisor first to suspend entry. Keep the regular intake exclusion in place while tracking issues exist.
