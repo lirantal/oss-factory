@@ -102,6 +102,8 @@ def release_baseline(root, index):
 
 
 def render_ci(text, adapter):
+    if "def merge_intake(reader, steps, initial):" in text:
+        return text
     start_marker, end_marker = "# Begin PR CI policy\n", "# End PR CI policy\n"
     start = text.index(start_marker) if start_marker in text else text.index("def gate():")
     if start_marker in text:
@@ -132,6 +134,8 @@ def render_ci(text, adapter):
 
 
 def final_merge(text):
+    if "def merge_outcome(reader):" in text:
+        return text
     edits = (
         ('Merged into main at $commit.', 'Merged into $target_branch at $commit.'),
         ('$repo/rules/branches/main', '$repo/rules/branches/$target_path'),

@@ -3,16 +3,25 @@ import argparse
 import json
 
 from compile_review import ROOT, inputs
-from pr_delivery_candidate import VERSIONED, compose, release_baseline
+from pr_delivery_candidate import MERGE, READY, VERSIONED, WORKFLOWS, compose, release_baseline
 
 
 def release_inputs():
-    _, _, index, *_ = inputs()
+    _, spec, index, *_ = inputs()
     current = release_baseline(ROOT, index)
-    return index, {key: current[key] + 1 for key in VERSIONED}
+    advance = int(not spec["merge"].get("reassessVerifiedFixes"))
+    return index, {key: current[key] + advance for key in VERSIONED}
 
 
 def candidates():
+    _, spec, index, *_ = inputs()
+    if spec["merge"].get("reassessVerifiedFixes"):
+        def read_archive(section, key):
+            path = ROOT / "adapters/overcut" / index[section][key]["file"]
+            return json.loads(path.read_text())
+
+        return ({key: read_archive("workflows", key) for key in WORKFLOWS},
+                {key: read_archive("orchestrations", key) for key in (READY, MERGE)})
     return compose(ROOT, *release_inputs())
 
 

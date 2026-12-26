@@ -74,7 +74,9 @@ class ProjectSettings(unittest.TestCase):
         bindings = candidate["workflowCredentials"]
         split = "collect-intake-security" in self.index["workflows"]
         progress = "check-issue-progress" in self.index["workflows"]
-        self.assertEqual(sum(map(len, bindings.values())), 27 + 2 * split + progress)
+        final_id = self.index["workflows"]["verify-and-merge-pr-to-main"]["sourceId"]
+        reassessment = int("OVERCUT_FORK_DELIVERY_TOKEN" in bindings[final_id])
+        self.assertEqual(sum(map(len, bindings.values())), 27 + 2 * split + progress + reassessment)
         self.assertEqual(sum(bool(v) for v in bindings.values()), 25 + 2 * split + progress)
         if progress:
             self.assertEqual(graph["credentials"]["fork-evidence"]["scriptSteps"]["check-issue-progress"],

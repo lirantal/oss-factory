@@ -76,6 +76,11 @@ def fragments(shared, policy, mode):
             "clean": clean,
             "report": report,
         }
+    pushed = "After a confirmed push run Verify CI on the new head before any further review."
+    if policy["pushed"] == "collect-intake-security":
+        pushed = "After a confirmed push reassess intake, then verify CI on the new head before any further review."
+        clean = ("For a merge attempt, dispatch Verify and Merge PR to Main only after a fresh approval "
+                 "with zero actionable findings and no active review threads on the current head.")
     from fac_severity_prompts import thread_pass
     decision = thread_pass(qualifier)
     if not compatibility:
@@ -83,8 +88,7 @@ def fragments(shared, policy, mode):
     return {
         "pass": "Inspect the exact reviewed head SHA and all actionable findings. " + decision
                 + " Count both fixers together, at most five combined fix attempts. Never start a sixth.",
-        "patch": "After a confirmed push run Verify CI on the new head before any further review. "
-                 "Never merge while a proposed fix is unapplied. For a patch, follow the fork delivery rule below.",
+        "patch": pushed + " Never merge while a proposed fix is unapplied. For a patch, follow the fork delivery rule below.",
         "clean": clean,
     }
 

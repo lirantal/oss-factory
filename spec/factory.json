@@ -247,7 +247,8 @@
       "success",
       "neutral",
       "skipped"
-    ]
+    ],
+    "reassessVerifiedFixes": true
   },
   "workflows": {
     "code-review": {
@@ -881,7 +882,8 @@
       ],
       "agents": [],
       "credentials": [
-        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+        "GITHUB_ISSUE_AUTOMATION_TOKEN",
+        "OVERCUT_FORK_DELIVERY_TOKEN"
       ],
       "stepAgents": {}
     },
@@ -1570,7 +1572,7 @@
         "fix-ci-failures"
       ],
       "limits": {
-        "maxSteps": 34,
+        "maxSteps": 50,
         "maxRepeatsPerWorkflow": 12,
         "maxActiveInstances": 5,
         "idleTimeoutHours": 24,
@@ -1622,8 +1624,8 @@
         },
         {
           "from": "fix-review-comments",
-          "to": "verify-ci",
-          "when": "confirmed-push"
+          "to": "collect-intake-security",
+          "when": "verified-fix-delivery"
         },
         {
           "from": "fix-ci-failures",
@@ -1632,13 +1634,13 @@
         },
         {
           "from": "fix-ci-failures",
-          "to": "verify-ci",
-          "when": "confirmed-push"
+          "to": "collect-intake-security",
+          "when": "verified-fix-delivery"
         },
         {
           "from": "deliver-fork-fix",
-          "to": "verify-ci",
-          "when": "verified-fork-push"
+          "to": "collect-intake-security",
+          "when": "verified-fix-delivery"
         },
         {
           "from": "code-review",
@@ -1649,6 +1651,16 @@
           "from": "verify-and-merge-pr-to-main",
           "to": "verify-and-merge-pr-to-main",
           "when": "checks-still-pending-and-additional-window-available"
+        },
+        {
+          "from": "validate-intake-security",
+          "to": "verify-ci",
+          "when": "verified-fix-intake-clear"
+        },
+        {
+          "from": "validate-intake-security",
+          "to": "verify-and-merge-pr-to-main",
+          "when": "verified-fix-intake-blocked"
         }
       ]
     },

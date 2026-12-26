@@ -318,6 +318,8 @@ class IntakeSecurity(unittest.TestCase):
             expected = ("pr-to-ready-authorized", HEAD, BASE)
             if read(ROOT / "spec/factory.json")["merge"]["baseBranch"] == "repository-default":
                 expected += ("main",)
+            if read(ROOT / "spec/factory.json")["merge"].get("reassessVerifiedFixes"):
+                expected += (None,)
             self.assertEqual(namespace["authorize"](Reader()), expected)
             result["revision"] = "other"
             with self.assertRaises(ValueError):

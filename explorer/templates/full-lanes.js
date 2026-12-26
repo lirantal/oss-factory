@@ -212,6 +212,26 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
     put("fix", 1, 0, 1, "Scoped fixes"); put("pr-branch", 2, 0, 1, "Verify source branch");
     put("pr-push", 3, 0, 1, "New head"); put("deliver", 3, 1, 1, "Fork permission denied"); put("pr-patch", 4, 1, 1, "No push access");
     put("pr-wait", 5, 1, 1); put("pr-stale", 2, 1, 1, "Head unverified");
+    if (source.has("merge-reassess")) {
+      put("merge-reassess", 4, 0);
+      wire("merge-reassess", "collect-intake-security", (a, b) => {
+        const x = width - 9, y = b.y + height + 14;
+        return { out: "top", input: "bottom", toOffset: [-35, 0],
+          points: [[cx(a), a.y - 24], [x, a.y - 24], [x, y], [cx(b) - 35, y]],
+          labelAt: [width - 240, a.y - 24] };
+      });
+      wire("validate-intake-security", "verifyCI", (a, b) => {
+        const x = 11, y = a.y + height + 34, start = cx(a) - 42;
+        return { out: "bottom", input: "left", start: [start, a.y + height], toOffset: [0, -28],
+          points: [[start, y], [x, y], [x, cy(b) - 28]], labelAt: [526, y] };
+      });
+      wire("validate-intake-security", "mergeVerify", (a, b) => {
+        const x = width - 24, start = cx(a) + 48, y = a.y + height + 53;
+        return { out: "bottom", input: "top", start: [start, a.y + height], toOffset: [35, 0],
+          points: [[start, y], [x, y], [x, b.y - 26], [cx(b) + 35, b.y - 26]],
+          labelAt: [width - 240, y] };
+      });
+    }
     fork("pr-branch", "deliver");
     wire("pr-branch", "pr-patch", (a,b) => ({ out: "bottom", input: "top", start: [cx(a)+75,a.y+height], points: [[cx(a)+75,below(a)-15],[cx(b),below(a)-15]] }));
     wire("deliver", "pr-push", (a) => ({ start: [cx(a)+55,a.y], out: "top", input: "bottom", toOffset: [55,0] }));

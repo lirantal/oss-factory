@@ -141,10 +141,13 @@ def candidates():
         if step["id"] == "finalize-pr" and BUILDER_ASSIGN not in step["instruction"]:
             step["instruction"] = update(step["instruction"], "## Overall Process",
                                          BUILDER_ASSIGN + "\n\n## Overall Process")
+    observed = json.loads((ADAPTER / "review-severity-observation.json").read_text())["versions"]
     for key, (step_id, replacements) in COMPATIBILITY.items():
         step = next(step for step in documents[key]["workflow"]["definition"]["steps"] if step["id"] == step_id)
         for before, after in replacements:
-            if after not in step["params"]["script"]:
+            current = after.replace('"16"', f'"{observed["verify-ci"]["number"]}"')
+            current = current.replace('"19"', f'"{observed["deliver-fork-fix"]["number"]}"')
+            if after not in step["params"]["script"] and current not in step["params"]["script"]:
                 step["params"]["script"] = update(step["params"]["script"], before, after)
     return documents
 

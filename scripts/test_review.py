@@ -181,9 +181,17 @@ class Pilot(unittest.TestCase):
         self.assertEqual(issue["policy"]["patch"], "await-application")
         self.assertEqual(issue["policy"]["pushed"], "code-review")
         self.assertEqual(merge["fixers"], ready["fixers"])
-        self.assertEqual(merge["transitions"][:-2], ready["transitions"])
         self.assertEqual(merge["policy"]["patch"], ready["policy"]["patch"])
-        self.assertEqual(merge["policy"]["pushed"], "verify-ci")
+        if self.spec["merge"].get("reassessVerifiedFixes"):
+            collector, validator = "collect-intake-security", "validate-intake-security"
+            self.assertEqual(merge["policy"]["pushed"], collector)
+            for worker in (*merge["fixers"], "deliver-fork-fix"):
+                self.assertEqual(route(merge, worker, "verified-fix-delivery"), [collector])
+            self.assertEqual(route(merge, validator, "verified-fix-intake-clear"), ["verify-ci"])
+            self.assertEqual(route(merge, validator, "verified-fix-intake-blocked"), [verifier])
+        else:
+            self.assertEqual(merge["transitions"][:-2], ready["transitions"])
+            self.assertEqual(merge["policy"]["pushed"], "verify-ci")
         docs, _ = self.compile()
         self.assertIn("run Fix Review Comments with its exact blockers, then Code Review, then verification again",
                       instructions(docs[ISSUE]))

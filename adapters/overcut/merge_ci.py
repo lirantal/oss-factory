@@ -33,7 +33,9 @@ def compose(graph, index, archives):
         # A published split parent is its own source for the intake prefix and
         # post-fix hold policy. Review still compiles its owned spans separately.
         between("After scope passes, run Verify CI directly.", "Count both fixers together")
-        if candidate != archives[MERGE] or not native["instructions"].startswith("Run Collect Intake Security Evidence"):
+        entry = ("Use the blocked reporting route" if parent["policy"]["pushed"] == INTAKE_STEPS[0]
+                 else "Run Collect Intake Security Evidence")
+        if candidate != archives[MERGE] or not native["instructions"].startswith(entry):
             raise ValueError("Recheck split Merge entry")
         return candidate
     scope = between("Run Assess Repository Scope first", "The verified authorization event")
