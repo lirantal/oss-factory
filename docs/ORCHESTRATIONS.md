@@ -19,7 +19,7 @@ If **Assess Repository Scope** fails or produces no successful final decision, r
 
 ## Repository scope after intake security
 
-All three signed label events start the shared intake security sequence. A validated clear receipt permits **Assess Repository Scope**. Read the final `decide` result for this repository, item, request and revision before selecting any other worker.
+All three signed label events start the shared intake security sequence. A validated clear receipt permits scope assessment. Issue to PR first checks for a reusable verified result. Before routing downstream, require a verified scope decision for the current repository, item, request and revision.
 
 - `in_scope` with `proceed=true` records a reason and permits triage or review.
 - `out_of_scope` with `closed=true` finishes the instance immediately. Closure requires a clear conflict with repository purpose or a documented exclusion.
@@ -27,17 +27,17 @@ All three signed label events start the shared intake security sequence. A valid
 
 ## Issue to PR Implementation
 
-1. **Enter through intake.** Reopening an issue never starts implementation on its own. A new issue, exact `/issue-to-pr` comment, or newly applied `intake-passed` label enters the intake workflow. The orchestration starts from a GitHub `issue-to-pr-authorized` label event by the configured user identity. After scope passes, run Automated Ticket Triage.
+1. **Enter through intake.** Reopening an issue never starts implementation on its own. A new issue, exact `/issue-to-pr` comment, or newly applied `intake-passed` label enters the intake workflow. The orchestration starts from a GitHub `issue-to-pr-authorized` label event by the configured user identity. After intake clears, resolve scope and triage through the checkpoint routes below.
 2. **Decide where to start.** Classify the issue, read later comments and existing RCA, requirements and designs, and check for duplicates, blocked or non-actionable work. For every actionable bug or regression, including mixed requests, run [Bug Verification](#bug-verification) before RCA, planning or reuse. A current plan can skip redundant design after this check. Ask for evidence or clarification before using an assumption that changes scope.
 3. **Analyze or split when necessary.** RCA for a bug with an unknown cause, requirements for uncertain behavior, design for sufficiently scoped work without a plan, breakdown for independently deliverable work. A successfully split parent can finish with linked sub-issues. Otherwise route again from the actual result. The workflow that runs owns its temporary routing label.
 4. **Implement and review.** Create PR from Design handles a new feature branch and PR. Review the resulting PR and use Fix Review Comments for actionable findings. Re-review a changed head. Stop or wait when requirements remain unclear, the issue is a duplicate, or there is no actionable work.
 5. **Verify marked security work.** For a marked Paperlens scanner issue, require the named verification workflow to confirm remediation with current-head evidence. Missing, stale, or failed scan evidence stays blocked. This orchestration creates and validates a PR. Merging is a separate authorization.
 
-The published limits are 16 steps, up to three runs of a workflow, one step in flight, and 25 active instances. Human-wait reminders are after 24 hours and the idle limit is 168 hours. The supervisor's auto-approval floor is 0.75.
+The published limits are 21 steps, up to three runs of a workflow, one step in flight, and 25 active instances. Human-wait reminders are after 24 hours and the idle limit is 168 hours. The supervisor's auto-approval floor is 0.75.
 
 ### Reuse scope and triage on a fresh request
 
-The [checkpoint candidate](../spec/issue-progress.json) runs only after a new authorized request clears intake security. A prior positive scope decision can be reused when the issue lifecycle, proposal, repository guidance, workflow version, and assignment match. A prior bounded triage decision can also be reused when the current classification, discussion and duplicate-search results match. Either result can expire independently. Start at scope on an unverified scope result, or at triage when scope matches and triage is absent or stale.
+The [checkpoint lookup](../adapters/overcut/ISSUE_PROGRESS.md) runs only after a new authorized request clears intake security. A prior positive scope decision can be reused when the issue lifecycle, proposal, repository guidance, workflow version, and assignment match. A prior bounded triage decision can also be reused when the current classification, discussion and duplicate-search results match. Either result can expire independently. Start at scope on an unverified scope result, or at triage when scope matches and triage is absent or stale.
 
 Bounded triage covers preclassified actionable issues with no blocker, linked work, or existing implementation. It evaluates a fixed issue snapshot and bounded duplicate candidates without tools. Other cases use ordinary Automated Ticket Triage. An actionable bug always runs fresh Bug Verification. For other eligible work the recorded result identifies the planning step to run again. A previous PR creation attempt requires full triage before any new delivery. Reconcile any existing branch or PR before implementation. The checkpoint covers no branch, comment, closure or merge writes.
 
