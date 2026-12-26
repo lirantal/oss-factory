@@ -53,7 +53,7 @@
         "entry": "green-current-main",
         "extraWaitWindows": 1,
         "clean": "verify-and-merge-pr-to-main",
-        "pushed": "verify-ci",
+        "pushed": "collect-intake-security",
         "patch": "block-unless-eligible-for-fork-delivery",
         "fixBudget": "five-combined-ci-and-review"
       }

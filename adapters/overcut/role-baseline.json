@@ -137,20 +137,20 @@
       "sha256": "e8ddda7f2f17d5950c797a5acfe2453a89a6d2d02fe45fc48f3d96af88115615"
     },
     "verify-and-merge-pr-to-main": {
-      "binding": "2972542283e5bc6f0e71f0e647a993ff3c0d0c950479eaea7a114fcfaefdb56c",
-      "sha256": "a54e2adce64adb5786bfa1a8a3f693ba0e8e8d8d36403b2e640f86fe76b6d4ec"
+      "binding": "216b97d6cf196dc94aa9e7b33f04b36e0709ed607a447155effb01440e58841f",
+      "sha256": "943a89b015a0e18258920cc2394810eb4642d5ed87a90cb38e9cedd39d2d7610"
     },
     "assess-repository-scope": {
       "binding": "cc968dec3d946692f71a843963f0a727a1b792c97a02ee0a42bbef919178e469",
       "sha256": "911d9cc23389c472c085b6f428af35846a74dd9e7dfd37fa4a25f4ca579a3a48"
     },
     "deliver-fork-fix": {
-      "binding": "d82c2dd6207a5e48c04e26cbd09fb85a5e5b86645681c2c49f217548d67c0ec1",
-      "sha256": "08dd6e451d7bf0d4282e124f81fa63d9a19c27c644d464d776f57f92b2f5a245"
+      "binding": "661e60dc65dc2776b1e2f6ff394b7222e1f04609f4985192fd9fcee37ee4d3bc",
+      "sha256": "775ecd45703914e9778a8bd50eb1ae757c83bd83055ab9ea298f62cc4915d0d2"
     },
     "verify-ci": {
-      "binding": "251c7b00b7bc4225c30617bf17d1e565f9686f3aef545a43530a73d0ce7e52d8",
-      "sha256": "b04f7cb6e782353dd7d04452d545cd45ec3776bd27f58b3ee738de2c5d230a43"
+      "binding": "970ab4e96746559c12b34af7461b4fa4165ac5278c0694bd3348db27d58ee3f5",
+      "sha256": "8339c6f50e5747e4f68a6791b3572ab1ce0a62ac927fae3b93dbb64599da7477"
     },
     "fix-ci-failures": {
       "binding": "eb987095a756fa6e1e255ece70229de3bc05ab1d5c9081545932ec2c7d7f96fa",
@@ -251,8 +251,8 @@
   },
   "orchestrations": {
     "pr-to-merge": {
-      "binding": "0aa90bc20b312a9053bcd61943d256802afada34ca79182e876b5148dfc7df3e",
-      "sha256": "f5cfc1dddb8ad00725bd35733fd70fac3d9ae1209a5fcea6eaf55f17ff785952"
+      "binding": "ffef29e046fdc12e07a0b10caac678ee4f5e8e45b695cbdc7392046d5630e73f",
+      "sha256": "a5c7b96de3556d5d4aa0fc35222fe98ca466d7c54bf97410f89681832ce898b6"
     },
     "issue-to-pr-implementation": {
       "binding": "d8617702d40892b52835a1cafd48959737302407a6c6a66ece661bdf1c1e0913",

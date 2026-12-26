@@ -127,7 +127,8 @@
     "fork-evidence": [
       "deliver-fork-fix",
       "verify-ci",
-      "check-issue-progress"
+      "check-issue-progress",
+      "verify-and-merge-pr-to-main"
     ],
     "ci-approval": [
       "verify-ci"

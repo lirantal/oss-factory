@@ -95,6 +95,7 @@ def check_phases(spec, model):
     require(members == [REVIEW, FIX], "Review must contain only review and its fixer")
     require(set(model["delivery"]) == set(BOUNDARIES), "Unexpected Review consumers")
     for key, binding in model["delivery"].items():
+        reassess = key == MERGE and spec["merge"].get("reassessVerifiedFixes", False)
         parent = spec["orchestrations"][key]
         require(set(binding) == {"authorization", "phases", "review"}
                 and len(set(binding["phases"])) == len(binding["phases"])
@@ -109,7 +110,12 @@ def check_phases(spec, model):
                 f"{key}: invalid upstream authorization")
         routes = [(r["from"], r["when"], r["to"]) for r in parent["routes"]]
         edges = [edge for edge in routes if edge[0] in members or edge[2] in members]
-        require(sorted(edges) == sorted(BOUNDARIES[key] | {COMMON}), f"{key}: Review boundary drift")
+        boundaries = BOUNDARIES[key] | {COMMON}
+        if reassess:
+            boundaries = (boundaries - {(FIX, "confirmed-push", "verify-ci")}) | {
+                (FIX, "verified-fix-delivery", INTAKE_STEPS[0]),
+            }
+        require(sorted(edges) == sorted(boundaries), f"{key}: Review boundary drift")
         split = tuple(parent["workflows"][:3]) == INTAKE_STEPS
         checkpoint = key == ISSUE and PROGRESS in flat
         require(not checkpoint or (split and BOUNDED_TRIAGE in flat), f"{key}: incomplete checkpoint route")
@@ -123,6 +129,19 @@ def check_phases(spec, model):
                 (BOUNDED_TRIAGE, "full-triage", "automated-ticket-triage"),
             }
         expected_steps, expected_repeats = LIMITS[key]
+        if reassess:
+            require(split, "Merge fix reassessment requires split intake workflows")
+            adjacent -= {("fix-ci-failures", "confirmed-push", "verify-ci"),
+                         ("deliver-fork-fix", "verified-fork-push", "verify-ci")}
+            adjacent |= {
+                (worker, "verified-fix-delivery", INTAKE_STEPS[0])
+                for worker in ("fix-ci-failures", "deliver-fork-fix")
+            }
+            adjacent |= {
+                (INTAKE_STEPS[2], "verified-fix-intake-clear", "verify-ci"),
+                (INTAKE_STEPS[2], "verified-fix-intake-blocked", "verify-and-merge-pr-to-main"),
+            }
+            expected_steps += len(INTAKE_STEPS) * spec["merge"]["maxFixPasses"] + 1
         require(len(set(routes)) == len(routes) and adjacent <= set(routes)
                 and all(a in flat and b in flat for a, _, b in routes)
                 and (key == ISSUE or len(routes) == len(edges) + len(adjacent)),
@@ -141,7 +160,8 @@ def check_phases(spec, model):
                     "Missing Ready evidence")
         require(set(policy) == fields and all(type(policy[k]) is type(v) and policy[k] == v
                                               for k, v in CALLER[key].items()), f"{key}: caller drift")
-        require(policy["pushed"] == ("verify-ci" if key in (READY, MERGE) else REVIEW),
+        pushed = INTAKE_STEPS[0] if reassess else "verify-ci" if key in (READY, MERGE) else REVIEW
+        require(policy["pushed"] == pushed,
                 f"{key}: incorrect post-push route")
         require(policy["clean"] == {ISSUE: "check-issue-completion", READY: "check-ready-evidence",
                                     MERGE: "verify-and-merge-pr-to-main"}[key],

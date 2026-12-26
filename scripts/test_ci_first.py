@@ -1,6 +1,7 @@
 """Exercise the exported approval gate with fake transports. No credentials or network."""
 import os
 import json
+import hashlib
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
@@ -19,6 +20,7 @@ source = verify["params"]["script"].split("<<'PY'\n")[1].rsplit("\nPY", 1)[0]
 compile(source, "verify", "exec")
 source = source[:source.index("def github(")] + source[source.index("def open_threads("):]
 source = source.replace("reader.start()", "reader.read = read")
+reassessment = "def merge_intake(reader, steps, initial):" in source
 assert "HTTPSConnection(\"api.github.com\"" not in source and "reader.start()" not in source
 sha = "a"*40
 repo = "lirantal/demo"
@@ -68,14 +70,20 @@ def test(case, expected, writes=0, *, merge=False):
         current["causedByStepIds"]=["other"]
     decision = dict(verdict="in_scope", proceed=case!="no_scope", kind="pr", repository=repo,
                     number="2", revision="fixture-revision", base="master" if merge else ("release" if case=="retarget" else "main"), head="b"*40 if case in ("stale","after_fix","review_fix","old_review_fix","fork","fork_dry_run") else sha)
+    if merge and reassessment:
+        fields = [repo, "pr", "2", 10, "Fix a bug", "", decision["head"], "c"*40,
+                  "lirantal", label, "label-8", "", [("topic", 2), (decision["base"], 1)]]
+        decision["revision"] = hashlib.sha256(json.dumps(fields, sort_keys=True).encode()).hexdigest()
+
     def read(op,key):
         if op=="get_orchestration_instance":
             return instance
         job = next(s for s in steps if s["runId"] == key)
         action, version, data = {
             "risk": ("inspect", str(versions[VALIDATE]), dict(status="clear", assessment="semantic", kind="pr",
-                      number="2", head=decision["head"], revision=decision["revision"], base="c"*40)),
-            "before": ("decide", str(versions[SCOPE] - (case == "old_scope")), decision),
+                      number="2", head=decision["head"], revision=decision["revision"], base="c"*40,
+                      repository=repo, event="label-8")),
+            "before": ("decide", ("1" if case == "old_scope" else str(versions[SCOPE])), decision),
             "fixed": ("deliver-fix", {"review_fix": "10", "old_review_fix": "9"}.get(case, str(versions[REPAIR])),
                       dict(status="patch" if case.startswith("fork") else "pushed", preparedHead=sha)),
             "first": ("verify", str(versions[VERIFY] - (case == "old_retry")), dict(status="pending", head=sha)),
@@ -86,7 +94,7 @@ def test(case, expected, writes=0, *, merge=False):
             return dict(runId=key,workflowId=job["workflowId"],steps=[step],version=version,status="Completed")
         return dict(step,output=dict(exitCode=0,output=data))
     pr=dict(number=2,id=10,state="open",draft=False,merged=False,changed_files=1,
-            base=dict(repo=dict(full_name=repo, default_branch=decision["base"]),ref=decision["base"],sha="c"*40),head=dict(repo=fork,ref="topic",sha=sha), title="Fix a bug",body="",
+            base=dict(repo=dict(id=1, full_name=repo, default_branch=decision["base"]),ref=decision["base"],sha="c"*40),head=dict(repo=fork,ref="topic",sha=sha), title="Fix a bug",body="",
             labels=[] if case=="no_label" else [dict(name=label)])
     if case == "other_label":
         pr["labels"] = [dict(name="pr-to-ready-authorized" if merge else "pr-to-merge-authorized")]
@@ -120,6 +128,9 @@ def test(case, expected, writes=0, *, merge=False):
             return
         if path=="/pulls/2":
             return pr
+        if path == "/issues/2/events?per_page=100":
+            return [dict(id=8, event="labeled", created_at="2026-01-01",
+                         actor=dict(login="lirantal", type="User"), label=dict(name=label))]
         if path in ("/issues/2/comments?per_page=100", "/pulls/2/comments?per_page=100", "/pulls/2/reviews?per_page=100"):
             return []
         if path == "/pulls/2/files?per_page=100":
@@ -203,7 +214,8 @@ for merge in (False, True):
     for case in ("deny", "rename"):
         test(case, "manual", merge=merge)
     for oversized in ("page2", "truncated", "after_fix", "review_fix", "fork"):
-        test(oversized, "security-review", merge=merge)
+        status = "blocked" if merge and reassessment and oversized in ("after_fix", "review_fix", "fork") else "security-review"
+        test(oversized, status, merge=merge)
     test("allow", "green", 1, merge=merge)
     test("prior", "green", 1, merge=merge)
     for incomplete in ("partial", "moving", "missing"):

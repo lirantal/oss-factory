@@ -164,6 +164,14 @@ def candidates(next_versions=None):
     index = read(ADAPTER / "index.json")
     baseline = release_baseline(ROOT, index)
     # The final workflow checks its own waiting receipts by the assigned release version.
+    if read(ROOT / "spec/factory.json")["merge"].get("reassessVerifiedFixes"):
+        if next_versions is not None:
+            raise ValueError("Reassessment is published; qualify a new release before assigning versions")
+        workers = {key: workflow(index, key) for key in RELEASE if key != MERGE}
+        parent = read(ADAPTER / index["orchestrations"][MERGE]["file"])
+        version = workers[FINAL]["workflow"]["definition"]["steps"][0]["params"]["script"]
+        baseline[FINAL] = int(version.split("MERGE_FINAL_VERSION = '", 1)[1].split("'", 1)[0])
+        return workers, parent, {key: baseline[key] for key in RELEASE}
     expected = "cmy3dh89d004shx2k8mwpd5cx"
     if index["workflows"][FINAL]["publishedVersionId"] != expected:
         raise ValueError("Requalify the final verifier baseline")
@@ -176,6 +184,8 @@ def candidates(next_versions=None):
 
 def preview_manifest(parent):
     spec = read(ROOT / "spec/factory.json")
+    if spec["merge"].get("reassessVerifiedFixes"):
+        return spec
     spec["merge"]["reassessVerifiedFixes"] = True
     view = spec["orchestrations"][MERGE]
     view["limits"]["maxSteps"] = parent["orchestration"]["definition"]["limits"]["maxSteps"]

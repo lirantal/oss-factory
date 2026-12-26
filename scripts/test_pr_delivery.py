@@ -85,10 +85,20 @@ github() {
   echo 200
 }
 '''
+mock = r'''
+mock_lineage() {
+  if [[ "$CASE" == held ]]; then
+    echo '{"blocked":"Intake security could not clear the current revision."}'
+  else
+    jq -nc '{targetBinding:("f"*64),base:("b"*40),request:"label-1"}'
+  fi
+}
+'''
 authorizer = authorizer[:authorizer.index("github_status() {")] + auth_stub + authorizer[
     authorizer.index('status=$(github_status GET "$repo_api/collaborators/'):]
 
 verifier = verifier[:verifier.index("github() {")] + merge_stub + verifier[verifier.index("get() {"):]
+verifier = mock + verifier.replace("python3 -I - <<'LINEAGE'", "mock_lineage <<'LINEAGE'")
 verifier = verifier.replace("python3 -I - <<'INTAKE'", "mock_intake <<'INTAKE'")
 verifier = verifier.replace("deadline=$((SECONDS + 1500))", "deadline=$((SECONDS + 90))")
 
@@ -138,15 +148,6 @@ with TemporaryDirectory() as directory:
 workers, _, _ = reassessment_candidates()
 reassessed = workers[FINAL]["workflow"]["definition"]["steps"][0]["params"]["script"]
 reassessed = reassessed[:reassessed.index("github() {")] + merge_stub + reassessed[reassessed.index("get() {"):]
-mock = r'''
-mock_lineage() {
-  if [[ "$CASE" == held ]]; then
-    echo '{"blocked":"Intake security could not clear the current revision."}'
-  else
-    jq -nc '{targetBinding:("f"*64),base:("b"*40),request:"label-1"}'
-  fi
-}
-'''
 reassessed = mock + reassessed.replace("python3 -I - <<'LINEAGE'", "mock_lineage <<'LINEAGE'")
 reassessed = reassessed.replace("python3 -I - <<'INTAKE'", "mock_intake <<'INTAKE'")
 with TemporaryDirectory() as directory:
