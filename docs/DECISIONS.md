@@ -262,7 +262,7 @@ An [empty approval](https://github.com/lirantal/create-node-lib/pull/67#pullrequ
 
 ## 037 · Assign the authorized item before assessment
 
-[Task Assigner](../spec/task-assigner.json) adds lirantal to issues and the original opener to PRs. The requester, reviewer and fork owner have no influence on selection. An issue with an open fixing PR falls through to lirantal, so querying closing references would never change the result. Preserve other assignees and skip a confirmed assignment on replay.
+[Task Assigner](../spec/task-assigner.json) adds lirantal to issues and the original human opener to PRs. Bot-authored PRs use the maintainer fallback. The requester, reviewer and fork owner have no influence on selection. An issue with an open fixing PR falls through to lirantal, so querying closing references would never change the result. Preserve other assignees and skip a confirmed assignment on replay.
 
 Run this deterministic operation inside the existing authorization boundary. For Issue to PR, PR to Ready, PR to Merge, standalone Review and direct scope requests, verify the request and target before assigning, then read repository guidance. Other standalone requests assign after the second intake check and before dispatch, including merged scans. Assignment grants no authority. Stop on failed or unconfirmed writes. A later scope rejection or worker failure leaves the assignment in place.
 
@@ -340,3 +340,15 @@ A synthetic private GitHub draft established Markdown readback, pixel-only text 
 **Accepted.** A fresh authorized request runs the full intake security sequence. Only the current cleared instance can consider previously verified scope and bounded triage. Preserve separate fingerprints for proposal and repository guidance, and for triage evidence with discussion, labels and duplicate candidates. Use committed execution provenance and validated structured results from the same issue. Require ordinary workers when the store is unavailable or evidence is missing, ambiguous or changed. Keep Bug Verification and delivery side effects outside checkpoint reuse.
 
 Issue to PR v15 uses the existing fork-delivery Owner token for the script-only history lookup as a maintainer-approved exception. The preferred credential is a dedicated project-scoped reader. See [Issue to PR history access](SECURITY.md#issue-to-pr-history-access).
+
+## 051 · Resolve missing RCA trigger IDs from verified GitHub events
+
+**Accepted.** Auto Root Cause Analysis uses Bug Verification's event lookup when the provider omits the trigger ID. Verify the current authorization label or standalone RCA request against GitHub before forming the baseline. Repeat the lookup at closure decision and confirmation, and require confirmation to match the request resolved by the decision. Stop on incomplete history, removed labels, changed requests or unverifiable provenance. The existing intake, checkout and closure rules apply.
+
+## 052 · Bind review and fixes to the implementation pull request
+
+**Accepted.** Recapture the target from trusted GitHub evidence when Issue to PR starts review or fixes with the original issue context. Verify the current authorization label event, the issue's cross-reference, the factory PR author, the same-repository branch and the exact backlink. Require a unique open, ready PR and verify its current head against the fetched ref. Carry the verified repository and PR number into review and fix tools. Fix delivery rechecks the target and requires the review receipt for the same instance and head. PR-triggered workers retain their native target bindings and policies.
+
+Use a comment review for PRs the factory authored on the issue path, preserving the findings and review receipt. Route missing or ambiguous evidence to the existing blocker path. Preserve the deterministic delivery checks and their support for in-flight receipt versions. Pass the builder's prep-context decision directly to each guard that depends on it, including finalization.
+
+Read up to five consecutive GitHub pages for issue events, cross-references and PR review receipts. Refuse redirected, malformed or truncated evidence, including any next page beyond the cap. PR-triggered reviews of a factory-authored PR also submit a comment review to preserve the findings and receipt.
