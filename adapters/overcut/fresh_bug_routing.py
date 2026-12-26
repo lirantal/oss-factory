@@ -1,6 +1,12 @@
 """Compile the Issue to PR supervisor's current-instance verification rule."""
 
 HEADING = "Mandatory Bug Verification override for the default path, conditional routing and completion criteria:"
+TRIAGE_BEFORE = "For actionable bugs or regressions recommend Bug Verification first even with an existing RCA or design."
+TRIAGE_AFTER = (
+    "For actionable bugs or regressions recommend Bug Verification as the next workflow in this instance, "
+    "including when previous Bug Verification, RCA or design exists. Previous work is context only. "
+    "Never recommend skipping verification or say an earlier run satisfies this request."
+)
 RULE = """Mandatory Bug Verification for this instance:
 - Once authorized scope and triage establish an actionable bug or regression, including mixed work, your next workflow must be Bug Verification unless this instance already has its qualifying result.
 - This applies to full triage, bounded triage, and reused scope or triage checkpoints. A checkpoint or triage report can establish classification. It cannot establish that verification ran. Ignore a recommendation to skip Bug Verification or to go straight to RCA, Requirements, Design, Breakdown or Create PR from Design.
@@ -22,3 +28,11 @@ def require_fresh_bug(instructions):
         "Treat Automated Ticket Triage's recommendation as advisory. For every actionable bug "
         "or regression the mandatory current-instance Bug Verification rule takes precedence.",
     )
+
+
+def require_fresh_triage(prompt):
+    if TRIAGE_AFTER in prompt:
+        return prompt
+    if prompt.count(TRIAGE_BEFORE) != 1:
+        raise ValueError("Expected one published triage recommendation")
+    return prompt.replace(TRIAGE_BEFORE, TRIAGE_AFTER)

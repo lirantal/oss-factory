@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from compile_issue_progress import PARENT, SECURITY, candidate
 from compile_intake_security import ADAPTER, read, step_script
-from fresh_bug_routing import RULE, require_fresh_bug
+from fresh_bug_routing import RULE, TRIAGE_AFTER, require_fresh_bug, require_fresh_triage
 
 REPO = "lirantal/create-node-lib"
 ITEM = f"Github:issue:{REPO}#49"
@@ -93,6 +93,11 @@ class IssueProgress(TestCase):
         self.assertEqual(require_fresh_bug(policy), policy)
         self.assertNotIn("honor the existing Automated Ticket Triage result and routes", policy)
         self.assertIn("Never use an old clear intake result", policy)
+        worker = read(ADAPTER / "workflows/automated-ticket-triage.json")["workflow"]["definition"]
+        triage = next(step["instruction"] for step in worker["steps"] if step["id"] == "triage-ticket")
+        updated = require_fresh_triage(triage)
+        self.assertIn(TRIAGE_AFTER, updated)
+        self.assertEqual(require_fresh_triage(updated), updated)
         # Current checkout evidence must never advance a bug to RCA or design directly.
         self.previous["verifiedByOldRun"] = True
         self.assertEqual(self.route(), "bug-verification")
