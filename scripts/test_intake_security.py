@@ -399,6 +399,58 @@ class IntakeRecovery(unittest.TestCase):
         self.assertEqual(self.run_scan(fixture, refresh=with_comment(prose))["reasons"],
                          ["possible-prompt-injection"])
 
+    def test_initializing_notification_is_stable_when_completed_or_another_worker_starts(self):
+        run_url = "https://app.overcut.ai/r/12345678-1234-1234-1234-123456789abc"
+        marker = "<!-- overcut:workflow-status-comment -->"
+        name = "Collect Intake Security Evidence"
+        progress = (
+            f'{marker}\n'
+            '### <img src="https://raw.githubusercontent.com/overcut-ai/awesome-overcut/main/'
+            'overcut-loading.gif" width="16px" height="16px" '
+            'style="vertical-align: middle; margin-top: 0px;" /> '
+            f'Working on "{name}"\n\n'
+            'Progress: 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0%\n\n⏳ Initializing...\n\n---\n'
+            f'👉 [View live progress & logs]({run_url})\n\n'
+            "<sub>I'll update this comment with progress and post final results when complete.</sub>"
+        )
+        completed = (
+            f'{marker}\n### Completed Working on "{name}"\n\n'
+            f'✅ Workflow completed successfully.\n\n---\n👉 [View complete log]({run_url})'
+        )
+        notice = {"id": 22, "body": progress, "user": {"id": 214991067, "type": "Bot"},
+                  "performed_via_github_app": {"id": 1367736}, "author_association": "NONE"}
+        finished = notice | {"body": completed}
+        next_workflow = notice | {
+            "id": 23,
+            "body": progress.replace(name, "Validate Intake Security Assessment").replace(
+                "12345678-1234-1234-1234-123456789abc", "abcdef01-1234-1234-1234-123456789abc"
+            ),
+        }
+        env = ENV | {"PR": "", "ISSUE": "7", "LABEL": "issue-to-pr-authorized",
+                     "EVENT": "", "REVIEW_EVENT": "issue_labeled"}
+
+        def issue_with_comments(*comments):
+            def get(path):
+                if path == "/issues/7/comments?per_page=100":
+                    return list(comments)
+                return self.issue_fixture(path)
+            return get
+
+        collection, result = self.simulate(
+            issue_with_comments(notice), env, refresh=issue_with_comments(finished, next_workflow)
+        )
+        self.assertEqual(result["status"], "clear")
+        self.assertNotIn("Initializing", collection["packet"])
+        for comment in (
+            notice | {"performed_via_github_app": None},
+            notice | {"body": progress.replace(name, "Unrelated Workflow")},
+        ):
+            result = self.run_scan(issue_with_comments(), env, refresh=issue_with_comments(comment))
+            self.assertEqual(result["reasons"], ["revision-changed"])
+        prose = notice | {"body": progress.replace("Initializing...", PROMPT_EXAMPLE)}
+        result = self.run_scan(issue_with_comments(), env, refresh=issue_with_comments(prose))
+        self.assertEqual(result["reasons"], ["possible-prompt-injection"])
+
     def test_recovery_drafts_preserve_published_metadata_and_repin_consumers(self):
         for key, export in self.recovery.items():
             section, name = key.split("/")
