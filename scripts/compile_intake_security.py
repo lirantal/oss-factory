@@ -417,14 +417,9 @@ def recovery_candidates(versions=None):
     index = read(ADAPTER / "index.json")
     policy = read(ROOT / "spec/intake-security.json")
     registration = read(ADAPTER / "intake-registration.json")
-    before = release_baseline(ROOT, index)
-    changed = (VALIDATE, VERIFY, FORK)
-    if versions is None:
-        versions = {key: before[key] + 1 for key in changed}
-    if set(versions) != set(changed) or any(type(v) is not int or v <= before[k] for k, v in versions.items()):
-        raise ValueError("Supply increasing validator, Verify CI and fork delivery versions")
     refreshed = scanner(policy, index, registration["agentId"])
     result = {}
+    validator_changed = False
     for phase in ("collect", "validate"):
         key = policy["workflows"][phase]["key"]
         step, = policy["workflows"][phase]["steps"]
@@ -433,24 +428,35 @@ def recovery_candidates(versions=None):
         rendered = step_script(refreshed[key], step)
         if params["env"] != rendered["env"]:
             raise ValueError(f"Unexpected trigger binding for {key}")
+        if phase == "validate":
+            validator_changed = params["script"] != rendered["script"]
         params["script"] = rendered["script"]
         result[f"workflows/{key}"] = export
 
     consumers = {VERIFY: workflow(index, VERIFY), FORK: workflow(index, FORK)}
-    params = {key: step_script(consumers[key], step)
-              for key, step in ((VERIFY, "verify"), (FORK, "deliver"))}
-    ids = {key: row["sourceId"] for section in ("workflows", "orchestrations")
-           for key, row in index[section].items()}
-    scripts = rebind({key: item["script"] for key, item in params.items()}, ids, before, before | versions)
-    for key, item in params.items():
-        item["script"] = scripts[key]
-    params[VERIFY]["script"] = replace(params[VERIFY]["script"],
-        f"    assessed=output(reader,risk,'{before[VALIDATE]}',\"inspect\")",
-        f"    assessed=output(reader,risk,'{versions[VALIDATE]}',\"inspect\")")
+    if validator_changed:
+        before = release_baseline(ROOT, index)
+        changed = (VALIDATE, VERIFY, FORK)
+        if versions is None:
+            versions = {key: before[key] + 1 for key in changed}
+        if set(versions) != set(changed) or any(type(v) is not int or v <= before[k] for k, v in versions.items()):
+            raise ValueError("Supply increasing validator, Verify CI and fork delivery versions")
+        params = {key: step_script(consumers[key], step)
+                  for key, step in ((VERIFY, "verify"), (FORK, "deliver"))}
+        ids = {key: row["sourceId"] for section in ("workflows", "orchestrations")
+               for key, row in index[section].items()}
+        scripts = rebind({key: item["script"] for key, item in params.items()}, ids, before, before | versions)
+        for key, item in params.items():
+            item["script"] = scripts[key]
+        params[VERIFY]["script"] = replace(params[VERIFY]["script"],
+            f"    assessed=output(reader,risk,'{before[VALIDATE]}',\"inspect\")",
+            f"    assessed=output(reader,risk,'{versions[VALIDATE]}',\"inspect\")")
     result.update({f"workflows/{key}": doc for key, doc in consumers.items()})
 
     parent = read(ADAPTER / index["orchestrations"][ISSUE_PARENT]["file"])
-    parent["orchestration"]["definition"]["instructions"] += "\n" + ISSUE_OUTCOME
+    definition = parent["orchestration"]["definition"]
+    if ISSUE_OUTCOME not in definition["instructions"]:
+        definition["instructions"] += "\n" + ISSUE_OUTCOME
     result[f"orchestrations/{ISSUE_PARENT}"] = parent
     return result
 

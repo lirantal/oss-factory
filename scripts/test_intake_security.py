@@ -405,13 +405,12 @@ class IntakeRecovery(unittest.TestCase):
             original = read(ADAPTER / INDEX[section][name]["file"])
             if section == "orchestrations":
                 actual = export["orchestration"]["definition"]
-                self.assertIn("terminal outcome as blocked", actual["instructions"])
+                self.assertEqual(actual["instructions"].count("terminal outcome as blocked"), 1)
                 actual = actual | {"instructions": original["orchestration"]["definition"]["instructions"]}
                 self.assertEqual(actual, original["orchestration"]["definition"])
                 continue
             new_steps = export["workflow"]["definition"]["steps"]
             for new, old in zip(new_steps, original["workflow"]["definition"]["steps"], strict=True):
-                self.assertNotEqual(new["params"]["script"], old["params"]["script"])
                 subprocess.run(["bash", "-n"], input=new["params"]["script"], text=True, check=True)
                 for marker in re.findall(r"<<'(PY|INTAKE|WORKER|SCOPE)'", new["params"]["script"]):
                     compile(embedded(new["params"]["script"], marker), key, "exec")
