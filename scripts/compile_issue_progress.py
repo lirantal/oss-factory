@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 
 from compile_intake_security import ADAPTER, ROOT, core, functions, read, replace, step_script, workflow
+from fresh_bug_routing import require_fresh_bug
 from review_severity_pins import SCOPE, VERIFY, qualify
 
 PARENT = "issue-to-pr-implementation"
@@ -56,7 +57,8 @@ returns full-triage, fails, or its output is unavailable, run the ordinary Autom
 Ticket Triage. A cached bug-verification route also runs a fresh Bug Verification.
 The bounded route is for actionable preclassified issues without blockers or a prior
 plan. On that route do not assume any RCA, design or verification has passed.
-For every other case honor the existing Automated Ticket Triage result and routes.
+Treat Automated Ticket Triage's recommendation as advisory. For every actionable bug
+or regression the mandatory current-instance Bug Verification rule takes precedence.
 
 Before any implementation worker writes, reconcile current linked PRs and branches;
 never replay an earlier write from a scope or triage checkpoint. A changed proposal
@@ -120,12 +122,15 @@ def candidate(bindings=None):
         raise ValueError("Unsupported Overcut history credential")
     pins = {phase: (index["workflows"][key]["sourceId"], bindings["versions"][phase])
             for phase, key in SECURITY.items()}
-    def compatible(number, current):
-        return (number - 1, number) if number == current else number
+    def compatible(number, versions):
+        return versions if number == versions[-1] else number
 
-    pins.update(scope=(index["workflows"][SCOPE]["sourceId"], compatible(known_scope, 11)),
-                progress=(bindings["progress"], compatible(bindings["versions"]["progress"], 3)),
-                triage=(bindings["triage"], compatible(bindings["versions"]["triage"], 3)))
+    pins.update(scope=(index["workflows"][SCOPE]["sourceId"], compatible(known_scope, (10, 11))),
+                progress=(bindings["progress"], compatible(bindings["versions"]["progress"], (2, 3, 4))),
+                triage=(bindings["triage"], compatible(bindings["versions"]["triage"], (2, 3, 4))))
+    parent_versions = compatible(bindings["parentVersion"], (15, 16))
+    if not isinstance(parent_versions, tuple):
+        parent_versions = (parent_versions,)
     env_intent = read(ROOT / "spec/environment.json")["repositories"]
     repos = sorted(row["repository"] for row in env_intent.values() if row["optIn"])
     policy = read(ROOT / "spec/intake-security.json")
@@ -142,6 +147,7 @@ def candidate(bindings=None):
               + "PROJECT = " + repr(read(ADAPTER / "intake-registration.json")["projectId"]) + "\n"
               + "PROGRESS_REPOSITORIES = " + repr(repos) + "\n"
               + "PROGRESS_PARENT = " + repr((parent_id, bindings["parentVersion"])) + "\n"
+              + "PROGRESS_PARENT_VERSIONS = " + repr(parent_versions) + "\n"
               + "PROGRESS_WORKFLOWS = " + repr(pins) + "\n"
               + "PROGRESS_CREATE_PR = " + repr(index["workflows"]["create-pr-from-design"]["sourceId"]) + "\n"
               + "PROGRESS_NOTICE_NAMES = " + repr(names) + "\n"
@@ -218,6 +224,7 @@ def check():
     parent = read(ADAPTER / index["orchestrations"][PARENT]["file"])
     definition = parent["orchestration"]["definition"]
     if any(row["name"] in (CHECK, TRIAGE) for row in definition["allowedWorkflows"]):
+        definition["instructions"] = require_fresh_bug(definition["instructions"])
         if not definition["instructions"].endswith(ROUTING):
             raise ValueError("Published checkpoint instructions drifted")
         definition["allowedWorkflows"] = [
@@ -243,6 +250,7 @@ def check():
             "After authorized in-scope Automated Ticket Triage,",
             "After authorized in-scope triage,")
         definition["instructions"] += "\n" + ROUTING
+        definition["instructions"] = require_fresh_bug(definition["instructions"])
         definition["limits"]["maxSteps"] += 2
     definition["allowedWorkflows"] += [
         dict(id=bindings["progress"], name=CHECK), dict(id=bindings["triage"], name=TRIAGE)]
