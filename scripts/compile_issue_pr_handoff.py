@@ -95,7 +95,7 @@ def bind_review(document, key):
         script = update(script, "dict(head=head, receipt=marker)",
                         "dict(head=head, receipt=marker, prRepo=sys.argv[2], prNumber=sys.argv[3])")
     checkout["script"] = script
-    targets = ("plan-fixes", "apply-fixes") if fix else ("prepare-review-plan", "code-review", "submit-review")
+    targets = ("plan-fixes", "apply-fixes", "report-fix") if fix else ("prepare-review-plan", "code-review", "submit-review")
     for step in targets:
         steps[step]["instruction"] = TARGET + steps[step]["instruction"]
 
