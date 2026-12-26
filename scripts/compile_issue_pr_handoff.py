@@ -22,10 +22,10 @@ COMPATIBILITY = {
     )),
 }
 SOURCE = {
-    "SOURCE_ISSUE": "{{trigger.issue.number}}",
-    "SOURCE_LABEL": "{{trigger.trigger.label}}",
     "SOURCE_ACTOR": "{{trigger.actor.login}}",
     "SOURCE_EVENT": "{{trigger.id}}",
+    "SOURCE_ISSUE": "{{trigger.issue.number}}",
+    "SOURCE_LABEL": "{{trigger.trigger.label}}",
 }
 TARGET = (
     "Use the verified pull request target from checkout. Repository: "
