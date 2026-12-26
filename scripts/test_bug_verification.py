@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from compile_rca_event import candidate as rca_candidate
+
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTER = ROOT / "adapters/overcut"
 
@@ -324,8 +326,10 @@ class Verification(unittest.TestCase):
         self.issue["labels"].append(dict(name="concurrent-update"))
         original = self.steps
         for worker in ("bug-verification", "auto-root-cause-analysis"):
-            self.steps = {s["id"]: s for s in definition(worker)["steps"]}
-            verified = self.run_step("confirm", **args)
+            worker_steps = (rca_candidate()["workflow"]["definition"] if worker == "auto-root-cause-analysis"
+                            else definition(worker))
+            self.steps = {s["id"]: s for s in worker_steps["steps"]}
+            verified = self.run_step("confirm", REQUEST_EVENT=self.env["EVENT"], **args)
             self.assertTrue(verified["closed"])
             self.assertEqual(verified["resolutionLabel"], "no-action-needed")
         self.steps = original
@@ -337,7 +341,7 @@ class Verification(unittest.TestCase):
             self.run_step("confirm", **args)
 
     def rca_summary(self):
-        self.steps = {s["id"]: s for s in definition("auto-root-cause-analysis")["steps"]}
+        self.steps = {s["id"]: s for s in rca_candidate()["workflow"]["definition"]["steps"]}
         self.assertEqual(self.run_step(MESSAGE="Need more evidence")["route"], "report_rca")
         self.env["BASE"] = case = self.run_step("baseline")["case"]
         self.comment["body"] = ("<!-- overcut:rca:done -->\n<!-- factory-resolution:" + case
@@ -347,6 +351,53 @@ class Verification(unittest.TestCase):
         self.issue["labels"].append(dict(name="conf-high"))
         self.issue["updated_at"] = "after RCA"
         return summary
+
+    def test_rca_verified_event_fallback(self):
+        self.env["EVENT"] = ""
+        self.events[0]["id"] = 81
+        summary = self.rca_summary()
+        self.assertEqual(self.run_step("baseline", EVENT="label-81")["case"], summary["case"])
+        decision = self.run_step(MESSAGE=json.dumps(summary))
+        self.assertEqual(decision["requestEvent"], "label-81")
+        for step in ("baseline", "decide", "confirm"):
+            self.assertEqual(self.steps[step]["params"]["env"]["LABEL"], "{{trigger.trigger.label}}")
+            self.assertEqual(self.steps[step]["params"]["env"]["COMMENT"], "{{trigger.trigger.commentId}}")
+        self.issue.update(state="closed", closed_by=self.bot, closed_at="3")
+        self.issue["labels"].append(dict(name="no-action-needed"))
+        args = dict(ROUTE="close", LINK=decision["comment"], MARKER=decision["marker"],
+                    PRIOR_LABELS=decision["priorLabels"], REQUEST_EVENT=decision["requestEvent"])
+        self.assertTrue(self.run_step("confirm", **args)["closed"])
+        with patch.dict(self.events[0], id=82), self.assertRaisesRegex(SystemExit, "RCA request changed"):
+            self.run_step("confirm", **args)
+        with patch.dict(self.events[0], event="unlabeled"), self.assertRaisesRegex(SystemExit, "No current"):
+            self.run_step("confirm", **args)
+        with patch.dict(self.events[0], actor=dict(login="other")), self.assertRaisesRegex(SystemExit, "actor mismatch"):
+            self.run_step("confirm", **args)
+
+    def test_rca_rejects_changed_or_unsupported_event(self):
+        self.env["EVENT"] = ""
+        self.events[0]["id"] = 81
+        summary = self.rca_summary()
+        with patch.dict(self.events[0], id=82), self.assertRaises(SystemExit):
+            self.run_step(MESSAGE=json.dumps(summary))
+        self.events.append(dict(event="reopened", created_at="2"))
+        with self.assertRaisesRegex(SystemExit, "predates issue reopening"):
+            self.run_step("baseline")
+        with self.assertRaisesRegex(SystemExit, "supported request trigger"):
+            self.run_step("baseline", LABEL="needs-design")
+
+    def test_rca_standalone_event_fallback(self):
+        self.env.update(EVENT="", LABEL="needs-rca")
+        self.events[0].update(id=81, label=dict(name="needs-rca"))
+        label_summary = self.rca_summary()
+        self.assertEqual(self.run_step(MESSAGE=json.dumps(label_summary))["requestEvent"], "label-81")
+        self.env.update(LABEL="", COMMENT="11")
+        self.events.clear()
+        self.request["id"] = 11
+        comment_summary = self.rca_summary()
+        self.assertEqual(self.run_step(MESSAGE=json.dumps(comment_summary))["requestEvent"], "comment-11")
+        with patch.dict(self.request, body="/issue-to-pr"), self.assertRaisesRegex(SystemExit, "Invalid RCA command"):
+            self.run_step("baseline")
 
     def test_standalone_command(self):
         self.env.update(LABEL="", COMMENT="11")
