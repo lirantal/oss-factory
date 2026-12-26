@@ -337,4 +337,6 @@ A synthetic private GitHub draft established Markdown readback, pixel-only text 
 
 ## 050 · Reuse verified Issue to PR checkpoints after intake
 
-**Shadow.** A fresh authorized request runs the full intake security sequence. Only the current cleared instance can consider previously verified scope and bounded triage. Preserve separate fingerprints for proposal and repository guidance, and for triage evidence with discussion, labels and duplicate candidates. Use committed execution provenance and validated structured results from the same issue. Require ordinary workers when the store is unavailable or evidence is missing, ambiguous or changed. Keep Bug Verification and delivery side effects outside checkpoint reuse.
+**Accepted.** A fresh authorized request runs the full intake security sequence. Only the current cleared instance can consider previously verified scope and bounded triage. Preserve separate fingerprints for proposal and repository guidance, and for triage evidence with discussion, labels and duplicate candidates. Use committed execution provenance and validated structured results from the same issue. Require ordinary workers when the store is unavailable or evidence is missing, ambiguous or changed. Keep Bug Verification and delivery side effects outside checkpoint reuse.
+
+Issue to PR v15 uses the existing fork-delivery Owner token for the script-only history lookup as a maintainer-approved exception. The preferred credential is a dedicated project-scoped reader. See [Issue to PR history access](SECURITY.md#issue-to-pr-history-access).
