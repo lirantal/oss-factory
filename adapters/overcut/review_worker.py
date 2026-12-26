@@ -60,6 +60,7 @@ def render(graph, prompts, script, agents, baseline):
         definition = rendered["workflow"]["definition"]
         trigger, = definition["triggers"]
         saved, = baseline["workflow"]["definition"]["triggers"]
+        # Overcut includes these null fields in the published export.
         for key in ("schedule", "slashCommand"):
             if key in saved and saved[key] is None:
                 trigger[key] = None
