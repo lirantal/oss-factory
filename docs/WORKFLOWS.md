@@ -40,3 +40,10 @@ The four standalone routing label triggers remain useful for on-demand work. Orc
 ## Agent capabilities
 
 The catalog lists worker roles, while session coordination is provided by the runner. Keep merge and authorization credentials out of agent execution. Reproduce tool permissions and scope as well as prompts. The adapter inventories all registered roles and records which workflows actually reference them.
+
+
+## Issue to PR checkpoints
+
+After a current clear intake security receipt, Check Issue to PR Progress reads the same issue's Overcut run history. It can reuse a verified scope or bounded triage result when the corresponding inputs are current. Assess Preclassified Issue evaluates bounded evidence without tools or a history credential. The normal scope and triage workflows handle missing or stale evidence, and a bug still needs fresh Bug Verification.
+
+The checkpoint lookup needs a project-scoped read-only history credential. The current factory uses the existing Overcut fork-delivery token as a documented Owner-access exception. Its reach and the isolated script attachment are recorded in [Access](ACCESS.md) and [Security](SECURITY.md#issue-to-pr-history-access).

@@ -63,6 +63,10 @@ The receiver must be able to answer each question from trusted runtime metadata 
 | Scope to supervisor | Signed delivery entries start at scope. Standalone review reaches scope through intake. Both require a final structured decision | A supervisor can misinterpret a result. A standalone worker may also run on an independent event. |
 | Review to merge | Current authorization, trusted approval on the exact head, blockers, CI, branch policy and expected-SHA merge | A passed check on a previous commit cannot be carried forward to a new head. |
 
+### Issue to PR history access
+
+The checkpoint worker needs four provider reads: list instances for the bound issue, inspect an instance, read workflow-run metadata, and read a run-step receipt. The preferred credential belongs to a project-scoped read-only identity. This factory reuses the existing Overcut fork-delivery Owner token for the checkpoint worker as a maintainer-approved exception. The script restricts its calls to the fixed project and the expected workflow, step, and issue identities. The token retains its broader grants, so editors who can change and run the checkpoint script are within the trust boundary. Attach it only to the isolated script, with global access disabled. The bounded triage worker and its assessor receive no history credential. See the [Overcut deployment guide](../adapters/overcut/ISSUE_PROGRESS.md).
+
 ### Ownership after authorization
 
 A current writer check can become stale while a worker is queued. Before a privileged action, verify the original request, current role, revision and producing attempt. Separate the stable provider request identity from delivery IDs and retry attempts. A different delivery must not make a consumed request reusable. A new request on an owned item needs a separate decision after the owner finishes.

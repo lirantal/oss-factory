@@ -12,6 +12,8 @@ PARENT = "issue-to-pr-implementation"
 CHECK = "Check Issue to PR Progress"
 TRIAGE = "Assess Preclassified Issue"
 ASSESSOR = "Issue Triage Checkpoint Assessor"
+READ_ONLY_SECRET = "OVERCUT_ISSUE_PROGRESS_READ_TOKEN"
+CURRENT_FACTORY_SECRET = "OVERCUT_FORK_DELIVERY_TOKEN"
 SECURITY = {"collect": "collect-intake-security", "assess": "assess-intake-security",
             "validate": "validate-intake-security"}
 
@@ -108,6 +110,9 @@ def candidate(bindings=None):
                 or set(bindings["versions"]) != {"collect", "assess", "validate", "progress", "triage"}
                 or any(type(n) is not int or n < 1 for n in [bindings["parentVersion"], *bindings["versions"].values()])):
             raise ValueError("Supply registered object IDs and exact committed version numbers")
+    history_secret = bindings.get("historySecret", READ_ONLY_SECRET)
+    if history_secret not in (READ_ONLY_SECRET, CURRENT_FACTORY_SECRET):
+        raise ValueError("Unsupported Overcut history credential")
     pins = {phase: (index["workflows"][key]["sourceId"], bindings["versions"][phase])
             for phase, key in SECURITY.items()}
     pins.update(scope=(index["workflows"][SCOPE]["sourceId"], known_scope),
@@ -148,6 +153,8 @@ def candidate(bindings=None):
         return self.tool(name, {keys[name]: identifier})
 
     def tool(self, name, args):
+        require(name in {"list_orchestration_instances", "get_orchestration_instance",
+                         "get_workflow_run", "get_run_step"})
         response = self._send("tools/call", {"name": "call_tool", "arguments": {
             "name": name, "projectId": PROJECT, "arguments": args}})
         require(not response.get("isError"))
@@ -180,10 +187,10 @@ except (OSError, RuntimeError, ValueError, KeyError, TypeError, IndexError):
 with open(E["OC_OUTPUT_FILE"], "w") as out:
     json.dump(result, out, ensure_ascii=True)
 """
-    check = source + "\n" + reader_source + """
+    check = source + "\n" + reader_source + f"\nHISTORY_SECRET = {history_secret!r}\n" + """
 def check():
     issue, labels = target()
-    reader = Reader(E["OVERCUT_ISSUE_PROGRESS_READ_TOKEN"])
+    reader = Reader(E[HISTORY_SECRET])
     reader.start()
     return plan_resume(reader, issue, labels)
 """ + finish.replace("CALL", "check()").replace("DEFAULT", '{"route":"scope"}')
