@@ -98,6 +98,7 @@ class Handoff(unittest.TestCase):
             self.assertIn('[[ -z "$issue_head" || "$head" == "$issue_head" ]]',
                           worker["checkout-pr-head"]["params"]["script"])
         self.assertIn("prNumber", review["submit-review"]["instruction"])
+        self.assertIn("submit one COMMENT review", review["submit-review"]["instruction"])
         self.assertEqual(fix["deliver-fix"]["params"]["env"]["PR_NUMBER"],
                          "{{outputs.checkout-pr-head.output.prNumber}}")
         self.assertIn('[[ "$target_number" == "$PR_NUMBER" && "$target_sha" == "$CHECKOUT_HEAD" ]]',
@@ -128,7 +129,9 @@ class Handoff(unittest.TestCase):
             for label, pr in (("", "120"), (handoff.LABEL, "")):
                 subprocess.run(["bash"], input=script, env=env | dict(SOURCE_LABEL=label, PR_NUMBER=pr),
                                text=True, check=True, cwd=tmp)
-                self.assertEqual(json.loads(result.read_text())["prNumber"], "120")
+                output = json.loads(result.read_text())
+                self.assertEqual(output["prNumber"], "120")
+                self.assertEqual(output["issueHandoff"], bool(label))
             result.unlink()
             failed = subprocess.run(["bash"], input=script, env=env | dict(GIT_HEAD="b"*40), text=True, cwd=tmp)
             self.assertNotEqual(failed.returncode, 0)

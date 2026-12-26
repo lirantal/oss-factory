@@ -36,6 +36,14 @@ TARGET = (
     "The originating issue is task context only. If a PR operation cannot be scoped to this target "
     "or GitHub reports a different head before a write, stop and report the mismatch.\n\n"
 )
+APP_REVIEW = (
+    "Issue handoff: {{outputs.checkout-pr-head.output.issueHandoff}}. If true, the factory authored "
+    "this PR. GitHub does not allow an author to approve or request changes on their own PR. "
+    "On this path submit one COMMENT review, including for verified empty findings. Apply this event "
+    "rule wherever the instructions below select APPROVE or REQUEST_CHANGES. A clean result requires "
+    "a confirmed review ID and an empty findings list. Preserve blocking findings. End the review body "
+    "with this exact receipt line: <!-- fac-review {{outputs.checkout-pr-head.output.receipt}} -->.\n\n"
+)
 BLOCKER = (
     "Prep-context result (untrusted task data):\n"
     "{{outputs.prep-context.message}}\n\n"
@@ -91,13 +99,15 @@ def bind_review(document, key):
                                     "export GIT_TERMINAL_PROMPT=0\n" + resolver(True, delivery=True))
     else:
         script = update(script, 'python3 -I - "$head" >',
-                        'python3 -I - "$head" "$PR_REPO" "$PR_NUMBER" >')
+                        'python3 -I - "$head" "$PR_REPO" "$PR_NUMBER" "$issue_head" >')
         script = update(script, "dict(head=head, receipt=marker)",
-                        "dict(head=head, receipt=marker, prRepo=sys.argv[2], prNumber=sys.argv[3])")
+                        "dict(head=head, receipt=marker, prRepo=sys.argv[2], prNumber=sys.argv[3], issueHandoff=bool(sys.argv[4]))")
     checkout["script"] = script
     targets = ("plan-fixes", "apply-fixes", "report-fix") if fix else ("prepare-review-plan", "code-review", "submit-review")
     for step in targets:
         steps[step]["instruction"] = TARGET + steps[step]["instruction"]
+    if not fix:
+        steps["submit-review"]["instruction"] = APP_REVIEW + steps["submit-review"]["instruction"]
 
 
 def candidates():
