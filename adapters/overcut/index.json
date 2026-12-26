@@ -109,7 +109,7 @@
       "file": "workflows/auto-root-cause-analysis.json",
       "exportedName": "Auto Root Cause Analysis",
       "sourceId": "cmwi2xrpy018jmgp1a5rm3krb",
-      "publishedVersionId": "cmy19srhh004hf33gcfm9egxn",
+      "publishedVersionId": "cmy4d6o0u0021g2nsyvncdtnx",
       "agents": [
         "root-cause-analysis-rca-expert",
         "issue-resolution-reporter"

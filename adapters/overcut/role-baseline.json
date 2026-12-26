@@ -97,8 +97,8 @@
       "sha256": "b6b93678595341d5d409f760531c9ef2e76aaef713f4a2e0d562a0d775e7da4b"
     },
     "auto-root-cause-analysis": {
-      "binding": "39fccbd2325fbd19fa3f2a0749015a03bfc9616c0510a5fc40a0df89787a5380",
-      "sha256": "ea77a7caef7429369b14b83f26a603184222006d1c65b158dc7f7606daef4f9c"
+      "binding": "4710e2d7ff8d9c38d9ad0037c8914c0b4e89d9ec42a521671baa10806cde9e8a",
+      "sha256": "da27eca3688b59094214435605b3ff3a509d7107beca86c7b51e849486062f64"
     },
     "fix-review-comments": {
       "binding": "160fc0612d9a9da1ba35ddd2196cdc108390e7f1f8873356f91ad24973b975fd",
