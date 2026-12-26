@@ -110,14 +110,21 @@ def candidate(bindings=None):
                 or set(bindings["versions"]) != {"collect", "assess", "validate", "progress", "triage"}
                 or any(type(n) is not int or n < 1 for n in [bindings["parentVersion"], *bindings["versions"].values()])):
             raise ValueError("Supply registered object IDs and exact committed version numbers")
+        scope_version = bindings.get("scopeVersion", known_scope)
+        if type(scope_version) is not int or scope_version not in (known_scope, known_scope + 1):
+            raise ValueError("Scope binding must match the current or next reviewed version")
+        known_scope = scope_version
     history_secret = bindings.get("historySecret", READ_ONLY_SECRET)
     if history_secret not in (READ_ONLY_SECRET, CURRENT_FACTORY_SECRET):
         raise ValueError("Unsupported Overcut history credential")
     pins = {phase: (index["workflows"][key]["sourceId"], bindings["versions"][phase])
             for phase, key in SECURITY.items()}
-    pins.update(scope=(index["workflows"][SCOPE]["sourceId"], known_scope),
-                progress=(bindings["progress"], bindings["versions"]["progress"]),
-                triage=(bindings["triage"], bindings["versions"]["triage"]))
+    def compatible(number, current):
+        return (number - 1, number) if number == current else number
+
+    pins.update(scope=(index["workflows"][SCOPE]["sourceId"], compatible(known_scope, 11)),
+                progress=(bindings["progress"], compatible(bindings["versions"]["progress"], 3)),
+                triage=(bindings["triage"], compatible(bindings["versions"]["triage"], 3)))
     env_intent = read(ROOT / "spec/environment.json")["repositories"]
     repos = sorted(row["repository"] for row in env_intent.values() if row["optIn"])
     policy = read(ROOT / "spec/intake-security.json")

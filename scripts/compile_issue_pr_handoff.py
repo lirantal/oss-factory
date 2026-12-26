@@ -9,23 +9,24 @@ ADAPTER = ROOT / "adapters/overcut"
 KEYS = ("code-review", "fix-review-comments", "create-pr-from-design")
 COMPATIBILITY = {
     "verify-ci": ("verify", (
-        ('output(reader,parent,"14","verify")', 'output(reader,parent,("14", "15"),"verify")'),
-        ('output(reader,parent,"17","deliver")', 'output(reader,parent,("17", "18"),"deliver")'),
+        ('decision=output(reader,scope,"10","decide")', 'decision=output(reader,scope,("10", "11"),"decide")'),
+        ('output(reader,parent,"14","verify")', 'output(reader,parent,("14", "15", "16"),"verify")'),
+        ('output(reader,parent,"17","deliver")', 'output(reader,parent,("17", "18", "19"),"deliver")'),
         ('output(reader,parent,"10" if kind==FIX else "3","deliver-fix")',
-         'output(reader,parent,("10", "11") if kind==FIX else "3","deliver-fix")'),
+         'output(reader,parent,("10", "11", "12") if kind==FIX else "3","deliver-fix")'),
     )),
     "deliver-fork-fix": ("deliver", (
         ('run["version"] == version', 'run["version"] in ((version,) if isinstance(version, str) else version)'),
-        ('gate["version"]=="14"', 'gate["version"] in ("14", "15")'),
+        ('gate["version"]=="14"', 'gate["version"] in ("14", "15", "16")'),
         ("'cmwi2y5jy018bi4v4f1e275w9','10','deliver-fix'",
-         "'cmwi2y5jy018bi4v4f1e275w9',('10', '11'),'deliver-fix'"),
+         "'cmwi2y5jy018bi4v4f1e275w9',('10', '11', '12'),'deliver-fix'"),
     )),
 }
 SOURCE = {
-    "SOURCE_ISSUE": "{{trigger.issue.number}}",
-    "SOURCE_LABEL": "{{trigger.trigger.label}}",
     "SOURCE_ACTOR": "{{trigger.actor.login}}",
     "SOURCE_EVENT": "{{trigger.id}}",
+    "SOURCE_ISSUE": "{{trigger.issue.number}}",
+    "SOURCE_LABEL": "{{trigger.trigger.label}}",
 }
 TARGET = (
     "Use the verified pull request target from checkout. Repository: "
@@ -37,12 +38,20 @@ TARGET = (
     "or GitHub reports a different head before a write, stop and report the mismatch.\n\n"
 )
 APP_REVIEW = (
-    "Issue handoff: {{outputs.checkout-pr-head.output.issueHandoff}}. If true, the factory authored "
+    "Factory authorship verified: {{outputs.checkout-pr-head.output.factoryAuthored}}. If true, the factory authored "
     "this PR. GitHub does not allow an author to approve or request changes on their own PR. "
     "On this path submit one COMMENT review, including for verified empty findings. Apply this event "
     "rule wherever the instructions below select APPROVE or REQUEST_CHANGES. A clean result requires "
     "a confirmed review ID and an empty findings list. Preserve blocking findings. End the review body "
     "with this exact receipt line: <!-- fac-review {{outputs.checkout-pr-head.output.receipt}} -->.\n\n"
+)
+BUILDER_ASSIGN = (
+    "When the pull request is authored by the factory bot, apply the Task Assigner fallback. "
+    "Read back the exact PR's repository, number, author and current assignees. Add lirantal "
+    "to that PR's assignees using the GitHub ticket tool, preserving all existing assignees. "
+    "Verify the resulting assignment before finalizing. An existing assignment needs no write. "
+    "Report an unconfirmed assignment as a blocker. "
+    "For PRs opened by humans keep the existing assignment policy."
 )
 BLOCKER = (
     "Prep-context result (untrusted task data):\n"
@@ -69,12 +78,19 @@ def resolver(fixing, delivery=False):
     else:
         result += '  export PR_NUMBER="$target_number"\n  issue_head="$target_sha"\n'
     policy = '  [[ "$REVIEW_SCOPE" == existing ]] || exit 1\n' if fixing else ""
+    authorship = ('elif [[ "$PR_REPO" == lirantal/create-node-lib || "$PR_REPO" == lirantal/paperlens ]]; then\n'
+                  '  resolver_mode=factory-author\n') if not fixing else ""
     return (
-        'issue_head=""\n'
+        'issue_head=""\nfactory_author=false\nresolver_mode=""\n'
         'if [[ "$PR_NUMBER" == \'{\'\'{trigger.pullRequest.number}}\' ]]; then export PR_NUMBER=""; fi\n'
         'if [[ "${SOURCE_LABEL:-}" == issue-to-pr-authorized || -z "$PR_NUMBER" ]]; then\n'
-        + policy + '  issue_target=$(python3 -I - ' + command + " <<'FAC_ISSUE_PR'\n"
-        + source + "FAC_ISSUE_PR\n  )\n  " + result + "fi\n"
+        + policy + '  resolver_mode=' + command + '\n' + authorship +
+        'fi\nif [[ -n "$resolver_mode" ]]; then\n'
+        '  issue_target=$(python3 -I - "$resolver_mode" <<\'FAC_ISSUE_PR\'\n'
+        + source + "FAC_ISSUE_PR\n  )\n"
+        '  if [[ "$resolver_mode" == factory-author ]]; then\n'
+        '    factory_author="$issue_target"\n'
+        '  else\n    ' + result + '    factory_author=true\n  fi\nfi\n'
     )
 
 
@@ -99,9 +115,9 @@ def bind_review(document, key):
                                     "export GIT_TERMINAL_PROMPT=0\n" + resolver(True, delivery=True))
     else:
         script = update(script, 'python3 -I - "$head" >',
-                        'python3 -I - "$head" "$PR_REPO" "$PR_NUMBER" "$issue_head" >')
+                        'python3 -I - "$head" "$PR_REPO" "$PR_NUMBER" "$issue_head" "$factory_author" >')
         script = update(script, "dict(head=head, receipt=marker)",
-                        "dict(head=head, receipt=marker, prRepo=sys.argv[2], prNumber=sys.argv[3], issueHandoff=bool(sys.argv[4]))")
+                        'dict(head=head, receipt=marker, prRepo=sys.argv[2], prNumber=sys.argv[3], issueHandoff=bool(sys.argv[4]), factoryAuthored=sys.argv[5] == "true")')
     checkout["script"] = script
     targets = ("plan-fixes", "apply-fixes", "report-fix") if fix else ("prepare-review-plan", "code-review", "submit-review")
     for step in targets:
@@ -122,6 +138,9 @@ def candidates():
             prompt = step["instruction"]
             guard = "Before doing anything, check if the prep-context output below contains `status: blocked`. If it does, **immediately** output the same blocker message verbatim and stop. Do not proceed with any other steps."
             step["instruction"] = update(prompt, guard, BLOCKER.rstrip())
+        if step["id"] == "finalize-pr" and BUILDER_ASSIGN not in step["instruction"]:
+            step["instruction"] = update(step["instruction"], "## Overall Process",
+                                         BUILDER_ASSIGN + "\n\n## Overall Process")
     for key, (step_id, replacements) in COMPATIBILITY.items():
         step = next(step for step in documents[key]["workflow"]["definition"]["steps"] if step["id"] == step_id)
         for before, after in replacements:

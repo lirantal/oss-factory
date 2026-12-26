@@ -2,8 +2,11 @@
 
 
 def assign_task(kind, target, maintainer, add):
-    opener = (target.get("user") or {}).get("login")
-    login = opener if kind == "pr" and opener else maintainer
+    user = target.get("user") or {}
+    opener = user.get("login")
+    human_opener = (isinstance(opener, str) and opener.strip()
+                    and user.get("type") != "Bot" and not opener.lower().endswith("[bot]"))
+    login = opener if kind == "pr" and human_opener else maintainer
     if not isinstance(login, str) or not login.strip():
         raise ValueError("Invalid assignment identity")
 

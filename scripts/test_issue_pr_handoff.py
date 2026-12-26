@@ -49,7 +49,44 @@ class Handoff(unittest.TestCase):
                      BASE+"/pulls/120/reviews?per_page=100": [self.review]}
 
     def resolve(self, fixing=False, **changes):
-        return handoff.resolve(self.env | changes, self.data.__getitem__, fixing=fixing)
+        return handoff.resolve(self.env | changes, self.data.__getitem__, fixing=fixing,
+                               read_pages=lambda path: self.data[path + "?per_page=100"])
+
+    def test_pagination_keeps_the_endpoint_and_fails_closed_at_the_cap(self):
+        path = BASE + "/issues/49/timeline"
+        expected = [f"{path}?per_page=100&page={n}" for n in (1, 2)]
+        data = {
+            expected[0]: ([{"event": "commented"}] * 100,
+                          "https://api.github.com/repositories/80343110/issues/49/timeline?per_page=100&page=2"),
+            expected[1]: ([self.reference], None),
+        }
+        calls = []
+
+        def fetch(url):
+            calls.append(url)
+            return data[url]
+
+        self.assertEqual(handoff.pages(path, fetch)[100:], [self.reference])
+        self.assertEqual(calls, expected)
+        data[expected[0]] = ([{}] * 100, "https://example.com/?page=2")
+        with self.assertRaisesRegex(ValueError, "next page"):
+            handoff.pages(path, fetch)
+
+        def never_ends(url):
+            n = int(url.rsplit("=", 1)[1])
+            return ([{}] * 100, f"{handoff.API}{path}?per_page=100&page={n+1}")
+
+        with self.assertRaisesRegex(ValueError, "five-page"):
+            handoff.pages(path, never_ends)
+
+    def test_native_factory_author_requires_the_exact_pr(self):
+        env = self.env | {"PR_NUMBER": "120"}
+        self.assertTrue(handoff.factory_author(env, self.data.__getitem__))
+        self.pr["user"] = user(handoff.SIGNER)
+        self.assertFalse(handoff.factory_author(env, self.data.__getitem__))
+        self.pr["number"] = 121
+        with self.assertRaisesRegex(ValueError, "native PR identity"):
+            handoff.factory_author(env, self.data.__getitem__)
 
     def test_linked_pr_and_review_receipt(self):
         self.assertEqual(self.resolve(), (120, HEAD))
@@ -121,8 +158,9 @@ class Handoff(unittest.TestCase):
             git.chmod(0o755)
             python = root/"python3"
             real_python = subprocess.check_output(["which", "python3"], text=True).strip()
-            python.write_text(f'#!/bin/sh\nif [ "$3" = review ]; then cat >/dev/null; echo "120 {HEAD}"; '
-                              f'else exec "{real_python}" "$@"; fi\n')
+            python.write_text(f'#!/bin/sh\ncase "$3" in\nreview) cat >/dev/null; echo "120 {HEAD}";;\n'
+                              'factory-author) cat >/dev/null; echo true;;\n'
+                              f'*) exec "{real_python}" "$@";;\nesac\n')
             python.chmod(0o755)
             result = root/"output.json"
             env = self.env | dict(PATH=tmp+":"+os.environ["PATH"], OC_OUTPUT_FILE=str(result), GIT_HEAD=HEAD)
@@ -132,6 +170,7 @@ class Handoff(unittest.TestCase):
                 output = json.loads(result.read_text())
                 self.assertEqual(output["prNumber"], "120")
                 self.assertEqual(output["issueHandoff"], bool(label))
+                self.assertTrue(output["factoryAuthored"])
             result.unlink()
             failed = subprocess.run(["bash"], input=script, env=env | dict(GIT_HEAD="b"*40), text=True, cwd=tmp)
             self.assertNotEqual(failed.returncode, 0)
