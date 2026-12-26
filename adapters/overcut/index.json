@@ -498,6 +498,28 @@
         "GITHUB_INTAKE_SECURITY_READ_TOKEN"
       ],
       "standaloneFilterIntentionallyImpossible": true
+    },
+    "check-issue-progress": {
+      "file": "workflows/check-issue-progress.json",
+      "exportedName": "Check Issue to PR Progress",
+      "sourceId": "cmy4b7f5u00165nwkc7q5711v",
+      "publishedVersionId": "cmy4ca2ea001c5nwknabuodjp",
+      "agents": [],
+      "secrets": [
+        "OVERCUT_FORK_DELIVERY_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "assess-preclassified-issue": {
+      "file": "workflows/assess-preclassified-issue.json",
+      "exportedName": "Assess Preclassified Issue",
+      "sourceId": "cmy4b7qny001lg2ns4bj88it6",
+      "publishedVersionId": "cmy4ca3gn001f5nwkgdrcwl60",
+      "agents": [
+        "issue-triage-checkpoint-assessor"
+      ],
+      "secrets": [],
+      "standaloneFilterIntentionallyImpossible": true
     }
   },
   "orchestrations": {
@@ -510,7 +532,7 @@
     "issue-to-pr-implementation": {
       "file": "orchestrations/issue-to-pr-implementation.json",
       "sourceId": "cmwi35oyp018gluxpyp1d99gc",
-      "publishedVersionId": "cmy489qvw0047mpi5hajeui4m",
+      "publishedVersionId": "cmy4ca4xc000vy8xdyx53ts0q",
       "defaultModelKey": null
     },
     "pr-to-ready": {
@@ -719,6 +741,14 @@
       "sourceId": "cmy3eo657004x7cze71zqqw4e",
       "usedBy": [
         "advisory-remediation"
+      ],
+      "requiredForRebuild": true
+    },
+    "issue-triage-checkpoint-assessor": {
+      "file": "agents/issue-triage-checkpoint-assessor.json",
+      "sourceId": "cmy4b7edm000jy8xd7lm3v11s",
+      "usedBy": [
+        "assess-preclassified-issue"
       ],
       "requiredForRebuild": true
     }

@@ -28,6 +28,8 @@ class ProjectSettings(unittest.TestCase):
                 count += {"agents": 1, "workflows": 3, "orchestrations": 0}[section]
             if section == "agents" and "advisory-private-designer" in self.index["agents"]:
                 count += 1
+            if "check-issue-progress" in self.index["workflows"]:
+                count += {"agents": 1, "workflows": 2, "orchestrations": 0}[section]
             self.assertEqual(len(candidate["activation"][section]), count)
             self.assertEqual(candidate["activation"][section],
                              {r["sourceId"]: True for r in self.index[section].values()})
@@ -71,8 +73,13 @@ class ProjectSettings(unittest.TestCase):
         candidate, graph, plan = build(ROOT)
         bindings = candidate["workflowCredentials"]
         split = "collect-intake-security" in self.index["workflows"]
-        self.assertEqual(sum(map(len, bindings.values())), 27 + 2 * split)
-        self.assertEqual(sum(bool(v) for v in bindings.values()), 25 + 2 * split)
+        progress = "check-issue-progress" in self.index["workflows"]
+        self.assertEqual(sum(map(len, bindings.values())), 27 + 2 * split + progress)
+        self.assertEqual(sum(bool(v) for v in bindings.values()), 25 + 2 * split + progress)
+        if progress:
+            self.assertEqual(graph["credentials"]["fork-evidence"]["scriptSteps"]["check-issue-progress"],
+                             ["progress"])
+            self.assertFalse(bindings[self.index["workflows"]["assess-preclassified-issue"]["sourceId"]])
         self.assertEqual(bindings, {r["sourceId"]: sorted(r["secrets"]) for r in self.index["workflows"].values()})
         for alias, record in graph["credentials"].items():
             self.assertEqual(set(record["scriptSteps"]), set(record["workflows"]))

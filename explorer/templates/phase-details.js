@@ -114,10 +114,12 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
     ],
   ];
   const originalIssueOrder = W.filter(w => !["collect-intake-security", "assess-intake-security",
-    "validate-intake-security"].includes(w.id));
+    "validate-intake-security", "check-issue-progress", "assess-preclassified-issue"].includes(w.id));
   const remap = target => typeof target === "number" ? W.findIndex(w => w.id === originalIssueOrder[target].id) : target;
   function issueOutcomes(i) {
     const id = W[i].id;
+    if (id === "check-issue-progress") return [["Intake receipt rejected", "Pause for maintainer review."]];
+    if (id === "assess-preclassified-issue") return [];
     const prior = originalIssueOrder.findIndex(w => w.id === id);
     if (prior < 0) return [["Evidence missing or suspicious", "Pause for maintainer review."]];
     return extra[prior].map(([label, destination]) => [label, remap(destination)]);
@@ -208,6 +210,8 @@ window.phaseDetails = function (snapshot, {W, R, issue, flow, binding, links}) {
     if (id === "assess-repository-scope") {
       labels = [["Out of scope", "Verified conflict"], ["Wait", "Uncertain or stale decision"],
         ["Failed decision", "Failed or missing decision"]];
+    } else if (["check-issue-progress", "assess-preclassified-issue"].includes(id)) {
+      labels = paths.map(([condition, to]) => [condition, to]);
     } else if (issue) {
       const prior = originalIssueOrder.findIndex(w => w.id === id);
       labels = prior < 0 ? [["Maintainer review", "Evidence missing or suspicious"]]

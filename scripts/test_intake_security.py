@@ -270,7 +270,12 @@ class IntakeSecurity(unittest.TestCase):
                 definition = export["orchestration"]["definition"]
                 self.assertTrue(all(row["firstWorkflowId"] == BINDINGS["workerIds"]["collect"] for row in definition["entryTriggers"]))
                 self.assertIn("pause", definition["instructions"])
-                if not key.endswith(ADVISORY):
+                if key.endswith("issue-to-pr-implementation"):
+                    self.assertIn("Only status=clear with assessment=semantic allows Check Issue to PR Progress",
+                                  definition["instructions"])
+                    self.assertIn("Do not start scope, triage, CI, review, fixes or merge on a hold",
+                                  definition["instructions"])
+                elif not key.endswith(ADVISORY):
                     self.assertIn("After the clear intake result run Assess Repository Scope", definition["instructions"])
                 continue
             for step in export["workflow"]["definition"]["steps"]:
