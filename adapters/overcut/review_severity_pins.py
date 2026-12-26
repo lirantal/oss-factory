@@ -29,6 +29,21 @@ def sites(ids):
     }
 
 
+def rollover_sites(ids):
+    """Match the alternate operands while older production receipts drain."""
+    return {
+        VERIFY: {
+            VERIFY: 'last=output(reader,parent,("14", "@"),"verify")',
+            FORK: 'd=output(reader,parent,("17", "@"),"deliver")',
+            FIX: 'd=output(reader,parent,("10", "@") if kind==FIX else',
+        },
+        FORK: {
+            FIX: f"'{ids[FORK]}','{ids[FIX]}',('10', '@'),'deliver-fix')",
+            VERIFY: 'gate["version"] in ("14", "@") and gate["status"]=="Completed"',
+        },
+    }
+
+
 def rebind(scripts, ids, before, after):
     """Render the reviewed version changes in memory. Leave every non-version byte intact."""
     if set(before) != set(after) or any(type(n) is not int or n < 1 for n in after.values()):
@@ -39,9 +54,13 @@ def rebind(scripts, ids, before, after):
         if set(checks) != set(PINS[consumer]):
             raise ValueError("Unaccounted dependency")
         for key, pattern in checks.items():
-            old = pattern.replace("@", str(before[key]))
-            if script.count(old) != 1:
+            alternate = rollover_sites(ids).get(consumer, {}).get(key)
+            matches = [item for item in (pattern, alternate) if item
+                       for _ in range(script.count(item.replace("@", str(before[key]))))]
+            if len(matches) != 1:
                 raise ValueError("Missing or ambiguous version operand")
+            pattern = matches[0]
+            old = pattern.replace("@", str(before[key]))
             script = script.replace(old, pattern.replace("@", str(after[key])))
         result[consumer] = script
     return result
