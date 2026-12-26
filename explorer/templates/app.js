@@ -130,6 +130,7 @@
     done: "The orchestration records its outcome when the completion criteria are satisfied.",
     command: "A maintainer requests implementation. Intake checks the commenter’s access.",
     "reopen-stop": "Intake leaves labels unchanged and starts no implementation. " + data.intake.reopen.explicitRequest,
+    "advisory-stop": "Ordinary intake skips issues marked security-advisory-tracking and leaves labels and assignees untouched.",
     "review-hold": "Intake applies intake-needs-review. The issue waits for maintainer action.",
     "pr-command": "The exact /pr-to-ready comment reaches the authorization workflow.",
     "pr-label": "The pr-to-ready label reaches the same authorization workflow.",

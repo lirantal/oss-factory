@@ -77,6 +77,11 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
     put("scope", 4, splitIntake ? 4 : 1, 1, "Check repository fit");
     put("triage", 5, splitIntake ? 4 : 1, 1, "Find existing work");
     put("reopen-stop", 1, 0); put("review-hold", 1, 2, 1, "Seek clarification"); put("scope-stop", splitIntake ? 3 : 4, splitIntake ? 4 : 2);
+    put("advisory-stop", 2, 0);
+    wire("intake", "advisory-stop", (a, b) => {
+      const x = a.x + a.width - 20, y = b.y + b.height + 25;
+      return { start: [x, a.y], input: "bottom", points: [[x, y], [cx(b), y]] };
+    });
     fork("opened", "intake"); fork("issue-label", "intake");
     outside("triage", "decide", "Triage complete");
     lane("ISSUE   /   ANALYSIS AND ROUTING", "purple", 6, "routing");

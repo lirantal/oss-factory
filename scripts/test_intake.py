@@ -563,7 +563,32 @@ def reopen_cases():
     return 24
 
 
+def advisory_tracking_cases():
+    marker = {"name": "Security-Advisory-Tracking"}
+    for via in ("open", "comment", "label"):
+        f = Fixture(route=via)
+        f.e["INTAKE_ROUTE"] = "issue-to-pr"
+        f.item["labels"].append(marker)
+        decision = intake(f.e, f.api)
+        assert not decision["authorized"]
+        f.e.update(PRIOR_BINDING=decision["binding"], PRIOR_DECISION=decision["decision"])
+        result = dispatch(f.e, f.api, f.api)
+        assert result["dispatch"] == "skip" and not result["authorized"]
+        assert result["labels"] == [] and not f.posts and not f.item["assignees"]
+
+    f = sample("requirements", "issue", "comment", "write")
+    decision = intake(f.e, f.api)
+    assert decision["authorized"]
+    f.e.update(PRIOR_BINDING=decision["binding"], PRIOR_DECISION=decision["decision"])
+    f.item["labels"].append(marker)
+    expect_stop(lambda: dispatch(f.e, f.api, f.api))
+    expect_stop(lambda: intake(f.e, f.api))
+    assert not f.posts and not f.item["assignees"]
+
+
 if __name__ == "__main__":
+    advisory_tracking_cases()
+    print("Advisory tracking cases passed")
     print(opening_cases(), "opening mismatch cases passed")
     print(reopen_cases(), "reopen cases passed")
     print(suite(), "policy checks passed")
