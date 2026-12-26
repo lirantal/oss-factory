@@ -51,7 +51,13 @@ def render(graph, prompts, script, agents, baseline):
                                             userSignals=dict(explicit=step["stopSignals"])),
                           listenToComments=step["listenToComments"], keepSessionOpenForComments=step["keepOpen"])
         actions[step["key"]] = (action, params, text)
-    return assemble(graph, baseline, agents, actions, "pull_request_labeled", "standalone-review")
+    rendered = assemble(graph, baseline, agents, actions, "pull_request_labeled", "standalone-review")
+    checkout_baseline = next(item for item in baseline["workflow"]["definition"]["steps"]
+                             if item["id"] == "checkout-pr-head")
+    if "SOURCE_ISSUE" in checkout_baseline["params"]["env"]:
+        from compile_issue_pr_handoff import bind_review
+        bind_review(rendered, "code-review")
+    return rendered
 
 
 def build(root):

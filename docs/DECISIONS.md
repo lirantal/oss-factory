@@ -342,3 +342,9 @@ A synthetic private GitHub draft established Markdown readback, pixel-only text 
 ## 051 · Resolve missing RCA trigger IDs from verified GitHub events
 
 **Accepted.** Auto Root Cause Analysis uses Bug Verification's event lookup when the provider omits the trigger ID. Verify the current authorization label or standalone RCA request against GitHub before forming the baseline. Repeat the lookup at closure decision and confirmation, and require confirmation to match the request resolved by the decision. Stop on incomplete history, removed labels, changed requests or unverifiable provenance. The existing intake, checkout and closure rules apply.
+
+## 052 · Bind review and fixes to the implementation pull request
+
+**Accepted.** Recapture the target from trusted GitHub evidence when Issue to PR starts review or fixes with the original issue context. Verify the current authorization label event, the issue's cross-reference, the factory PR author, the same-repository branch and the exact backlink. Require a unique open, ready PR and verify its current head against the fetched ref. Carry the verified repository and PR number into review and fix tools. Fix delivery rechecks the target and requires the review receipt for the same instance and head. PR-triggered workers retain their native target bindings and policies.
+
+Route missing or ambiguous evidence to the existing blocker path. Preserve the deterministic delivery checks and their support for in-flight receipt versions. Pass the builder's prep-context decision directly to each guard that depends on it, including finalization.
