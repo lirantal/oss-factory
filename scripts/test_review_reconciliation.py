@@ -56,6 +56,8 @@ class ReconciliationTests(unittest.TestCase):
                 self.assertEqual(key, "deliver")
                 return receipt
             self.assertEqual((row["id"], key), ("fix", "deliver-fix"))
+            if len(steps) == 2:
+                return dict(status="pushed", reviewedHead=old, preparedHead=head)
             return dict(status="patch", reviewedHead=old, forkDelivery=dict(reason="fork-permission-denied"))
 
         namespace = scope["delivery_proof"].__globals__
@@ -73,6 +75,9 @@ class ReconciliationTests(unittest.TestCase):
             steps[-1]["causedByStepIds"] = ["other"]
             with self.assertRaises(ValueError):
                 check()
+            steps.pop()
+            self.assertEqual(check(), "previous")
+            self.assertIsNone(scope["delivery_proof"](History(), item, parent, "previous", head, old))
         finally:
             namespace["output"] = prior
 

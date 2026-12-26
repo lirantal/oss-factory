@@ -197,11 +197,16 @@ class MergeIntakeTests(unittest.TestCase):
             self.assertEqual(reader.read("get_orchestration_instance", "instance"), {"id": "instance"})
         self.assertEqual(send.call_args.args[1]["arguments"]["projectId"], self.ci["PROJECT"])
 
-    def test_final_reports_review_fixer_no_changes(self):
-        self.add("VERIFY", "verify", self.ci["MERGE_CI_VERSION"], dict(status="green", head=HEAD))
+    def test_final_rechecks_live_review_after_no_changes(self):
+        evidence = dict(status="green", head=HEAD, base=BASE, request=REQUEST, targetBinding="d" * 64)
+        self.add("VERIFY", "verify", self.ci["MERGE_CI_VERSION"], evidence)
         self.add("REVIEW")
-        self.add("FIX", "deliver-fix", self.ci["MERGE_REVIEW_FIX_VERSION"], dict(status="no-changes"))
-        self.assertIn("open review threads", self.outcome(HEAD)["blocked"])
+        self.add("FIX", "deliver-fix", self.ci["MERGE_REVIEW_FIX_VERSION"],
+                 dict(status="no-changes", reviewedHead=HEAD, preparedHead=HEAD))
+        if "def delivery_proof(reader" in self.scripts[VERIFY]:
+            self.assertEqual(self.outcome(HEAD), evidence)
+        else:
+            self.assertIn("open review threads", self.outcome(HEAD)["blocked"])
 
     def test_final_uses_green_ci_and_current_review(self):
         self.delivery(fork=True)

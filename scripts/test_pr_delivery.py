@@ -71,7 +71,9 @@ github() {
       if [[ "$CASE" == comment-only ]]; then event=COMMENTED; fi
       jq -nc --arg sha "$head" --arg event "$event" --arg marker "<!-- fac-review ${review_key%% *} -->" '[{id:1,user:{login:"overcut-ai[bot]",type:"Bot"},state:$event,commit_id:$sha,submitted_at:"2026-01-02",body:$marker}]' > "$response" ;;
     "POST $api/graphql")
-      jq -nc --arg sha "$head" '{data:{repository:{pullRequest:{headRefOid:$sha,reviewDecision:"APPROVED",reviewThreads:{nodes:[],pageInfo:{hasNextPage:false}}}}}}' > "$response" ;;
+      threads='[]'
+      if [[ "$CASE" == open-thread ]]; then threads='[{"isResolved":false,"isOutdated":false}]'; fi
+      jq -nc --arg sha "$head" --argjson threads "$threads" '{data:{repository:{pullRequest:{headRefOid:$sha,reviewDecision:"APPROVED",reviewThreads:{nodes:$threads,pageInfo:{hasNextPage:false}}}}}}' > "$response" ;;
     "GET $repo/commits/$head/check-runs?per_page=100&filter=latest&page=1")
       echo '{"check_runs":[]}' > "$response" ;;
     "GET $repo/commits/$head/status?per_page=100&page=1")
@@ -155,7 +157,7 @@ reassessed = reassessed[:reassessed.index("github() {")] + merge_stub + reassess
 reassessed = mock + reassessed.replace("python3 -I - <<'LINEAGE'", "mock_lineage <<'LINEAGE'")
 reassessed = reassessed.replace("python3 -I - <<'INTAKE'", "mock_intake <<'INTAKE'")
 with TemporaryDirectory() as directory:
-    for case, expected in (("held", "blocked"), ("comment-only", "blocked"), ("assessed", "merged")):
+    for case, expected in (("held", "blocked"), ("comment-only", "blocked"), ("open-thread", "blocked"), ("assessed", "merged")):
         process, output, writes = run(Path(directory) / case, reassessed, case, "release/stable", authorized=True)
         assert process.returncode == 0 and output["status"] == expected, (output, process.stderr)
         comment = json.loads((writes.parent / "comments").read_text())["body"]
@@ -164,6 +166,8 @@ with TemporaryDirectory() as directory:
             assert "Intake security could not clear the current revision." in comment and not writes.exists()
         elif case == "comment-only":
             assert "approval" in comment and not writes.exists()
+        elif case == "open-thread":
+            assert "unresolved current review thread" in comment and not writes.exists()
         else:
             assert "d" * 40 in comment and json.loads(writes.read_text())["sha"] == "a" * 40
 
