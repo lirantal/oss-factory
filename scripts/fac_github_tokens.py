@@ -34,17 +34,35 @@ def resolve(root, spec, graph, names):
     if any(not re.fullmatch(re.escape(owner) + r"/[A-Za-z0-9_.-]+", repo) for repo in repos):
         raise ValueError("Selected repository outside the GitHub token resource owner")
     inventory = {row["key"]: row for row in spec["credentials"] if row["key"].startswith("GITHUB_")}
-    if set(inventory) != {p["key"] for p in policy["tokens"].values()}:
+    shadow_alias = "intake-security-read"
+    shadow_key = policy["tokens"][shadow_alias]["key"]
+    expected_keys = {p["key"] for p in policy["tokens"].values()}
+    if set(inventory) | {shadow_key} != expected_keys:
         raise ValueError("GitHub credential inventory differs from token profiles")
 
+    intake_workers = ["collect-intake-security", "validate-intake-security"]
     profiles = {}
     for alias, token in policy["tokens"].items():
         key = token["key"]
-        consumers = graph["credentials"][alias]["workflows"]
         attached = sorted(k for k, row in spec["workflows"].items() if key in row["credentials"])
-        if names[alias] != key or consumers != attached:
-            raise ValueError(f"GitHub token binding drift for {alias}")
+        shadow = alias == shadow_alias and key not in inventory
+        if shadow:
+            candidate = read(root / "spec/intake-security.json")
+            if (candidate["mode"] != "shadow" or candidate["key"] != "assess-intake-security"
+                    or attached or alias in names or alias in graph["credentials"]):
+                raise ValueError("Intake security token binding drift")
+            consumers = sorted(candidate["workflows"][phase]["key"] for phase in ("collect", "validate"))
+            if consumers != intake_workers:
+                raise ValueError("Unexpected intake credential consumers")
+        else:
+            consumers = graph["credentials"][alias]["workflows"]
+            if names[alias] != key or consumers != attached:
+                raise ValueError(f"GitHub token binding drift for {alias}")
+        if alias == shadow_alias and consumers != intake_workers:
+            raise ValueError("Intake security token must stay isolated to Assess Intake Security")
         profile = profiles[alias] = dict(token, workflows=consumers)
+        if shadow:
+            profile["mode"] = "shadow"
         if token["type"] == "classic":
             if consumers != ["deliver-fork-fix"]:
                 raise ValueError("Classic token must stay isolated to fork delivery")
@@ -53,14 +71,22 @@ def resolve(root, spec, graph, names):
             raise ValueError("CI approval must stay isolated to Verify CI")
         # The saved inventory can describe more access than new tokens require.
         # Never copy those additional grants into the creation form.
-        row = inventory[key]
-        if set(row["readWrite"]) & set(row["read"]):
-            raise ValueError(f"Ambiguous GitHub access levels for {alias}")
-        for name, level in token["permissions"].items():
-            if name not in row["readWrite" if level == "write" else "read"]:
-                raise ValueError(f"Credential inventory lacks {name} {level} for {alias}")
-        profile["selectedRepositories"] = repos
-        if repos:
+        if not shadow:
+            row = inventory[key]
+            if set(row["readWrite"]) & set(row["read"]):
+                raise ValueError(f"Ambiguous GitHub access levels for {alias}")
+            if alias == shadow_alias and (row["readWrite"] or set(row["read"]) != set(token["permissions"])):
+                raise ValueError("Intake security credential must have exactly the declared read permissions")
+            for name, level in token["permissions"].items():
+                if name not in row["readWrite" if level == "write" else "read"]:
+                    raise ValueError(f"Credential inventory lacks {name} {level} for {alias}")
+        selected = repos
+        if alias in ("issue-automation", shadow_alias):
+            selected = sorted(set(repos).union(spec["repositories"]["advisoryIntake"]))
+            if any(not re.fullmatch(re.escape(owner) + r"/[A-Za-z0-9_.-]+", repo) for repo in selected):
+                raise ValueError("Advisory repository outside token resource owner")
+        profile["selectedRepositories"] = selected
+        if selected:
             params = {"name": key, "target_name": owner, **token["permissions"]}
             profile["form"] = "https://github.com/settings/personal-access-tokens/new?" + urlencode(params)
     return dict(deployable=False, resourceOwner=owner, selectedRepositories=repos, tokens=profiles)

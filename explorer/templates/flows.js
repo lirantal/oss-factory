@@ -74,7 +74,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       node("reopen-stop", 252, 191, "Reopened issue", "hold", "Await a fresh request", {
         width: 226, height: 59, detail: data.intake.reopen.explicitRequest,
       }),
-      node("advisory-stop", 515, 130, "Advisory tracking issue", "hold", "Skip ordinary intake", {
+      node("advisory-stop", 515, 118, "Advisory tracking issue", "hold", "Skip ordinary intake", {
         width: 220, height: 60, detail: "Authorize Intake checks for security-advisory-tracking at authorization and again before dispatch. An excluded issue keeps its labels and assignees.",
       }),
       node("review-hold", 515, 193, reviewLabel, "hold", "Review the issue or re-request", { width: 220, height: 58, detail: "Failed automatic intake adds intake-needs-review. A denied command or label request cannot emit the authorized handoff." }),
@@ -109,7 +109,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("scope", "scope-stop", { out: "bottom", input: "top", points: [[1065, 144], [864, 144]], caption: "Stop before further work" }),
       edge("scope", "triage", { out: "bottom", input: "top", caption: "Verified in scope" }),
       edge("intake", "reopen-stop", { out: "bottom", input: "top", type: "hold", path: "reopened", caption: "Reopened issue · no label changes" }),
-      edge("intake", "advisory-stop", { start: [478, 147], points: [[490, 147], [490, 160]], type: "hold", path: "advisory-exclusion", caption: "Advisory tracking issue · skip without writes" }),
+      edge("intake", "advisory-stop", { start: [478, 147], points: [[490, 147], [490, 148]], type: "hold", path: "advisory-exclusion", caption: "Advisory tracking issue · skip without writes" }),
       edge("intake", "review-hold", { start: [478, 161], points: [[483, 161], [483, 222]], type: "hold", path: "held", caption: "Automatic intake needs review" }),
       edge("triage", "decide", { out: "bottom", input: "top", points: [[1065, 253], [129.5, 253]], type: "choice", path: "decision-entry", caption: "Triage returns its findings" }),
       edge("decide", "bug", { out: "bottom", input: "top", caption: "Actionable bug or regression" }),
@@ -206,6 +206,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("merge", "scan-access"), edge("scan-access", "scan"), edge("marked", "verify", { type: "choice" }), edge("verify", "verified")],
   };
   const q = data.prToReady;
+  const optionalChecks = !data.prToMerge.ci.requireReportedChecks;
   const repairPolicy = "Check earlier open threads alongside the new review. Batch safe, actionable findings at every severity, including MINOR and NIT. Recheck CI after delivery. ";
   const authTriggers = w[names.prAuth]?.triggers;
   const deliveryRoutes = [
@@ -220,7 +221,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       route(names.deliver, names.verifyCI, "verified-fork-push", ["deliver","pr-push","verifyCI"]),
   ];
   const deliveryNodes = policy => [
-      workflow("verifyCI", 24, 675, "Verify CI", "Check this head before review", { detail: "Approve pending PR runs after verifying scope and the entire diff. Changes under .github/ need manual approval. Recheck pending runs once. Collect earlier open thread IDs on green CI, then run Code Review." }),
+      workflow("verifyCI", 24, 675, "Verify CI", "Check this head before review", { detail: "Approve pending PR runs after verifying scope and the entire diff. Changes under .github/ need manual approval. Recheck pending runs once. " + (optionalChecks ? "Wait for emitted checks and statuses. If GitHub reports none, continue to review. " : "") + "Collect earlier open thread IDs on green CI, then run Code Review." }),
       workflow("repair", 280, 675, "Fix CI Failures", "Diagnose failed jobs", { detail: "Use failed jobs and steps on this head to reproduce a scoped issue. Never alter workflows or bypass tests. Each fix consumes one shared round." }),
       node("ci-stop", 540, 675, "CI blocked", "hold", "Manual approval or missing evidence", { detail: "Stop if approval is manual, CI remains unavailable or a safe fix cannot be identified." }),
       workflow("review", 24, 280, "Code Review", "Check out the exact PR head", { width: 210, detail: policy + "Fetch refs/pull/<number>/head from GitHub and check out its commit. This works for branches in the upstream repo and branches in forks." }),
@@ -233,8 +234,8 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       node("pr-stale", 522, 429, "Delivery stopped", "hold", "Head changed or can’t be verified", { width: 207, detail: "Stop if the head moved, disappeared, or no longer matches the reviewed commit. Reassess the PR at its new head." }),
   ];
   const deliveryEdges = merge => [
-      edge("scope", "verifyCI", { out: "bottom", input: "top", points: [[909, 240], [129, 240]], path: "pr-review", caption: "Check Actions on the exact PR head" }),
-      edge("verifyCI", "review", { caption: "CI passed", type: "choice" }),
+      edge("scope", "verifyCI", { out: "bottom", input: "top", points: [[909, 240], [129, 240]], path: "pr-review", caption: optionalChecks ? "Check GitHub CI on this head" : "Check Actions on the exact PR head" }),
+      edge("verifyCI", "review", { caption: optionalChecks ? "Checks clear or none reported" : "CI passed", type: "choice" }),
       edge("verifyCI", "repair", { caption: "Reproducible failure", type: "choice" }),
       edge("verifyCI", "ci-stop", { caption: "Manual approval or blocked", type: "hold" }),
       edge("repair", "pr-branch", { caption: "Deliver a scoped CI fix" }),
@@ -291,7 +292,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
   const mergeTriggers = w[names.mergeAuth]?.triggers;
   const merge = {
     title: m.name,
-    description: "Approve eligible CI runs, repair failures and review each green head before a guarded merge to main.",
+    description: "Approve eligible CI runs, repair failures and review each green head before a guarded merge to " + m.baseBranch + ".",
     icon: "⑂", width: 1156, height: 1110, initial: "mergeAuth",
     orchestrationId: m.id,
     entryWorkflowId: names.mergeAuth,
@@ -316,7 +317,7 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       }),
       workflow("mergeAuth", 248, 49, "Authorize PR to Merge", "Verify target repo write access", { width: 231, height: 72, detail: m.access }),
       node("merge-denied", 248, 136, "Request stopped", "hold", "Access or PR eligibility failed", {
-        width: 231, height: 72, detail: "No orchestration starts if the human sender lacks write access, the PR is closed or a draft, or it targets a branch other than main.",
+        width: 231, height: 72, detail: "No orchestration starts if the human sender lacks write access, the PR is closed or a draft, or it targets a branch other than " + m.baseBranch + ".",
       }),
       node("merge-handoff", 514, 49, m.handoffLabel, "event", "Internal label from automation", {
         width: 236, height: 72, requiresTrigger: true, trigger: m.entryTriggers[0],
@@ -330,10 +331,10 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       node("scope-stop", 508, 136, "Stop after scope", "hold", "No downstream work", { width: 237, height: 72, detail: "On scope failure or missing decision, report the blocker and end the instance without retrying. Clear conflicts receive out-of-scope, an explanation and closure. Ambiguous or unverified results pause for a maintainer." }),
       ...deliveryNodes(repairPolicy),
       workflow("mergeVerify", 24, 810, "Verify and Merge PR to Main", "Recheck the reviewed head and rules", {
-        width: 247, detail: "This deterministic workflow verifies the current authorization label, approval from the configured reviewer on the exact current head, clear review threads, main branch policy, and mergeability. It evaluates CI on that exact head before attempting the merge.",
+        width: 247, detail: "This script verifies the current authorization label, approval from the configured reviewer on the exact current head, clear review threads, target branch policy, and mergeability. It evaluates CI on that exact head before attempting the merge.",
       }),
       node("merge-ci", 330, 810, "CI and mergeability", "decision", "Green and eligible on the same head?", {
-        width: 197, kicker: "GITHUB CHECKS", detail: "Required checks and reported checks must be green for the reviewed commit, and GitHub must say the PR can merge. Pending, red or missing checks wait. Stale review, unresolved threads, an unverifiable policy, or incompatible branch rules block the merge.",
+        width: 197, kicker: "GITHUB CHECKS", detail: "Required checks and reported checks must be green for the reviewed commit, and GitHub must say the PR can merge. " + (optionalChecks ? "An empty check list passes only when the branch requires no checks. " : "Pending, red or missing checks wait. ") + "Stale review, unresolved threads, an unverifiable policy, or incompatible branch rules block the merge.",
       }),
       node("merge-done", 660, 810, "Merged into " + m.baseBranch, "done", "GitHub confirmed a merge commit", {
         width: 248, detail: "The runner sends the reviewed SHA to GitHub with the merge-commit method. The commit message uses the PR title and description, adds the PR link, and records the reviewed SHA. The orchestration completes when GitHub returns a merge commit SHA.",
@@ -379,6 +380,43 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
     [names.scan]: "Clean scan or findings reported",
     [names.verify]: "Remediation verdict recorded",
   };
+  const intakeSequence = ["collect-intake-security", "assess-intake-security", "validate-intake-security"];
+  if (intakeSequence.every(id => w[id])) {
+    for (const view of [journey, ready, merge]) {
+      const entry = view.nodes.find(n => n.orchestration?.id === view.orchestrationId);
+      const first = view.edges.find(e => e.from === entry.id && e.to === "scope");
+      const offset = 128;
+      const move = p => Array.isArray(p) ? [p[0], p[1] + offset] : p;
+      view.height += offset;
+      for (const n of view.nodes) n.y += offset;
+      for (const band of view.bands ?? []) band.at = move(band.at);
+      for (const rail of view.rails ?? []) rail.points = rail.points.map(move);
+      for (const region of Object.values(view.regions ?? {})) {
+        if (region.y === 0) region.height += offset;
+        else region.y += offset;
+      }
+      for (const e of view.edges) {
+        for (const field of ["start", "end", "labelAt"]) if (e[field]) e[field] = move(e[field]);
+        if (e.points) e.points = e.points.map(move);
+      }
+      view.nodes.push(...intakeSequence.map((key, i) =>
+        node(key, 24 + 290 * i, 24, w[key].name, "workflow",
+          ["Read the authorized submission", "Judge without credentials", "Recheck and consume the decision"][i],
+          { width: 252, workflow: w[key] })));
+      view.nodes.push(node("intake-security-hold", 900, 24, "Maintainer review",
+        "hold", "Automation pauses", { width: 226 }));
+      view.edges.splice(view.edges.indexOf(first), 1,
+        edge(entry.id, intakeSequence[0], { out: "top", input: "bottom", caption: "Check intake security" }),
+        edge(intakeSequence[0], intakeSequence[1], { caption: "Evidence ready" }),
+        edge(intakeSequence[1], intakeSequence[2], { caption: "Decision sealed" }),
+        edge(intakeSequence[2], "scope", { out: "bottom", input: "top", caption: "Clear and current" }),
+        edge(intakeSequence[2], "intake-security-hold", { type: "hold", caption: "Review required" }));
+      view.routeMappings.push(
+        route(intakeSequence[0], intakeSequence[1], "ready", intakeSequence.slice(0, 2)),
+        route(intakeSequence[1], intakeSequence[2], "sealed", intakeSequence.slice(1)),
+        route(intakeSequence[2], names.scope, "clear-current-assessment", [intakeSequence[2], "scope"]));
+    }
+  }
   const views = { journey, ready, merge, manual, pr };
   for (const item of Object.values(data.orchestrations)) {
     const key = "routes-" + item.id;
@@ -464,4 +502,30 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
     if (!ids.has(view.initial)) view.initial = view.nodes[0]?.id;
   }
   return views;
+};
+
+window.advisoryRoute = (plan, results) => {
+  const path = [plan.entry ?? "bind"];
+  for (const outcome of results) {
+    const next = plan.steps[path.at(-1)]?.[outcome];
+    if (!next) throw Error("Invalid advisory outcome");
+    path.push(next);
+  }
+  return path;
+};
+
+window.intakeSecurityRoute = (plan, parent, outcome) => {
+  const next = {
+    "issue-to-pr-implementation": "Assess Repository Scope → Automated Ticket Triage",
+    "pr-to-ready": "Assess Repository Scope → Verify CI → Code Review",
+    "pr-to-merge": "Assess Repository Scope → Verify CI → Code Review → Verify and Merge",
+    "advisory-intake": "Authorize Advisory → Assess Advisory Scope → Check Advisory Evidence",
+  };
+  const entry = parent === "advisory-intake" ? "Owner command or verified resume event" : "Signed authorization event";
+  if (!plan.parents.includes(parent) || !Object.hasOwn(next, parent)) throw Error("Unknown intake route");
+  const path = [entry, ...Object.values(plan.workflows).map(worker => worker.name)];
+  if (outcome === "clear") path.push(next[parent]);
+  if (outcome === "review") path.push("Pause for maintainer review");
+  if (outcome && !Object.hasOwn(plan.decisions, outcome)) throw Error("Invalid intake result");
+  return path;
 };

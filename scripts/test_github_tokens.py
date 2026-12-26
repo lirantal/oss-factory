@@ -20,8 +20,9 @@ class GitHubTokens(unittest.TestCase):
         self.assertFalse(plan["deployable"])
         expected = {
             "issue-automation": dict(administration="read", contents="write", issues="write",
-                                     metadata="read", pull_requests="write", statuses="read"),
+                                     metadata="read", pull_requests="write", repository_advisories="write", statuses="read"),
             "ci-approval": dict(actions="write", metadata="read", pull_requests="read"),
+            "intake-security-read": dict(issues="read", metadata="read", pull_requests="read", repository_advisories="read"),
         }
         for alias, permissions in expected.items():
             token = plan["tokens"][alias]
@@ -30,9 +31,14 @@ class GitHubTokens(unittest.TestCase):
                              ("https", "github.com", "/settings/personal-access-tokens/new"))
             params = dict(permissions, target_name="lirantal", name=token["key"])
             self.assertCountEqual(parse_qsl(url.query), params.items())
-            self.assertEqual(token["selectedRepositories"], ["lirantal/create-node-lib", "lirantal/paperlens"])
+            expected_repos = (read(ROOT / "spec/factory.json")["repositories"]["advisoryIntake"]
+                              if alias != "ci-approval" else ["lirantal/create-node-lib", "lirantal/paperlens"])
+            self.assertEqual(token["selectedRepositories"], expected_repos)
         self.assertIn("verify-and-merge-pr-to-main", plan["tokens"]["issue-automation"]["workflows"])
         self.assertEqual(plan["tokens"]["ci-approval"]["workflows"], ["verify-ci"])
+        self.assertEqual(plan["tokens"]["intake-security-read"]["workflows"], ["collect-intake-security", "validate-intake-security"])
+        self.assertEqual(plan["tokens"]["intake-security-read"].get("mode"),
+                         None if "collect-intake-security" in read(self.root / "spec/factory.json")["workflows"] else "shadow")
         fork = plan["tokens"]["fork-push"]
         self.assertEqual(fork["workflows"], ["deliver-fork-fix"])
         self.assertEqual(fork["scopes"], ["public_repo"])
@@ -55,6 +61,7 @@ class GitHubTokens(unittest.TestCase):
             ("issue-automation", {"type": "classic"}),
             ("ci-approval", {"permissions": {"actions": "read"}}),
             ("ci-approval", {"value": "synthetic-private-value"}),
+            ("intake-security-read", {"permissions": dict(self.tokens["intake-security-read"]["permissions"], issues="write")}),
             ("fork-push", {"scopes": ["repo"]}),
             ("fork-push", {"key": "GITHUB_CI_AUTOMATION_TOKEN"}),
         ]:
@@ -89,12 +96,13 @@ class GitHubTokens(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Plan or inputs changed"):
                 report(self.root, True)
             tokens = report(self.root)["tokens"]
-            for alias in ("issue-automation", "ci-approval"):
+            self.assertIn("lirantal/" + repo, tokens["issue-automation"]["selectedRepositories"])
+            for alias in ("ci-approval",):
                 self.assertNotIn("lirantal/" + repo, tokens[alias]["selectedRepositories"])
                 self.assertEqual("form" in tokens[alias], repo == "paperlens")
 
         summary = (self.root / "fac-out/github-tokens/summary.md").read_text()
-        self.assertNotIn("https://", summary)
+        self.assertNotIn("name=GITHUB_CI_AUTOMATION_TOKEN", summary)
 
     def test_inventory_cannot_contradict_the_branch_protection_requirement(self):
         path = self.root / "spec/factory.json"

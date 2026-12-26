@@ -3,6 +3,9 @@
   "models": {
     "project-default": {
       "selection": "project-default"
+    },
+    "advisory-vision": {
+      "selection": "advisory-vision"
     }
   },
   "tools": {
@@ -257,6 +260,38 @@
         ],
         "skills": [],
         "integrations": [],
+        "credentials": []
+      }
+    },
+    "intake-security-assessor": {
+      "name": "Intake Security Assessor",
+      "description": "Read-only assessment of bounded, untrusted intake evidence.",
+      "baseRole": "custom",
+      "model": "project-default",
+      "instructions": "Assess the supplied intake case and return only the requested JSON decision.",
+      "explicit": {
+        "tools": [],
+        "skills": [],
+        "integrations": [],
+        "credentials": []
+      }
+    },
+    "advisory-private-designer": {
+      "name": "Advisory Private Designer",
+      "description": "Read private advisory evidence and plan a defensive correction.",
+      "baseRole": "custom",
+      "model": "advisory-vision",
+      "instructions": "Assess only this advisory and return a defensive correction plan.",
+      "explicit": {
+        "tools": [
+          "read-file",
+          "list-directory",
+          "code-search"
+        ],
+        "skills": [],
+        "integrations": [
+          "advisory-screenshot-reader"
+        ],
         "credentials": []
       }
     }

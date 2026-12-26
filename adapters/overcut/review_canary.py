@@ -1,7 +1,7 @@
 """Extract a reviewed reporting example. Never copy the parent definition into the canary."""
 from fac_documents import REPORTS
 from fac_plan import digest
-from review_impact import impacts
+from review_impact import impacts, observed_pins
 from review_phase import READY
 from review_reader import PARENTS
 
@@ -24,7 +24,7 @@ def assess(args, baseline, change, parents):
         row = parents[key]
         impact = impacts(graph, index, spec, [key])
         triggers = spec["orchestrations"][key]["entries"]
-        if (row["ownership"] != "shadow" or len(triggers) != 1 or triggers[0]["first"] != "assess-repository-scope"
+        if (row["ownership"] != "shadow" or len(triggers) != 1 or triggers[0]["first"] not in ("assess-repository-scope", "collect-intake-security")
                 or (key != READY and (row["edits"] or row["baseline"] != row["candidate"]))):
             raise ValueError("Unexpected ownership, entry or additional change")
         assessment[key] = dict(ownership=row["ownership"], event=triggers[0]["event"],
@@ -32,7 +32,9 @@ def assess(args, baseline, change, parents):
                                allowedJobs=len(spec["orchestrations"][key]["workflows"]),
                                affected=impact["affected"])
         if key == READY and (impact != change["impact"] or impact["pinnedConsumers"] != CONSUMERS
-                             or any(impact["pins"][k].get(READY) != 10 for k in CONSUMERS)):
+                             or impact["pins"] != observed_pins(index)
+                             or any(impact["pins"][k].get(READY) is None for k in CONSUMERS)
+                             or len({impact["pins"][k][READY] for k in CONSUMERS}) != 1):
             raise ValueError("Review the real pin graph before changing the drill")
     edits = parents[READY]["edits"]
     if (len(edits) != 1 or edits[0]["slot"] != "report"

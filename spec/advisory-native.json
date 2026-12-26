@@ -1,0 +1,92 @@
+{
+  "parent": "advisory-intake",
+  "command": "advisory-intake",
+  "assignment": {"policy": "task-assigner", "trackingIssue": "maintainer", "fixPR": "maintainer"},
+  "workers": {
+    "bind": "Authorize Advisory",
+    "scope": "Assess Advisory Scope",
+    "scope-comment": "Explain Scope Exclusion",
+    "verification": "Check Advisory Evidence",
+    "invalid-comment": "Explain Unconfirmed Report",
+    "close": "Close Declined Advisory",
+    "metadata": "Reconcile Advisory Metadata",
+    "accept": "Accept Private Report",
+    "request-cve": "Request Advisory CVE",
+    "public-fix": "Open Regression Fix PR",
+    "merge": "Verify and Merge Advisory Fix",
+    "release": "Wait for Fixed Release",
+    "fixed-version": "Record Fixed Version",
+    "publish": "Publish Security Advisory",
+    "thank": "Thank Advisory Reporter"
+  },
+  "gates": {},
+  "targets": {
+    "lirantal/boxdown": {
+      "repo": "lirantal/boxdown",
+      "id": 1276264171,
+      "base": "main",
+      "owner": 316371,
+      "release": true
+    },
+    "lirantal/create-node-lib": {
+      "repo": "lirantal/create-node-lib",
+      "id": 80343110,
+      "base": "main",
+      "owner": 316371,
+      "release": true
+    },
+    "lirantal/daloradius": {
+      "repo": "lirantal/daloradius",
+      "id": 34941695,
+      "base": "master",
+      "owner": 316371,
+      "release": true
+    },
+    "lirantal/daloradius-web": {
+      "repo": "lirantal/daloradius-web",
+      "id": 25085598,
+      "base": "master",
+      "owner": 316371,
+      "release": true
+    },
+    "lirantal/discoprint": {
+      "repo": "lirantal/discoprint",
+      "id": 1378016926,
+      "base": "main",
+      "owner": 316371,
+      "release": true
+    },
+    "lirantal/lockfile-lint": {
+      "repo": "lirantal/lockfile-lint",
+      "id": 189734318,
+      "base": "main",
+      "owner": 316371,
+      "release": true
+    },
+    "lirantal/npq": {
+      "repo": "lirantal/npq",
+      "id": 114298694,
+      "base": "main",
+      "owner": 316371,
+      "release": true
+    },
+    "lirantal/paperlens": {
+      "repo": "lirantal/paperlens",
+      "id": 1350520681,
+      "base": "main",
+      "owner": 316371,
+      "release": true
+    }
+  },
+  "trackingLabel": "security-advisory-tracking",
+  "implementation": "advisory-remediation",
+  "continuation": {
+    "key": "advisory-wake",
+    "cron": "*/15 * * * *",
+    "labels": {
+      "merge": "advisory-wait-ci",
+      "release": "advisory-wait-release",
+      "publish": "advisory-wait-cve"
+    }
+  }
+}

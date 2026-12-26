@@ -55,6 +55,21 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
         <input type="search" id="finder" placeholder="Search factory"><kbd>/</kbd>
       </label>
+      <button class="button" type="button" id="advisory-preview">Advisory Intake · Walkthrough</button>
+      <dialog id="advisory" aria-label="Advisory Intake preview">
+        <form method="dialog"><button class="button">Close</button></form>
+        <h2>Advisory Intake · Route walkthrough</h2>
+        <p>Native orchestration · Owner command on a labeled tracking issue</p>
+        <ol id="advisory-path"></ol><div id="advisory-next"></div>
+      </dialog>
+      <button class="button" type="button" id="intake-security-preview" hidden>Intake Security · Candidate</button>
+      <dialog id="intake-security" aria-labelledby="intake-security-title">
+        <form method="dialog"><button class="button">Close</button></form>
+        <h2 id="intake-security-title">Intake Security · Candidate</h2>
+        <label>Orchestration <select id="intake-security-parent"></select></label>
+        <ol></ol>
+        <div id="intake-security-next"></div>
+      </dialog>
       <details open class="nav-group" id="orchestration-group">
         <summary>Orchestrations <span id="orchestration-count" class="count"></span></summary>
         <nav id="views" class="view-list" aria-label="Orchestrations"></nav>

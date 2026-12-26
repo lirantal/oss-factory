@@ -1,5 +1,8 @@
 """Explicit reverse pins supplement ordinary parent -> workflow membership."""
+from pathlib import Path
+
 from fac_plan import closure
+from fac_ownership import read
 from review_phase import MERGE, READY
 
 # These script-level dependencies are absent from the native allowed-workflow lists.
@@ -8,6 +11,18 @@ PINS = {
                   "fix-review-comments": 10, "fix-ci-failures": 2},
     "deliver-fork-fix": {READY: 10, MERGE: 5, "fix-review-comments": 10, "fix-ci-failures": 2, "verify-ci": 8},
 }
+
+
+def observed_pins(index):
+    receipt = read(Path(__file__).with_name("review-severity-observation.json"))["versions"]
+    pins = {}
+    for consumer, producers in PINS.items():
+        pins[consumer] = {}
+        for key in producers:
+            row = index["orchestrations" if key in (READY, MERGE) else "workflows"][key]
+            observed = receipt[key]
+            pins[consumer][key] = observed["number"] if observed["publishedVersionId"] == row["publishedVersionId"] else None
+    return pins
 
 
 def impacts(graph, index, spec, changed):
@@ -31,7 +46,7 @@ def impacts(graph, index, spec, changed):
                 reverse.setdefault(worker, []).append(key)
     affected = closure(changed, reverse)
     return dict(dependencies={k: sorted(v) for k, v in dependencies.items()},
-                affected=affected, pins=PINS,
+                affected=affected, pins=observed_pins(index),
                 pinnedConsumers=sorted(k for k, pins in PINS.items() if set(pins).intersection(changed)))
 
 

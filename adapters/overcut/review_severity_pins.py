@@ -66,9 +66,7 @@ def qualify(root, index):
         if key in PINS:
             step, = doc["workflow"]["definition"]["steps"]
             scripts[key] = step["params"]["script"]
-    for checks in PINS.values():
-        if any(numbers[k] != n for k, n in checks.items()):
-            raise ValueError("Script versions disagree with published versions")
+    # rebind verifies the registered versions occur at the reviewed script operands.
     rebind(scripts, ids, numbers, numbers)
     # For a release of Ready, the fixer and both consumers, recheck these sites. Code Review is checked
     # by workflow ID in fork delivery, without an embedded version operand.

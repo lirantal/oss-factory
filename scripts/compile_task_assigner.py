@@ -21,7 +21,7 @@ def candidates():
         raise ValueError("Unsupported assignment policy")
     scope = {"issue-to-pr-implementation", "pr-to-ready", "pr-to-merge", "standalone-review"}
     if (set(routes["scope"]) != scope or set(routes["intake"]) != jobs - scope
-            or set(parents) != jobs | scope):
+            or set(parents) != jobs | scope | {"advisory-intake"}):
         raise ValueError("Review assignment coverage")
     for name in jobs:
         operation = name.removeprefix("standalone-")

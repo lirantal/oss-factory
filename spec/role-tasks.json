@@ -274,6 +274,25 @@
         "kind": "agent",
         "role": "issue-resolution-reporter"
       }
+    ],
+    "advisory-remediation": [
+      {
+        "key": "design",
+        "kind": "agent",
+        "role": "advisory-private-designer"
+      },
+      {
+        "key": "implement",
+        "kind": "agent",
+        "role": "backend-developer"
+      }
+    ],
+    "assess-intake-security": [
+      {
+        "key": "assess",
+        "kind": "agent",
+        "role": "intake-security-assessor"
+      }
     ]
   }
 }

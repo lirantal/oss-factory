@@ -5,7 +5,7 @@ report_outcome() {
   case "$result" in
     merged)
       [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || return 1
-      detail="Merged into main at $commit." ;;
+      detail="Merged into $target_branch at $commit." ;;
     waiting|stale|blocked)
       [[ "$detail" != "GitHub rejected the merge"* ]] || detail="GitHub rejected the merge. Check branch protections and mergeability."
       detail="No merge confirmed. $detail" ;;

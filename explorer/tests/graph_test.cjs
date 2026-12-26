@@ -136,10 +136,18 @@ function checkGuidedViews(data, diagrams) {
     assert.equal(nodes.get("scope")?.workflow?.id, "assess-repository-scope");
     assert(hasEdge("scope", "scope-stop") && !view.edges.some(edge => edge.from === "scope-stop"),
       `${context} needs a terminal scope stop`);
-    assert.deepEqual(view.edges.filter(edge => edge.from === entry.id).map(edge => edge.to), ["scope"],
-      `${context} must route through scope before any downstream work`);
+    const first = orchestration.entryTriggers[0].firstWorkflowId;
+    assert.deepEqual(view.edges.filter(edge => edge.from === entry.id).map(edge => edge.to),
+      [first === "collect-intake-security" ? first : "scope"],
+      `${context} must follow the registered intake entry`);
+    if (first === "collect-intake-security") {
+      assert(hasEdge(first, "assess-intake-security"));
+      assert(hasEdge("assess-intake-security", "validate-intake-security"));
+      assert(hasEdge("validate-intake-security", "scope"));
+      assert(hasEdge("validate-intake-security", "intake-security-hold"));
+    }
     for (const trigger of orchestration.entryTriggers) {
-      assert.equal(trigger.firstWorkflowId, "assess-repository-scope");
+      assert.equal(trigger.firstWorkflowId, first);
       assert(view.nodes.some(node => isDeepStrictEqual(node.trigger, trigger) && hasEdge(node.id, entry.id)),
         `${context} is missing an orchestration entry: ${JSON.stringify(trigger)}`);
       assert(view.nodes.some(node => node.workflow?.id === trigger.firstWorkflowId && hasEdge(entry.id, node.id)),
@@ -523,7 +531,7 @@ for (const key of ["journey", "ready", "merge"]) {
   assert.equal(kind(full.nodes.find(n => n.id === (key === "journey" ? "intake" : key === "ready" ? "prAuth" : "mergeAuth"))), "script");
   const examples = window.deliveryExamples(key);
   if (key === "ready") {
-    const runs = examples.limit.nodes.filter(id => ["scope", "review", "fix", "deliver", "verifyCI"].includes(id));
+    const runs = examples.limit.nodes.filter(id => ["scope", "review", "fix", "deliver", "verifyCI", "collect-intake-security", "assess-intake-security", "validate-intake-security"].includes(id));
     const checks = runs.filter(id => id === "verifyCI").length;
     assert.equal(checks, 6);
     assert.equal(runs.length + checks, snapshot.prToReady.limits.steps); // one pending recheck per head
@@ -566,7 +574,10 @@ require(resolve(output, "phase-model.js"));
   const { W, R } = window.phasePlan(snapshot);
   // The hand-drawn Issue route map uses these station positions.
   assert.deepEqual(W.map(w => w.id), [
-    "github-issue-intake", "assess-repository-scope", "automated-ticket-triage",
+    "github-issue-intake",
+    ...["collect-intake-security", "assess-intake-security", "validate-intake-security"]
+      .filter(id => snapshot.orchestration.allowedWorkflowIds.includes(id)),
+    "assess-repository-scope", "automated-ticket-triage",
     "bug-verification", "generate-requirements", "auto-root-cause-analysis", "break-down-ticket",
     "generate-technical-design-proposal", "create-pr-from-design", "code-review",
     "fix-review-comments", "snyk-evo-verify-security-fix"
@@ -598,7 +609,12 @@ require(resolve(output, "phase-model.js"));
     for (const [a,b] of links) assert(W[a] && W[b], q.id);
     if (q.id === "standalone-review") assert(!ids.includes("fix-review-comments"));
   }
-  assert.deepEqual(seen, new Set(snapshot.workflows.map(w => w.id)));
+  // The scheduler emits an entry event and cannot be invoked by the supervisor.
+  const timers = snapshot.workflows.filter(w => w.triggers.some(t => t.event === "scheduled"));
+  assert.deepEqual(timers.map(w => w.id), ["advisory-wake"]);
+  assert.equal(timers[0].triggers[0].cron, "*/15 * * * *");
+  assert(!seen.has(timers[0].id));
+  assert.deepEqual(new Set([...seen, timers[0].id]), new Set(snapshot.workflows.map(w => w.id)));
 }
 
 require(resolve(output, "canvas-model.js"));
@@ -676,12 +692,15 @@ for (const id of Object.keys(snapshot.orchestrations)) {
     }
   }
   if (plan.issue) {
-    assert.deepEqual(details.choices(3).map(c => c.target), [5,7,8,null]);
-    assert.deepEqual(details.choices(2).map(c => [c.text,c.target]),[
-      ["Existing plan",8],["Existing PR",9],["Wait or stop",null],
+    const index = id => plan.W.findIndex(w => w.id === id);
+    const targets = id => details.choices(index(id)).map(c => c.target === null ? null : plan.W[c.target].id);
+    assert.deepEqual(targets("bug-verification"),
+      ["auto-root-cause-analysis", "generate-technical-design-proposal", "create-pr-from-design", null]);
+    assert.deepEqual(details.choices(index("automated-ticket-triage")).map(c => [c.text, c.target === null ? null : plan.W[c.target].id]),[
+      ["Existing plan", "create-pr-from-design"], ["Existing PR", "code-review"], ["Wait or stop", null],
     ]);
-    assert.deepEqual(details.choices(11).map(c => c.target),[10,11,null]);
-    assert.equal(details.choices(10)[0].text,"Patch pending");
+    assert.deepEqual(targets("snyk-evo-verify-security-fix"),["fix-review-comments", "snyk-evo-verify-security-fix", null]);
+    assert.equal(details.choices(index("fix-review-comments"))[0].text,"Patch pending");
   }
 }
 console.log("Phase shortcuts and wait explanations agree with the inspector.");

@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "verifiedDate": "2026-12-25",
+  "verifiedDate": "2026-12-26",
   "projectName": "OSS Maintainer Factory",
   "repositories": {
     "tested": [
@@ -10,14 +10,28 @@
     "workspaceInventory": [
       "lirantal/boxdown",
       "lirantal/create-node-lib",
+      "lirantal/daloradius",
+      "lirantal/daloradius-web",
       "lirantal/discoprint",
+      "lirantal/lockfile-lint",
+      "lirantal/npq",
       "lirantal/paperlens"
     ],
     "projectAccess": "selected",
     "securityScanScope": {
       "repository": "lirantal/paperlens",
       "baseBranch": "main"
-    }
+    },
+    "advisoryIntake": [
+      "lirantal/boxdown",
+      "lirantal/create-node-lib",
+      "lirantal/daloradius",
+      "lirantal/daloradius-web",
+      "lirantal/discoprint",
+      "lirantal/lockfile-lint",
+      "lirantal/npq",
+      "lirantal/paperlens"
+    ]
   },
   "identities": {
     "handoffSigner": {
@@ -173,13 +187,13 @@
         "issues",
         "pull_requests",
         "contents",
-        "actions"
+        "actions",
+        "repository_advisories"
       ],
       "read": [
         "metadata",
         "administration",
         "statuses",
-        "repository_advisories",
         "security_events",
         "vulnerability_alerts"
       ]
@@ -206,10 +220,21 @@
         "pull_requests",
         "metadata"
       ]
+    },
+    {
+      "key": "GITHUB_INTAKE_SECURITY_READ_TOKEN",
+      "scope": "selected repositories and advisory intake targets",
+      "readWrite": [],
+      "read": [
+        "issues",
+        "metadata",
+        "pull_requests",
+        "repository_advisories"
+      ]
     }
   ],
   "merge": {
-    "baseBranch": "main",
+    "baseBranch": "repository-default",
     "method": "merge",
     "requireFreshApproval": true,
     "requireExactHead": true,
@@ -217,7 +242,7 @@
     "waitWindowMinutes": 25,
     "additionalWaitWindows": 1,
     "maxFixPasses": 5,
-    "requireReportedChecks": true,
+    "requireReportedChecks": false,
     "acceptedCheckConclusions": [
       "success",
       "neutral",
@@ -1101,6 +1126,355 @@
         ]
       },
       "credentials": []
+    },
+    "advisory-bind": {
+      "name": "Authorize Advisory",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-scope": {
+      "name": "Assess Advisory Scope",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-scope-comment": {
+      "name": "Explain Scope Exclusion",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-verification": {
+      "name": "Check Advisory Evidence",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-invalid-comment": {
+      "name": "Explain Unconfirmed Report",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-close": {
+      "name": "Close Declined Advisory",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-metadata": {
+      "name": "Reconcile Advisory Metadata",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-accept": {
+      "name": "Accept Private Report",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-request-cve": {
+      "name": "Request Advisory CVE",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-public-fix": {
+      "name": "Open Regression Fix PR",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-merge": {
+      "name": "Verify and Merge Advisory Fix",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-release": {
+      "name": "Wait for Fixed Release",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-fixed-version": {
+      "name": "Record Fixed Version",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-publish": {
+      "name": "Publish Security Advisory",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-thank": {
+      "name": "Thank Advisory Reporter",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "receipt",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "advisory-remediation": {
+      "name": "Design and Implement Advisory Fix",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "validate",
+          "kind": "script"
+        },
+        {
+          "key": "clone",
+          "kind": "clone-repository"
+        },
+        {
+          "key": "revision",
+          "kind": "script"
+        },
+        {
+          "key": "ocr",
+          "kind": "script"
+        },
+        {
+          "key": "design",
+          "kind": "agent"
+        },
+        {
+          "key": "cleanup",
+          "kind": "script"
+        },
+        {
+          "key": "implement",
+          "kind": "agent"
+        }
+      ],
+      "agents": [
+        "advisory-private-designer",
+        "backend-developer"
+      ],
+      "stepAgents": {
+        "design": [
+          "advisory-private-designer"
+        ],
+        "implement": [
+          "backend-developer"
+        ]
+      },
+      "credentials": []
+    },
+    "advisory-wake": {
+      "name": "Wake Pending Advisory Cases",
+      "triggers": [
+        {
+          "event": "scheduled",
+          "cron": "*/15 * * * *"
+        }
+      ],
+      "executionOrder": [
+        {
+          "key": "poll",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_ISSUE_AUTOMATION_TOKEN"
+      ]
+    },
+    "collect-intake-security": {
+      "name": "Collect Intake Security Evidence",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "collect",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_INTAKE_SECURITY_READ_TOKEN"
+      ]
+    },
+    "assess-intake-security": {
+      "name": "Assess Intake Security",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "load",
+          "kind": "script"
+        },
+        {
+          "key": "assess",
+          "kind": "agent"
+        },
+        {
+          "key": "seal",
+          "kind": "script"
+        }
+      ],
+      "agents": [
+        "intake-security-assessor"
+      ],
+      "stepAgents": {
+        "assess": [
+          "intake-security-assessor"
+        ]
+      },
+      "credentials": []
+    },
+    "validate-intake-security": {
+      "name": "Validate Intake Security Assessment",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "inspect",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_INTAKE_SECURITY_READ_TOKEN"
+      ]
     }
   },
   "orchestrations": {
@@ -1138,10 +1512,13 @@
               }
             ]
           },
-          "first": "assess-repository-scope"
+          "first": "collect-intake-security"
         }
       ],
       "workflows": [
+        "collect-intake-security",
+        "assess-intake-security",
+        "validate-intake-security",
         "code-review",
         "fix-review-comments",
         "verify-and-merge-pr-to-main",
@@ -1151,7 +1528,7 @@
         "fix-ci-failures"
       ],
       "limits": {
-        "maxSteps": 31,
+        "maxSteps": 34,
         "maxRepeatsPerWorkflow": 12,
         "maxActiveInstances": 5,
         "idleTimeoutHours": 24,
@@ -1161,6 +1538,21 @@
       "autoApproveThreshold": 0,
       "gates": [],
       "routes": [
+        {
+          "from": "collect-intake-security",
+          "to": "assess-intake-security",
+          "when": "ready"
+        },
+        {
+          "from": "assess-intake-security",
+          "to": "validate-intake-security",
+          "when": "sealed"
+        },
+        {
+          "from": "validate-intake-security",
+          "to": "assess-repository-scope",
+          "when": "clear-current-assessment"
+        },
         {
           "from": "assess-repository-scope",
           "to": "verify-ci",
@@ -1247,10 +1639,13 @@
               }
             ]
           },
-          "first": "assess-repository-scope"
+          "first": "collect-intake-security"
         }
       ],
       "workflows": [
+        "collect-intake-security",
+        "assess-intake-security",
+        "validate-intake-security",
         "automated-ticket-triage",
         "bug-verification",
         "generate-requirements",
@@ -1264,7 +1659,7 @@
         "assess-repository-scope"
       ],
       "limits": {
-        "maxSteps": 16,
+        "maxSteps": 19,
         "maxRepeatsPerWorkflow": 3,
         "maxActiveInstances": 25,
         "idleTimeoutHours": 24,
@@ -1274,6 +1669,21 @@
       "autoApproveThreshold": 0.75,
       "gates": [],
       "routes": [
+        {
+          "from": "collect-intake-security",
+          "to": "assess-intake-security",
+          "when": "ready"
+        },
+        {
+          "from": "assess-intake-security",
+          "to": "validate-intake-security",
+          "when": "sealed"
+        },
+        {
+          "from": "validate-intake-security",
+          "to": "assess-repository-scope",
+          "when": "clear-current-assessment"
+        },
         {
           "from": "assess-repository-scope",
           "to": "automated-ticket-triage",
@@ -1380,10 +1790,13 @@
               }
             ]
           },
-          "first": "assess-repository-scope"
+          "first": "collect-intake-security"
         }
       ],
       "workflows": [
+        "collect-intake-security",
+        "assess-intake-security",
+        "validate-intake-security",
         "code-review",
         "fix-review-comments",
         "assess-repository-scope",
@@ -1392,7 +1805,7 @@
         "fix-ci-failures"
       ],
       "limits": {
-        "maxSteps": 29,
+        "maxSteps": 32,
         "maxRepeatsPerWorkflow": 12,
         "maxActiveInstances": 5,
         "idleTimeoutHours": 24,
@@ -1402,6 +1815,21 @@
       "autoApproveThreshold": 0,
       "gates": [],
       "routes": [
+        {
+          "from": "collect-intake-security",
+          "to": "assess-intake-security",
+          "when": "ready"
+        },
+        {
+          "from": "assess-intake-security",
+          "to": "validate-intake-security",
+          "when": "sealed"
+        },
+        {
+          "from": "validate-intake-security",
+          "to": "assess-repository-scope",
+          "when": "clear-current-assessment"
+        },
         {
           "from": "assess-repository-scope",
           "to": "verify-ci",
@@ -2146,6 +2574,334 @@
       },
       "autoApproveThreshold": 0.95,
       "gates": []
+    },
+    "advisory-intake": {
+      "name": "Advisory Intake",
+      "entries": [
+        {
+          "event": "manual",
+          "command": "/advisory-intake",
+          "requireMention": false,
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "actor.login",
+                "operator": "equals",
+                "value": "lirantal"
+              },
+              {
+                "or": [
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/boxdown"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/create-node-lib"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/daloradius"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/daloradius-web"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/discoprint"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/lockfile-lint"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/npq"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/paperlens"
+                  }
+                ]
+              }
+            ]
+          },
+          "first": "collect-intake-security"
+        },
+        {
+          "event": "issue_unlabeled",
+          "filter": {
+            "and": [
+              {
+                "field": "source",
+                "operator": "equals",
+                "value": "Github"
+              },
+              {
+                "field": "actor.kind",
+                "operator": "equals",
+                "value": "User"
+              },
+              {
+                "field": "actor.login",
+                "operator": "equals",
+                "value": "lirantal"
+              },
+              {
+                "or": [
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/boxdown"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/create-node-lib"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/daloradius"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/daloradius-web"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/discoprint"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/lockfile-lint"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/npq"
+                  },
+                  {
+                    "field": "repository",
+                    "operator": "equals",
+                    "value": "lirantal/paperlens"
+                  }
+                ]
+              },
+              {
+                "or": [
+                  {
+                    "field": "label.removed",
+                    "operator": "equals",
+                    "value": "advisory-wait-ci"
+                  },
+                  {
+                    "field": "label.removed",
+                    "operator": "equals",
+                    "value": "advisory-wait-release"
+                  },
+                  {
+                    "field": "label.removed",
+                    "operator": "equals",
+                    "value": "advisory-wait-cve"
+                  }
+                ]
+              }
+            ]
+          },
+          "first": "collect-intake-security"
+        }
+      ],
+      "workflows": [
+        "collect-intake-security",
+        "assess-intake-security",
+        "validate-intake-security",
+        "advisory-bind",
+        "advisory-scope",
+        "advisory-scope-comment",
+        "advisory-verification",
+        "advisory-invalid-comment",
+        "advisory-close",
+        "advisory-metadata",
+        "advisory-accept",
+        "advisory-request-cve",
+        "advisory-public-fix",
+        "advisory-merge",
+        "advisory-release",
+        "advisory-fixed-version",
+        "advisory-publish",
+        "advisory-thank",
+        "advisory-remediation"
+      ],
+      "limits": {
+        "maxSteps": 38,
+        "maxRepeatsPerWorkflow": 6,
+        "maxActiveInstances": 3,
+        "idleTimeoutHours": 336,
+        "maxParallelSteps": 1,
+        "maxIdleHours": null
+      },
+      "autoApproveThreshold": 0,
+      "gates": [],
+      "routes": [
+        {
+          "from": "collect-intake-security",
+          "to": "assess-intake-security",
+          "when": "ready"
+        },
+        {
+          "from": "assess-intake-security",
+          "to": "validate-intake-security",
+          "when": "sealed"
+        },
+        {
+          "from": "validate-intake-security",
+          "to": "advisory-bind",
+          "when": "clear-current-assessment"
+        },
+        {
+          "from": "advisory-bind",
+          "when": "bound",
+          "to": "advisory-scope"
+        },
+        {
+          "from": "advisory-scope",
+          "when": "in_scope",
+          "to": "advisory-verification"
+        },
+        {
+          "from": "advisory-scope",
+          "when": "unclear",
+          "to": "advisory-verification"
+        },
+        {
+          "from": "advisory-scope",
+          "when": "excluded",
+          "to": "advisory-scope-comment"
+        },
+        {
+          "from": "advisory-scope-comment",
+          "when": "posted",
+          "to": "advisory-close"
+        },
+        {
+          "from": "advisory-verification",
+          "when": "confirmed",
+          "to": "advisory-metadata"
+        },
+        {
+          "from": "advisory-verification",
+          "when": "disproved",
+          "to": "advisory-invalid-comment"
+        },
+        {
+          "from": "advisory-invalid-comment",
+          "when": "posted",
+          "to": "advisory-close"
+        },
+        {
+          "from": "advisory-metadata",
+          "when": "current",
+          "to": "advisory-accept"
+        },
+        {
+          "from": "advisory-metadata",
+          "when": "updated",
+          "to": "advisory-accept"
+        },
+        {
+          "from": "advisory-accept",
+          "when": "draft",
+          "to": "advisory-request-cve"
+        },
+        {
+          "from": "advisory-request-cve",
+          "when": "requested",
+          "to": "advisory-public-fix"
+        },
+        {
+          "from": "advisory-request-cve",
+          "when": "assigned",
+          "to": "advisory-public-fix"
+        },
+        {
+          "from": "advisory-public-fix",
+          "when": "regression-tested",
+          "to": "advisory-merge"
+        },
+        {
+          "from": "advisory-merge",
+          "when": "merged",
+          "to": "advisory-release"
+        },
+        {
+          "from": "advisory-release",
+          "when": "released",
+          "to": "advisory-fixed-version"
+        },
+        {
+          "from": "advisory-fixed-version",
+          "when": "updated",
+          "to": "advisory-publish"
+        },
+        {
+          "from": "advisory-publish",
+          "when": "published",
+          "to": "advisory-thank"
+        },
+        {
+          "from": "advisory-verification",
+          "when": "needs-remediation",
+          "to": "advisory-remediation"
+        },
+        {
+          "from": "advisory-remediation",
+          "when": "ready",
+          "to": "advisory-verification"
+        },
+        {
+          "from": "advisory-request-cve",
+          "when": "existing",
+          "to": "advisory-public-fix"
+        },
+        {
+          "from": "advisory-bind",
+          "when": "resume-merge",
+          "to": "advisory-merge"
+        },
+        {
+          "from": "advisory-bind",
+          "when": "resume-release",
+          "to": "advisory-release"
+        },
+        {
+          "from": "advisory-bind",
+          "when": "resume-publish",
+          "to": "advisory-publish"
+        }
+      ]
     }
   },
   "agents": {
@@ -2193,7 +2949,8 @@
     "backend-developer": {
       "name": "Backend developer",
       "usedBy": [
-        "create-pr-from-design"
+        "create-pr-from-design",
+        "advisory-remediation"
       ]
     },
     "frontend-developer": {
@@ -2233,6 +2990,18 @@
       "usedBy": [
         "auto-root-cause-analysis",
         "bug-verification"
+      ]
+    },
+    "intake-security-assessor": {
+      "name": "Intake Security Assessor",
+      "usedBy": [
+        "assess-intake-security"
+      ]
+    },
+    "advisory-private-designer": {
+      "name": "Advisory Private Designer",
+      "usedBy": [
+        "advisory-remediation"
       ]
     }
   },

@@ -95,6 +95,8 @@ def to_snapshot(spec):
                     stages.append({"workflow": workflow["id"], "label": stage["active"],
                                    "waiting": stage["waiting"], "result": "Output recorded on the issue"})
     policy = spec["merge"]
+    target_branch = ("the repository default branch" if policy["baseBranch"] == "repository-default"
+                     else policy["baseBranch"])
     return {
         "phaseModel": json.loads((ROOT / "spec/phases.json").read_text(encoding="utf-8")),
         "lifecycle": json.loads((ROOT / "spec/pr-lifecycle.json").read_text(encoding="utf-8")),
@@ -122,8 +124,8 @@ def to_snapshot(spec):
             **orchestrations["pr-to-merge"], "authorizationWorkflow": "authorize-pr-to-merge",
             "mergeWorkflow": "verify-and-merge-pr-to-main",
             "requestLabel": merge["request"], "handoffLabel": merge["authorized"],
-            "access": f"The requester needs {role_names} access on the target repo. The PR must target {policy['baseBranch']}.",
-            "baseBranch": policy["baseBranch"],
+            "access": f"The requester needs {role_names} access on the target repo. The PR must target {target_branch}.",
+            "baseBranch": target_branch,
             "ci": policy,
         },
         "stages": stages,
@@ -137,7 +139,7 @@ def to_snapshot(spec):
     }
 
 
-def build(spec_path, destination, *, review=None):
+def build(spec_path, destination, *, review=None, intake_security=False, advisory_evidence=None):
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     if spec.get("formatVersion") != 1:
         raise ValueError("Unsupported factory spec version")
@@ -160,6 +162,47 @@ def build(spec_path, destination, *, review=None):
     pencil = pencil.replace('/* FONT_LICENSE */ ""', json.dumps(license_text))
     (destination / "pencil.js").write_text(pencil, encoding="utf-8")
     snapshot = to_snapshot(spec)
+    snapshot["advisoryPreview"] = json.loads((ROOT / "spec/advisory-intake.json").read_text())
+    native = json.loads((ROOT / "spec/advisory-native.json").read_text())
+    preview = snapshot["advisoryPreview"]
+    preview["workers"] = native["workers"]
+    preview["gates"] = {key: label for label, keys in native["gates"].items() for key in keys}
+    preview["workers"][native["implementation"]] = "Design and Implement Advisory Fix"
+    preview["steps"]["verification"]["needs-remediation"] = native["implementation"]
+    preview["steps"]["request-cve"]["existing"] = "public-fix"
+    preview["steps"][native["implementation"]] = {"ready": "verification"}
+    if advisory_evidence is not None:
+        candidate = json.loads(advisory_evidence.read_text(encoding="utf-8"))
+        steps = candidate["workflow"]["definition"]["steps"]
+        preview["privateEvidenceSteps"] = [step["name"] for step in steps]
+        preview["privateEvidenceCandidate"] = True
+    elif "advisory-private-designer" in spec["agents"]:
+        steps = spec["workflows"][native["implementation"]]["executionOrder"]
+        labels = {"validate": "Validate private task", "clone": "Clone bound repository",
+                  "revision": "Verify advisory checkout", "ocr": "Transcribe private screenshots",
+                  "design": "Design private remediation", "cleanup": "Remove raw evidence",
+                  "implement": "Implement and test correction"}
+        preview["privateEvidenceSteps"] = [labels.get(step["key"], step["key"]) for step in steps]
+    preview["steps"]["bind"] = {"bound": "scope"}
+    for stage in native["continuation"]["labels"]:
+        preview["steps"]["bind"]["resume-" + stage] = stage
+    if all(t["release"] for t in native["targets"].values()):
+        preview["steps"]["release"].pop("exempt")
+    published_intake = "collect-intake-security" in spec["workflows"]
+    if intake_security or published_intake:
+        risk = json.loads((ROOT / "spec/intake-security.json").read_text())
+        snapshot["intakeSecurityPreview"] = dict(risk, published=published_intake)
+
+        def advisory_security(suffix, on_clear):
+            keys = [row["key"] + suffix for row in risk["workflows"].values()]
+            for key, row in zip(keys, risk["workflows"].values()):
+                preview["workers"][key] = row["name"]
+            for key, result, following in zip(keys, ("ready", "sealed", "clear"), [*keys[1:], on_clear]):
+                preview["steps"][key] = {result: following, "review": "maintainer-review"}
+            return keys[0]
+
+        preview["entry"] = advisory_security("", "bind")
+        preview["steps"][native["implementation"]]["ready"] = advisory_security("-correction", "verification")
     if review is not None:
         snapshot["candidate"] = True
         (destination / "review.html").write_text(review, encoding="utf-8")
@@ -177,5 +220,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--spec", type=Path, default=ROOT / "spec" / "factory.json")
     parser.add_argument("--output", type=Path, default=DIRECTORY / "dist")
+    parser.add_argument("--intake-security", action="store_true", help="show proposed intake routing")
+    parser.add_argument("--advisory-evidence", type=Path, help="show the compiled private remediation candidate")
     options = parser.parse_args()
-    build(options.spec, options.output)
+    build(options.spec, options.output, intake_security=options.intake_security,
+          advisory_evidence=options.advisory_evidence)

@@ -1072,6 +1072,146 @@
       "key": "issue-resolution-reporter",
       "path": "/secrets",
       "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "advisory-remediation",
+      "path": "/workflow/definition/steps",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "intake-security-assessor",
+      "path": "/name",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "intake-security-assessor",
+      "path": "/description",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "intake-security-assessor",
+      "path": "/baseAgentType",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "intake-security-assessor",
+      "path": "/modelKey",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "intake-security-assessor",
+      "path": "/additionalInstructions",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "intake-security-assessor",
+      "path": "/availableTools",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "intake-security-assessor",
+      "path": "/skills",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "intake-security-assessor",
+      "path": "/mcpServers",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "intake-security-assessor",
+      "path": "/secrets",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "workflows",
+      "key": "assess-intake-security",
+      "path": "/workflow/definition/steps",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "advisory-private-designer",
+      "path": "/name",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "advisory-private-designer",
+      "path": "/description",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "advisory-private-designer",
+      "path": "/baseAgentType",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "advisory-private-designer",
+      "path": "/modelKey",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "advisory-private-designer",
+      "path": "/additionalInstructions",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "advisory-private-designer",
+      "path": "/availableTools",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "advisory-private-designer",
+      "path": "/skills",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "advisory-private-designer",
+      "path": "/mcpServers",
+      "mode": "shadow"
+    },
+    {
+      "surface": "export",
+      "section": "agents",
+      "key": "advisory-private-designer",
+      "path": "/secrets",
+      "mode": "shadow"
     }
   ]
 }

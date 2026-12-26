@@ -2,22 +2,22 @@
   "asOf": "2026-12-23",
   "versions": {
     "pr-to-ready": {
-      "number": 10,
-      "publishedVersionId": "cmxz6tj8500fwsyvmt1tfbprq",
+      "number": 12,
+      "publishedVersionId": "cmy3dh9q1005013tiyyp24s7w",
       "sourceId": "cmxre6zbf03946356bd2s9v5a",
-      "payload": "11ec8b015270afc6fae33631507d9af97cef12a143528fdbaac8a3d38a42adcd"
+      "payload": "08bb7b2bace6757dc9782a28231dec84a4ecd36ed7e879ef329109c32ea036da"
     },
     "verify-ci": {
-      "number": 8,
-      "publishedVersionId": "cmy0nsxjw00x7l49czctl9saq",
+      "number": 13,
+      "publishedVersionId": "cmy489qdu002umtxhwf590cdk",
       "sourceId": "cmxwxj7ze00sa13z0laruzue1",
-      "payload": "fc347aff3f7b57af40c01fde5572ceda59e983cba2df5e5c3c21ca6c610a176f"
+      "payload": "c659506a62e140df641e2a32a21fc49b472e6d2ac79bf6b0463b21705fe74651"
     },
     "deliver-fork-fix": {
-      "number": 11,
-      "publishedVersionId": "cmy0nsvl800x4l49cidng1um6",
+      "number": 16,
+      "publishedVersionId": "cmy489q670041mpi5l0cap4fk",
       "sourceId": "cmxw6456r00cr13z0jqcaemf6",
-      "payload": "1340d5797eaf81495cfd6e2d4c8c681944c768198d45d0745850f62bbe1bad09"
+      "payload": "e71fbb030924f62f4f4b651a8653d7545376ffe87b717150abc3fad5e30119da"
     },
     "fix-review-comments": {
       "number": 10,
@@ -32,22 +32,22 @@
       "payload": "ae83037c97c1158c3aecad72f1baa4a0fa44b7416f85386d78cb4b01485c8f5c"
     },
     "fix-ci-failures": {
-      "number": 2,
-      "publishedVersionId": "cmxz0bsyj00d224jvxjqokqj8",
+      "number": 3,
+      "publishedVersionId": "cmy3dh613004m7czef0qn25qx",
       "sourceId": "cmxwxja3y00shqlcyewtim03n",
-      "payload": "17f17de912b671327e4a9499e5fd9315cb96ed23611dc4865aad9e8f4696eca6"
+      "payload": "16a44bd0d22e409af823eb9426845a068d8ab8abbaa1110e6a2a80a89af430e2"
     },
     "assess-repository-scope": {
-      "number": 6,
-      "publishedVersionId": "cmy0nqg7s00vhtmiwljtvqpm7",
+      "number": 10,
+      "publishedVersionId": "cmy3dh59y004j7cze9fyvhhwn",
       "sourceId": "cmxu65g5x000l14ky0vywfa4w",
-      "payload": "2d251ab133e0f280f99fd8ff9f2e2053e69870515ff1ef5aec8be828e6c3a4ae"
+      "payload": "16452d710e590719f75193294bc1b53b4bcfa9bf4a1e3de593409910e261023e"
     },
     "pr-to-merge": {
       "sourceId": "cmxrpnxk903s454k1tayisjst",
-      "publishedVersionId": "cmxz6tn0k00hba7r2cptos3vy",
-      "number": 5,
-      "payload": "8760ec6590b88493ba03ad5151d9a4764e4f99e6769a602a2a59eb6a56ba8d82"
+      "publishedVersionId": "cmy3dhaf8005313tiskdmfkgm",
+      "number": 7,
+      "payload": "fa74110ff245db8bedb7a33559e65a6ff8acf2dc542b56fb2009149f9f2ec391"
     }
   },
   "canary": {
@@ -66,9 +66,36 @@
     ],
     "holdout": {
       "promptSha256": "4349934afca30206712769571ef2e54fd935918d990c52efff161aa315c11275",
-      "expected": ["MAJOR", "NIT", "BLOCKER", "MINOR", "BLOCKER", "MINOR", "NIT", "MAJOR"],
-      "direct": ["MAJOR", "NIT", "BLOCKER", "MINOR", "BLOCKER", "MINOR", "NIT", "MAJOR"],
-      "delegated": ["MAJOR", "NIT", "BLOCKER", "MINOR", "BLOCKER", "MINOR", "NIT", "MAJOR"]
+      "expected": [
+        "MAJOR",
+        "NIT",
+        "BLOCKER",
+        "MINOR",
+        "BLOCKER",
+        "MINOR",
+        "NIT",
+        "MAJOR"
+      ],
+      "direct": [
+        "MAJOR",
+        "NIT",
+        "BLOCKER",
+        "MINOR",
+        "BLOCKER",
+        "MINOR",
+        "NIT",
+        "MAJOR"
+      ],
+      "delegated": [
+        "MAJOR",
+        "NIT",
+        "BLOCKER",
+        "MINOR",
+        "BLOCKER",
+        "MINOR",
+        "NIT",
+        "MAJOR"
+      ]
     },
     "assistedTransfer": {
       "purpose": "synthetic-calibration-v1",
@@ -77,7 +104,12 @@
       "encoding": "hex",
       "accepted": true,
       "digestMatched": true,
-      "selected": ["A", "C", "E", "H"],
+      "selected": [
+        "A",
+        "C",
+        "E",
+        "H"
+      ],
       "alteredAccepted": false,
       "productionReceipts": false
     },
@@ -87,10 +119,15 @@
       "fixedHead": "72cf55da2fde8cf6ab66ff696a8b027858173f44",
       "matchedRuntimeRun": true,
       "truncatedAccepted": false,
-      "selected": ["week"],
+      "selected": [
+        "week"
+      ],
       "fixedGreen": true,
       "oldGreenAccepted": false,
-      "recheck": ["CLEAR", "NIT"],
+      "recheck": [
+        "CLEAR",
+        "NIT"
+      ],
       "attempts": 1,
       "crossRunClaim": "external-rehearsal",
       "collector": "assisted",
@@ -100,8 +137,13 @@
       "fixture": "calendar",
       "reviewer": "isolated-project",
       "posting": "github-actions",
-      "threads": ["MAJOR", "NIT"],
-      "selected": ["MAJOR"],
+      "threads": [
+        "MAJOR",
+        "NIT"
+      ],
+      "selected": [
+        "MAJOR"
+      ],
       "truncatedAccepted": false,
       "applications": 1,
       "changedLines": 1,

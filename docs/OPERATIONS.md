@@ -14,10 +14,17 @@ Before registering a repository with the automation provider, run from a trusted
 The first command is read-only. Exit 0 means verified, 2 means changes or review pending, and 1 means an error. Register only after exit 0. This is a manual checkpoint.
 
 - If either file differs, apply proposes the [templates](../templates/) in a single PR. Check for custom mappings that would be replaced, especially outside TypeScript projects. Review the pinned action, permissions and absence of checkout or PR code execution. Merge after review, then rerun with `--apply`. An existing open onboarding PR is reused. If the branch remains without a PR, inspect it before cleaning it up.
-- With both files matched, apply creates missing labels and the exact labeler policy. The label inventory includes `no-action-needed` for resolved issues. Existing label colors and descriptions are preserved. Inspect conflicting same-name policies manually. Other policies remain untouched and may affect execution. After partial failure, inspect and rerun.
+- With both files matched, apply creates missing labels and the exact labeler policy. The label inventory includes `no-action-needed` for resolved issues and `security-advisory-tracking` for advisory cases. Existing label colors and descriptions are preserved. Inspect conflicting same-name policies manually. Other policies remain untouched and may affect execution. After partial failure, inspect and rerun.
 - The policy trusts the path across future revisions. Protect both files in review. To revoke, disable the named policy under Actions policies and review the workflow before another apply.
 
 After onboarding, update the factory inventory and explicit repository opt-in. Regenerate the [GitHub token checklist](ACCESS.md#provision-github-tokens) and check both fine-grained PATs against it before triggering a workflow. For Merge, confirm the verifier can [read classic branch protection](ACCESS.md#diagnose-a-blocked-merge-without-rerunning-the-pr) using its own Administration read grant. Keep onboarding Administration write with the maintainer.
+
+## Advisory tracking
+
+1. Register the repository in the [advisory inventory](../spec/advisory-native.json) with its immutable ID, owner, default branch and release policy. Keep project selection, issue token and factory inventory aligned. Onboarding installs the label. Rebuild and verify the worker bindings and entry filter after changing the inventory.
+2. Create an open issue per advisory with `security-advisory-tracking` **at creation**. Adding it later can race ordinary issue authorization. Keep reporter and vulnerability details private. The identifier and workflow status are public.
+3. Leave the public issue body blank for private work. The dedicated worker can plan a correction without a reporter patch. It needs an identifiable defect and enough context in the advisory summary and file references. It can open a public regression PR before disposition. An authorized regression statement for the exact correction and a matching private task can confirm the disposition. The command authorizes all steps through publication. As the owner, comment `/advisory-intake GHSA-xxxx-xxxx-xxxx` with the real identifier, on a line by itself. Never edit the command. Record its numeric comment ID for the [evidence contract](../adapters/overcut/advisory-pilot/NATIVE.md).
+4. Leave the issue open through publication. Request the CVE once. GitHub assigns it independently. Publish as soon as the merged fix and any required release and patched version are verified. Pending CI and release stages are checked every 15 minutes using dedicated wait labels. Check delivery of the label removal event if a ready case does not resume. Review blocked cases privately. Resolve a pending instance before starting another. Automated releases post thanks inside the advisory immediately before publication. After manual or automatic publication, the thank worker confirms the merged PR and private receipts, ensures the acknowledgment exists and closes the tracking issue. If GitHub rejects a new published advisory comment with HTTP 422, the worker appends the acknowledgment and PR link to the published description and verifies the saved text. A missing receipt or conflicting wait labels require private review. Reconcile pending CVE requests before retrying.
 
 ## Command shortcuts
 
@@ -28,7 +35,7 @@ Create personal GitHub [saved replies](https://github.com/settings/replies) name
 | `/scope` | Assess an issue or PR independently. The `needs-scope` label requests the same check. Neither starts implementation or review. |
 | `/review` | Check access and scope before reviewing the PR. A clear scope conflict can close it. Uncertainty pauses review. |
 | `/pr-to-ready` | Authorize CI approval, repairs and review. Ready leaves merge under maintainer control. |
-| `/pr-to-merge` | Authorize eligible CI approvals, repairs, review, fixes and a merge commit into `main` when eligible. |
+| `/pr-to-merge` | Authorize eligible CI approvals, repairs, review, fixes and a merge commit into the repository default branch when eligible. |
 | `/issue-to-pr` | Authorize using issue intake rules, then scope, triage, bug verification when applicable, implementation and verification as needed. |
 
 In a comment box use `/saved-replies` or choose **Saved replies** from GitHub's slash menu. Search by saved reply title. Saved replies follow the GitHub account across repositories. Repository templates insert template text through the built-in `/template` picker. GitHub's documented PR and issue comment picker provides no repository mechanism for registering these commands as native autocomplete entries. Automation receives the comment after it is posted.
@@ -75,7 +82,7 @@ Run `python3 scripts/test_intake.py` to test both intake decisions and their exa
 | Fork with and without a writable head | Checkout the pull ref; prove push only with a usable credential. When unavailable, publish a patch/suggestions and await a new head. |
 | Both PR commands on a fork | Verify the matching internal label and current scope. Approve only matching runs. Require manual approval for changes under `.github/`, including renames. A reproducible failure can go to the CI fixer. After a direct or isolated push, confirm green CI on the new head before review. |
 | CI pending, red, stale, or required context missing | No merge while any gate is unresolved. Retest transition back to green and rejection on a concurrent head change. |
-| Authorized disposable PR into `main` | Verify a two-parent merge commit, reviewed SHA as a parent, and a body explaining the PR. Confirm actual GitHub merge result. |
+| Authorized disposable PR into the default branch | Verify a two-parent merge commit, reviewed SHA as a parent, and a body explaining the PR. Confirm actual GitHub merge result. |
 | Marked scanner issue | Deduplicate by fingerprint. Verify current-head evidence, catch moved equivalent findings and regressions, and block on absent or stale scanner evidence. |
 
 ## Check post-merge scan delivery

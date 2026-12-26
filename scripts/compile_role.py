@@ -32,7 +32,7 @@ def summary(plan, graph):
               "Conditional version checks · " + (", ".join(plan["impact"]["versionChecks"]) or "none"),
               f"Separate workflow comparison · {len(plan['workerPaths'])} changed paths",
               "", "## Access evidence", "",
-              "Project default model. Explicit role attachments", "",
+              f"Configured model · {graph['role']['model']}. Explicit role attachments", "",
               *[f"- {k.title()} · {len(v)}" for k, v in graph["role"]["explicit"].items()], "",
               "Workflow credential references are separate. Their availability to agents is unknown.",
               "Prompts can mention prohibited tools. Effective session grants remain unverified.",
@@ -76,7 +76,7 @@ def inventory(root, check=False):
     lines.extend(f"- {key} · {len(settings[key]['paths'])} paths" for key in changed)
     if not changed:
         lines.append("All candidate workflows match their saved definitions.")
-    lines += ["", "The default model alias, declared grants and skill revision are recorded.",
+    lines += ["", "The model aliases, declared grants and skill revision are recorded.",
               "Actual model version, inherited access and skill content remain unverified.",
               "All comparisons are local. No activation or publication is authorized.", ""]
     models = {}

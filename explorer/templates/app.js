@@ -153,7 +153,7 @@
     "merge-orchestration": "The internal label starts the orchestration. Scope and CI must pass before review.",
     mergeVerify: "The merge workflow verifies the exact reviewed commit, current approval, open threads, branch rules, and CI.",
     "merge-ci": "The exact-head review, green checks, and GitHub mergeability determine whether the workflow can merge.",
-    "merge-done": "GitHub confirms a merge commit on main. The run records the merge commit SHA.",
+    "merge-done": "GitHub confirms a merge commit on " + data.prToMerge.baseBranch + ". The run records the merge commit SHA.",
     "merge-wait": "Pending, failed, or missing checks can clear on a later poll. The runner waits and checks again.",
     "merge-stale": "The head changed after review. Stop and request fresh authorization for the new head.",
   };
@@ -1998,4 +1998,83 @@
     if (w && prView(view) && (inLanes() || byActor) && columns !== columnCount()) rebuildDelivery(tracks, selected);
     if (Math.abs(w - lastWidth) > 20 || Math.abs(h - lastHeight) > 25) { lastWidth = w; lastHeight = h; frameGuide(); }
   }).observe(viewport);
+})();
+
+(() => {
+  const plan = window.FACTORY_SNAPSHOT.advisoryPreview;
+  const dialog = document.querySelector("#advisory");
+  const label = key => key.replace(/[-_]/g, " ");
+  function draw(results) {
+    const path = window.advisoryRoute(plan, results);
+    dialog.querySelector("ol").replaceChildren(...path.map((stage, i) => {
+      const row = document.createElement("li");
+      row.textContent = (plan.workers[stage] || label(stage)) + (plan.gates[stage] ? " · " + plan.gates[stage] : "") + (results[i] ? " → " + label(results[i]) : "");
+      if (stage === "advisory-remediation" && plan.privateEvidenceSteps) {
+        const steps = document.createElement("p");
+        const heading = plan.privateEvidenceCandidate ? "Private evidence candidate" : "Private evidence";
+        steps.textContent = heading + " · " + plan.privateEvidenceSteps.join(" → ");
+        row.append(steps);
+      }
+      return row;
+    }));
+    const choices = dialog.querySelector("#advisory-next");
+    choices.replaceChildren();
+    function add(text, next) {
+      const button = document.createElement("button");
+      button.className = "button";
+      button.textContent = text;
+      button.onclick = () => draw(next);
+      choices.append(button);
+    }
+    for (const outcome of Object.keys(plan.steps[path.at(-1)] || {})) {
+      add(label(outcome), [...results, outcome]);
+    }
+    if (results.length) add("Restart", []);
+    dialog.scrollTop = dialog.scrollHeight;
+  }
+  document.querySelector("#advisory-preview").onclick = () => {
+    draw([]);
+    dialog.showModal();
+  };
+})();
+
+(() => {
+  const plan = window.FACTORY_SNAPSHOT.intakeSecurityPreview;
+  if (!plan) return;
+  const open = document.querySelector("#intake-security-preview");
+  const dialog = document.querySelector("#intake-security");
+  const parent = document.querySelector("#intake-security-parent");
+  const options = {
+    "issue-to-pr-implementation": "Issue to PR Implementation",
+    "pr-to-ready": "PR to Ready",
+    "pr-to-merge": "PR to Merge",
+    "advisory-intake": "Advisory Intake",
+  };
+  parent.replaceChildren(...plan.parents.map(key => new Option(options[key], key)));
+  function draw(outcome) {
+    dialog.querySelector("ol").replaceChildren(...window.intakeSecurityRoute(plan, parent.value, outcome).map(text => {
+      const item = document.createElement("li");
+      item.textContent = text;
+      return item;
+    }));
+    const buttons = document.querySelector("#intake-security-next");
+    buttons.replaceChildren(...Object.keys(plan.decisions).map(result => {
+      const button = document.createElement("button");
+      button.className = "button";
+      button.textContent = result === "clear" ? "No indicators" : "Flagged or incomplete";
+      button.setAttribute("aria-pressed", String(result === outcome));
+      button.onclick = () => draw(result);
+      return button;
+    }));
+  }
+  parent.onchange = () => draw();
+  if (plan.published) {
+    open.textContent = "Intake Security · Walkthrough";
+    dialog.querySelector("#intake-security-title").textContent = "Intake Security";
+  }
+  open.hidden = false;
+  open.onclick = () => {
+    draw();
+    dialog.showModal();
+  };
 })();

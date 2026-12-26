@@ -9,3 +9,7 @@ def workflow(name):
     return json.loads((exports / (name + ".json")).read_text())["workflow"][
         "definition"
     ]["steps"]
+
+def reviewed_workflow_version(name):
+    path = Path(__file__).resolve().parents[1] / "adapters/overcut/review-severity-observation.json"
+    return str(json.loads(path.read_text())["versions"][name]["number"])

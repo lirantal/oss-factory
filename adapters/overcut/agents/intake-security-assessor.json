@@ -1,0 +1,13 @@
+{
+  "name": "Intake Security Assessor",
+  "description": "Read-only assessment of bounded, untrusted intake evidence.",
+  "active": true,
+  "baseAgentType": "Custom",
+  "modelKey": "default-model",
+  "additionalInstructions": "Assess the supplied intake case and return only the requested JSON decision.",
+  "availableTools": [],
+  "color": null,
+  "skills": [],
+  "mcpServers": [],
+  "secrets": []
+}

@@ -29,6 +29,12 @@ CALLER = {
     MERGE: {"entry": "green-current-main", "extraWaitWindows": 1},
 }
 EVIDENCE = "event actor authorization repository item scope head instance attempt producer".split()
+INTAKE_STEPS = ("collect-intake-security", "assess-intake-security", "validate-intake-security")
+INTAKE_EDGES = {
+    (INTAKE_STEPS[0], "ready", INTAKE_STEPS[1]),
+    (INTAKE_STEPS[1], "sealed", INTAKE_STEPS[2]),
+    (INTAKE_STEPS[2], "clear-current-assessment", "assess-repository-scope"),
+}
 LIMITS = {ISSUE: (16, 3), READY: (29, 12), MERGE: (31, 12)}
 ADJACENT = {
     ISSUE: {("assess-repository-scope", "verified-in-scope", "automated-ticket-triage")},
@@ -100,13 +106,18 @@ def check_phases(spec, model):
         routes = [(r["from"], r["when"], r["to"]) for r in parent["routes"]]
         edges = [edge for edge in routes if edge[0] in members or edge[2] in members]
         require(sorted(edges) == sorted(BOUNDARIES[key] | {COMMON}), f"{key}: Review boundary drift")
-        require(len(set(routes)) == len(routes) and ADJACENT[key] <= set(routes)
+        split = tuple(parent["workflows"][:3]) == INTAKE_STEPS
+        adjacent = ADJACENT[key] | (INTAKE_EDGES if split else set())
+        expected_steps, expected_repeats = LIMITS[key]
+        require(len(set(routes)) == len(routes) and adjacent <= set(routes)
                 and all(a in flat and b in flat for a, _, b in routes)
-                and (key == ISSUE or len(routes) == len(edges) + len(ADJACENT[key])),
+                and (key == ISSUE or len(routes) == len(edges) + len(adjacent)),
                 f"{key}: invalid adjacent routes")
         limits = parent["limits"]
-        require((limits["maxSteps"], limits["maxRepeatsPerWorkflow"]) == LIMITS[key]
-                and len(parent["entries"]) == 1 and parent["entries"][0]["first"] == "assess-repository-scope",
+        require((limits["maxSteps"], limits["maxRepeatsPerWorkflow"]) ==
+                (expected_steps + (3 if split else 0), expected_repeats)
+                and len(parent["entries"]) == 1
+                and parent["entries"][0]["first"] == (INTAKE_STEPS[0] if split else "assess-repository-scope"),
                 f"{key}: entry or limits drift")
         policy = binding["review"]
         fields = {"pushed", "patch", "fixBudget", "clean"} | set(CALLER[key])

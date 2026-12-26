@@ -20,14 +20,18 @@ class ProjectSettings(unittest.TestCase):
         self.assertEqual(plan["paths"], [])
         self.assertEqual(plan["baselineDigest"], plan["candidateDigest"])
         self.assertEqual(candidate["repositories"], ["lirantal/create-node-lib", "lirantal/paperlens"])
-        self.assertEqual(graph["inventoryOnly"], ["lirantal/boxdown", "lirantal/discoprint"])
+        self.assertEqual(graph["inventoryOnly"], sorted(set(self.spec["repositories"]["workspaceInventory"]) - set(candidate["repositories"])))
         self.assertIn("immutable-repository-id", plan["unknown"])
         self.assertEqual(candidate["repositoryMode"], "SELECTED")
-        for section, count in (("agents", 13), ("workflows", 19), ("orchestrations", 14)):
+        for section, count in (("agents", 13), ("workflows", 36), ("orchestrations", 15)):
+            if "collect-intake-security" in self.index["workflows"]:
+                count += {"agents": 1, "workflows": 3, "orchestrations": 0}[section]
+            if section == "agents" and "advisory-private-designer" in self.index["agents"]:
+                count += 1
             self.assertEqual(len(candidate["activation"][section]), count)
             self.assertEqual(candidate["activation"][section],
                              {r["sourceId"]: True for r in self.index[section].values()})
-        self.assertEqual(len(graph["directEntries"]), 4)
+        self.assertEqual(len(graph["directEntries"]), 5)
         self.assertEqual(sum(graph["scanEntries"].values()), 4)
         self.assertNotIn("PAPERLENS_INTAKE_GITHUB_TOKEN", encode(candidate))
 
@@ -66,8 +70,9 @@ class ProjectSettings(unittest.TestCase):
     def test_credential_coverage_and_script_references(self):
         candidate, graph, plan = build(ROOT)
         bindings = candidate["workflowCredentials"]
-        self.assertEqual(sum(map(len, bindings.values())), 11)
-        self.assertEqual(sum(bool(v) for v in bindings.values()), 9)
+        split = "collect-intake-security" in self.index["workflows"]
+        self.assertEqual(sum(map(len, bindings.values())), 27 + 2 * split)
+        self.assertEqual(sum(bool(v) for v in bindings.values()), 25 + 2 * split)
         self.assertEqual(bindings, {r["sourceId"]: sorted(r["secrets"]) for r in self.index["workflows"].values()})
         for alias, record in graph["credentials"].items():
             self.assertEqual(set(record["scriptSteps"]), set(record["workflows"]))
@@ -79,7 +84,7 @@ class ProjectSettings(unittest.TestCase):
 
     def test_no_implicit_opt_in_or_resource_defaults(self):
         for field, value in [("repository", "lirantal/boxdown"), ("repository", "other/paperlens"),
-                             ("baseBranch", "other"), ("optIn", 1)]:
+                             ("baseBranch", ""), ("optIn", 1)]:
             model = deepcopy(self.model)
             model["repositories"]["paperlens"][field] = value
             with self.assertRaises(ValueError):

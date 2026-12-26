@@ -280,6 +280,56 @@ Record the outcome with `no-action-needed` after confirmed closure. This disting
 
 Keep the issue operation separate from reproduction. A narrow reporting role uses issue tools and a script checks the externally visible result. The earlier RCA on [create-node-lib #42](https://github.com/lirantal/create-node-lib/issues/42) illustrates the decision. It predates this change and is not evidence of a successful automatic close.
 
-## 040 · Exclude advisory tracking issues from ordinary intake
+## 040 · Treat direct private report deliveries as untrusted
 
-Authorize Intake skips issues marked `security-advisory-tracking` during its decision and checks the current labels again before dispatch. The exclusion applies to automatic openings and manual issue requests. It avoids ordinary authorization labels, assignment, and downstream dispatch. The committed export and offline fixtures cover this boundary. Advisory workflows have a separate inventory review.
+**Shadow.** A repository subscription identifies a possible private report. Require independent repository and report readback, a durable case claim and trusted evidence for each consequential action. Preserve native notifications. A public fix can disclose the problem before publication. Keep this route separate from public ticket processing and qualify confidentiality before activation.
+
+## 041 · Give the advisory lifecycle to one native supervisor
+
+**Accepted.** Use a separate authorization worker, single-operation workers and explicit approval gates. Keep lifecycle decisions and waiting in the supervisor. The proposed tracking issue must not contain confidential findings. An identifier can itself disclose a report. The owner accepts public identifiers. Require the tracking label at issue creation and the original unedited owner command. Recheck the target against the shared repository inventory in every worker. Keep scheduled discovery and synthetic tests outside this supervisor.
+
+## 042 · Separate private remediation from the advisory disposition
+
+**Accepted.** Allow an empty tracking issue. Check private owner design comments and a linked, ready regression PR inside the advisory workers. A prepared remediation may be recorded while disposition is pending. It grants no authority to request a CVE, merge, publish or decline. Never forward private text or the advisory credential to the public issue builder. Keep blocked-case behavior scoped to the advisory supervisor.
+
+## 043 · Design missing fixes in the private advisory workflow
+
+**Accepted.** Give the dedicated design and implementation workflow a bounded private task for a known defect. Keep the advisory token in the script workers. A public fix may precede confirmation. Require a GitHub readback before continuing and keep the disposition independent of the proposed change. The regular issue builder and its instructions remain unchanged.
+
+## 044 · Resume pending advisory operations through readiness events
+
+**Accepted.** A recorded task and matching authorized regression statement can confirm the functional defect for the exact revision. This trusts the implementation author's report of the unit test. Record the PR URL privately even when a design already exists. Respect repository mergeability and all available checks without imposing a minimum check count. Allow a scheduled reader to remove a wait label only for a bound case that is ready. The native supervisor retains authority over the next operation.
+
+## 045 · Bind the private remediation task to one orchestration instance
+
+**Accepted.** A routing decision can omit the next step's brief, even when the previous step recorded the full task. Pass the minimum task through a private instance file instead. The sender writes once. The receiver checks the original trigger, case identity, repository and allowed fields before design. The design agent checks the base SHA against the checkout. No new credential grant or shared external store is needed.
+
+## 046 · Pause automation on suspicious intake evidence
+
+**Accepted.** Add a shared intake sequence to the four intake orchestrations. Use credentialed script-only workflows for collection and validation, with a credential-free workflow for the assessor. An isolated read-only assessor evaluates bounded submission text, metadata and PR diffs for prompt injection, backdoors and subtle security regressions. Deterministic rules flag known signatures and invisible characters. A second collection binds the agent output to the current case. Hold on confirmed indicators, inconclusive assessments, stale data or incomplete evidence. A maintainer may handle false positives manually.
+
+Keep private advisory summaries, descriptions and correspondence inside the scripts. In Advisory Intake the agent assesses the relevant public tracker and linked PR evidence. Keep the final receipt categorical and verify actual runtime isolation before activation. Repeat deterministic checks at existing gates and require a new semantic receipt before CI on an unassessed head. Preserve branch rules, exact-SHA checks, advisory evidence and existing authorization.
+
+Register the staged Overcut IDs separately from the last published inventory. Rehearse registration, vendor export projection, and advisory sequence validation together. Preserve Review ownership spans when refreshing their positions after inserting the new intake sequence.
+
+## 047 · Validate scope evidence independently of Markdown emphasis
+
+**Accepted.** The assessor on [daloRADIUS #784](https://github.com/lirantal/daloradius/pull/784#issuecomment-8063451825) returned an in-scope verdict and copied the README's opening sentence as it appears to a reader. The decision step rejected the citation because the raw README wrapped the project name in asterisks.
+
+Keep exact matching and allow a second literal comparison against a source line with ordinary paired Markdown emphasis removed. Keep the original snapshot, policy digest, revision checks and permitted outcomes. A changed phrase, unsupported formatting or incomplete evidence still follows the existing stop rules.
+
+The retry exposed a separate completeness limit. Its serialized diff was 24,585 characters, so the collector truncated it and the verifier withheld a pass. Raise the patch limit from 24,000 to 32,000 characters. Inputs beyond the new limit still require maintainer review.
+
+A citation establishes where the text came from. Scope also requires a judgment about how the proposal relates to the repository's purpose. A future version can assign IDs to bounded passages of default-branch guidance and retain the path, revision and line range. The assessor can select passage IDs and explain the relationship. The verifier can recover citations directly from the snapshot. Reserve automatic exclusion for clear policy conflicts and send ambiguous cases to a maintainer.
+
+## 048 · Allow verified empty CI and use the repository default branch for Merge
+
+**Accepted.** [daloRADIUS #784](https://github.com/lirantal/daloradius/pull/784) has a successful third-party check and no GitHub Actions runs. Ready stopped because it required an Actions run. Reconcile matching Actions runs, check runs and commit statuses for the exact head. Pass if all reported results are acceptable, including when GitHub successfully reports an empty set. Preserve the stop on failed, pending, incomplete or unverifiable evidence.
+
+Bind Merge to the current default branch reported by GitHub, including during CI and fix delivery. At the final merge gate, recheck the target branch, effective rules, required checks, approval and exact head. A verified empty check set can pass only when no branch policy requires checks.
+
+## 049 · Deliver private reports and screenshot text in the advisory design step
+
+**Accepted.** Preserve the full Markdown and approved image attachments in assets bound to the original advisory and base revision. Give the design profile read-only repository and case tools. Transcribe screenshot text locally and suppress automatic public remediation status. A script removes the raw evidence before implementation receives the defensive plan. Keep the GitHub credential in the evidence workflow.
+
+A synthetic private GitHub draft established Markdown readback, pixel-only text readback through OCR and zero private output on the public issue. This qualifies screenshot text. See the [published adapter and verification record](../adapters/overcut/ADVISORY_EVIDENCE.md).
