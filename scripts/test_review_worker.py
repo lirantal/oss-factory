@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from compile_workflow import ROOT, report
+from compile_issue_pr_handoff import SOURCE
 from fac_ownership import read
 from fac_review_worker import CALLERS, REVIEW, completed_review, resolve
 from fac_standalone import KEY, cases, resolve as standalone, trace
@@ -22,6 +23,7 @@ from triage_workflow import build as triage
 ADAPTER = ROOT / "adapters/overcut"
 # Execute only the independently reviewed script, even when an author edits the candidate.
 CHECKOUT_SHA256 = "d367a8ef5732dc518aabc6debd65b8056a04257e107b1dd65e4faa6e5cc65c35"
+HANDOFF_CHECKOUT_SHA256 = "af608c1aba890a6410d69da81a0de922378b754c6b1862f1d12cf2a85ec771e0"
 
 
 def steps(doc):
@@ -60,8 +62,10 @@ class ReviewWorker(unittest.TestCase):
     def test_head_and_submission_bindings(self):
         clone, checkout, plan, review, optimize, submit = steps(build(ROOT)[0])
         self.assertEqual(clone["params"]["repoFullName"], "{{trigger.repository.fullName}}")
-        self.assertEqual(checkout["params"]["env"], dict(PR_REPO="{{trigger.repository.fullName}}",
-                                                         PR_NUMBER="{{trigger.pullRequest.number}}"))
+        expected = dict(PR_REPO="{{trigger.repository.fullName}}", PR_NUMBER="{{trigger.pullRequest.number}}")
+        if "FAC_ISSUE_PR" in checkout["params"]["script"]:
+            expected.update(SOURCE)
+        self.assertEqual(checkout["params"]["env"], expected)
         self.assertEqual(checkout["params"]["cwd"], "{{trigger.repository.name}}")
         for task in (plan, review, submit):
             self.assertEqual(task["instruction"].count(BINDINGS["reviewed-head"]), 1)
@@ -177,7 +181,9 @@ class Checkout(unittest.TestCase):
         self.out = self.root / "output.json"
         candidate, _, self.graph = build(ROOT)
         self.script = steps(candidate)[1]["params"]["script"].encode()
-        self.assertEqual(sha256(self.script).hexdigest(), CHECKOUT_SHA256)
+        self.handoff = b"FAC_ISSUE_PR" in self.script
+        expected = HANDOFF_CHECKOUT_SHA256 if self.handoff else CHECKOUT_SHA256
+        self.assertEqual(sha256(self.script).hexdigest(), expected)
         self.env = dict(HOME=str(self.root), PATH=os.environ["PATH"], GIT_CONFIG_NOSYSTEM="1",
                         GIT_ALLOW_PROTOCOL="file", GIT_AUTHOR_NAME="Fixture", GIT_COMMITTER_NAME="Fixture",
                         GIT_AUTHOR_EMAIL="demo@example.invalid", GIT_COMMITTER_EMAIL="demo@example.invalid",
@@ -212,7 +218,10 @@ class Checkout(unittest.TestCase):
 
     def test_real_checkout_and_synthetic_review_receipts(self):
         self.assertEqual(self.checkout().returncode, 0)
-        self.assertEqual(read(self.out), {"head": self.head, "receipt": "standalone"})
+        expected = {"head": self.head, "receipt": "standalone"}
+        if self.handoff:
+            expected.update(prRepo="demo/project", prNumber="23")
+        self.assertEqual(read(self.out), expected)
         self.assertEqual(self.git("rev-parse", "HEAD"), self.head)
         self.assertEqual(self.git("rev-parse", "refs/overcut/reviewed-head"), self.head)
         self.assertEqual(self.git("branch", "--show-current"), "")
