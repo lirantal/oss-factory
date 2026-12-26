@@ -147,8 +147,8 @@ def candidates():
     for key, (step_id, replacements) in COMPATIBILITY.items():
         step = next(step for step in documents[key]["workflow"]["definition"]["steps"] if step["id"] == step_id)
         for before, after in replacements:
-            current = after.replace('"16"', f'"{observed["verify-ci"]["number"]}"')
-            current = current.replace('"19"', f'"{observed["deliver-fork-fix"]["number"]}"')
+            current = after.replace('"14", "15", "16"', f'"14", "15", "{observed["verify-ci"]["number"]}"')
+            current = current.replace('"17", "18", "19"', f'"17", "18", "{observed["deliver-fork-fix"]["number"]}"')
             current = current.replace('"12") if', f'"{observed["fix-review-comments"]["number"]}") if')
             current = current.replace("'12'),'deliver-fix'", f"'{observed['fix-review-comments']['number']}'),'deliver-fix'")
             if after not in step["params"]["script"] and current not in step["params"]["script"]:
