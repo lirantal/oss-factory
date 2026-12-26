@@ -47,7 +47,7 @@ def candidate():
                 script = script[:start] + script[script.index('require(env["ROUTE"]', start):]
         else:
             script = script.replace('env["EVENT"], env["ACTOR"], branch, sha', "event, actor, branch, sha")
-        if name == "decide":
+        if name == "decide" and "requestEvent=event," not in script:
             script = script.replace('route="close", proceed=False, evidence=evidence,',
                                     'route="close", proceed=False, evidence=evidence, requestEvent=event,')
         params["script"] = script

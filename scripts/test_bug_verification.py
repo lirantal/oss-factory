@@ -399,6 +399,16 @@ class Verification(unittest.TestCase):
         with patch.dict(self.request, body="/issue-to-pr"), self.assertRaisesRegex(SystemExit, "Invalid RCA command"):
             self.run_step("baseline")
 
+    def test_rca_recompiles_published_definition_without_changes(self):
+        compiled = rca_candidate()
+        with tempfile.TemporaryDirectory() as tmp:
+            workflows = Path(tmp)
+            (workflows / "auto-root-cause-analysis.json").write_text(json.dumps(compiled))
+            (workflows / "bug-verification.json").write_bytes(
+                (ADAPTER / "workflows/bug-verification.json").read_bytes())
+            with patch("compile_rca_event.WORKFLOWS", workflows):
+                self.assertEqual(rca_candidate(), compiled)
+
     def test_standalone_command(self):
         self.env.update(LABEL="", COMMENT="11")
         self.issue["labels"] = []
