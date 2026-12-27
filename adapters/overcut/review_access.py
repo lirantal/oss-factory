@@ -7,6 +7,11 @@ PARENTS = (ISSUE, READY, MERGE)
 STATE = ("id", "currentVersionId", "active", "hasUnpublishedChanges")
 # Reviewed project and stable key -> detail ID bindings. Independent of received inventory.
 APPROVED = "049ba3bb8acd7e56dbd5e157bc22305628f6483c8d098b311eb5e80c0261b7f2"
+ADVISORY_INTAKE_IDS = {
+    "collect-advisory-intake-security": "cmy5kz3lt00d2140rbgqpuyip",
+    "assess-advisory-intake-security": "cmy5kz45g00c16ort3fp4ufa2",
+    "validate-advisory-intake-security": "cmy5kz4o300d8ikhen1w8722c",
+}
 
 
 def bindings(index):
@@ -17,13 +22,13 @@ def bindings(index):
         INTAKE_STEPS[1]: "cmy3ark93003413tigj1doy7b",
         INTAKE_STEPS[2]: "cmy3bd7kn00327czety6ovnim",
     }
-    registered = set(scope["workflows"]) & set(intake_ids)
-    baseline = scope
-    if registered:
-        if registered != set(intake_ids) or any(scope["workflows"][key] != value for key, value in intake_ids.items()):
+    workflows = scope["workflows"]
+    for approved in (intake_ids, ADVISORY_INTAKE_IDS):
+        registered = {key: workflows[key] for key in approved if key in workflows}
+        if registered and registered != approved:
             raise ValueError("Unreviewed intake reader scope")
-        baseline = dict(scope, workflows={key: value for key, value in scope["workflows"].items()
-                                         if key not in intake_ids})
+    baseline = dict(scope, workflows={key: value for key, value in workflows.items()
+                                     if key not in intake_ids and key not in ADVISORY_INTAKE_IDS})
     if digest(baseline) != APPROVED:
         raise ValueError("Unreviewed reader scope")
     return scope

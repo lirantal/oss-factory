@@ -15,7 +15,7 @@ from fac_plan import classify, digest, package, timestamp, verify
 from review import PROJECT, render
 from review_impact import dependency_changes, impacts, risks
 from review_plan import plan
-from review_access import PARENTS, restricted_reader
+from review_access import ADVISORY_INTAKE_IDS, PARENTS, restricted_reader
 from review_reader import collect, collect_receipt, receipt
 from reduce_review import reduce_capture
 from review_phase import ISSUE, MERGE, READY
@@ -119,6 +119,22 @@ class Planning(unittest.TestCase):
             raise RuntimeError("private-canary")
         with self.assertRaisesRegex(ValueError, "^Incomplete Review observation$"):
             collect_receipt(denied, self.index)
+
+    def test_advisory_reader_scope_requires_complete_pinned_bindings(self):
+        key, identity = next(iter(ADVISORY_INTAKE_IDS.items()))
+        workflows = self.index["workflows"]
+        self.transport.calls.clear()
+        with self.assertRaisesRegex(ValueError, "Outside reader scope"):
+            restricted_reader(self.transport, self.index)("export_workflow", PROJECT, workflowId=identity)
+
+        original = workflows[key]
+        workflows[key] = dict(original, sourceId="redirect")
+        with self.assertRaisesRegex(ValueError, "Unreviewed intake reader scope"):
+            restricted_reader(self.transport, self.index)
+        del workflows[key]
+        with self.assertRaisesRegex(ValueError, "Unreviewed intake reader scope"):
+            restricted_reader(self.transport, self.index)
+        self.assertEqual(self.transport.calls, [])
 
     def test_receipt_drift_and_expiry(self):
         self.data["parents"][READY]["payload"]["orchestration"]["definition"]["instructions"] = "private-canary"
