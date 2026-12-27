@@ -287,7 +287,10 @@ class IntakeSecurity(unittest.TestCase):
                 continue
             if key.startswith("orchestrations/"):
                 definition = export["orchestration"]["definition"]
-                self.assertTrue(all(row["firstWorkflowId"] == BINDINGS["workerIds"]["collect"] for row in definition["entryTriggers"]))
+                private_collector = INDEX["workflows"].get("collect-advisory-intake-security")
+                collector = (private_collector["sourceId"] if key.endswith(ADVISORY) and private_collector
+                             else BINDINGS["workerIds"]["collect"])
+                self.assertEqual({row["firstWorkflowId"] for row in definition["entryTriggers"]}, {collector})
                 self.assertIn("pause", definition["instructions"])
                 if key.endswith("issue-to-pr-implementation"):
                     self.assertIn("Only status=clear with assessment=semantic allows Check Issue to PR Progress",
@@ -512,13 +515,16 @@ class PrivateAdvisorySecurity(unittest.TestCase):
     def test_candidate_routing_and_isolation(self):
         docs = build_advisory_security()
         parent = docs["orchestrations/advisory-intake"]["orchestration"]["definition"]
-        self.assertEqual({row["firstWorkflowId"] for row in parent["entryTriggers"]}, {"candidate-advisory-collect"})
+        collector = INDEX["workflows"].get("collect-advisory-intake-security", {"sourceId": "candidate-advisory-collect"})
+        self.assertEqual({row["firstWorkflowId"] for row in parent["entryTriggers"]}, {collector["sourceId"]})
         self.assertNotIn(BINDINGS["workerIds"]["assess"], {row["id"] for row in parent["allowedWorkflows"]})
         self.assertIn("Validate Advisory Intake Security Assessment", parent["instructions"])
         profile = docs["agents/advisory-intake-security-assessor"]
         self.assertEqual(profile["availableTools"], [])
         self.assertEqual(profile["secrets"], [])
-        self.assertEqual(profile["mcpServers"], ["candidate-advisory-reader"])
+        registered = INDEX["agents"].get("advisory-intake-security-assessor")
+        reader = read(ADAPTER / registered["file"])["mcpServers"] if registered else ["candidate-advisory-reader"]
+        self.assertEqual(profile["mcpServers"], reader)
         for phase in ("collect", "assess", "validate"):
             worker = docs[f"workflows/{phase}-advisory-intake-security"]["workflow"]["definition"]
             self.assertEqual(worker["statusUpdateMethod"], "none")

@@ -39,6 +39,8 @@ def bind_parent(definition, policy, old_ids, new_ids):
 
 def guard_design(params, policy):
     check = "check_report(ASSET)\n"
+    if "require_advisory_design(os.environ," in params["script"]:
+        return params
     binding = """try:
     require_advisory_design(os.environ, json.loads(checked_bytes(ASSET, 8192)), check_report(ASSET))
 except (OSError, ValueError, KeyError, TypeError):
@@ -53,6 +55,17 @@ def build(bindings=None):
     private = advisory_policy(policy)
     index = read(ADAPTER / "index.json")
     old = read(ADAPTER / "intake-registration.json")["workflowIds"]
+    published = {phase: index["workflows"][row["key"]]["sourceId"]
+                 for phase, row in private["workflows"].items() if row["key"] in index["workflows"]}
+    if published:
+        if published.keys() != old.keys():
+            raise ValueError("Partial private intake registration")
+        role_meta = index["agents"][private["assessor"]["key"]]
+        server_id, = read(ADAPTER / role_meta["file"])["mcpServers"]
+        registered = {"workflowIds": published, "agentId": role_meta["sourceId"], "serverId": server_id}
+        if bindings is not None and bindings != registered:
+            raise ValueError("Explicit bindings differ from the published private intake registration")
+        bindings = registered
     if bindings is None:
         bindings = {"agentId": "candidate-advisory-assessor", "serverId": "candidate-advisory-reader",
                     "workflowIds": {phase: "candidate-advisory-" + phase for phase in old}}
@@ -62,7 +75,7 @@ def build(bindings=None):
         ids = [bindings["agentId"], bindings["serverId"], *bindings["workflowIds"].values()]
         existing = {row["sourceId"] for section in ("workflows", "agents", "orchestrations")
                     for row in index[section].values()}
-        if (len(set(ids)) != len(ids) or set(ids) & existing
+        if (len(set(ids)) != len(ids) or (not published and set(ids) & existing)
                 or not all(re.fullmatch(r"[A-Za-z0-9]{8,80}", identifier) for identifier in ids)):
             raise ValueError("Expected distinct new Overcut bindings")
     docs = {f"workflows/{key}": value
@@ -79,7 +92,10 @@ def build(bindings=None):
     }
     parent = advisory_status_candidate()[f"orchestrations/{ADVISORY}"]
     definition = parent["orchestration"]["definition"]
-    bind_parent(definition, policy, old, bindings["workflowIds"])
+    if not published:
+        bind_parent(definition, policy, old, bindings["workflowIds"])
+    elif {t["firstWorkflowId"] for t in definition["entryTriggers"]} != {published["collect"]}:
+        raise ValueError("Unexpected published private intake entry workflow")
     parent["refs"]["workflows"] = definition["allowedWorkflows"].copy()
     docs[f"orchestrations/{ADVISORY}"] = parent
     design_key = read(ROOT / "spec/advisory-native.json")["implementation"]
