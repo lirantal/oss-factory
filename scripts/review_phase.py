@@ -114,6 +114,7 @@ def check_phases(spec, model):
         if reassess:
             boundaries = (boundaries - {(FIX, "confirmed-push", "verify-ci")}) | {
                 (FIX, "verified-fix-delivery", INTAKE_STEPS[0]),
+                (FIX, "no-changes", "verify-and-merge-pr-to-main"),
             }
         require(sorted(edges) == sorted(boundaries), f"{key}: Review boundary drift")
         split = tuple(parent["workflows"][:3]) == INTAKE_STEPS

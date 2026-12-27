@@ -102,6 +102,37 @@ GitHub receives a merge request with the expected head SHA and `merge` method. T
 
 Merge allows the same five combined fix attempts as Ready. The 50 serial steps include three intake steps for each of up to six heads, the CI and delivery cycles, up to two final merge checks, and space to report a blocker. The engine allows twelve runs per workflow and five active instances. The supervisor enforces the smaller combined repair budget.
 
+### Merge outcomes
+
+The [portable outcome catalog](../spec/pr-merge-outcomes.json) supplies this table and the Explorer inspector. Its IDs describe operator-facing outcomes. The published workflows continue to enforce the checks and produce their own execution results.
+
+<!-- BEGIN PR to Merge outcomes -->
+
+| Outcome | Evidence | Disposition and next step |
+| --- | --- | --- |
+| Ineligible or unauthorized request | The requester lacks repository write access, or the PR is closed, a draft, or targeting a branch other than the repository default. | **Stop** · Correct eligibility or permissions, then submit a new request. |
+| GitHub authorization could not be verified | The workflow could not verify repository permission, the automation identity, or the authorization label write. | **Maintainer action** · Check the issue automation credential and its access to this repository. |
+| Intake security hold | Security evidence is unsafe, incomplete, inconclusive, or no longer current. | **Maintainer action** · Review the submission. Submit a fresh authorized request after correcting the cause. |
+| Out-of-scope closure | The scope workflow confirms closure for a clear scope conflict. | **Complete** · Use the recorded scope decision to understand the closure. |
+| Scope could not be verified | The scope result is failed, missing, uncertain, stale, or conflicting. | **Stop** · Review the scope evidence before requesting another run. |
+| PR or authorization changed | The live head, relevant PR metadata, base, target, eligibility, or authorization no longer matches the verified request. | **Fresh request** · Review the current PR and submit a fresh authorized request when eligible. |
+| Manual Actions approval required | Pending Actions runs concern a PR that changes a path under .github/, including paths before renames. | **Maintainer action** · Review and approve eligible runs in GitHub. |
+| CI still pending | CI has not reported a conclusive result for the verified commit. | **Bounded retry** · Recheck once on the same head. Report the blocker if the gate still cannot proceed. |
+| CI evidence unavailable | Checks, run identity, CI credentials, or the required evidence cannot be verified. | **Stop** · Check the missing evidence or permissions before retrying. |
+| Reproducible CI failure | A failed job has evidence for a reproducible, in-scope fix. | **Continue under the current request** · Attempt a scoped repair within the shared repair budget. |
+| Fix is still a patch | The factory could not verify a push to the eligible source branch and no authorized fork delivery succeeded. | **Maintainer action** · Apply the patch on the original PR branch, then submit a new request. |
+| Repair cannot proceed | A safe fix lacks evidence, makes no progress, or exceeds the five combined repair attempts. | **Stop** · Review the remaining CI failures or review findings. |
+| Fix already present | The fixer reports no changes on the reviewed commit. Resolving a thread requires a verified earlier delivery, evidence that the fix addressed the original bot finding, and a live root with no replies. | **Continue under the current request** · Run final verification. Resolve only eligible bot threads after checking current approval and green CI. |
+| Current bot approval missing | GitHub has no current-run bot approval for the exact reviewed commit. | **Stop** · Obtain a fresh qualifying bot approval. A comment review leaves the approval requirement open. |
+| Earlier thread could not be resolved | The selected thread changed, has replies, or GitHub did not confirm resolution. | **Stop** · Inspect the original discussion and leave any uncertain or human follow-up open for review. |
+| Active review blocker or open threads | A non-outdated thread remains open, GitHub requires further review, or thread clearance cannot be verified. | **Stop** · Address the outstanding review requirements and recheck the current head. |
+| Branch policy blocks merge | Merge commits are disabled, the branch requires linear history or a merge queue, or branch rules cannot be verified. | **Stop** · Review the repository rules and the supported merge method. |
+| Waiting for checks or mergeability | Checks or mergeability have yet to clear for the same authorized head. | **Bounded retry** · Use one additional wait window when eligible, then report the blocker. |
+| GitHub rejected the merge | GitHub did not confirm the expected-head merge request. | **Stop** · Inspect GitHub's rejection and current mergeability before retrying. |
+| Merge confirmed | GitHub confirms a merge on the authorized head and returns the merge commit SHA. | **Complete** · Report the confirmed merge SHA. |
+
+<!-- END PR to Merge outcomes -->
+
 ## Advisory Intake
 
 The native supervisor consumes an owner command on one open issue with the security-advisory-tracking label. Each operation verifies repository identity and advisory membership again. The [route table](../spec/advisory-intake.json) includes both decline paths and the acceptance, release and disclosure path. The [native configuration](../spec/advisory-native.json) routes a missing fix to Design and Implement Advisory Fix, then rechecks the linked PR before deciding how to proceed. [Operational instructions](OPERATIONS.md#advisory-tracking) cover issue creation and private owner evidence. The [private evidence handoff](../adapters/overcut/ADVISORY_EVIDENCE.md) documents full Markdown delivery, local screenshot transcription and the public-status boundary.

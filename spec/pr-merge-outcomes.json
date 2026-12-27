@@ -1,0 +1,219 @@
+{
+  "formatVersion": 1,
+  "orchestration": "pr-to-merge",
+  "outcomes": [
+    {
+      "id": "request-denied",
+      "label": "Ineligible or unauthorized request",
+      "workflows": [
+        "authorize-pr-to-merge"
+      ],
+      "disposition": "stop",
+      "evidence": "The requester lacks repository write access, or the PR is closed, a draft, or targeting a branch other than the repository default.",
+      "next": "Correct eligibility or permissions, then submit a new request."
+    },
+    {
+      "id": "authorization-unverified",
+      "label": "GitHub authorization could not be verified",
+      "workflows": [
+        "authorize-pr-to-merge"
+      ],
+      "disposition": "maintainer",
+      "evidence": "The workflow could not verify repository permission, the automation identity, or the authorization label write.",
+      "next": "Check the issue automation credential and its access to this repository."
+    },
+    {
+      "id": "intake-held",
+      "label": "Intake security hold",
+      "workflows": [
+        "collect-intake-security",
+        "assess-intake-security",
+        "validate-intake-security",
+        "verify-ci",
+        "verify-and-merge-pr-to-main"
+      ],
+      "disposition": "maintainer",
+      "evidence": "Security evidence is unsafe, incomplete, inconclusive, or no longer current.",
+      "next": "Review the submission. Submit a fresh authorized request after correcting the cause."
+    },
+    {
+      "id": "outside-scope",
+      "label": "Out-of-scope closure",
+      "workflows": [
+        "assess-repository-scope"
+      ],
+      "disposition": "complete",
+      "evidence": "The scope workflow confirms closure for a clear scope conflict.",
+      "next": "Use the recorded scope decision to understand the closure."
+    },
+    {
+      "id": "scope-blocked",
+      "label": "Scope could not be verified",
+      "workflows": [
+        "assess-repository-scope"
+      ],
+      "disposition": "stop",
+      "evidence": "The scope result is failed, missing, uncertain, stale, or conflicting.",
+      "next": "Review the scope evidence before requesting another run."
+    },
+    {
+      "id": "revision-changed",
+      "label": "PR or authorization changed",
+      "workflows": [
+        "verify-ci",
+        "deliver-fork-fix",
+        "verify-and-merge-pr-to-main"
+      ],
+      "disposition": "fresh-request",
+      "evidence": "The live head, relevant PR metadata, base, target, eligibility, or authorization no longer matches the verified request.",
+      "next": "Review the current PR and submit a fresh authorized request when eligible."
+    },
+    {
+      "id": "actions-approval-required",
+      "label": "Manual Actions approval required",
+      "workflows": [
+        "verify-ci"
+      ],
+      "disposition": "maintainer",
+      "evidence": "Pending Actions runs concern a PR that changes a path under .github/, including paths before renames.",
+      "next": "Review and approve eligible runs in GitHub."
+    },
+    {
+      "id": "ci-pending",
+      "label": "CI still pending",
+      "workflows": [
+        "verify-ci"
+      ],
+      "disposition": "retry",
+      "evidence": "CI has not reported a conclusive result for the verified commit.",
+      "next": "Recheck once on the same head. Report the blocker if the gate still cannot proceed."
+    },
+    {
+      "id": "ci-unverified",
+      "label": "CI evidence unavailable",
+      "workflows": [
+        "verify-ci",
+        "verify-and-merge-pr-to-main"
+      ],
+      "disposition": "stop",
+      "evidence": "Checks, run identity, CI credentials, or the required evidence cannot be verified.",
+      "next": "Check the missing evidence or permissions before retrying."
+    },
+    {
+      "id": "ci-repairable",
+      "label": "Reproducible CI failure",
+      "workflows": [
+        "verify-ci",
+        "fix-ci-failures"
+      ],
+      "disposition": "continue",
+      "evidence": "A failed job has evidence for a reproducible, in-scope fix.",
+      "next": "Attempt a scoped repair within the shared repair budget."
+    },
+    {
+      "id": "patch-awaiting-delivery",
+      "label": "Fix is still a patch",
+      "workflows": [
+        "fix-review-comments",
+        "fix-ci-failures",
+        "deliver-fork-fix"
+      ],
+      "disposition": "maintainer",
+      "evidence": "The factory could not verify a push to the eligible source branch and no authorized fork delivery succeeded.",
+      "next": "Apply the patch on the original PR branch, then submit a new request."
+    },
+    {
+      "id": "repair-stopped",
+      "label": "Repair cannot proceed",
+      "workflows": [
+        "fix-review-comments",
+        "fix-ci-failures"
+      ],
+      "disposition": "stop",
+      "evidence": "A safe fix lacks evidence, makes no progress, or exceeds the five combined repair attempts.",
+      "next": "Review the remaining CI failures or review findings."
+    },
+    {
+      "id": "prior-fix-reconciliation",
+      "label": "Fix already present",
+      "workflows": [
+        "fix-review-comments",
+        "verify-and-merge-pr-to-main"
+      ],
+      "disposition": "continue",
+      "evidence": "The fixer reports no changes on the reviewed commit. Resolving a thread requires a verified earlier delivery, evidence that the fix addressed the original bot finding, and a live root with no replies.",
+      "next": "Run final verification. Resolve only eligible bot threads after checking current approval and green CI."
+    },
+    {
+      "id": "approval-missing",
+      "label": "Current bot approval missing",
+      "workflows": [
+        "code-review",
+        "verify-and-merge-pr-to-main"
+      ],
+      "disposition": "stop",
+      "evidence": "GitHub has no current-run bot approval for the exact reviewed commit.",
+      "next": "Obtain a fresh qualifying bot approval. A comment review leaves the approval requirement open."
+    },
+    {
+      "id": "thread-reconciliation-unverified",
+      "label": "Earlier thread could not be resolved",
+      "workflows": [
+        "verify-and-merge-pr-to-main"
+      ],
+      "disposition": "stop",
+      "evidence": "The selected thread changed, has replies, or GitHub did not confirm resolution.",
+      "next": "Inspect the original discussion and leave any uncertain or human follow-up open for review."
+    },
+    {
+      "id": "active-review-threads",
+      "label": "Active review blocker or open threads",
+      "workflows": [
+        "verify-and-merge-pr-to-main"
+      ],
+      "disposition": "stop",
+      "evidence": "A non-outdated thread remains open, GitHub requires further review, or thread clearance cannot be verified.",
+      "next": "Address the outstanding review requirements and recheck the current head."
+    },
+    {
+      "id": "branch-policy-blocked",
+      "label": "Branch policy blocks merge",
+      "workflows": [
+        "verify-and-merge-pr-to-main"
+      ],
+      "disposition": "stop",
+      "evidence": "Merge commits are disabled, the branch requires linear history or a merge queue, or branch rules cannot be verified.",
+      "next": "Review the repository rules and the supported merge method."
+    },
+    {
+      "id": "merge-waiting",
+      "label": "Waiting for checks or mergeability",
+      "workflows": [
+        "verify-and-merge-pr-to-main"
+      ],
+      "disposition": "retry",
+      "evidence": "Checks or mergeability have yet to clear for the same authorized head.",
+      "next": "Use one additional wait window when eligible, then report the blocker."
+    },
+    {
+      "id": "merge-rejected",
+      "label": "GitHub rejected the merge",
+      "workflows": [
+        "verify-and-merge-pr-to-main"
+      ],
+      "disposition": "stop",
+      "evidence": "GitHub did not confirm the expected-head merge request.",
+      "next": "Inspect GitHub's rejection and current mergeability before retrying."
+    },
+    {
+      "id": "merged",
+      "label": "Merge confirmed",
+      "workflows": [
+        "verify-and-merge-pr-to-main"
+      ],
+      "disposition": "complete",
+      "evidence": "GitHub confirms a merge on the authorized head and returns the merge commit SHA.",
+      "next": "Report the confirmed merge SHA."
+    }
+  ]
+}

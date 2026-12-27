@@ -63,6 +63,9 @@ window.deliveryExamples = function deliveryExamples(key) {
     add("pending", "Checks pending or red", review + gate + (merge ? " merge-wait" : " pending"));
     if (merge) {
       add("blocked", "Merge blocked", review + gate + " merge-blocked");
+      if (window.FACTORY_SNAPSHOT?.prToMerge?.routes.some(r => r.when === "no-changes")) {
+        add("reconciled", "Earlier fix · reconcile and merge", review + " fix" + finish);
+      }
       add("recheck", "Pending CI · wait and recheck", review + gate + " merge-wait" + finish);
     }
     add("ciFix", "CI failure · fix before review", entry + " verifyCI repair pr-branch" + againAfterPush + finish);

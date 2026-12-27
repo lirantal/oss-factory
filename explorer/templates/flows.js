@@ -367,6 +367,13 @@ window.makeFactoryFlows = function makeFactoryFlows(data) {
       edge("merge-ci", "merge-blocked", { type: "hold", caption: "Unresolved policy or GitHub rejection" }),
     ],
   };
+  if (m.routes.some(r => r.from === names.fix && r.to === names.mergeVerify && r.when === "no-changes")) {
+    merge.edges.push(edge("fix", "mergeVerify", {
+      out: "bottom", input: "left", type: "choice", caption: "Fix already present",
+      detail: "A fixer can produce no new commit. Final verification can resolve an addressed bot thread using verified earlier delivery and current review evidence.",
+    }));
+    merge.routeMappings.push(route(names.fix, names.mergeVerify, "no-changes", ["fix", "mergeVerify"]));
+  }
   if (m.ci.reassessVerifiedFixes) {
     const reassess = "merge-reassess";
     merge.nodes.push(node(reassess, 502, 535, "Reassess intake security", "handoff",

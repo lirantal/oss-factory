@@ -1139,6 +1139,19 @@
       target.append(w.agentIds.length ? agentLinks(w.agentIds) : html("p", "Deterministic script", "roles"));
     }
     target.append(html("p", current.detail ?? w?.summary ?? current.note, "summary"));
+    if (q?.id === data.prToMerge.id || (view === "merge" && w)) {
+      const outcomes = data.prToMerge.outcomes.filter(row => q || row.workflows.includes(w.id));
+      if (outcomes.length) {
+        const panel = section(target, "Merge outcomes");
+        for (const row of outcomes) {
+          const item = html("details");
+          item.append(html("summary", row.label + " · " + row.dispositionLabel));
+          if (q) item.append(html("p", row.workflows.map(id => data.workflows.find(worker => worker.id === id).name).join(" · "), "meta"));
+          item.append(html("p", row.evidence), html("p", row.next));
+          panel.append(item);
+        }
+      }
+    }
     if (projected()) inspectWorker(target);
     if (w && !current.triggerEntry && contracts[w.id]) {
       const [input, output] = contracts[w.id];

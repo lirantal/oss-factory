@@ -1649,6 +1649,11 @@
           "when": "fresh-approval-on-current-head-with-zero-actionable-findings"
         },
         {
+          "from": "fix-review-comments",
+          "to": "verify-and-merge-pr-to-main",
+          "when": "no-changes"
+        },
+        {
           "from": "verify-and-merge-pr-to-main",
           "to": "verify-and-merge-pr-to-main",
           "when": "checks-still-pending-and-additional-window-available"
