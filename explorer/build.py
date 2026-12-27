@@ -4,12 +4,15 @@ import argparse
 import base64
 import json
 import shutil
+import sys
 from pathlib import Path
 
 
 DIRECTORY = Path(__file__).resolve().parent
 ROOT = DIRECTORY.parent
 TEMPLATES = DIRECTORY / "templates"
+sys.path.insert(0, str(ROOT / "scripts"))
+from pr_merge_outcomes import DISPOSITIONS, load as load_merge_outcomes
 ASSETS = ("app.js", "phases.html", "phases.css", "phases.js", "phase-model.js", "canvas-model.js", "phase-details.js", "canvas.js", "flows.js", "pr-layers.js", "swimlanes.js", "full-lanes.js", "components.js", "relationships.js", "index.html", "styles.css")
 
 
@@ -127,6 +130,8 @@ def to_snapshot(spec):
             "access": f"The requester needs {role_names} access on the target repo. The PR must target {target_branch}.",
             "baseBranch": target_branch,
             "ci": policy,
+            "outcomes": [row | {"dispositionLabel": DISPOSITIONS[row["disposition"]]}
+                         for row in load_merge_outcomes(ROOT, spec)],
         },
         "stages": stages,
         "routing": {

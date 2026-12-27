@@ -189,6 +189,8 @@ class Pilot(unittest.TestCase):
                 self.assertEqual(route(merge, worker, "verified-fix-delivery"), [collector])
             self.assertEqual(route(merge, validator, "verified-fix-intake-clear"), ["verify-ci"])
             self.assertEqual(route(merge, validator, "verified-fix-intake-blocked"), [verifier])
+            self.assertEqual(route(merge, "fix-review-comments", "no-changes"), [verifier])
+            self.assertEqual(route(ready, "fix-review-comments", "no-changes"), [])
         else:
             self.assertEqual(merge["transitions"][:-2], ready["transitions"])
             self.assertEqual(merge["policy"]["pushed"], "verify-ci")

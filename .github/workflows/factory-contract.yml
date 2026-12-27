@@ -42,6 +42,7 @@ jobs:
           python3 scripts/test_ci_first.py
           python3 scripts/test_pr_delivery.py
           python3 scripts/test_pr_merge_intake.py
+          python3 scripts/test_pr_merge_outcomes.py
           python3 scripts/test_review_reconciliation.py
           python3 scripts/test_issue_pr_handoff.py
           python3 scripts/test_intake_security.py

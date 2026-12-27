@@ -85,6 +85,19 @@ class ExplorerBuildTest(unittest.TestCase):
             self.assertNotIn(grant["key"], json.dumps(snapshot))
         self.assertNotIn("never-project-this-fixture", json.dumps(snapshot))
 
+    def test_merge_outcomes_use_the_portable_catalog(self):
+        spec = json.loads(SPEC.read_text(encoding="utf-8"))
+        catalog = json.loads((SPEC.parent / "pr-merge-outcomes.json").read_text(encoding="utf-8"))
+        merge = to_snapshot(spec)["prToMerge"]
+        outcomes = merge["outcomes"]
+        self.assertEqual([{k: v for k, v in row.items() if k != "dispositionLabel"} for row in outcomes],
+                         catalog["outcomes"])
+        by_id = {row["id"]: row for row in outcomes}
+        self.assertEqual(by_id["ci-pending"]["dispositionLabel"], "Bounded retry")
+        self.assertEqual(by_id["revision-changed"]["dispositionLabel"], "Fresh request")
+        self.assertIn({"from": "fix-review-comments", "to": "verify-and-merge-pr-to-main", "when": "no-changes"},
+                      merge["routes"])
+
     def test_repository_inventory_stays_out_of_the_explorer(self):
         spec = json.loads(SPEC.read_text(encoding="utf-8"))
         self.assertEqual(to_snapshot(spec)["repositories"], {

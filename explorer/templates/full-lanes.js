@@ -243,6 +243,11 @@ window.makeFullLanes = function makeFullLanes(key, guide) {
     if (merge) {
       lane("PULL REQUEST   /   VERIFY AND MERGE", "blue", 2);
       cross("review", "mergeVerify", "Fresh approval");
+      wire("fix", "mergeVerify", (a, b) => {
+        const x = cx(a) - 73, y = b.y - 16;
+        return { out: "bottom", input: "top", start: [x, a.y + a.height], toOffset: [-46, 0],
+          points: [[x, y], [cx(b) - 46, y]], labelAt: [(x + cx(b) - 46) / 2, y] };
+      });
       put("mergeVerify", 2, 0, 1, "Recheck approval"); put("merge-ci", 3, 0, 1, "Checks and policy");
       put("merge-done", 4, 0, 2); put("merge-stale", 2, 1); put("merge-wait", 3, 1, 1, "Recheck within limits");
       put("merge-blocked", 4, 1, 2);

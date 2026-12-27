@@ -13,6 +13,7 @@ from fac_standalone import JOBS, resolve as resolve_standalone
 from fac_workflow import resolve as resolve_workflow
 from fac_review_worker import resolve as resolve_review_worker
 from fac_role import resolve_all as resolve_roles
+from pr_merge_outcomes import load as load_merge_outcomes
 from overcut_projection import id_map, ordered_steps, project_orchestration, project_workflow
 
 
@@ -40,6 +41,7 @@ def check(root=ROOT):
     native, plan = load_native(root)
     spec = read(root / "spec" / "factory.json")
     index = read(adapter / "index.json")
+    load_merge_outcomes(root, spec)
     designer = index["agents"].get(PRIVATE_DESIGNER)
     if designer:
         profile = read(adapter / designer["file"])
