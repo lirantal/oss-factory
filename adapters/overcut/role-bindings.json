@@ -37,6 +37,7 @@
     "complete-task": "task_completed"
   },
   "integrations": {
-    "advisory-screenshot-reader": "cmy3eo5tm005i13tikfnp8y69"
+    "advisory-screenshot-reader": "cmy3eo5tm005i13tikfnp8y69",
+    "advisory-intake-case-reader": "cmy5kz2jp00d1140r8683siji"
   }
 }

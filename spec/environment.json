@@ -55,7 +55,10 @@
       "assess-intake-security": true,
       "validate-intake-security": true,
       "check-issue-progress": true,
-      "assess-preclassified-issue": true
+      "assess-preclassified-issue": true,
+      "collect-advisory-intake-security": true,
+      "assess-advisory-intake-security": true,
+      "validate-advisory-intake-security": true
     },
     "orchestrations": {
       "pr-to-merge": true,
@@ -90,7 +93,8 @@
       "issue-resolution-reporter": true,
       "intake-security-assessor": true,
       "advisory-private-designer": true,
-      "issue-triage-checkpoint-assessor": true
+      "issue-triage-checkpoint-assessor": true,
+      "advisory-intake-security-assessor": true
     }
   },
   "credentials": {
@@ -136,7 +140,9 @@
     ],
     "intake-security-read": [
       "collect-intake-security",
-      "validate-intake-security"
+      "validate-intake-security",
+      "collect-advisory-intake-security",
+      "validate-advisory-intake-security"
     ]
   }
 }

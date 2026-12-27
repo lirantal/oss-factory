@@ -300,6 +300,13 @@
         "kind": "agent",
         "role": "issue-triage-checkpoint-assessor"
       }
+    ],
+    "assess-advisory-intake-security": [
+      {
+        "key": "assess",
+        "kind": "agent",
+        "role": "advisory-intake-security-assessor"
+      }
     ]
   }
 }

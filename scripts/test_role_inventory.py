@@ -18,10 +18,12 @@ class Inventory(unittest.TestCase):
         index = read(ADAPTER / "index.json")
         self.assertEqual(len(results), 13 + ("intake-security-assessor" in results)
                          + ("advisory-private-designer" in results)
+                         + ("advisory-intake-security-assessor" in results)
                          + ("issue-triage-checkpoint-assessor" in results))
         self.assertEqual(results.keys(), index["agents"].keys())
         self.assertEqual(set(workers), {k for k, v in index["workflows"].items() if v["agents"]})
         self.assertEqual(len(workers), 14 + ("intake-security-assessor" in results)
+                         + ("advisory-intake-security-assessor" in results)
                          + ("issue-triage-checkpoint-assessor" in results))
         unused = []
         for key, (candidate, plan, graph) in results.items():
@@ -30,7 +32,7 @@ class Inventory(unittest.TestCase):
                 self.assertFalse(plan["deployable"])
                 self.assertEqual(plan["paths"], [])
                 self.assertEqual(len(plan["sources"]), 9)
-                if key == "advisory-private-designer":
+                if key in {"advisory-private-designer", "advisory-intake-security-assessor"}:
                     from native_advisory import PRIVATE_DESIGNER_MODEL
                     self.assertEqual(candidate["modelKey"], PRIVATE_DESIGNER_MODEL)
                     self.assertEqual(len(candidate["mcpServers"]), 1)
@@ -207,22 +209,26 @@ class Inventory(unittest.TestCase):
             plan = inventory(mirror.root)
             split = "intake-security-assessor" in read(ROOT / "spec/roles.json")["roles"]
             private_designer = "advisory-private-designer" in plan["roles"]
+            private_assessor = "advisory-intake-security-assessor" in plan["roles"]
             progress = "issue-triage-checkpoint-assessor" in plan["roles"]
-            self.assertEqual(plan["counts"], dict(profiles=13 + split + private_designer + progress,
-                                                  unused=1, workflows=14 + split + progress,
-                                                  tasks=22 + split + progress, sessions=13))
+            self.assertEqual(plan["counts"], dict(profiles=13 + split + private_designer + private_assessor + progress,
+                                                  unused=1, workflows=14 + split + private_assessor + progress,
+                                                  tasks=22 + split + private_assessor + progress, sessions=13))
             self.assertEqual(len(plan["callers"]), 15)
             self.assertIn("advisory-intake", plan["callers"])
             model = plan["models"]["project-default"]
             self.assertFalse(model["versionVerified"])
             self.assertEqual(model["roles"], sorted(k for k, role in plan["roles"].items()
                                                    if role["model"] == "project-default"))
-            self.assertEqual(model["workflows"], sorted(plan["workflows"]))
+            self.assertEqual(model["workflows"], sorted(k for k in plan["workflows"]
+                                                        if k != "assess-advisory-intake-security"))
             self.assertEqual(model["callers"], plan["callers"])
             if private_designer:
                 image_model = plan["models"]["advisory-vision"]
-                self.assertEqual(image_model["roles"], ["advisory-private-designer"])
-                self.assertEqual(image_model["workflows"], ["advisory-remediation"])
+                self.assertEqual(image_model["roles"], (["advisory-intake-security-assessor"] if private_assessor else [])
+                                 + ["advisory-private-designer"])
+                self.assertEqual(image_model["workflows"], ["advisory-remediation"]
+                                 + (["assess-advisory-intake-security"] if private_assessor else []))
                 self.assertEqual(image_model["callers"], ["advisory-intake"])
             self.assertEqual(plan["changedRoles"], [])
             self.assertEqual(plan["changedWorkflows"], [])

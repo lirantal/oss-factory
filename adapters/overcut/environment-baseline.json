@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "projectId": "cmw9m5t5h00ep3s4azldg5b48",
-  "captured": "2026-12-26",
+  "captured": "2026-12-27",
   "verifiedSelections": [
     "lirantal/create-node-lib",
     "lirantal/paperlens"
@@ -42,13 +42,16 @@
       "advisory-fixed-version": "cmy3c1x5v0042hx2kpla86f39",
       "advisory-publish": "cmy3c1yry0045hx2khsv1l2k4",
       "advisory-thank": "cmy3c1z52004a13ti0o5hyb1e",
-      "advisory-remediation": "cmy3hgsp6005i7cze2qskdnko",
+      "advisory-remediation": "cmy5l9oa200emikhexvqqvsck",
       "advisory-wake": "cmy2vx68u00747h46iwtcvdl0",
       "collect-intake-security": "cmy4ajuim000gy8xdwu4gkm3e",
       "assess-intake-security": "cmy3c1ntc003d7cze8enqzmd8",
       "validate-intake-security": "cmy4aju9i000dy8xd9kgcnfjh",
       "check-issue-progress": "cmy4ot8h3004tw3bfbsnljyqi",
-      "assess-preclassified-issue": "cmy4ot9dv005b5pxoiocj4ozb"
+      "assess-preclassified-issue": "cmy4ot9dv005b5pxoiocj4ozb",
+      "collect-advisory-intake-security": "cmy5l9l8p00e4140r3clurydl",
+      "assess-advisory-intake-security": "cmy5l9lzh00ejikhenf3f9nu5",
+      "validate-advisory-intake-security": "cmy5l9mw100d76ortr9fk9vxx"
     },
     "orchestrations": {
       "pr-to-merge": "cmy4tsgoq0017ikheskjfiokb",
@@ -65,7 +68,7 @@
       "standalone-security-scan": "cmxuf3n9q003z14kyriali3lk",
       "standalone-security-scan-merged": "cmxuf3upj003p4gha2g10jout",
       "standalone-security-verify": "cmxuf3p58004214kyovg9gko7",
-      "advisory-intake": "cmy3c219f004d13ti9jftlz4a"
+      "advisory-intake": "cmy5l9p4t00e8140rc6l587ia"
     }
   },
   "credentialNames": {
@@ -81,6 +84,6 @@
     "credentials": "b4f3e10b592c9aac39f82b98636a921510b84b39d7b0d898d5562226e16a2acb",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },
-  "indexDigest": "9b0a89d013af93876e689913cf3261efc526126acefaa255978f02a12b2b3596",
-  "roleBaselineDigest": "7192a089d47c5796a4815ee34f7eb1bd7dc91da5880b9f6cabf2ae4c4a405882"
+  "indexDigest": "3c877a3220fadd53b3157773508cca0a00fff7970667d1a0852ba16e6219d6d0",
+  "roleBaselineDigest": "39525ce209acddccc9312f424b0a6eba9877acdd9e963511e7daaf2bb2d4977b"
 }

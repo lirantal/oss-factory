@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "verifiedDate": "2026-12-26",
+  "verifiedDate": "2026-12-27",
   "projectName": "OSS Maintainer Factory",
   "repositories": {
     "tested": [
@@ -1520,6 +1520,63 @@
         ]
       },
       "credentials": []
+    },
+    "collect-advisory-intake-security": {
+      "name": "Collect Advisory Intake Security Evidence",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "collect",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_INTAKE_SECURITY_READ_TOKEN"
+      ]
+    },
+    "assess-advisory-intake-security": {
+      "name": "Assess Advisory Intake Security",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "load",
+          "kind": "script"
+        },
+        {
+          "key": "assess",
+          "kind": "agent"
+        },
+        {
+          "key": "seal",
+          "kind": "script"
+        }
+      ],
+      "agents": [
+        "advisory-intake-security-assessor"
+      ],
+      "stepAgents": {
+        "assess": [
+          "advisory-intake-security-assessor"
+        ]
+      },
+      "credentials": []
+    },
+    "validate-advisory-intake-security": {
+      "name": "Validate Advisory Intake Security Assessment",
+      "triggers": [],
+      "executionOrder": [
+        {
+          "key": "inspect",
+          "kind": "script"
+        }
+      ],
+      "agents": [],
+      "stepAgents": {},
+      "credentials": [
+        "GITHUB_INTAKE_SECURITY_READ_TOKEN"
+      ]
     }
   },
   "orchestrations": {
@@ -2772,7 +2829,7 @@
               }
             ]
           },
-          "first": "collect-intake-security"
+          "first": "collect-advisory-intake-security"
         },
         {
           "event": "issue_unlabeled",
@@ -2858,13 +2915,13 @@
               }
             ]
           },
-          "first": "collect-intake-security"
+          "first": "collect-advisory-intake-security"
         }
       ],
       "workflows": [
-        "collect-intake-security",
-        "assess-intake-security",
-        "validate-intake-security",
+        "collect-advisory-intake-security",
+        "assess-advisory-intake-security",
+        "validate-advisory-intake-security",
         "advisory-bind",
         "advisory-scope",
         "advisory-scope-comment",
@@ -2894,17 +2951,17 @@
       "gates": [],
       "routes": [
         {
-          "from": "collect-intake-security",
-          "to": "assess-intake-security",
+          "from": "collect-advisory-intake-security",
+          "to": "assess-advisory-intake-security",
           "when": "ready"
         },
         {
-          "from": "assess-intake-security",
-          "to": "validate-intake-security",
+          "from": "assess-advisory-intake-security",
+          "to": "validate-advisory-intake-security",
           "when": "sealed"
         },
         {
-          "from": "validate-intake-security",
+          "from": "validate-advisory-intake-security",
           "to": "advisory-bind",
           "when": "clear-current-assessment"
         },
@@ -3135,6 +3192,12 @@
       "name": "Issue Triage Checkpoint Assessor",
       "usedBy": [
         "assess-preclassified-issue"
+      ]
+    },
+    "advisory-intake-security-assessor": {
+      "name": "Advisory Intake Security Assessor",
+      "usedBy": [
+        "assess-advisory-intake-security"
       ]
     }
   },

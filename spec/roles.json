@@ -307,6 +307,21 @@
         "integrations": [],
         "credentials": []
       }
+    },
+    "advisory-intake-security-assessor": {
+      "name": "Advisory Intake Security Assessor",
+      "description": "Review the current private advisory for intake security.",
+      "baseRole": "custom",
+      "model": "advisory-vision",
+      "instructions": "Assess the supplied intake case and return only the requested JSON decision.",
+      "explicit": {
+        "tools": [],
+        "skills": [],
+        "integrations": [
+          "advisory-intake-case-reader"
+        ],
+        "credentials": []
+      }
     }
   }
 }

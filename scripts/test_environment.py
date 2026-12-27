@@ -26,6 +26,8 @@ class ProjectSettings(unittest.TestCase):
         for section, count in (("agents", 13), ("workflows", 36), ("orchestrations", 15)):
             if "collect-intake-security" in self.index["workflows"]:
                 count += {"agents": 1, "workflows": 3, "orchestrations": 0}[section]
+            if "collect-advisory-intake-security" in self.index["workflows"]:
+                count += {"agents": 1, "workflows": 3, "orchestrations": 0}[section]
             if section == "agents" and "advisory-private-designer" in self.index["agents"]:
                 count += 1
             if "check-issue-progress" in self.index["workflows"]:
@@ -73,13 +75,14 @@ class ProjectSettings(unittest.TestCase):
         candidate, graph, plan = build(ROOT)
         bindings = candidate["workflowCredentials"]
         split = "collect-intake-security" in self.index["workflows"]
+        private = "collect-advisory-intake-security" in self.index["workflows"]
         progress = "check-issue-progress" in self.index["workflows"]
         final_id = self.index["workflows"]["verify-and-merge-pr-to-main"]["sourceId"]
         reassessment = int("OVERCUT_FORK_DELIVERY_TOKEN" in bindings[final_id])
         verify_id = self.index["workflows"]["verify-ci"]["sourceId"]
         earlier_fix = int("GITHUB_ISSUE_AUTOMATION_TOKEN" in bindings[verify_id])
-        self.assertEqual(sum(map(len, bindings.values())), 27 + 2 * split + progress + reassessment + earlier_fix)
-        self.assertEqual(sum(bool(v) for v in bindings.values()), 25 + 2 * split + progress)
+        self.assertEqual(sum(map(len, bindings.values())), 27 + 2 * (split + private) + progress + reassessment + earlier_fix)
+        self.assertEqual(sum(bool(v) for v in bindings.values()), 25 + 2 * (split + private) + progress)
         if progress:
             self.assertEqual(graph["credentials"]["fork-evidence"]["scriptSteps"]["check-issue-progress"],
                              ["progress"])

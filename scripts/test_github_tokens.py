@@ -36,7 +36,10 @@ class GitHubTokens(unittest.TestCase):
             self.assertEqual(token["selectedRepositories"], expected_repos)
         self.assertIn("verify-and-merge-pr-to-main", plan["tokens"]["issue-automation"]["workflows"])
         self.assertEqual(plan["tokens"]["ci-approval"]["workflows"], ["verify-ci"])
-        self.assertEqual(plan["tokens"]["intake-security-read"]["workflows"], ["collect-intake-security", "validate-intake-security"])
+        workers = ["collect-intake-security", "validate-intake-security"]
+        if "collect-advisory-intake-security" in read(self.root / "spec/factory.json")["workflows"]:
+            workers += ["collect-advisory-intake-security", "validate-advisory-intake-security"]
+        self.assertEqual(plan["tokens"]["intake-security-read"]["workflows"], sorted(workers))
         self.assertEqual(plan["tokens"]["intake-security-read"].get("mode"),
                          None if "collect-intake-security" in read(self.root / "spec/factory.json")["workflows"] else "shadow")
         fork = plan["tokens"]["fork-push"]
