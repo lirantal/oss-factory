@@ -48,6 +48,7 @@ The receiver must be able to answer each question from trusted runtime metadata 
 ### Choose a transport
 
 - **Within one workflow**, prefer a direct reference to a named step output in the same execution. Pass typed data through a serializer or bound arguments. Never interpolate event text into executable source or evaluate a model-generated command.
+- **For citations from an agent**, have the collector assign IDs to bounded passages and keep the authoritative text at the verifier. Accept only references that resolve in the current snapshot. Distinguish a missing field, unknown reference, stale snapshot and unsuccessful policy judgment so each can be diagnosed at the producer that owns it.
 - **Across workflows**, require a trusted binding from the calling instance to the exact producing run and attempt. For an API lookup, use a narrowly scoped reader, verify the producer and completed final step, and reject missing or multiple matches. Selecting the newest run for an item can mix concurrent requests.
 - **Across orchestrations**, start from a purpose-specific authorized event. Verify the newly applied label and its actor against provider history. Check for removal, reapplication, edits, closure and reopening. A visible label, copied comment marker or agent summary alone cannot authorize a transition.
 - **On retry**, key side effects by request, target, revision and operation. Serialize competing attempts or claim the operation atomically where supported. Reconcile actual labels, comments and state after partial failure. If provenance, currency or prior completion is unclear, stop and request review.
@@ -96,11 +97,11 @@ flowchart TD
     K -.-> G
 ```
 
-The script collects the proposal and target guidance. The assessor returns a case ID, verdict, quote and public-safe explanation. The final script checks the full case ID against its own snapshot, the quote against guidance, the verdict against the allowed decisions, and the current item and policy against the original evidence. It owns the write sequence. Standalone assessment ends with the result. An orchestration continues only on a current in-scope result with explicit permission to proceed.
+The script collects the proposal and indexes bounded passages of target guidance. The assessor returns a case ID, verdict, passage ID and public-safe explanation. The final script checks the full case ID against its own snapshot, resolves the passage against guidance, verifies the verdict and rechecks the current item and policy. It owns the write sequence. Standalone assessment ends with the result. An orchestration continues only on a current in-scope result with explicit permission to proceed.
 
 Separate the assessor’s explanation from permission to act. The [plain-text policy](../scripts/scope_explanation.py) keeps standalone technical names such as Node.js, Next.js and package.json. It substitutes a fixed sentence for the validated verdict when prose contains a link, mention, unsupported formatting or an invalid length. Only the out-of-scope path posts that sentence publicly. A fallback cannot supply missing evidence or turn an uncertain result into a pass or a closure.
 
-An exact quote can still be irrelevant. The model influences closure even though it cannot call GitHub directly. Reserve closure for clear conflicts or documented exclusions. Leave ambiguous cases open. If the consequences exceed the acceptable cost of a wrong classification, require human confirmation.
+A valid passage reference can still be irrelevant. The model influences closure even though it cannot call GitHub directly. Reserve closure for clear conflicts or documented exclusions. Leave ambiguous cases open. If the consequences exceed the acceptable cost of a wrong classification, require human confirmation.
 
 ## Residual risks and deployment decisions
 

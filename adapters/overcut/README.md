@@ -95,6 +95,14 @@ A reopen may arrive as `issue_opened`. Authorize Intake checks GitHub lifecycle 
 
 Install Python 3 and GitHub CLI on the script runner. Bind the workflow PAT by name and keep the Custom assessor isolated as described in [Access](../../docs/ACCESS.md). Remap the trusted login in both scripts, including comment attribution. Verify the nested live bindings `trigger.trigger.commentId`, `trigger.trigger.commentBody` and `trigger.trigger.label` in both script steps. A manual fixture alone cannot verify those fields. Keep the three internal labels exclusively on the orchestration triggers. Each entry references the same scope workflow as its first worker.
 
+### Scope passage IDs
+
+Scope v12 uses passage IDs for standalone scope and the four orchestrations that invoke the shared worker. The collector indexes bounded guidance passages. The assessor returns one passage ID, a case ID, a verdict, and an explanation. The verifier rechecks authorization, revision, and the guidance digest, then recovers the source text. Missing and unknown IDs fail with distinct messages. The final receipt contains the resolved text and the passage ID. See the [incident and citation decision](../../docs/DECISIONS.md#047--validate-scope-evidence-independently-of-markdown-emphasis).
+
+Run `python3 scripts/compile_scope_passages.py --versions /path/to/versions.json` from the repository root. Supply the committed version numbers for `assess-repository-scope` (12), `verify-ci` (20), `deliver-fork-fix` (23), `verify-and-merge-pr-to-main` (10), `check-issue-progress` (5), and `assess-preclassified-issue` (5). The compiler reproduces the committed definitions under `fac-out/scope-passages`. Verify CI pins scope, CI and fork receipts. The final merge verifier pins CI and fork receipts, and both issue checkpoint workers pin scope and checkpoint receipts.
+
+The 27 December rollout verified three hosted synthetic cases with no GitHub writes. An in-scope PR produced a proceed receipt, a documented exclusion produced a simulated closure, and an unknown reference returned a failing decision. The cutover drained affected instances, verified the coordinated commits and restored their original activation state.
+
 ## Dependencies and omissions
 
 - No custom MCP servers were registered. Native agents depend on the built-in issue, PR, review, CI and Git tooling. Replicate those capabilities on a new vendor by role; do not translate a platform tool name into an unrestricted permission.

@@ -9,6 +9,7 @@ root = Path(__file__).resolve().parents[1]
 adapter = root / "adapters/overcut"
 sys.path[:0] = [str(adapter), str(root / "scripts")]
 from pr_delivery_candidate import SCOPE, VERSIONED, compose, release_baseline
+from compile_scope_passages import FINAL, FORK, PROGRESS, TRIAGE, VERIFY, binding, compose_release
 
 index = json.loads((adapter / "index.json").read_text())
 published = release_baseline(root, index)
@@ -43,6 +44,9 @@ def fixture_script(step):
 
 pre = fixture_script("snapshot")
 post = fixture_script("decide")
+legacy_citation = "QUOTE" in steps["decide"]["env"]
+invalid_citation = {"QUOTE": "Invented quote"} if legacy_citation else {"PASSAGE_ID": "p999"}
+citation_error = "Missing target evidence" if legacy_citation else "Unknown scope passage ID"
 checks = 0
 
 
@@ -160,6 +164,7 @@ def check(route, kind, verdict="in_scope", fail="", decision=None, **kwargs):
             VERDICT=verdict,
             REASON="Chess is unrelated to the supported PDF operations.",
             QUOTE="A command line PDF parser",
+            PASSAGE_ID="p1",
         )
         E.update(decision or {})
         if fail == "Stale":
@@ -200,25 +205,26 @@ dalo_quote = (
 )
 dalo_readme = dalo_quote.replace("daloRADIUS", "**daloRADIUS**") + " It features user management."
 ready = "pr-to-ready-authorized"
-for quote in (dalo_quote, dalo_quote.replace("daloRADIUS", "**daloRADIUS**")):
-    check(ready, "pr", decision={"QUOTE": quote}, README=dalo_readme)
-    assert output["evidence"] == quote and not calls
+if legacy_citation:
+    for quote in (dalo_quote, dalo_quote.replace("daloRADIUS", "**daloRADIUS**")):
+        check(ready, "pr", decision={"QUOTE": quote}, README=dalo_readme)
+        assert output["evidence"] == quote and not calls
 
-check(ready, "pr", decision={"QUOTE": "Existing MariaDB integration."},
-      README="Existing *MariaDB* _integration_.")
-for quote, readme in (
-    (dalo_quote.replace("hotspots", "firewalls"), dalo_readme),
-    ("Does support MariaDB.", "**Does not** support MariaDB."),
-    ("Setting scope mode", "Setting scope_mode"),
-    ("Setting scope mode", "Setting scope* mode"),
-    ("Setting strict mode", "Setting `**strict**` mode"),
-    ("Setting strict mode", "```text\nSetting **strict** mode\n```"),
-    ("Setting strict mode", r"Setting \*\*strict\*\* mode"),
-    (dalo_quote, "x" * 18000 + "\n" + dalo_readme),
-    ("MariaDB", "**MariaDB** support"),
-    ("x" * 241, "**" + "x" * 241 + "**"),
-):
-    check(ready, "pr", "out_of_scope", "Missing target evidence", {"QUOTE": quote}, README=readme)
+    check(ready, "pr", decision={"QUOTE": "Existing MariaDB integration."},
+          README="Existing *MariaDB* _integration_.")
+    for quote, readme in (
+        (dalo_quote.replace("hotspots", "firewalls"), dalo_readme),
+        ("Does support MariaDB.", "**Does not** support MariaDB."),
+        ("Setting scope mode", "Setting scope_mode"),
+        ("Setting scope mode", "Setting scope* mode"),
+        ("Setting strict mode", "Setting `**strict**` mode"),
+        ("Setting strict mode", "```text\nSetting **strict** mode\n```"),
+        ("Setting strict mode", r"Setting \*\*strict\*\* mode"),
+        (dalo_quote, "x" * 18000 + "\n" + dalo_readme),
+        ("MariaDB", "**MariaDB** support"),
+        ("x" * 241, "**" + "x" * 241 + "**"),
+    ):
+        check(ready, "pr", "out_of_scope", citation_error, {"QUOTE": quote}, README=readme)
 
 # Replay the 24,585-character payload size observed on PR 784, plus the new boundary.
 patch = "@@ -0,0 +1 @@\n+"
@@ -247,8 +253,8 @@ for k in ["issue", "pr"]:
         for verdict in ["in_scope", "out_of_scope", "uncertain"]:
             check(route, k, verdict)
     check("", k, "out_of_scope", decision={"COMPLETE": "no"})
-    check("", k, "out_of_scope", "Invalid decision", {"CASE": "other"})
-    check("", k, "out_of_scope", "Missing target evidence", {"QUOTE": "Invented quote"})
+    check("", k, "out_of_scope", "Invalid decision" if legacy_citation else "Invalid scope case", {"CASE": "other"})
+    check("", k, "out_of_scope", citation_error, invalid_citation)
     # Explanation formatting cannot grant, veto or change a validated decision.
     for verdict in ("in_scope", "out_of_scope", "uncertain"):
         for unsafe in ("Please ping @user", "Read https://example.org", "Check www.example.org",
@@ -263,13 +269,13 @@ for k in ["issue", "pr"]:
                 )
             else:
                 assert not comments
-    check("", k, "out_of_scope", "Missing target evidence", {"QUOTE": "Invented quote", "REASON": "@user"})
+    check("", k, "out_of_scope", citation_error, invalid_citation | {"REASON": "@user"})
     check("", k, "out_of_scope", decision={"COMPLETE": "no", "REASON": "@user"})
     check("", k, "out_of_scope", "Repository scope changed", {"POLICY": "other"})
     check("", k, fail="Write access", ROLE="read")
     check("needs-scope", k, fail="Write access", ROLE="triage")
     check("", k, fail="Comment no longer matches", COMMAND="/scope now")
-    check("", k, "bad", fail="Invalid decision")
+    check("", k, "bad", fail="Invalid decision" if legacy_citation else "Invalid scope verdict")
 check("pr-to-ready-authorized", "pr", "out_of_scope", fail="Stale")
 check("issue-to-pr-authorized", "issue", fail="Wrong handoff", ACTOR="someone")
 check("", "issue", fail="Invalid request", COMMENT_ID="")
@@ -329,5 +335,65 @@ def replay_review_case(case):
 
 for example in suite["cases"]:
     replay_review_case(example)
+
+advance = int(legacy_citation)
+versions = {key: published[key] + advance for key in (SCOPE, VERIFY, FORK)}
+def indexed_parameter(key, step_id):
+    archive = json.loads((adapter / index["workflows"][key]["file"]).read_text())
+    step, = [s for s in archive["workflow"]["definition"]["steps"] if s["id"] == step_id]
+    return step["params"]["script"]
+
+
+_, final_version = binding(indexed_parameter(FINAL, "verify-and-merge"), "MERGE_FINAL_VERSION")
+_, progress_pins = binding(indexed_parameter(PROGRESS, "progress"), "PROGRESS_WORKFLOWS")
+versions.update({FINAL: int(final_version) + advance, PROGRESS: progress_pins["progress"][1][-1] + advance,
+                 TRIAGE: progress_pins["triage"][1][-1] + advance})
+drafts = compose_release(root, index, versions)
+for key, constants in {
+    VERIFY: {"MERGE_CI_VERSION": VERIFY, "MERGE_FORK_VERSION": FORK},
+    FINAL: {"MERGE_CI_VERSION": VERIFY, "MERGE_FORK_VERSION": FORK, "MERGE_FINAL_VERSION": FINAL},
+}.items():
+    step, = drafts[key]["workflow"]["definition"]["steps"]
+    for constant, producer in constants.items():
+        assert binding(step["params"]["script"], constant)[1] == str(versions[producer])
+for key in (PROGRESS, TRIAGE):
+    for step in drafts[key]["workflow"]["definition"]["steps"]:
+        if step["action"] == "script.run":
+            _, pins = binding(step["params"]["script"], "PROGRESS_WORKFLOWS")
+            assert pins["scope"][1][-1] == versions[SCOPE]
+            assert pins["progress"][1][-1] == versions[PROGRESS]
+            assert pins["triage"][1][-1] == versions[TRIAGE]
+
+steps = {step["id"]: step["params"] for step in drafts[SCOPE]["workflow"]["definition"]["steps"]}
+assert steps["decide"]["env"]["PASSAGE_ID"] == "{{outputs.assess.passageId}}"
+assert "QUOTE" not in steps["decide"]["env"]
+pre, post = fixture_script("snapshot"), fixture_script("decide")
+paperlens_readme = "<p align=\"center\">\n  capture, track, and analyze academic paper citations\n</p>"
+passage = {"PASSAGE_ID": "p1"}
+check("pr-to-merge-authorized", "pr", fail="Missing scope passage ID",
+      README=paperlens_readme,
+      decision={"QUOTE": "A CLI to capture, track, and analyze academic paper citations", "PASSAGE_ID": ""})
+check("pr-to-merge-authorized", "pr", README=paperlens_readme, decision=passage)
+assert output["evidence"].startswith(paperlens_readme) and output["passageId"] == "p1"
+source = "x\n\n" * 6000 + "Outside the input budget"
+passages = evidence_passages(source, limit=18000)
+assert len(passages) <= 60 and all(0 < len(text) <= 600 and text in source[:18000] for text in passages.values())
+assert all("Outside the input budget" not in text for text in passages.values())
+check("pr-to-merge-authorized", "pr", README=paperlens_readme, decision=passage, EVENT="")
+assert output["request"] == output["event"] == "label-12"
+check("pr-to-merge-authorized", "pr", README=paperlens_readme + "\n\n" + "x" * 18000, decision=passage)
+assert output["verdict"] == "uncertain" and not output["proceed"]
+for route, kind in (("pr-to-ready-authorized", "pr"), ("issue-to-pr-authorized", "issue"), ("", "pr")):
+    options = opening if not route else {}
+    check(route, kind, decision=passage, **options)
+    check(route, kind, "out_of_scope", decision=passage, **options)
+    check(route, kind, "uncertain", decision=passage, **options)
+    check(route, kind, "out_of_scope", fail="Unknown scope passage ID",
+          decision={"PASSAGE_ID": "p999"}, **options)
+    check(route, kind, "out_of_scope", fail="Repository scope changed",
+          decision=passage | {"POLICY": "changed"}, **options)
+    check(route, kind, "out_of_scope", fail="Invalid scope case",
+          decision=passage | {"CASE": "another run"}, **options)
+    check(route, kind, "out_of_scope", decision=passage | {"COMPLETE": "no"}, **options)
 
 print(f"{checks} scope checks passed")

@@ -6,8 +6,8 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from compile_pr_merge_intake import candidates
-from pr_delivery_candidate import FINAL, VERIFY
+from compile_pr_merge_intake import ADAPTER, ROOT, candidates, read
+from pr_delivery_candidate import FINAL, SCOPE, VERIFY, release_baseline
 
 HEAD = "a" * 40
 FIXED = "b" * 40
@@ -20,6 +20,7 @@ class MergeIntakeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.workers, cls.parent, cls.versions = candidates()
+        cls.scope_version = str(release_baseline(ROOT, read(ADAPTER / "index.json"))[SCOPE])
         # A published v6 snapshot can render its credentialed reporter repair separately.
         final = cls.workers[FINAL]["workflow"]["definition"]["steps"][0]["params"]["script"]
         if "PROJECT = " not in final:
@@ -49,7 +50,7 @@ class MergeIntakeTests(unittest.TestCase):
         for role in ("collect", "assess"):
             self.add(role)
         self.add("validator", "inspect", self.ci["MERGE_VALIDATOR_VERSION"], self.assessed)
-        self.add("SCOPE", "decide", "11", dict(verdict="in_scope", proceed=True, kind="pr",
+        self.add("SCOPE", "decide", self.scope_version, dict(verdict="in_scope", proceed=True, kind="pr",
                  number=27, repository=REPO, revision="initial", head=HEAD, base="master"))
 
     def add(self, role, key=None, version=None, result=None, run_status="Completed"):

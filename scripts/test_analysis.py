@@ -108,10 +108,15 @@ def snapshot(E, recheck):
 verifier = next(s for s in workflow("assess-repository-scope") if s["id"] == "decide")[
     "params"
 ]["script"]
-start = verifier.index("verdict,reason,evidence=")
+start = verifier.index("\nverdict,reason,") + 1
 readback = "result_item=current()" if "result_item=current()" in verifier else "result=dict(head="
 end = verifier.index(readback, start)
-validate = compile(verifier[start:end], "scope decision", "exec")
+uses_passages = "def evidence_passages(" in verifier
+helpers = ""
+if uses_passages:
+    helper_start = verifier.index("def evidence_passages(")
+    helpers = verifier[helper_start:verifier.index("\nbind()", helper_start)]
+validate = compile(helpers + "\n" + verifier[start:end], "scope decision", "exec")
 
 
 def run(case, verdict="in_scope", initial=None, **mods):
@@ -127,6 +132,7 @@ def run(case, verdict="in_scope", initial=None, **mods):
             VERDICT=verdict,
             REASON="This request relates to the stated purpose.",
             QUOTE="tracks academic paper citations",
+            PASSAGE_ID="p1",
         )
         env.update(mods)
         stage = "decide"
@@ -171,7 +177,7 @@ if __name__ == "__main__":
             dict(REV="old"),
             dict(BINDING="stale"),
             dict(COMPLETE="no"),
-            dict(QUOTE="invented evidence"),
+            dict(PASSAGE_ID="p999") if uses_passages else dict(QUOTE="invented evidence"),
             dict(verdict="approve"),
         ):
             assert run(op + ":command", **mods)[0] == "decide"

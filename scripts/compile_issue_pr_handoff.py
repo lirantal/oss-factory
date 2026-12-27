@@ -149,6 +149,8 @@ def candidates():
         for before, after in replacements:
             current = after.replace('"14", "15", "16"', f'"14", "15", "{observed["verify-ci"]["number"]}"')
             current = current.replace('"17", "18", "19"', f'"17", "18", "{observed["deliver-fork-fix"]["number"]}"')
+            current = current.replace('"10", "11"),"decide")',
+                                      f'"10", "{observed["assess-repository-scope"]["number"]}"),"decide")')
             current = current.replace('"12") if', f'"{observed["fix-review-comments"]["number"]}") if')
             current = current.replace("'12'),'deliver-fix'", f"'{observed['fix-review-comments']['number']}'),'deliver-fix'")
             if after not in step["params"]["script"] and current not in step["params"]["script"]:
