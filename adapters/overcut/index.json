@@ -1,5 +1,5 @@
 {
-  "captured": "2026-12-26",
+  "captured": "2026-12-27",
   "project": "OSS Maintainer Factory",
   "projectRepositoryMode": "SELECTED",
   "model": {
@@ -8,7 +8,8 @@
     "displayName": "Default Model"
   },
   "customMcpServers": [
-    "advisory-private-images"
+    "advisory-private-images",
+    "advisory-intake-case-reader"
   ],
   "skillImports": [
     {
@@ -448,7 +449,7 @@
     "advisory-remediation": {
       "file": "workflows/advisory-remediation.json",
       "sourceId": "cmy25ocpd00i113ba6zg9u3jn",
-      "publishedVersionId": "cmy3hgsp6005i7cze2qskdnko",
+      "publishedVersionId": "cmy5l9oa200emikhexvqqvsck",
       "exportedName": "Design and Implement Advisory Fix",
       "agents": [
         "advisory-private-designer",
@@ -521,6 +522,39 @@
         "issue-triage-checkpoint-assessor"
       ],
       "secrets": [],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "collect-advisory-intake-security": {
+      "file": "workflows/collect-advisory-intake-security.json",
+      "exportedName": "Collect Advisory Intake Security Evidence",
+      "sourceId": "cmy5kz3lt00d2140rbgqpuyip",
+      "publishedVersionId": "cmy5l9l8p00e4140r3clurydl",
+      "agents": [],
+      "secrets": [
+        "GITHUB_INTAKE_SECURITY_READ_TOKEN"
+      ],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "assess-advisory-intake-security": {
+      "file": "workflows/assess-advisory-intake-security.json",
+      "exportedName": "Assess Advisory Intake Security",
+      "sourceId": "cmy5kz45g00c16ort3fp4ufa2",
+      "publishedVersionId": "cmy5l9lzh00ejikhenf3f9nu5",
+      "agents": [
+        "advisory-intake-security-assessor"
+      ],
+      "secrets": [],
+      "standaloneFilterIntentionallyImpossible": true
+    },
+    "validate-advisory-intake-security": {
+      "file": "workflows/validate-advisory-intake-security.json",
+      "exportedName": "Validate Advisory Intake Security Assessment",
+      "sourceId": "cmy5kz4o300d8ikhen1w8722c",
+      "publishedVersionId": "cmy5l9mw100d76ortr9fk9vxx",
+      "agents": [],
+      "secrets": [
+        "GITHUB_INTAKE_SECURITY_READ_TOKEN"
+      ],
       "standaloneFilterIntentionallyImpossible": true
     }
   },
@@ -612,7 +646,7 @@
     "advisory-intake": {
       "file": "orchestrations/advisory-intake.json",
       "sourceId": "cmy1yzpnn00ekce68wqzy75fj",
-      "publishedVersionId": "cmy3c219f004d13ti9jftlz4a",
+      "publishedVersionId": "cmy5l9p4t00e8140rc6l587ia",
       "defaultModelKey": null
     }
   },
@@ -751,6 +785,14 @@
       "sourceId": "cmy4b7edm000jy8xd7lm3v11s",
       "usedBy": [
         "assess-preclassified-issue"
+      ],
+      "requiredForRebuild": true
+    },
+    "advisory-intake-security-assessor": {
+      "file": "agents/advisory-intake-security-assessor.json",
+      "sourceId": "cmy5kz32g00d7ikhe9zj7d7y9",
+      "usedBy": [
+        "assess-advisory-intake-security"
       ],
       "requiredForRebuild": true
     }

@@ -13,9 +13,10 @@
     "login": "overcut-ai[bot]"
   },
   "customMcpServers": [
-    "advisory-private-images"
+    "advisory-private-images",
+    "advisory-intake-case-reader"
   ],
-  "bindings": "cc217374f54349848f94665bb43461e4fd4c209ce5061d69b2ab09e99ec2f63d",
+  "bindings": "ae641839c2aa71779007a970224d88c948a1a76b791190eda1e2f5e7c9d33c39",
   "tools": "2d3f9807d4784b7a8e9e5559f46e071e56863a33998813cf454d24f1f2520e2a",
   "agents": {
     "senior-developer": {
@@ -81,6 +82,10 @@
     "issue-triage-checkpoint-assessor": {
       "binding": "096c6966be0d9c83877c3d060bd7b101ba089feed2e6083f1ed679b40b349cad",
       "sha256": "0319d32aa527ee7ce116ba00707166818dd12800bbbd125f23932499c09941ba"
+    },
+    "advisory-intake-security-assessor": {
+      "binding": "f9109c745e00cbeb794d66a104e161f23c2c52a6220d9dcf093545a10cbe3df2",
+      "sha256": "4703a1e00ca663450c5942a51944048b71def566f5705e91bae88327e03bfb9f"
     }
   },
   "workflows": {
@@ -221,8 +226,8 @@
       "sha256": "ae9d16395f225551a5fb63d3347ff003a7088f24ad89b6c8a9729170bd18fe6e"
     },
     "advisory-remediation": {
-      "binding": "da9d905946a03e0f98c83b3b0b207e79b8aefbb2d8884bb0a133fc67cbf70ad8",
-      "sha256": "03c44b66f65f8d681dcaac80a51509f068e04338bbc277f259495fb94f8a66eb"
+      "binding": "764e85f0de22fdab968bcd82dbf05f031d227834bcfacbd720c705c5f55e389c",
+      "sha256": "91a34fd6e85c597190284a28d6fa2e1db6d838ec6027d6708e50310099c118c7"
     },
     "advisory-wake": {
       "binding": "61093e09c317972228027b5ec760a77ac7a105e90ec6db156331aac94b0933d0",
@@ -247,6 +252,18 @@
     "assess-preclassified-issue": {
       "binding": "178ee6d2dec8cd2289e770ede19a34443cb3fae3e046a33d4396a438ae3176e1",
       "sha256": "a779f1eb7226a853d08be15548432f9c4ba0e6233ec5474a5617e812621b7bad"
+    },
+    "collect-advisory-intake-security": {
+      "binding": "b4c9c94cb338d1b2ec3431d83478d37d82a75f48c6dc55ba7f009204b7ec86c2",
+      "sha256": "cdd185850827ac5ca790702b7268982d3a964f4441e084e3748566586435aa27"
+    },
+    "assess-advisory-intake-security": {
+      "binding": "09946781e2a118471c19ebf7f0717d3727725ad2aaa22df8a57600af1c69cb9a",
+      "sha256": "4b931456107f88767c829461222bb112adc84b3f8558ff8570a2a0a10fccd4d9"
+    },
+    "validate-advisory-intake-security": {
+      "binding": "090ab3ee7c372129ac48236d636f2af94249fbabd3c7a663d5a46ef126e7cd67",
+      "sha256": "c95e5c09752a3b742f24394befe1321f4ec57bb62950ba55c0bdb4d3faa260e5"
     }
   },
   "orchestrations": {
@@ -307,8 +324,8 @@
       "sha256": "d54b3cab43426e1b716d9ff27e1843cde3c6de6e0b3d1d7c43678137467a1d34"
     },
     "advisory-intake": {
-      "binding": "8493a11c9f764c60b3dc798aa7ee80b7d3ec194e49b67cef3e13a9b7878abf31",
-      "sha256": "e7b47cc31c8bcae71e7d69d02c82c88a255020fa98481409d31fe866ea75f8fe"
+      "binding": "dd0633ea193474a6109ca9d549e6e7e48fc60fc164867a5787dc3a37dcac3b09",
+      "sha256": "a858afbe3b53b2f19f33d2c9e05b2a7b08ea380bbda0addbd92c838f67195a1f"
     }
   }
 }
