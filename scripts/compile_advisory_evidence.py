@@ -3,7 +3,8 @@ import argparse
 import json
 import re
 
-from compile_intake_security import guard_advisory_script
+from compile_advisory_intake_security import guard_design
+from compile_intake_security import guard_advisory_script, step_script
 from native_advisory import (HERE, ROOT, PRIVATE_DESIGNER, PRIVATE_DESIGNER_MODEL, PRIVATE_DESIGNER_NAME,
                              PRIVATE_DESIGNER_TOOLS, PRIVATE_IMAGE_SERVER,
                              definitions, load_native, remediation)
@@ -38,6 +39,9 @@ def build(designer_id=None, server_id=None):
     verification["workflow"]["definition"]["steps"][0]["params"] = updated
     fix = published(index, config["implementation"])
     fix["workflow"]["definition"].update(remediation(config, index, private_report_agent=designer))
+    if intake["privateAdvisory"]["workflows"]["validate"]["key"] in index["workflows"]:
+        params = step_script(fix, "validate")
+        params.update(guard_design(params, intake))
     backend = index["agents"]["backend-developer"]["sourceId"]
     fix["refs"]["agents"] = [ref for ref in fix["refs"]["agents"] if ref["id"] == backend]
     fix["refs"]["agents"].append({"id": designer, "name": PRIVATE_DESIGNER_NAME})

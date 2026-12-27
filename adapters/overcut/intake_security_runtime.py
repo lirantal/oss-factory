@@ -107,7 +107,7 @@ def intake_status_comment(row):
                  or INTAKE_STATUS_INITIALIZING.fullmatch(body) is not None))
 
 
-def intake_snapshot(env):
+def intake_snapshot(env, *, private=False):
     github = intake_getter(env["REPO"])
 
     def get(path):
@@ -123,9 +123,11 @@ def intake_snapshot(env):
         target = ADVISORY_TARGETS.get(env["REPO"])
         require_intake(env["TYPE"] == "User" and target and not env["PR"], "unverified-request")
         evidence, identity = advisory_evidence(
-            get, target, dict(env, BODY=env["COMMAND"], COMMENT=env["COMMENT_ID"]), collect=True)
+            get, target, dict(env, BODY=env["COMMAND"], COMMENT=env["COMMENT_ID"]),
+            collect=True)
         identity.update(kind="advisory", number=int(env["ISSUE"]))
     else:
+        require_intake(not private, "unverified-request")
         require_intake(env["LABEL"] in PUBLIC_LABELS, "unverified-request")
         try:
             public_bind()
@@ -159,43 +161,53 @@ def intake_snapshot(env):
                 packet=packet, identity=identity)
 
 
-def snapshot_or_hold(env):
+def snapshot_or_hold(env, *, private=False):
     try:
-        return intake_snapshot(env)
+        return intake_snapshot(env, private=private)
     except IntakeReview as err:
         return dict(status="review", reasons=[str(err)])
     except (SystemExit, Exception):
         return dict(status="review", reasons=["evidence-unavailable"])
 
 
-def inspect_intake():
+def inspect_intake(*, private=False):
     env = os.environ
+    packet_name = ADVISORY_INTAKE_PACKET if private else INTAKE_PACKET
     try:
         if env["INTAKE_PHASE"] == "collect":
             # Invalidate the prior case before reading the provider. A failed
             # recollection cannot lend authority to an earlier verdict.
             nonce = secrets.token_hex(16)
-            intake_write(INTAKE_PACKET, env, dict(status="review", nonce=nonce), replace=True)
-            result = snapshot_or_hold(env)
+            if private:
+                (INTAKE_ASSETS / ADVISORY_INTAKE_CLEAR).unlink(missing_ok=True)
+            intake_write(packet_name, env, dict(status="review", nonce=nonce), replace=True)
+            result = snapshot_or_hold(env, private=private)
             if result["status"] == "ready":
-                intake_write(INTAKE_PACKET, env, dict(status="ready", nonce=nonce,
-                             case=result["case"], packet=result["packet"]), replace=True)
+                asset = dict(status="ready", nonce=nonce, case=result["case"], packet=result["packet"])
+                if private:
+                    asset["readerId"] = secrets.token_hex(32)
+                intake_write(packet_name, env, asset, replace=True)
                 result = {"status": "ready"}
         else:
-            result = decide_intake(env)
+            try:
+                result = decide_intake(env, private=private)
+            finally:
+                if private:
+                    (INTAKE_ASSETS / packet_name).unlink(missing_ok=True)
     except (OSError, ValueError, KeyError, TypeError):
         result = {"status": "review", "reasons": ["handoff-unavailable"]}
     intake_emit(env, result)
 
 
-def decide_intake(env):
+def decide_intake(env, *, private=False):
     def hold(reason):
         return dict(status="review", reasons=[reason])
 
-    current_case = snapshot_or_hold(env)
+    packet_name = ADVISORY_INTAKE_PACKET if private else INTAKE_PACKET
+    current_case = snapshot_or_hold(env, private=private)
     if current_case["status"] == "review":
         return current_case
-    packet = intake_read(INTAKE_PACKET, env)
+    packet = intake_read(packet_name, env)
     nonce = packet.get("nonce", "")
     if packet.get("status") != "ready" or (packet.get("case"), packet.get("packet")) != (current_case["case"], current_case["packet"]):
         return hold("revision-changed")
@@ -212,7 +224,7 @@ def decide_intake(env):
     verdict, category = assessment["verdict"], assessment["category"]
     if (verdict, category) not in INTAKE_DECISIONS:
         return hold("assessment-unavailable")
-    if intake_read(INTAKE_PACKET, env) != packet:
+    if intake_read(packet_name, env) != packet:
         return hold("revision-changed")
     # A receipt is single-use, including a hold. Concurrent or replayed
     # validation cannot grant a second result for the same collection.
@@ -220,6 +232,11 @@ def decide_intake(env):
     if verdict != "clear":
         return hold(category)
     identity = current_case["identity"].copy()
+    if private:
+        design = identity.pop("design")
+        (INTAKE_ASSETS / packet_name).unlink()
+        if identity["correction"] is None:
+            intake_write(ADVISORY_INTAKE_CLEAR, env, design)
     for key in ("ghsa", "request"):
         identity.pop(key, None)
     return dict(status="clear", reasons=[], assessment="semantic", **identity)

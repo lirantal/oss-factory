@@ -55,6 +55,14 @@ Independent GitHub readback confirmed one explanation, closed state, no CVE, no 
 
 ## Missing prerequisites
 
+A correctly formatted request can still hold with `insufficient-context` if the published intake assessor sees only tracker discussion for a case with no correction PR. The [private intake candidate](../ADVISORY_EVIDENCE.md#private-intake-security-candidate) uses the private report for that assessment. Keep the tracker body blank.
+
+A bare `/advisory-intake` can start the supervisor. The collector returns `review` with `unverified-request` and stops before assessment, even when the tracking issue title contains the ID. The workflow can display a successful execution or a completed heading while the intake is held. Check the collector receipt for the intake result.
+
+If the prior instance is still held, end it before retrying. The repository owner can then post a new, unedited `/advisory-intake GHSA-xxxx-xxxx-xxxx` comment with the actual ID. Check that collection returns `ready`, assessment follows, and validation returns `clear` before advisory authorization. Review any further hold privately.
+
+To preview clearer hold explanations, run `python3 scripts/compile_intake_security.py --advisory-status --output fac-out/advisory-status`. The preview changes the supervisor explanation and still requires a fresh authorized request after a hold. Verify the status text on a synthetic request before publishing. The platform may still supply its own completion heading.
+
 A successful script run can return a hold. No verification job is queued. The advisory supervisor requests completion with a blocked outcome on missing prerequisites. Existing waiting instances are unchanged. In the live #838 check, ordinary authorization skipped dispatch and one advisory instance stopped at verification. The blank-body regression test checks both that hold and the subsequent design check without making writes. The new completion behavior still needs a live run.
 
 ## Dedicated remediation rehearsal

@@ -363,6 +363,12 @@ Keep v15 scope and triage receipts compatible during the supervisor rollout. Ove
 
 **Accepted.** A successful delivery receipt from a pinned fixer or fork-delivery worker allows the current Merge request to reassess that exact commit. Reuse the original scope only while the PR metadata, branch identities, base commit and authorization still match. CI validates the causal delivery and intake receipts before approving a run. The final verifier requires a green CI receipt for the current head and checks the live approval and branch rules again. A changed description, unrecognized push or new authorization requires a fresh request until there is a trusted receipt that covers that change. Report blocked and merged outcomes from the final verifier with fixed public reasons.
 
+## Assess private advisory reports during intake
+
+**Proposed.** Keep the shared collection, assessment and validation contract. Give Advisory Intake its own rendering of that contract, a prompt for report evidence, and an isolated private case reader. A tracker can have an empty body and no linked correction. Assess the report itself at entry and assess report evidence and the linked diff once a correction exists. Continue only on a validated current receipt.
+
+The private reader accepts no path or case selector and provides the current instance's packet. The assessor has no repository or credential capabilities. Keep receipts categorical, disable workflow status writes on the private intake workers, and verify the report digest again at the existing design boundary. Public issue and PR workflows keep their existing evidence sources and assessor. See the [release procedure and verification limits](../adapters/overcut/ADVISORY_EVIDENCE.md#private-intake-security-candidate).
+
 ## Reconcile review threads across delivery runs
 
 **Accepted.** A clean review selects an approval for PRs authored by others and confirms the recorded event and head on GitHub. A no-change fixer may reconcile an earlier bot thread when a deterministic CI worker recovers the exact historical delivery and records a receipt on the same PR. The fixer matches the original review, parent and delivered head, requires fresh green CI and bot approval, and checks the change and live discussion before proposing resolution. The final worker rechecks the allowed root IDs and live discussion, resolves the eligible bot threads, and requires a current-instance approval and independently checks for unresolved threads.
