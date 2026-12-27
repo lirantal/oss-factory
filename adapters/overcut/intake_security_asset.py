@@ -9,6 +9,8 @@ import stat
 
 INTAKE_ASSETS = Path("/agent-files/orchestration/assets")
 INTAKE_PACKET = "intake-security-packet.json"
+ADVISORY_INTAKE_PACKET = "private-advisory-intake-packet.json"
+ADVISORY_INTAKE_CLEAR = "private-advisory-intake-clear.json"
 INTAKE_MAX_ASSET = 120000
 
 
@@ -65,27 +67,44 @@ def intake_packet_digest(current):
     return hashlib.sha256(current["packet"].encode("ascii")).hexdigest()
 
 
-def intake_load(env):
+def advisory_design_binding(task, report_digest):
+    return dict(repository=task["repository"], issue=task["issue"],
+                command=task["command"], advisory=task["advisory"],
+                summaryDigest=hashlib.sha256(task["summary"].encode("utf-8")).hexdigest(),
+                reportDigest=report_digest)
+
+
+def require_advisory_design(env, task, manifest):
+    receipt = intake_read(ADVISORY_INTAKE_CLEAR, env)
+    if receipt != dict(advisory_design_binding(task, manifest["report"]), instance=intake_instance(env)):
+        raise ValueError("Private advisory evidence changed after intake")
+
+
+def intake_load(env, *, private=False):
     if not intake_token_absent(env):
         return {"status": "review", "reasons": ["credential-isolation-failed"]}
     try:
-        current = intake_read(INTAKE_PACKET, env)
+        current = intake_read(ADVISORY_INTAKE_PACKET if private else INTAKE_PACKET, env)
         if current["status"] != "ready":
             raise ValueError("Evidence not ready")
-        return dict({key: current[key] for key in ("status", "case", "nonce", "packet")},
-                    packetDigest=intake_packet_digest(current))
+        result = dict(status="ready", case=current["case"], nonce=current["nonce"],
+                      packetDigest=intake_packet_digest(current))
+        if not private:
+            result["packet"] = current["packet"]
+        return result
     except (OSError, ValueError, KeyError, TypeError):
         return {"status": "review", "reasons": ["handoff-unavailable"]}
 
 
-def intake_seal(env):
+def intake_seal(env, *, private=False):
     if not intake_token_absent(env):
         return {"status": "review", "reasons": ["credential-isolation-failed"]}
     try:
-        current = intake_read(INTAKE_PACKET, env)
+        current = intake_read(ADVISORY_INTAKE_PACKET if private else INTAKE_PACKET, env)
         case, nonce = current["case"], current["nonce"]
+        assessment_id = current["readerId"] if private else case
         if (current["status"] != "ready" or env.get("LOADED_CASE") != case
-                or env.get("LOADED_NONCE") != nonce or env.get("ASSESS_CASE") != case
+                or env.get("LOADED_NONCE") != nonce or env.get("ASSESS_CASE") != assessment_id
                 or env.get("LOADED_PACKET_DIGEST") != intake_packet_digest(current)
                 or not re.fullmatch("[a-f0-9]{32}", nonce)):
             raise ValueError("Assessment binding mismatch")

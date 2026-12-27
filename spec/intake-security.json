@@ -30,6 +30,19 @@
       "possible-security-regression"
     ]
   },
+  "privateAdvisory": {
+    "server": "Advisory Intake Case Reader",
+    "assessor": {
+      "key": "advisory-intake-security-assessor",
+      "name": "Advisory Intake Security Assessor",
+      "prompt": "advisory-intake-assessment.md"
+    },
+    "workflows": {
+      "collect": {"key": "collect-advisory-intake-security", "name": "Collect Advisory Intake Security Evidence"},
+      "assess": {"key": "assess-advisory-intake-security", "name": "Assess Advisory Intake Security"},
+      "validate": {"key": "validate-advisory-intake-security", "name": "Validate Advisory Intake Security Assessment"}
+    }
+  },
   "workflows": {
     "collect": {
       "key": "collect-intake-security",

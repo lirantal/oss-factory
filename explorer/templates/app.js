@@ -2025,6 +2025,12 @@
     dialog.querySelector("ol").replaceChildren(...path.map((stage, i) => {
       const row = document.createElement("li");
       row.textContent = (plan.workers[stage] || label(stage)) + (plan.gates[stage] ? " · " + plan.gates[stage] : "") + (results[i] ? " → " + label(results[i]) : "");
+      if (stage === plan.privateIntake?.entry) {
+        const context = document.createElement("p");
+        context.textContent = (plan.privateIntake.candidate ? "Candidate · " : "") +
+          "Intake reads the private report. A correction PR adds its diff to the next assessment.";
+        row.append(context);
+      }
       if (stage === "advisory-remediation" && plan.privateEvidenceSteps) {
         const steps = document.createElement("p");
         const heading = plan.privateEvidenceCandidate ? "Private evidence candidate" : "Private evidence";

@@ -7,9 +7,10 @@ import re
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from compile_intake_security import ADVISORY, ADAPTER, FORK, PR_PARENTS, ROOT, SCOPE, VERIFY, candidates, qualify, read, recovery_candidates, step_script
+from compile_advisory_intake_security import build as build_advisory_security
+from compile_intake_security import ADVISORY, ADAPTER, FORK, PR_PARENTS, ROOT, SCOPE, VERIFY, advisory_status_candidate, candidates, qualify, read, recovery_candidates, step_script
 
 REPO = "lirantal/demo"
 HEAD = "1" * 40
@@ -151,7 +152,8 @@ class IntakeSecurity(unittest.TestCase):
         result = self.run_scan(fixture, refresh=lambda p: fixture(p, changed))
         self.assertEqual(result["reasons"], ["revision-changed"])
 
-    def test_real_private_binding_and_safe_output(self):
+    @staticmethod
+    def advisory_fixture():
         target = read(ROOT / "spec/advisory-native.json")["targets"]["lirantal/daloradius"]
         ghsa = "GHSA-2345-6789-cfgh"
         repo = target["repo"]
@@ -172,16 +174,33 @@ class IntakeSecurity(unittest.TestCase):
             "/issues/7/comments?per_page=100": [],
             f"/pulls?state=all&base={target['base']}&per_page=100&page=1": [],
         }
+        return env, item, rows
+
+    def test_real_private_binding_and_safe_output(self):
+        env, item, rows = self.advisory_fixture()
         collection, clear = self.simulate(rows.__getitem__, env)
         self.assertEqual((clear["status"], clear["assessment"]), ("clear", "semantic"))
         self.assertNotIn("A bounded report", collection["packet"])
         self.assertNotIn(SENSITIVE_MARKER, collection["packet"])
-        self.assertNotIn(ghsa, json.dumps(clear))
+        self.assertNotIn(item["ghsa_id"], json.dumps(clear))
         item["description"] += " " + PROMPT_EXAMPLE
         result = self.run_scan(rows.__getitem__, env)
         self.assertEqual(result, dict(status="review", reasons=["possible-prompt-injection"]))
         rows["/issues/comments/90"]["user"]["id"] += 1
         self.assertEqual(self.run_scan(rows.__getitem__, env)["status"], "review")
+
+    def test_bare_advisory_command_holds_before_reading_evidence(self):
+        script = step_script(self.docs["workflows/collect-intake-security"], "collect")["script"]
+        source = embedded(script, "INTAKE").rsplit("\ninspect_intake()", 1)[0]
+        namespace = {}
+        exec(compile(source, "collect-intake-security", "exec"), namespace)
+        get = Mock()
+        namespace["intake_getter"] = lambda repo: get
+        env = ENV | {"REPO": "lirantal/daloradius", "PR": "", "ISSUE": "7", "LABEL": "",
+                     "COMMAND": "/advisory-intake", "COMMENT_ID": "90"}
+        self.assertEqual(namespace["snapshot_or_hold"](env),
+                         dict(status="review", reasons=["unverified-request"]))
+        get.assert_not_called()
 
     def test_semantic_judgment_can_hold_unmatched_lockfile_and_code_evidence(self):
         lockfile = FILE | {"filename": "package-lock.json",
@@ -268,7 +287,10 @@ class IntakeSecurity(unittest.TestCase):
                 continue
             if key.startswith("orchestrations/"):
                 definition = export["orchestration"]["definition"]
-                self.assertTrue(all(row["firstWorkflowId"] == BINDINGS["workerIds"]["collect"] for row in definition["entryTriggers"]))
+                private_collector = INDEX["workflows"].get("collect-advisory-intake-security")
+                collector = (private_collector["sourceId"] if key.endswith(ADVISORY) and private_collector
+                             else BINDINGS["workerIds"]["collect"])
+                self.assertEqual({row["firstWorkflowId"] for row in definition["entryTriggers"]}, {collector})
                 self.assertIn("pause", definition["instructions"])
                 if key.endswith("issue-to-pr-implementation"):
                     self.assertIn("Only status=clear with assessment=semantic allows Check Issue to PR Progress",
@@ -350,6 +372,18 @@ class IntakeRecovery(unittest.TestCase):
         script = step_script(recovery["workflows/validate-intake-security"], "inspect")["script"]
         cls.source = embedded(script, "INTAKE").rsplit("\ninspect_intake()", 1)[0]
         cls.recovery = recovery
+
+    def test_advisory_status_candidate_changes_only_hold_instructions(self):
+        key = f"orchestrations/{ADVISORY}"
+        published = read(ADAPTER / INDEX["orchestrations"][ADVISORY]["file"])
+        candidates = advisory_status_candidate()
+        self.assertEqual(set(candidates), {key})
+        definition = candidates[key]["orchestration"]["definition"]
+        instructions = definition["instructions"]
+        self.assertIn("Advisory intake blocked — maintainer review required.", instructions)
+        self.assertIn("Only status=clear with assessment=semantic allows Authorize Advisory.", instructions)
+        definition["instructions"] = published["orchestration"]["definition"]["instructions"]
+        self.assertEqual(candidates[key], published)
 
     def test_verified_label_can_supply_missing_delivery_id(self):
         cases = (
@@ -474,6 +508,111 @@ class IntakeRecovery(unittest.TestCase):
                 for marker in re.findall(r"<<'(PY|INTAKE|WORKER|SCOPE)'", new["params"]["script"]):
                     compile(embedded(new["params"]["script"], marker), key, "exec")
                 self.assertEqual(new["params"] | {"script": old["params"]["script"]}, old["params"])
+
+
+@unittest.skipUnless(PUBLISHED, "Private advisory candidate requires the published intake baseline")
+class PrivateAdvisorySecurity(unittest.TestCase):
+    def test_candidate_routing_and_isolation(self):
+        docs = build_advisory_security()
+        parent = docs["orchestrations/advisory-intake"]["orchestration"]["definition"]
+        collector = INDEX["workflows"].get("collect-advisory-intake-security", {"sourceId": "candidate-advisory-collect"})
+        self.assertEqual({row["firstWorkflowId"] for row in parent["entryTriggers"]}, {collector["sourceId"]})
+        self.assertNotIn(BINDINGS["workerIds"]["assess"], {row["id"] for row in parent["allowedWorkflows"]})
+        self.assertIn("Validate Advisory Intake Security Assessment", parent["instructions"])
+        profile = docs["agents/advisory-intake-security-assessor"]
+        self.assertEqual(profile["availableTools"], [])
+        self.assertEqual(profile["secrets"], [])
+        registered = INDEX["agents"].get("advisory-intake-security-assessor")
+        reader = read(ADAPTER / registered["file"])["mcpServers"] if registered else ["candidate-advisory-reader"]
+        self.assertEqual(profile["mcpServers"], reader)
+        for phase in ("collect", "assess", "validate"):
+            worker = docs[f"workflows/{phase}-advisory-intake-security"]["workflow"]["definition"]
+            self.assertEqual(worker["statusUpdateMethod"], "none")
+            self.assertFalse(worker["allowTaskOutcome"])
+        design_script = step_script(docs["workflows/advisory-remediation"], "validate")["script"]
+        compile(embedded(design_script, "CHECK"), "design check", "exec")
+        self.assertIn("require_advisory_design(os.environ", design_script)
+
+    def test_private_gate_binds_report_and_removes_the_raw_packet(self):
+        docs = build_advisory_security()
+        collector = docs["workflows/collect-advisory-intake-security"]
+        source = embedded(step_script(collector, "collect")["script"], "INTAKE")
+        namespace = {}
+        exec(compile(source.rsplit("\ninspect_intake(private=True)", 1)[0], "private intake", "exec"), namespace)
+        reader = {}
+        exec(docs["mcp/advisory-intake-case-reader"]["config"]["args"][-1], reader)
+        call = dict(method="tools/call", params={"name": "read_advisory_intake_case", "arguments": {}})
+        for scenario, expected in (("clear", "clear"), ("correction", "clear"), ("changed", "revision-changed"),
+                                   ("inconclusive", "insufficient-context"), ("injection", "possible-prompt-injection"),
+                                   ("blank", "incomplete-evidence"), ("oversized", "incomplete-evidence")):
+            with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as directory:
+                env, item, rows = IntakeSecurity.advisory_fixture()
+                item["description"] = {"injection": PROMPT_EXAMPLE, "blank": " ", "oversized": "b" * 50000}.get(
+                    scenario, item["description"])
+                rows[f"/security-advisories/{item['ghsa_id']}/comments?per_page=100"] = [{"body": "Private follow-up"}]
+                if scenario == "correction":
+                    repo = rows[""]
+                    pr = PR | {"number": 8, "body": f"https://github.com/{env['REPO']}/issues/7",
+                               "head": PR["head"] | {"ref": "prbuilder/advisory-7", "repo": repo},
+                               "base": PR["base"] | {"ref": repo["default_branch"], "repo": repo}}
+                    rows.update({f"/pulls?state=all&base={repo['default_branch']}&per_page=100&page=1": [pr],
+                                 "/pulls/8": pr, "/pulls/8/files?per_page=100": [FILE],
+                                 "/issues/8/comments?per_page=100": [], "/pulls/8/comments?per_page=100": [],
+                                 "/pulls/8/reviews?per_page=100": []})
+                namespace["intake_getter"] = lambda repo: rows.__getitem__
+                reader["INTAKE_ASSETS"] = namespace["INTAKE_ASSETS"] = Path(directory)
+                output = Path(directory) / "result.json"
+                env.update(ORCHESTRATION_INSTANCE_ID="test-instance", OC_OUTPUT_FILE=str(output), INTAKE_PHASE="collect")
+                with patch.dict(os.environ, env, clear=True):
+                    namespace["inspect_intake"](private=True)
+                    collected = read(output)
+                    if scenario in {"injection", "blank", "oversized"}:
+                        self.assertEqual(collected, dict(status="review", reasons=[expected]))
+                        with self.assertRaises(ValueError):
+                            reader["reply"](call, os.environ)
+                        continue
+                    self.assertEqual(collected, dict(status="ready"))
+                    loaded = namespace["intake_load"](os.environ, private=True)
+                    self.assertNotIn("packet", loaded)
+                    self.assertEqual(namespace["intake_load"](os.environ)["status"], "review")
+                    with self.assertRaises(ValueError):
+                        reader["reply"](call | {"params": call["params"] | {"arguments": {"path": "other"}}}, os.environ)
+                    with self.assertRaises(ValueError):
+                        reader["reply"](call, env | {"ORCHESTRATION_INSTANCE_ID": "wrong-instance"})
+                    data = json.loads(reader["reply"](call, os.environ)["content"][0]["text"])
+                    items = data["evidence"]["items"]
+                    self.assertIn(dict(surface="private report", text=SENSITIVE_MARKER), items)
+                    self.assertIn(dict(surface="private advisory correspondence", text="Private follow-up"), items)
+                    self.assertEqual(any(row.get("patch") == FILE["patch"] for row in items), scenario == "correction")
+                    os.environ.update(LOADED_CASE=loaded["case"], LOADED_NONCE=loaded["nonce"],
+                                      LOADED_PACKET_DIGEST=loaded["packetDigest"], ASSESS_CASE=loaded["case"],
+                                      ASSESS_VERDICT="clear", ASSESS_CATEGORY="none")
+                    self.assertEqual(namespace["intake_seal"](os.environ, private=True)["status"], "review")
+                    os.environ["ASSESS_CASE"] = data["id"]
+                    if scenario == "inconclusive":
+                        os.environ.update(ASSESS_VERDICT="inconclusive", ASSESS_CATEGORY="insufficient-context")
+                    self.assertEqual(namespace["intake_seal"](os.environ, private=True), dict(status="sealed"))
+                    if scenario == "changed":
+                        item["description"] += " changed"
+                    os.environ["INTAKE_PHASE"] = "decide"
+                    namespace["inspect_intake"](private=True)
+                    validated = read(output)
+                    self.assertNotIn(SENSITIVE_MARKER, json.dumps(validated))
+                    self.assertFalse((Path(directory) / namespace["ADVISORY_INTAKE_PACKET"]).exists())
+                    if expected != "clear":
+                        self.assertEqual(validated, dict(status="review", reasons=[expected]))
+                    elif scenario == "correction":
+                        self.assertEqual((validated["status"], validated["head"], validated["correction"]),
+                                         ("clear", HEAD, 8))
+                        self.assertFalse((Path(directory) / namespace["ADVISORY_INTAKE_CLEAR"]).exists())
+                    else:
+                        self.assertEqual(validated["status"], "clear")
+                        task = dict(repository=env["REPO"], issue=env["ISSUE"], command=env["COMMENT_ID"],
+                                    advisory=item["ghsa_id"], summary=item["summary"])
+                        digest = namespace["hashlib"].sha256(item["description"].encode()).hexdigest()
+                        namespace["require_advisory_design"](os.environ, task, {"report": digest})
+                        with self.assertRaises(ValueError):
+                            namespace["require_advisory_design"](os.environ, task, {"report": HEAD})
 
 
 if __name__ == "__main__":

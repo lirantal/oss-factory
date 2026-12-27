@@ -144,7 +144,8 @@ def to_snapshot(spec):
     }
 
 
-def build(spec_path, destination, *, review=None, intake_security=False, advisory_evidence=None, issue_progress=False):
+def build(spec_path, destination, *, review=None, intake_security=False, advisory_evidence=None,
+          issue_progress=False, advisory_intake_security=False):
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     if spec.get("formatVersion") != 1:
         raise ValueError("Unsupported factory spec version")
@@ -194,13 +195,19 @@ def build(spec_path, destination, *, review=None, intake_security=False, advisor
     if all(t["release"] for t in native["targets"].values()):
         preview["steps"]["release"].pop("exempt")
     published_intake = "collect-intake-security" in spec["workflows"]
-    if intake_security or published_intake:
+    if intake_security or published_intake or advisory_intake_security:
         risk = json.loads((ROOT / "spec/intake-security.json").read_text())
-        snapshot["intakeSecurityPreview"] = dict(risk, published=published_intake)
+        private_workers = risk["privateAdvisory"]["workflows"]
+        published_private = all(row["key"] in spec["workflows"] for row in private_workers.values())
+        show_private = published_private or advisory_intake_security
+        snapshot["intakeSecurityPreview"] = dict(risk, published=published_intake, advisoryPrivate=show_private)
+        if show_private:
+            preview["privateIntake"] = {"candidate": not published_private, "entry": private_workers["collect"]["key"]}
+        workers = private_workers if show_private else risk["workflows"]
 
         def advisory_security(suffix, on_clear):
-            keys = [row["key"] + suffix for row in risk["workflows"].values()]
-            for key, row in zip(keys, risk["workflows"].values()):
+            keys = [row["key"] + suffix for row in workers.values()]
+            for key, row in zip(keys, workers.values()):
                 preview["workers"][key] = row["name"]
             for key, result, following in zip(keys, ("ready", "sealed", "clear"), [*keys[1:], on_clear]):
                 preview["steps"][key] = {result: following, "review": "maintainer-review"}
@@ -231,7 +238,9 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, default=DIRECTORY / "dist")
     parser.add_argument("--intake-security", action="store_true", help="show proposed intake routing")
     parser.add_argument("--advisory-evidence", type=Path, help="show the compiled private remediation candidate")
+    parser.add_argument("--advisory-intake-security", action="store_true", help="show the private intake candidate")
     parser.add_argument("--issue-progress", action="store_true", help="show proposed Issue to PR checkpoint routing")
     options = parser.parse_args()
     build(options.spec, options.output, intake_security=options.intake_security,
-          advisory_evidence=options.advisory_evidence, issue_progress=options.issue_progress)
+          advisory_evidence=options.advisory_evidence, issue_progress=options.issue_progress,
+          advisory_intake_security=options.advisory_intake_security)

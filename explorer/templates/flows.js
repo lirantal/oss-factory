@@ -598,9 +598,13 @@ window.intakeSecurityRoute = (plan, parent, outcome) => {
     "pr-to-merge": "Assess Repository Scope → Verify CI → Code Review → Verify and Merge",
     "advisory-intake": "Authorize Advisory → Assess Advisory Scope → Check Advisory Evidence",
   };
-  const entry = parent === "advisory-intake" ? "Owner command or verified resume event" : "Signed authorization event";
+  const entry = parent === "advisory-intake"
+    ? "Owner command /advisory-intake GHSA-xxxx-xxxx-xxxx or verified resume event"
+    : "Signed authorization event";
   if (!plan.parents.includes(parent) || !Object.hasOwn(next, parent)) throw Error("Unknown intake route");
-  const path = [entry, ...Object.values(plan.workflows).map(worker => worker.name)];
+  const workers = parent === "advisory-intake" && plan.advisoryPrivate
+    ? plan.privateAdvisory.workflows : plan.workflows;
+  const path = [entry, ...Object.values(workers).map(worker => worker.name)];
   if (outcome === "clear") path.push(next[parent]);
   if (outcome === "review") path.push("Pause for maintainer review");
   if (outcome && !Object.hasOwn(plan.decisions, outcome)) throw Error("Invalid intake result");

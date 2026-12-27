@@ -75,6 +75,37 @@ def check(root=ROOT):
                 "Intake release ID drift")
         apply_intake_parent(parent, index, "advisory-intake", registration["workflowIds"], intake)
 
+    private = intake["privateAdvisory"]
+    private_keys = {row["key"] for row in private["workflows"].values()}
+    private_gate = bool(private_keys & index["workflows"].keys())
+    if private_gate:
+        from compile_advisory_intake_security import bind_parent, guard_design
+        require(split and designer and private_keys <= index["workflows"].keys(),
+                "Partial advisory intake security registration")
+        role = index["agents"].get(private["assessor"]["key"])
+        require(role is not None and "advisory-intake-case-reader" in index["customMcpServers"],
+                "Missing private advisory assessor or reader")
+        profile = read(adapter / role["file"])
+        require(profile["name"] == private["assessor"]["name"]
+                and profile["active"] is True and profile["baseAgentType"] == "Custom"
+                and profile["modelKey"] == PRIVATE_DESIGNER_MODEL
+                and profile["availableTools"] == profile["secrets"] == profile["skills"] == []
+                and len(profile["mcpServers"]) == 1,
+                "Invalid advisory intake assessor isolation")
+        new_ids = {phase: index["workflows"][row["key"]]["sourceId"] for phase, row in private["workflows"].items()}
+        bind_parent(parent, intake, registration["workflowIds"], new_ids)
+        for phase, row in private["workflows"].items():
+            registration_row = index["workflows"][row["key"]]
+            require(registration_row["secrets"] == ([] if phase == "assess" else ["GITHUB_INTAKE_SECURITY_READ_TOKEN"]),
+                    "Invalid advisory intake workflow credentials")
+            published = read(adapter / registration_row["file"])
+            definition = published["workflow"]["definition"]
+            require(definition["statusUpdateMethod"] == "none" and definition["allowTaskOutcome"] is False,
+                    "Private intake workflow can publish a status")
+            if phase == "assess":
+                model, = [step for step in definition["steps"] if step["action"] == "agent.run"]
+                require(model["params"]["agentId"] == role["sourceId"], "Private intake assessor binding drift")
+
     require(sorted(native["targets"]) == sorted(spec["repositories"]["advisoryIntake"]),
             "Advisory inventory drift")
     saved = read(adapter / index["orchestrations"]["advisory-intake"]["file"])["orchestration"]["definition"]
@@ -91,8 +122,12 @@ def check(root=ROOT):
     require(all(wake.get(k) == v for k, v in continuation(native).items()), "Advisory timer drift")
     implementation = index["workflows"][native["implementation"]]
     current = read(adapter / implementation["file"])["workflow"]["definition"]
-    require(not implementation["secrets"] and all(current.get(k) == v for k, v in
-            remediation(native, index, private_report_agent=designer and designer["sourceId"]).items()),
+    expected = remediation(native, index, private_report_agent=designer and designer["sourceId"])
+    if private_gate:
+        validate_step, = [step for step in expected["steps"] if step["id"] == "validate"]
+        validate_step["params"] = guard_design(validate_step["params"], intake)
+    require(not implementation["secrets"] and ordered_steps(current) == ordered_steps(expected)
+            and all(current.get(k) == v for k, v in expected.items() if k not in {"flow", "steps"}),
             "Private remediation workflow drift")
     load_ownership(adapter, spec, index)
     graph = resolve_environment(spec, read(root / "spec/environment.json"))

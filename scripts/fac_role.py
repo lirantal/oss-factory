@@ -51,13 +51,16 @@ def definitions(spec, model):
                 role["model"] not in model["models"]):
             raise ValueError("Unsupported base role or model selection")
         explicit = role["explicit"]
-        advisory = key == "advisory-private-designer"
-        if role["model"] != ("advisory-vision" if advisory else "project-default"):
+        private_integrations = {
+            "advisory-private-designer": ["advisory-screenshot-reader"],
+            "advisory-intake-security-assessor": ["advisory-intake-case-reader"],
+        }.get(key, [])
+        if role["model"] != ("advisory-vision" if private_integrations else "project-default"):
             raise ValueError("Unexpected role model assignment")
         if (not isinstance(explicit, dict) or set(explicit) != set(EXPLICIT)
                 or not all(unique_strings(explicit[field]) for field in EXPLICIT)
                 or set(explicit["tools"]) - model["tools"].keys()
-                or explicit["integrations"] != (["advisory-screenshot-reader"] if advisory else [])
+                or explicit["integrations"] != private_integrations
                 or explicit["credentials"]):
             raise ValueError("Missing, duplicate or unmapped role grant")
         if explicit["skills"] != ([SKILL] if key == SECURE else []):
