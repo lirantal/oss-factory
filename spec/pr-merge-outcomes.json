@@ -76,7 +76,7 @@
       ],
       "disposition": "maintainer",
       "evidence": "Pending Actions runs concern a PR that changes a path under .github/, including paths before renames.",
-      "next": "Review and approve eligible runs in GitHub."
+      "next": "Review and approve eligible runs in GitHub, then submit a fresh authorized request."
     },
     {
       "id": "ci-pending",
@@ -153,7 +153,7 @@
       ],
       "disposition": "stop",
       "evidence": "GitHub has no current-run bot approval for the exact reviewed commit.",
-      "next": "Obtain a fresh qualifying bot approval. A comment review leaves the approval requirement open."
+      "next": "Request a new run that can obtain a qualifying bot approval. A comment review leaves the approval requirement open."
     },
     {
       "id": "thread-reconciliation-unverified",
