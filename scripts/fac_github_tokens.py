@@ -41,6 +41,10 @@ def resolve(root, spec, graph, names):
         raise ValueError("GitHub credential inventory differs from token profiles")
 
     intake_workers = ["collect-intake-security", "validate-intake-security"]
+    advisory_intake = read(root / "spec/intake-security.json").get("privateAdvisory", {}).get("workflows", {})
+    if advisory_intake and all(row["key"] in spec["workflows"] for row in advisory_intake.values()):
+        intake_workers = sorted((*intake_workers, advisory_intake["collect"]["key"],
+                                 advisory_intake["validate"]["key"]))
     profiles = {}
     for alias, token in policy["tokens"].items():
         key = token["key"]
@@ -59,7 +63,7 @@ def resolve(root, spec, graph, names):
             if names[alias] != key or consumers != attached:
                 raise ValueError(f"GitHub token binding drift for {alias}")
         if alias == shadow_alias and consumers != intake_workers:
-            raise ValueError("Intake security token must stay isolated to Assess Intake Security")
+            raise ValueError("Intake security token must stay isolated to collection and validation")
         profile = profiles[alias] = dict(token, workflows=consumers)
         if shadow:
             profile["mode"] = "shadow"
