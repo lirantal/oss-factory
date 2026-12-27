@@ -213,7 +213,7 @@
       "file": "workflows/verify-and-merge-pr-to-main.json",
       "exportedName": "Verify and Merge PR to Main",
       "sourceId": "cmxrpnee203rv54k18k01ksp8",
-      "publishedVersionId": "cmy4tsgbx0014140rlnte61ln",
+      "publishedVersionId": "cmy5yevbp00t2ikhesonzpwr4",
       "agents": [],
       "secrets": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN",
@@ -225,7 +225,7 @@
       "file": "workflows/assess-repository-scope.json",
       "exportedName": "Assess Repository Scope",
       "sourceId": "cmxu65g5x000l14ky0vywfa4w",
-      "publishedVersionId": "cmy4fpukk0027y8xd26rt9vpb",
+      "publishedVersionId": "cmy5yevyq00t5ikhexnvv4dv1",
       "agents": [
         "repository-scope-assessor"
       ],
@@ -237,7 +237,7 @@
       "file": "workflows/deliver-fork-fix.json",
       "exportedName": "Deliver Fork Fix",
       "sourceId": "cmxw6456r00cr13z0jqcaemf6",
-      "publishedVersionId": "cmy4tsfvp00196ort6932fyh0",
+      "publishedVersionId": "cmy5yeunq00so140ri0uf8v9s",
       "agents": [],
       "secrets": [
         "GITHUB_FORK_PUSH_TOKEN",
@@ -249,7 +249,7 @@
       "file": "workflows/verify-ci.json",
       "exportedName": "Verify CI",
       "sourceId": "cmxwxj7ze00sa13z0laruzue1",
-      "publishedVersionId": "cmy4tsfft0014ikhejr9revqj",
+      "publishedVersionId": "cmy5yetrj00sl140rwt9su9ep",
       "agents": [],
       "secrets": [
         "GITHUB_CI_AUTOMATION_TOKEN",
@@ -506,7 +506,7 @@
       "file": "workflows/check-issue-progress.json",
       "exportedName": "Check Issue to PR Progress",
       "sourceId": "cmy4b7f5u00165nwkc7q5711v",
-      "publishedVersionId": "cmy4ot8h3004tw3bfbsnljyqi",
+      "publishedVersionId": "cmy5yesbx00se140rtbawq5ht",
       "agents": [],
       "secrets": [
         "OVERCUT_FORK_DELIVERY_TOKEN"
@@ -517,7 +517,7 @@
       "file": "workflows/assess-preclassified-issue.json",
       "exportedName": "Assess Preclassified Issue",
       "sourceId": "cmy4b7qny001lg2ns4bj88it6",
-      "publishedVersionId": "cmy4ot9dv005b5pxoiocj4ozb",
+      "publishedVersionId": "cmy5yet2f00si140r7eg63k5a",
       "agents": [
         "issue-triage-checkpoint-assessor"
       ],

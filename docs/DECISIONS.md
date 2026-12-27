@@ -322,6 +322,8 @@ The retry exposed a separate completeness limit. Its serialized diff was 24,585 
 
 A citation establishes where the text came from. Scope also requires a judgment about how the proposal relates to the repository's purpose. A future version can assign IDs to bounded passages of default-branch guidance and retain the path, revision and line range. The assessor can select passage IDs and explain the relationship. The verifier can recover citations directly from the snapshot. Reserve automatic exclusion for clear policy conflicts and send ambiguous cases to a maintainer.
 
+**Published in Scope v12.** On [Paperlens #130](https://github.com/lirantal/paperlens/pull/130#issuecomment-8117405599), the committed Scope v11 assessor returned `in_scope` and cited `A CLI to capture, track, and analyze academic paper citations`. The source says `capture, track, and analyze academic paper citations`. The decision step exited with `Missing target evidence`. The [passage ID release](../adapters/overcut/README.md#scope-passage-ids) resolves a reference from the same bounded guidance after checking the current policy digest and exact request revision. The final output still carries source text for consumers.
+
 ## 048 · Allow verified empty CI and use the repository default branch for Merge
 
 **Accepted.** [daloRADIUS #784](https://github.com/lirantal/daloradius/pull/784) has a successful third-party check and no GitHub Actions runs. Ready stopped because it required an Actions run. Reconcile matching Actions runs, check runs and commit statuses for the exact head. Pass if all reported results are acceptable, including when GitHub successfully reports an empty set. Preserve the stop on failed, pending, incomplete or unverifiable evidence.
