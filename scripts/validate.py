@@ -126,7 +126,8 @@ def check(root=ROOT):
     if private_gate:
         validate_step, = [step for step in expected["steps"] if step["id"] == "validate"]
         validate_step["params"] = guard_design(validate_step["params"], intake)
-    require(not implementation["secrets"] and all(current.get(k) == v for k, v in expected.items()),
+    require(not implementation["secrets"] and ordered_steps(current) == ordered_steps(expected)
+            and all(current.get(k) == v for k, v in expected.items() if k not in {"flow", "steps"}),
             "Private remediation workflow drift")
     load_ownership(adapter, spec, index)
     graph = resolve_environment(spec, read(root / "spec/environment.json"))
