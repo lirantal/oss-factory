@@ -48,6 +48,10 @@ def inspect(adapter, spec, index, model, tasks):
         role = read(adapter / index["agents"]["advisory-private-designer"]["file"])
         image_server, = role["mcpServers"]
         bound_integrations["advisory-screenshot-reader"] = image_server
+    if "advisory-intake-security-assessor" in index["agents"]:
+        role = read(adapter / index["agents"]["advisory-intake-security-assessor"]["file"])
+        case_reader, = role["mcpServers"]
+        bound_integrations["advisory-intake-case-reader"] = case_reader
     if (type(lock["formatVersion"]) is not int or lock["formatVersion"] != 2
             or lock["projectId"] != PROJECT or lock["project"] != index["project"]
             or lock["bindings"] != digest(bindings) or lock["tools"] != digest(model["tools"])

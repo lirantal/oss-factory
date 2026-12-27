@@ -53,7 +53,7 @@ def references(workflows, names, index):
             for alias, name in names.items():
                 view = str(step)
                 source = step["params"].get("script", "")
-                if key == "assess-intake-security" and name == "GITHUB_INTAKE_SECURITY_READ_TOKEN":
+                if name == "GITHUB_INTAKE_SECURITY_READ_TOKEN":
                     absent = 'return "GITHUB_INTAKE_SECURITY_READ_TOKEN" not in env'
                     view = view.replace(absent, "")
                     source = source.replace(absent, "")
