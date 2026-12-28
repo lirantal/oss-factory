@@ -6,7 +6,7 @@
 
 ## Rehearse
 
-Run `python3 scripts/plan_advisory.py demo/sample 7` from the project root to inspect the proposed filter and resource fields. Open **Advisory Intake · Walkthrough** in the rebuilt Explorer to walk the [transition table](../../spec/advisory-intake.json). The preview takes synthetic outcomes. Run `python3 scripts/test_advisory.py` for executable examples with negative cases.
+Run `python3 scripts/plan_advisory.py demo/sample 7` from the project root to inspect the proposed filter and resource fields. In the rebuilt Explorer, expand **Walkthroughs** in the sidebar and select **Advisory Intake** to walk the [transition table](../../spec/advisory-intake.json). The preview takes synthetic outcomes. Run `python3 scripts/test_advisory.py` for executable examples with negative cases.
 
 ## Configure a dedicated event
 

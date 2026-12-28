@@ -55,21 +55,6 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
         <input type="search" id="finder" placeholder="Search factory"><kbd>/</kbd>
       </label>
-      <button class="button" type="button" id="advisory-preview">Advisory Intake · Walkthrough</button>
-      <dialog id="advisory" aria-label="Advisory Intake preview">
-        <form method="dialog"><button class="button">Close</button></form>
-        <h2>Advisory Intake · Route walkthrough</h2>
-        <p>Native orchestration · Owner command on a labeled tracking issue</p>
-        <ol id="advisory-path"></ol><div id="advisory-next"></div>
-      </dialog>
-      <button class="button" type="button" id="intake-security-preview" hidden>Intake Security · Candidate</button>
-      <dialog id="intake-security" aria-labelledby="intake-security-title">
-        <form method="dialog"><button class="button">Close</button></form>
-        <h2 id="intake-security-title">Intake Security · Candidate</h2>
-        <label>Orchestration <select id="intake-security-parent"></select></label>
-        <ol></ol>
-        <div id="intake-security-next"></div>
-      </dialog>
       <details open class="nav-group" id="orchestration-group">
         <summary>Orchestrations <span id="orchestration-count" class="count"></span></summary>
         <nav id="views" class="view-list" aria-label="Orchestrations"></nav>
@@ -86,6 +71,12 @@
       </details>
       <div class="sidebar-divider"></div>
       <nav id="reference" aria-label="Reference views"></nav>
+      <div class="sidebar-divider"></div>
+      <details class="nav-group" id="walkthroughs">
+        <summary>Walkthroughs</summary>
+        <button class="nav-item" type="button" id="advisory-preview" aria-haspopup="dialog" aria-controls="advisory"><span>Advisory Intake</span></button>
+        <button class="nav-item" type="button" id="intake-security-preview" aria-haspopup="dialog" aria-controls="intake-security" hidden><span>Intake Security candidate</span></button>
+      </details>
     </aside>
 
     <section class="center" aria-label="Interactive workflow diagram">
@@ -199,6 +190,20 @@
       <div id="detail" class="detail"></div>
     </aside>
   </main>
+  <dialog class="walkthrough-dialog" id="advisory" aria-labelledby="advisory-title" aria-describedby="advisory-description">
+    <form method="dialog"><h2 id="advisory-title">Advisory Intake</h2><button class="button" autofocus>Close</button></form>
+    <p id="advisory-description">Choose simulated outcomes to trace an owner’s request from a labeled tracking issue through the advisory workflow.</p>
+    <ol></ol>
+    <div class="walkthrough-choices" id="advisory-next"></div>
+  </dialog>
+  <dialog class="walkthrough-dialog" id="intake-security" aria-labelledby="intake-security-title" aria-describedby="intake-security-description">
+    <form method="dialog"><h2 id="intake-security-title">Intake Security candidate</h2><button class="button" autofocus>Close</button></form>
+    <p id="intake-security-description">Choose an orchestration and a simulated result to see when intake continues and when it pauses for maintainer review.</p>
+    <label for="intake-security-parent">Orchestration</label>
+    <select id="intake-security-parent"></select>
+    <ol></ol>
+    <div class="walkthrough-choices" id="intake-security-next"></div>
+  </dialog>
   <dialog id="architecture-dialog" aria-labelledby="architecture-title">
     <form method="dialog"><h2 id="architecture-title"></h2><button class="button" autofocus>Close</button></form>
     <div id="inventory" class="detail"></div>

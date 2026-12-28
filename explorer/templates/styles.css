@@ -540,7 +540,7 @@ summary{cursor:pointer}
 #revision span {border-radius: 5px; background: #edf1f7; padding: 4px 7px}
 #revision .stale {color: #933728; background: #ffedeb}
 #revision .fresh {color: #066454; background: #ddf6ef}
-#architecture-dialog {
+#architecture-dialog, .walkthrough-dialog {
   border: 1px solid #dce4f0;
   border-radius: 15px;
   color: var(--ink);
@@ -549,9 +549,9 @@ summary{cursor:pointer}
   max-height: 85dvh;
   box-shadow: 0 20px 75px #10254938;
 }
-#architecture-dialog::backdrop {background: #10213d66}
-#architecture-dialog form {display: flex; align-items: center; justify-content: space-between; padding-block: 18px; position: sticky; top: 0; background: white; border-bottom: 1px solid var(--line)}
-#architecture-dialog h2 {font-size: 19px; letter-spacing: -.025em}
+:is(#architecture-dialog, .walkthrough-dialog)::backdrop {background: #10213d66}
+:is(#architecture-dialog, .walkthrough-dialog) form {display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 18px; position: sticky; top: 0; background: white; border-bottom: 1px solid var(--line)}
+:is(#architecture-dialog, .walkthrough-dialog) h2 {font-size: 19px; letter-spacing: -.025em}
 #inventory {padding-top: 5px}
 .totals {display: grid; grid-template-columns: repeat(4,1fr); gap: 7px; margin-top: 15px}
 .totals div {padding: 12px; background: #eef4ff; border-radius: 9px; font-size: 12px; color: #305181; font-weight: 600}
@@ -662,8 +662,13 @@ summary{cursor:pointer}
 .agent-steps li::marker {color: var(--subtle); font-variant-numeric: tabular-nums}
 .membership,.membership .roles {font-size: 12px; color: var(--muted)}
 
-#advisory { width: min(480px, 90vw); border: 1px solid #aab7c4; border-radius: 16px; padding: 24px; line-height: 1.6; }
-#advisory::backdrop { background: #14253677; }
-#advisory form { float: right; }
-#advisory li::first-letter { text-transform: uppercase; }
-#advisory-next { display: flex; flex-wrap: wrap; gap: 8px; }
+.navigation #walkthroughs[open] {flex: none; min-height: 0}
+.walkthrough-dialog {width: min(520px, 94vw); line-height: 1.5}
+.walkthrough-dialog > p {margin-block: 12px; color: var(--muted)}
+.walkthrough-dialog select {max-width: 100%}
+.walkthrough-dialog ol {padding-inline-start: 24px}
+.walkthrough-dialog li + li {margin-top: 6px}
+#advisory li::first-letter {text-transform: uppercase}
+.walkthrough-choices {display: flex; flex-wrap: wrap; gap: 8px}
+.walkthrough-choices .button {white-space: normal; text-align: left}
+.walkthrough-choices .button[aria-pressed=true] {background: var(--accent-soft); color: var(--accent); border-color: var(--accent)}

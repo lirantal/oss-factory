@@ -1884,7 +1884,9 @@
     menu.textContent = open ? "Close" : "Browse";
   }
   menu.addEventListener("click", () => toggleMenu(menu.getAttribute("aria-expanded") !== "true"));
+  for (const button of el("walkthroughs").querySelectorAll("button")) button.prepend(icon("trace", 16));
   document.addEventListener("keydown", event => {
+    if (document.querySelector(".walkthrough-dialog[open]")) return;
     if (event.key === "Escape") {
       toggleMenu(false);
       el("layer-menu").open = false;
@@ -1903,6 +1905,8 @@
     el("finder").focus();
   });
   document.addEventListener("click", event => {
+    if (event.composedPath().some(item => item instanceof Element &&
+      item.matches(".walkthrough-dialog, #walkthroughs button"))) return;
     if (!event.target.closest("#layer-menu")) el("layer-menu").open = false;
     if (event.target.closest("#menu")) return;
     const usage = event.composedPath().find(item => item instanceof Element &&
@@ -2091,7 +2095,7 @@
   }
   parent.onchange = () => draw();
   if (plan.published) {
-    open.textContent = "Intake Security · Walkthrough";
+    open.querySelector("span").textContent = "Intake Security";
     dialog.querySelector("#intake-security-title").textContent = "Intake Security";
   }
   open.hidden = false;
