@@ -374,3 +374,7 @@ The private reader accepts no path or case selector and provides the current ins
 ## Reconcile review threads across delivery runs
 
 **Accepted.** A clean review selects an approval for PRs authored by others and confirms the recorded event and head on GitHub. A no-change fixer may reconcile an earlier bot thread when a deterministic CI worker recovers the exact historical delivery and records a receipt on the same PR. The fixer matches the original review, parent and delivered head, requires fresh green CI and bot approval, and checks the change and live discussion before proposing resolution. The final worker rechecks the allowed root IDs and live discussion, resolves the eligible bot threads, and requires a current-instance approval and independently checks for unresolved threads.
+
+## Exclude Authorize Intake status notifications from evidence snapshots
+
+**Accepted.** Ignore the platform's exact initializing and successful completion notifications from the verified intake authorizer. The overlapping authorization and delivery runs can edit that comment after collection, as observed on [licenseye #33](https://github.com/lirantal/licenseye/issues/33#issuecomment-8176593166). Preserve normal discussion and any comment that fails the sender or full-template checks. Collect and validate with the same filter, and update the downstream receipt readers together.

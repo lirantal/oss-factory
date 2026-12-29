@@ -78,7 +78,8 @@ def advisory_evidence(get, target, env, *, collect=False):
 # Exclude only these fixed templates. Free-form workflow output is still evidence.
 INTAKE_STATUS_MARKER = r'<!-- overcut:workflow-status-comment -->\n'
 INTAKE_STATUS_NAME = (
-    r'(?:Collect Intake Security Evidence|Assess Intake Security|Validate Intake Security Assessment)'
+    r'(?:Authorize Intake|Collect Intake Security Evidence|'
+    r'Assess Intake Security|Validate Intake Security Assessment)'
 )
 INTAKE_RUN_URL = r'https://app\.overcut\.ai/r/[0-9a-f-]{36}'
 INTAKE_STATUS_COMPLETE = re.compile(
