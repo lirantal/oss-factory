@@ -142,7 +142,7 @@ def candidate(bindings=None):
     names = [CHECK, TRIAGE, "Authorize Intake", index["workflows"][SCOPE]["exportedName"],
              *[index["workflows"][key]["exportedName"] for key in SECURITY.values()]]
     notification_source = "\n".join(templates).replace(
-        "Assess Intake Security|", f"Assess Intake Security|Authorize Intake|Assess Repository Scope|{CHECK}|{TRIAGE}|")
+        "Assess Intake Security|", f"Assess Intake Security|Assess Repository Scope|{CHECK}|{TRIAGE}|")
     source = ("import base64, hashlib, http.client, json, os, re, ssl\n"
               + "PROJECT = " + repr(read(ADAPTER / "intake-registration.json")["projectId"]) + "\n"
               + "PROGRESS_REPOSITORIES = " + repr(repos) + "\n"

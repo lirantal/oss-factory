@@ -10,7 +10,11 @@ import unittest
 from unittest.mock import Mock, patch
 
 from compile_advisory_intake_security import build as build_advisory_security
-from compile_intake_security import ADVISORY, ADAPTER, FORK, PR_PARENTS, ROOT, SCOPE, VERIFY, advisory_status_candidate, candidates, qualify, read, recovery_candidates, step_script
+from compile_intake_security import (
+    ADVISORY, ADAPTER, COLLECT, FINAL, FORK, PR_PARENTS, PROGRESS, ROOT, SCOPE, TRIAGE,
+    VALIDATE, VERIFY, advisory_status_candidate, candidates, checkpoint_pins, qualify, read,
+    rebind_recovery_consumers, recovery_candidates, step_script, workflow,
+)
 
 REPO = "lirantal/demo"
 HEAD = "1" * 40
@@ -443,7 +447,7 @@ class IntakeRecovery(unittest.TestCase):
     def test_initializing_notification_is_stable_when_completed_or_another_worker_starts(self):
         run_url = "https://app.overcut.ai/r/12345678-1234-1234-1234-123456789abc"
         marker = "<!-- overcut:workflow-status-comment -->"
-        name = "Collect Intake Security Evidence"
+        name = "Authorize Intake"
         progress = (
             f'{marker}\n'
             '### <img src="https://raw.githubusercontent.com/overcut-ai/awesome-overcut/main/'
@@ -474,14 +478,21 @@ class IntakeRecovery(unittest.TestCase):
             def get(path):
                 if path == "/issues/7/comments?per_page=100":
                     return list(comments)
-                return self.issue_fixture(path)
+                value = self.issue_fixture(path)
+                if path == "/issues/7":
+                    value["labels"].append({"name": "intake-passed"})
+                return value
             return get
 
-        collection, result = self.simulate(
-            issue_with_comments(notice), env, refresh=issue_with_comments(finished, next_workflow)
-        )
-        self.assertEqual(result["status"], "clear")
-        self.assertNotIn("Initializing", collection["packet"])
+        for workflow_name in (name, "Collect Intake Security Evidence"):
+            with self.subTest(workflow=workflow_name):
+                before = notice | {"body": progress.replace(name, workflow_name)}
+                after = finished | {"body": completed.replace(name, workflow_name)}
+                collection, result = self.simulate(
+                    issue_with_comments(before), env, refresh=issue_with_comments(after, next_workflow)
+                )
+                self.assertEqual(result["status"], "clear")
+                self.assertNotIn(workflow_name, collection["packet"])
         for comment in (
             notice | {"performed_via_github_app": None},
             notice | {"body": progress.replace(name, "Unrelated Workflow")},
@@ -493,6 +504,9 @@ class IntakeRecovery(unittest.TestCase):
         self.assertEqual(result["reasons"], ["possible-prompt-injection"])
 
     def test_recovery_drafts_preserve_published_metadata_and_repin_consumers(self):
+        collect = step_script(self.recovery[f"workflows/{COLLECT}"], "collect")
+        validate = step_script(self.recovery[f"workflows/{VALIDATE}"], "inspect")
+        self.assertEqual(collect["script"], validate["script"])
         for key, export in self.recovery.items():
             section, name = key.split("/")
             original = read(ADAPTER / INDEX[section][name]["file"])
@@ -504,10 +518,46 @@ class IntakeRecovery(unittest.TestCase):
                 continue
             new_steps = export["workflow"]["definition"]["steps"]
             for new, old in zip(new_steps, original["workflow"]["definition"]["steps"], strict=True):
-                subprocess.run(["bash", "-n"], input=new["params"]["script"], text=True, check=True)
-                for marker in re.findall(r"<<'(PY|INTAKE|WORKER|SCOPE)'", new["params"]["script"]):
-                    compile(embedded(new["params"]["script"], marker), key, "exec")
-                self.assertEqual(new["params"] | {"script": old["params"]["script"]}, old["params"])
+                if new["action"] != "script.run":
+                    self.assertEqual(new, old)
+                    continue
+                script = new["params"]["script"]
+                subprocess.run(["bash", "-n"], input=script, text=True, check=True)
+                for marker in re.findall(r"<<'(PY|INTAKE|WORKER|SCOPE|PROGRESS|LINEAGE)'", script):
+                    compile(embedded(script, marker), key, "exec")
+                self.assertEqual(new | {"params": new["params"] | {"script": old["params"]["script"]}}, old)
+
+    def test_recovery_rebinds_issue_checkpoints_and_pr_receipt_readers(self):
+        assigned = {COLLECT: 101, VALIDATE: 102, VERIFY: 103, FORK: 104, FINAL: 105,
+                    PROGRESS: 106, TRIAGE: 107}
+        drafts = {key: workflow(INDEX, key) for key in (VERIFY, FORK, FINAL, PROGRESS, TRIAGE)}
+        rebind_recovery_consumers(INDEX, drafts, assigned)
+
+        def script(workflow_key, step):
+            return step_script(drafts[workflow_key], step)["script"]
+
+        verify = script(VERIFY, "verify")
+        final = script(FINAL, "verify-and-merge")
+        fork = script(FORK, "deliver")
+        self.assertIn("""assessed=output(reader,risk,'102',"inspect")""", verify)
+        self.assertRegex(verify, r'last=output\(reader,parent,.*"103".*,"verify"\)')
+        self.assertRegex(verify, r'd=output\(reader,parent,.*"104".*,"deliver"\)')
+        self.assertRegex(fork, r'gate\["version"\].*"103"')
+        for worker in (verify, final):
+            for operand in ("MERGE_VALIDATOR_VERSION = '102'", "MERGE_CI_VERSION = '103'",
+                            "MERGE_FORK_VERSION = '104'", "MERGE_FINAL_VERSION = '105'"):
+                self.assertIn(operand, worker)
+
+        for key, step in ((PROGRESS, "progress"), (TRIAGE, "snapshot"), (TRIAGE, "verify")):
+            published = read(ADAPTER / INDEX["workflows"][key]["file"])
+            _, previous = checkpoint_pins(step_script(published, step)["script"])
+            _, pins = checkpoint_pins(script(key, step))
+            for phase, producer in (("collect", COLLECT), ("validate", VALIDATE),
+                                    ("progress", PROGRESS), ("triage", TRIAGE)):
+                workflow_id, older = previous[phase]
+                history = older if isinstance(older, tuple) else (older,)
+                self.assertEqual(pins[phase], (workflow_id, (*history, assigned[producer])))
+            self.assertEqual(pins["scope"], previous["scope"])
 
 
 @unittest.skipUnless(PUBLISHED, "Private advisory candidate requires the published intake baseline")

@@ -9,7 +9,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTER = ROOT / "adapters/overcut"
 sys.path.insert(0, str(ADAPTER))
-from pr_delivery_candidate import VALIDATE, release_baseline
+from pr_delivery_candidate import COLLECT, FINAL, VALIDATE, release_baseline
 from review_severity_pins import FORK, SCOPE, VERIFY, qualify, rebind
 
 LABELS = ("issue-to-pr-authorized", "pr-to-ready-authorized", "pr-to-merge-authorized")
@@ -429,6 +429,15 @@ def candidates(bindings=None):
 
 
 ISSUE_PARENT = "issue-to-pr-implementation"
+PROGRESS = "check-issue-progress"
+TRIAGE = "assess-preclassified-issue"
+PROGRESS_STEPS = {PROGRESS: ("progress",), TRIAGE: ("snapshot", "verify")}
+MERGE_RECEIPT_VERSIONS = {
+    "MERGE_VALIDATOR_VERSION": VALIDATE,
+    "MERGE_CI_VERSION": VERIFY,
+    "MERGE_FORK_VERSION": FORK,
+    "MERGE_FINAL_VERSION": FINAL,
+}
 ISSUE_OUTCOME = """When a required worker fails or its validated result is missing, record the
 terminal outcome as blocked. Lead with “Blocked — no pull request confirmed” if no PR
 was confirmed, or include the existing PR link and say which requirement is blocked.
@@ -436,6 +445,57 @@ Include the failed workflow and step, a safe reason if available, and its run li
 A successful implementation requires a confirmed PR URL and the required checks.
 Keep verified closures and intentional non-implementation outcomes distinct.
 """
+
+
+def checkpoint_pins(script):
+    line, = re.findall(r"^PROGRESS_WORKFLOWS = .+$", script, re.MULTILINE)
+    return line, ast.literal_eval(line.split(" = ", 1)[1])
+
+
+def rebind_recovery_consumers(index, workers, versions):
+    params = {key: step_script(workers[key], step) for key, step in
+              ((VERIFY, "verify"), (FORK, "deliver"), (FINAL, "verify-and-merge"))}
+    final_script = params[FINAL]["script"]
+    final_version, = re.findall(r"^MERGE_FINAL_VERSION = '(\d+)'$", final_script, re.MULTILINE)
+    progress_line, progress = checkpoint_pins(step_script(workers[PROGRESS], "progress")["script"])
+    checkpoint_keys = {"collect": COLLECT, "validate": VALIDATE, "progress": PROGRESS, "triage": TRIAGE}
+    before = release_baseline(ROOT, index) | {FINAL: int(final_version)}
+    for phase, key in checkpoint_keys.items():
+        workflow_id, pinned = progress[phase]
+        if workflow_id != index["workflows"][key]["sourceId"]:
+            raise ValueError(f"Unexpected checkpoint workflow for {phase}")
+        number = pinned[-1] if isinstance(pinned, tuple) else pinned
+        if key in before and before[key] != number:
+            raise ValueError(f"Conflicting version pins for {key}")
+        before[key] = number
+    changed = (COLLECT, VALIDATE, VERIFY, FORK, FINAL, PROGRESS, TRIAGE)
+    overrides = versions if versions is not None else {}
+    if any(key not in changed or type(n) is not int or n <= before[key] for key, n in overrides.items()):
+        raise ValueError(f"Supply increasing versions for {', '.join(changed)}")
+    versions = {key: before[key] + 1 for key in changed} | overrides
+
+    ids = {key: row["sourceId"] for section in ("workflows", "orchestrations")
+           for key, row in index[section].items()}
+    scripts = rebind({key: params[key]["script"] for key in (VERIFY, FORK)}, ids, before, before | versions)
+    for key, script in scripts.items():
+        params[key]["script"] = script
+    params[VERIFY]["script"] = replace(params[VERIFY]["script"],
+        f"    assessed=output(reader,risk,'{before[VALIDATE]}',\"inspect\")",
+        f"    assessed=output(reader,risk,'{versions[VALIDATE]}',\"inspect\")")
+    for consumer in (VERIFY, FINAL):
+        for variable, key in MERGE_RECEIPT_VERSIONS.items():
+            params[consumer]["script"] = replace(params[consumer]["script"],
+                f"\n{variable} = '{before[key]}'\n", f"\n{variable} = '{versions[key]}'\n")
+
+    for phase, key in checkpoint_keys.items():
+        workflow_id, pinned = progress[phase]
+        history = pinned if isinstance(pinned, tuple) else (pinned,)
+        # Checkpoints also read older successful receipts when evaluating reuse.
+        progress[phase] = workflow_id, (*history, versions[key])
+    for key, steps in PROGRESS_STEPS.items():
+        for step in steps:
+            item = step_script(workers[key], step)
+            item["script"] = replace(item["script"], progress_line, f"PROGRESS_WORKFLOWS = {progress!r}")
 
 
 def recovery_candidates(versions=None):
@@ -459,25 +519,10 @@ def recovery_candidates(versions=None):
         params["script"] = rendered["script"]
         result[f"workflows/{key}"] = export
 
-    consumers = {VERIFY: workflow(index, VERIFY), FORK: workflow(index, FORK)}
+    consumers = {key: workflow(index, key) for key in (VERIFY, FORK, FINAL, *PROGRESS_STEPS)}
     if validator_changed:
-        before = release_baseline(ROOT, index)
-        changed = (VALIDATE, VERIFY, FORK)
-        if versions is None:
-            versions = {key: before[key] + 1 for key in changed}
-        if set(versions) != set(changed) or any(type(v) is not int or v <= before[k] for k, v in versions.items()):
-            raise ValueError("Supply increasing validator, Verify CI and fork delivery versions")
-        params = {key: step_script(consumers[key], step)
-                  for key, step in ((VERIFY, "verify"), (FORK, "deliver"))}
-        ids = {key: row["sourceId"] for section in ("workflows", "orchestrations")
-               for key, row in index[section].items()}
-        scripts = rebind({key: item["script"] for key, item in params.items()}, ids, before, before | versions)
-        for key, item in params.items():
-            item["script"] = scripts[key]
-        params[VERIFY]["script"] = replace(params[VERIFY]["script"],
-            f"    assessed=output(reader,risk,'{before[VALIDATE]}',\"inspect\")",
-            f"    assessed=output(reader,risk,'{versions[VALIDATE]}',\"inspect\")")
-    result.update({f"workflows/{key}": doc for key, doc in consumers.items()})
+        rebind_recovery_consumers(index, consumers, versions)
+        result.update({f"workflows/{key}": doc for key, doc in consumers.items()})
 
     parent = read(ADAPTER / index["orchestrations"][ISSUE_PARENT]["file"])
     definition = parent["orchestration"]["definition"]
