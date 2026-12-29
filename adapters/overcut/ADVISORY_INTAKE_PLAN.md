@@ -1,20 +1,18 @@
 # Advisory Intake · direct delivery experiment
 
-[Native Advisory Intake](advisory-pilot/NATIVE.md) now owns the lifecycle. This page covers only the independent earlier delivery pilot.
-
-**[Hosted synthetic pilot](advisory-pilot/README.md) with shadow production routing.** GitHub sends a private disclosure directly to an Overcut Custom Event. There is no receiver service. The local plan is an offline representation, not an importable published definition. The pilot targets lirantal/daloradius. No GitHub hook is active.
+[Native Advisory Intake](advisory-pilot/NATIVE.md) handles the live lifecycle. The [retired pilot](advisory-pilot/README.md) tested direct delivery for `lirantal/daloradius` with synthetic payloads. Its Overcut endpoint was removed, and the pilot never installed a GitHub hook. The local plan still supports offline rehearsal.
 
 ## Rehearse
 
 Run `python3 scripts/plan_advisory.py demo/sample 7` from the project root to inspect the proposed filter and resource fields. In the rebuilt Explorer, expand **Walkthroughs** in the sidebar and select **Advisory Intake** to walk the [transition table](../../spec/advisory-intake.json). The preview takes synthetic outcomes. Run `python3 scripts/test_advisory.py` for executable examples with negative cases.
 
-## Configure a dedicated event
+## Requirements for a future direct delivery experiment
 
 Use one restricted project and one dedicated event URL per opted-in repository. The [GitHub definition](https://github.com/github/rest-api-description/blob/main/descriptions-next/api.github.com/api.github.com.json) calls private submission repository-advisory-reported. Subscribe to repository_advisory and filter payload.action to reported plus the exact repository ID and full name. Ignore ping and published. A repository hook sends all actions to the endpoint before filtering.
 
 [Overcut Custom Events](https://docs.overcut.ai/docs/integrations/custom-events) document bearer, static header and URL-only authentication. GitHub cannot set those static credentials. Direct URL-only delivery exposes the entire confidential body to Overcut and the URL to hook administrators. It provides no verified GitHub signature. Overcut recommends URL-only for low-risk use. Keep the hook inactive until private retention, access, audit logs, redelivery and origin verification have been qualified. Never place the URL in Git, CLI arguments, examples or logs. Rotate it on suspected exposure.
 
-After [base onboarding](../../docs/OPERATIONS.md#onboard-a-public-repository), check owner enablement of private vulnerability reporting and Webhooks read/write permissions. Supply FAC_ADVISORY_URL from the maintainer's secret store. Use a trusted shell with GitHub CLI tracing off.
+For a separately approved experiment, check owner enablement of private vulnerability reporting and Webhooks read/write permissions after [base onboarding](../../docs/OPERATIONS.md#onboard-a-public-repository). Set `FAC_ADVISORY_URL` to the new event's URL from the maintainer's secret store. Use a trusted shell with GitHub CLI tracing off.
 
 - `./scripts/onboard-repository.sh OWNER/REPO --advisories` previews the hook.
 - Append `--apply` to perform normal onboarding writes and create a missing **inactive** JSON hook. Existing hooks are never edited. Conflicting configurations fail. Pending setup exits 2. An active matching configuration exits 0 and proves configuration only.

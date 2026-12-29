@@ -9,7 +9,7 @@ def load(root=Path(__file__).resolve().parents[1]):
     if plan["mode"] != "shadow" or plan["key"] != "advisory-intake":
         raise ValueError("Expected shadow advisory intake")
     trigger = plan["trigger"]
-    if trigger != dict(slug="github_advisory_reported_v1", event="repository_advisory",
+    if trigger != dict(slug="advisory-report-rehearsal", event="repository_advisory",
                        action="reported", resource="repository_advisory.ghsa_id"):
         raise ValueError("Unexpected advisory subscription")
     steps = plan["steps"]
