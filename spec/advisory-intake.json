@@ -3,7 +3,7 @@
   "name": "Advisory Intake",
   "mode": "shadow",
   "trigger": {
-    "slug": "github_advisory_reported_v1",
+    "slug": "advisory-report-rehearsal",
     "event": "repository_advisory",
     "action": "reported",
     "resource": "repository_advisory.ghsa_id"

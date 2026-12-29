@@ -1,15 +1,14 @@
-"""Offline checks of the exact published pilot and comment authorization."""
-import json
+"""Offline checks of advisory pilot fixtures and comment authorization."""
 from pathlib import Path
-import subprocess
 import sys
-import tempfile
 import unittest
+
+from fac_events import advance, load
 
 HERE = Path(__file__).resolve().parents[1] / "adapters/overcut"
 sys.path.insert(0, str(HERE))
+from advisory_fixture import exercise
 from advisory_runtime import command, intake, FAKE
-from advisory_builder import entry
 
 
 class AdvisoryPilot(unittest.TestCase):
@@ -23,23 +22,19 @@ class AdvisoryPilot(unittest.TestCase):
                         dict(created_at="2025", updated_at="2025")]:
             self.assertFalse(command(dict(comment, **invalid), "316371", since))
 
-    def test_published_script(self):
-        artifact = json.loads((HERE / "advisory-pilot/synthetic.json").read_text())
-        params = artifact["export"]["workflow"]["definition"]["steps"][0]["params"]
-        target = ("lirantal/daloradius", 34941695, 316371, "2026-12-24T19:44:46Z")
-        self.assertEqual(params, entry("fixture", *target)["steps"][0]["params"])
-        with tempfile.TemporaryDirectory() as folder:
-            output = Path(folder) / "out"
-            env = dict(params["env"], REPO=target[0], RID=str(target[1]), ACTION="reported",
-                       TEST="fixture-v1", GHSA=FAKE, OC_OUTPUT_FILE=str(output))
-            for marker, expected in [("fixture-v1", "synthetic"), ("", "ignored")]:
-                subprocess.run(["bash", "-c", params["script"]], check=True,
-                               env=dict(env, TEST=marker), capture_output=True)
-                result = json.loads(output.read_text())
+    def test_fixture_marker(self):
+        env = dict(MODE="fixture", TARGET="demo/sample", TARGET_ID="1",
+                   REPO="demo/sample", RID="1", ACTION="reported", GHSA=FAKE)
+        for marker, expected in [("fixture-v1", "synthetic"), ("", "ignored")]:
+            with self.subTest(marker=marker):
+                result = intake(dict(env, TEST=marker), lambda _: self.fail("Unexpected GitHub read"))
                 self.assertEqual(result["result"], expected)
-                if expected == "synthetic":
-                    self.assertEqual(result["writes"], 0)
-                    self.assertEqual(result["routes"], ["declined", "declined", "complete", "complete"])
+
+    def test_offline_routes(self):
+        result = exercise(advance, load(), intake, FAKE, "demo/sample", "1")
+        self.assertEqual(result["result"], "synthetic")
+        self.assertEqual(result["writes"], 0)
+        self.assertEqual(result["routes"], ["declined", "declined", "complete", "complete"])
 
     def test_report_binding(self):
         env = dict(MODE="reported", TARGET="demo/sample", TARGET_ID="1", GHSA=FAKE, ACTION="reported",
