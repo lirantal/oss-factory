@@ -906,8 +906,8 @@
   function accessSummary(parent, w) {
     if (data.runPolicy?.workflows.includes(w.id)) {
       const policy = section(parent, "Before workflow steps");
-      policy.append(html("p", "Planned project default · Configure npm to use Snyk Dependency Firewall."));
-      policy.append(html("p", "Staged on an isolated workflow. Production activation is pending. Later steps can read the firewall credentials and override the registry.", "meta-text"));
+      policy.append(html("p", "Snyk Dependency Firewall · Project-wide npm default"));
+      policy.append(html("p", `On start guardrail verified on ${data.runPolicy.workflows.length} workflows · ${data.runPolicy.verified}. Later steps can read the firewall credentials and override the registry.`, "meta-text"));
     }
     const grant = html("details");
     grant.append(html("summary", "Permissions and access"));

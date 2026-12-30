@@ -12,7 +12,8 @@ DIRECTORY = Path(__file__).resolve().parent
 ROOT = DIRECTORY.parent
 TEMPLATES = DIRECTORY / "templates"
 sys.path.insert(0, str(ROOT / "scripts"))
-from fac_run_policy import resolve as resolve_run_policy
+from compile_run_policy import build as build_run_policy
+from npm_deployment import snapshot as deployment_snapshot
 from pr_merge_outcomes import DISPOSITIONS, load as load_merge_outcomes
 ASSETS = ("app.js", "phases.html", "phases.css", "phases.js", "phase-model.js", "canvas-model.js", "phase-details.js", "canvas.js", "flows.js", "pr-layers.js", "swimlanes.js", "full-lanes.js", "components.js", "relationships.js", "index.html", "styles.css")
 
@@ -169,8 +170,10 @@ def build(spec_path, destination, *, review=None, intake_security=False, advisor
     pencil = pencil.replace('/* FONT_LICENSE */ ""', json.dumps(license_text))
     (destination / "pencil.js").write_text(pencil, encoding="utf-8")
     snapshot = to_snapshot(spec)
-    policy = resolve_run_policy(ROOT, spec)
-    snapshot["runPolicy"] = {"binding": policy["bindings"][0], "workflows": policy["workflows"]}
+    adapter = ROOT / "adapters/overcut"
+    snapshot["runPolicy"] = deployment_snapshot(
+        build_run_policy(), json.loads((adapter / "index.json").read_text())["workflows"],
+        json.loads((adapter / "npm-deployment.json").read_text()))
     snapshot["advisoryPreview"] = json.loads((ROOT / "spec/advisory-intake.json").read_text())
     native = json.loads((ROOT / "spec/advisory-native.json").read_text())
     preview = snapshot["advisoryPreview"]
