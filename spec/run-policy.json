@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "groups": {
+    "npm-defaults": {
+      "steps": [
+        {"key": "configure-npm", "kind": "script", "registryProfile": "dependency-firewall"}
+      ]
+    }
+  },
+  "bindings": [
+    {"key": "npm-at-start", "phase": "start", "group": "npm-defaults", "scope": "project"}
+  ]
+}

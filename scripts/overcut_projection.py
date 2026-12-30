@@ -24,13 +24,13 @@ LIMITS = (
 
 
 def ordered_steps(definition):
+    if any(definition.get(key) for key in ("onStart", "onFailure", "onEnd")):
+        raise ValueError("Unsupported workflow lifecycle steps")
     steps = {step["id"]: step for step in definition["steps"]}
     if len(steps) != len(definition["steps"]):
         raise ValueError("Duplicate workflow step ID")
     # Recent Overcut exports store linear workflows in execution order.
     if "flow" not in definition:
-        if any(definition.get(key) for key in ("onStart", "onFailure", "onEnd")):
-            raise ValueError("Unsupported workflow lifecycle steps")
         return definition["steps"]
     outgoing = {}
     for edge in definition["flow"]:
