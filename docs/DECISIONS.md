@@ -382,3 +382,7 @@ The private reader accepts no path or case selector and provides the current ins
 ## Set an npm default independently of workflow logic
 
 Use one project start policy for the npm user registry. Keep workflow order, actor authorization and handoffs unchanged. Model the choice by profile and bind the endpoint only during compilation. A workflow-specific setup would duplicate the choice and miss new workers. The initial contract supports one script and one start binding. Decline unsupported local lifecycle steps during projection to avoid silently losing behavior. Keep the desired project scope separate from [verified coverage and remaining gaps](SECURITY.md#dependency-registry-defaults).
+
+## Resolve package credentials in the npm process
+
+Keep tenant and token values in a vault. Compile a scoped authentication entry with literal environment references and forward those variables only to the install subprocess in the isolated screenshot worker. A later shell can still read inherited credentials. Limit distribution through a dedicated binding and verify it on a separate worker before wider use. Keep scanner and registry credentials separate.
