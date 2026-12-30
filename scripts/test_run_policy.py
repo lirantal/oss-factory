@@ -1,12 +1,14 @@
 """Offline contract and runner simulation. No provider calls or installs."""
 import os
+import json
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
 
-from compile_run_policy import build, CANARY
+from compile_run_policy import build, CANARY, ROOT
+from npm_deployment import snapshot
 from overcut_projection import ordered_steps
 
 
@@ -17,6 +19,18 @@ class RunPolicy(unittest.TestCase):
         self.assertIn("advisory-remediation", plan["workflows"])
         self.assertIn("standalone-review", plan["callers"])
         self.assertEqual(build(CANARY, True)["guardrail"]["scope"], "SelectedWorkflows")
+
+    def test_deployment_evidence(self):
+        adapter = ROOT / "adapters/overcut"
+        record = json.loads((adapter / "npm-deployment.json").read_text())
+        inventory = json.loads((adapter / "index.json").read_text())["workflows"]
+        plan = build()
+        self.assertEqual(snapshot(plan, inventory, record)["workflows"], sorted(inventory))
+        inventory["code-review"]["sourceId"] = "replacement"
+        self.assertNotIn("code-review", snapshot(plan, inventory, record)["workflows"])
+        for field, value in (("scope", {}), ("blockDigest", ""), ("librarySecrets", [])):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                snapshot(plan, inventory, dict(record, **{field: value}))
 
     def test_untrusted_settings(self):
         for url in ("http://proxy.test", "https://user:token@host", "https://host/?token=x",

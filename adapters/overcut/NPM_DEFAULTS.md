@@ -1,10 +1,17 @@
 # npm user default rollout
 
-The [portable policy](../../spec/run-policy.json) targets OSS Maintainer Factory. The Snyk block is published and limited to one verification workflow in FaC Review Canary 26. The earlier synthetic probe remains separate. Neither covers the production project. See the [security design](../../docs/SECURITY.md#dependency-registry-defaults).
+The [portable policy](../../spec/run-policy.json) targets OSS Maintainer Factory. The [production guardrail](https://app.overcut.ai/cmw9m5slf00ed3s4ajf9ip0im/guardrails/cmyahomo90192cx8hhhooshg0) applies the Snyk block in On start to this project, including future workflows. On 30 December 2026, all 44 active workflows matched the compiled binding and priority. The [deployment record](npm-deployment.json) pins the block revision, reviewed scope and worker identities. The separate canaries remain isolated. Production jobs were not triggered for verification.
+
+Run the following from a trusted checkout with operator access to repeat the comparison. The live check reads the block, Vault binding names, probe runs, project membership and effective rules on each worker. It fails on drift and never writes. Refresh the saved receipt after reviewing changes. The public Explorer shows the observation date and covered workers from the saved record. See the [security design](../../docs/SECURITY.md#dependency-registry-defaults).
+
+```sh
+python3 scripts/compile_run_policy.py
+python3 scripts/compile_run_policy.py --verify --check-live-project
+```
 
 ## Snyk verification
 
-Populate `SNYK_FIREWALL_TENANT_ID` and `SNYK_FIREWALL_TOKEN` in the [Library Vault](https://app.overcut.ai/cmw9m5slf00ed3s4ajf9ip0im/cmw9m5t8l00ex3s4a9q2op8bn/settings/vault). Use a dedicated least-privilege token. Keep both all-execution switches off. Leave the project scanner credential alone. Check for project overrides. A placeholder may report hasValue even before population.
+Maintain `SNYK_FIREWALL_TENANT_ID` and `SNYK_FIREWALL_TOKEN` in the [Library Vault](https://app.overcut.ai/cmw9m5slf00ed3s4ajf9ip0im/cmw9m5t8l00ex3s4a9q2op8bn/settings/vault). Use a dedicated least-privilege token. Keep both all-execution switches off. Leave the project scanner credential alone. Check for project overrides. A placeholder may report hasValue even before population.
 
 The quoted heredoc preserves variable references for npm. The supplied always-auth setting produces an unknown-setting warning on npm 11.19.1. A local HTTPS fixture verified scoped authorization on metadata and tarball requests with synthetic credentials, including isolated OCR npm ci. This does not demonstrate live Snyk filtering or cooldown.
 
@@ -32,7 +39,7 @@ For a trusted operator with OVERCUT_API_TOKEN, append `--check-live-canary` to t
 
 On 30 December 2026, canary block v1 failed in run `cmyafsee7000h01ijfhq20jox` when HOME pointed at a missing directory. Verification stayed pending. Version 2 creates the directory. In run `cmyafstxy000b01hsa9yr4j98` the start script and subsequent independent npm check succeeded. The probe uses the impossible label conjunction used by internal workers, no repository checkout, a reserved .invalid hostname and no install. The main step compares the output of `npm config get registry` with the synthetic address. Retain this separate block for regression checks. Never expand its scope.
 
-## Release the project default
+## Rebuild and recovery
 
 1. Rebuild and verify the project candidate. Review `fac-out/run-policy/project.json`, membership, active versions, secret aliases and effective start policies. Stop on unexpected drift, unindexed members, duplicate bindings or conflicting secret names. The compiler does not publish.
 2. Use the already published Snyk block after successful isolated verification. Publishing another version changes every current consumer, and secret assignment changes apply immediately.
