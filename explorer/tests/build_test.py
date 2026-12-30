@@ -32,7 +32,8 @@ class ExplorerBuildTest(unittest.TestCase):
             fonts = EXPLORER / "fonts"
             self.assertIn(base64.b64encode((fonts / "PatrickHand-Regular.ttf").read_bytes()), first["pencil.js"])
             self.assertIn(json.dumps((fonts / "OFL.txt").read_text(encoding="utf-8")).encode(), first["pencil.js"])
-            for private in (b"overcut.ai/", b"GITHUB_ISSUE_AUTOMATION_TOKEN", b"SNYK_TOKEN"):
+            self.assertIn(b'"runPolicy"', first["snapshot.js"])
+            for private in (b"fac-registry.invalid", b"overcut.ai/", b"GITHUB_ISSUE_AUTOMATION_TOKEN", b"SNYK_TOKEN"):
                 self.assertNotIn(private, first["snapshot.js"])
 
     def test_preview_projects_only_safe_state(self):

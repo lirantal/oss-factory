@@ -5,6 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from fac_run_policy import resolve as resolve_run_policy
 from fac_events import load as load_advisory
 from fac_ownership import read
 from fac_environment import resolve as resolve_environment
@@ -40,6 +41,7 @@ def check(root=ROOT):
     adapter = root / "adapters" / "overcut"
     native, plan = load_native(root)
     spec = read(root / "spec" / "factory.json")
+    resolve_run_policy(root, spec)
     index = read(adapter / "index.json")
     load_merge_outcomes(root, spec)
     designer = index["agents"].get(PRIVATE_DESIGNER)

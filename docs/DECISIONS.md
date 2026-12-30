@@ -378,3 +378,7 @@ The private reader accepts no path or case selector and provides the current ins
 ## Exclude Authorize Intake status notifications from evidence snapshots
 
 **Accepted.** Ignore the platform's exact initializing and successful completion notifications from the verified intake authorizer. The overlapping authorization and delivery runs can edit that comment after collection, as observed on [licenseye #33](https://github.com/lirantal/licenseye/issues/33#issuecomment-8176593166). Preserve normal discussion and any comment that fails the sender or full-template checks. Collect and validate with the same filter, and update the downstream receipt readers together.
+
+## Set an npm default independently of workflow logic
+
+Use one project start policy for the npm user registry. Keep workflow order, actor authorization and handoffs unchanged. Model the choice by profile and bind the endpoint only during compilation. A workflow-specific setup would duplicate the choice and miss new workers. The initial contract supports one script and one start binding. Decline unsupported local lifecycle steps during projection to avoid silently losing behavior. Keep the desired project scope separate from [verified coverage and remaining gaps](SECURITY.md#dependency-registry-defaults).

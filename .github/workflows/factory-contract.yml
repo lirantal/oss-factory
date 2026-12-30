@@ -18,6 +18,9 @@ jobs:
           python3 scripts/test_onboarding.py
           python3 scripts/test_advisory.py
           python3 scripts/test_native_advisory.py
+          python3 scripts/test_run_policy.py
+          python3 scripts/compile_run_policy.py --canary
+          python3 scripts/compile_run_policy.py --canary --verify
           python3 scripts/test_advisory_pilot.py
           python3 scripts/test_environment.py
           python3 scripts/test_github_tokens.py
