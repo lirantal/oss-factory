@@ -556,7 +556,8 @@ class Case(unittest.TestCase):
     def test_ocr_inherits_runner_registry_without_forwarding_job_secrets(self):
         import advisory_ocr as ocr
         report = {"images": [{"status": "available", "file": "synthetic.png"}]}
-        environment = {"PATH": "/bin", "HOME": "/runner", "SECRET": "private",
+        firewall = {"SNYK_FIREWALL_TENANT_ID": "fixture", "SNYK_FIREWALL_TOKEN": "synthetic"}
+        environment = {**firewall, "PATH": "/bin", "HOME": "/runner", "SECRET": "private",
                        "npm_config_registry": "https://override.invalid/"}
         with patch.object(ocr, "check_report", return_value=report, create=True), \
                 patch.dict(os.environ, environment, clear=True), \
@@ -566,9 +567,9 @@ class Case(unittest.TestCase):
         command = install.args[0]
         self.assertEqual(command[:-1], ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"])
         self.assertTrue(command[-1].startswith("--cache="))
-        for call in (install, recognize):
-            self.assertEqual(call.kwargs["env"], {"PATH": "/bin", "HOME": "/runner",
-                                                  "TMPDIR": str(install.kwargs["cwd"])})
+        base = {"PATH": "/bin", "HOME": "/runner", "TMPDIR": str(install.kwargs["cwd"])}
+        self.assertEqual(install.kwargs["env"], {**base, **firewall})
+        self.assertEqual(recognize.kwargs["env"], base)
 
     def test_signed_github_asset_redirect_is_bound_to_the_requested_image(self):
         from advisory_report import AttachmentRedirect, attachment_url
