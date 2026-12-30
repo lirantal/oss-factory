@@ -114,3 +114,16 @@ A valid passage reference can still be irrelevant. The model influences closure 
 | Concurrent delivery and closure | A final read cannot make closure atomic with the reviewed SHA. Duplicate comments or partial writes remain possible. Reconcile before retrying. |
 
 Use the [operator tests and recovery procedure](OPERATIONS.md#security-acceptance-tests) and [decision log](DECISIONS.md) to record which risks were tested, accepted or left open. For background, see [GitHub webhook delivery guidance](https://docs.github.com/en/webhooks/using-webhooks/best-practices-for-using-webhooks), [GitHub script injection examples](https://docs.github.com/en/actions/concepts/security/script-injections) and [OWASP prompt injection defenses](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html).
+
+## Dependency registry defaults
+
+[Run policy](../spec/run-policy.json) requests a project-wide npm user default before workflow work begins. A failed setup must prevent main steps. Current evidence covers a synthetic two-step run only. Production configuration and real dependency admission remain unverified. This policy grants no authority to install, publish, change a lockfile or run repository code.
+
+| Status | Boundary and residual risk |
+| --- | --- |
+| Covered in the probe | A trusted script creates a missing home, updates the user registry, preserves unrelated settings and checks npm when present. A later script reads the expected registry. Only the script canary has been exercised. |
+| Deployment gap | The production endpoint and authentication method must be confirmed. Keep reusable tokens out of shared homes, agent environments, generated definitions and reports. Treat home configuration and its readers as one trust boundary. |
+| Enforcement gap · [#87](https://github.com/lirantal/oss-factory/issues/87) | Project and scope settings, environment, CLI flags, other users or homes, alternate clients, direct downloads, lock URLs and build scripts can override or avoid the default. An agent can edit its home. No outbound restriction is asserted. |
+| Coverage gap · [#87](https://github.com/lirantal/oss-factory/issues/87) | Image construction, preinstallation, background cache refresh, warm artifacts, remote tools and external CI may never use the setup. Confirm the upstream malware and cooldown policy independently, including exact versions and cached artifacts. |
+| Observability gap · [#88](https://github.com/lirantal/oss-factory/issues/88) | Use existing run history to locate the setup and its result. A passing setup does not attest to a download. Start failures may have no terminal report. Keep private findings, configuration and raw output out of public evidence. |
+| Optional admission controls · [#89](https://github.com/lirantal/oss-factory/issues/89) | Temporary freezes and additional initiator checks are separate proposals. Existing requester, handoff and revision checks remain required. |
