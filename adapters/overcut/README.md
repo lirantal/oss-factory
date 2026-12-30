@@ -6,6 +6,8 @@ See the [project binding comparison](ENVIRONMENT.md) for selection, activation, 
 
 ## Deployment inventory
 
+**30 December 2026 · Snyk registry authentication.** A subsequent publication forwards the two dedicated firewall variables to the npm install subprocess when present. They remain excluded from the OCR command. Committed readback matched the compiled change. See [the rollout](NPM_DEFAULTS.md).
+
 **30 December 2026 · Advisory OCR npm defaults.** The committed remediation export matches the compiled OCR change. The isolated installer now inherits the runner home and uses normal npm registry selection. Script suppression, timeouts and a disposable cache remain in effect. Synthetic tests covered the command and environment. No private advisory was run.
 
 **26 December 2026 · Bounded PR handoff and bot assignment.** The PR target, authorization events, and review receipts use up to five consecutive GitHub pages. Code Review v6 and Fix Review Comments v12 carry the verified target through checkout. Code Review uses a comment review on factory-authored PRs regardless of the trigger type. Assess Repository Scope v11 and Authorize Intake v15 use the maintainer fallback when a PR opener is a bot. Create PR from Design v6 applies the same fallback before finalization.

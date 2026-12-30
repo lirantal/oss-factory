@@ -449,7 +449,7 @@
     "advisory-remediation": {
       "file": "workflows/advisory-remediation.json",
       "sourceId": "cmy25ocpd00i113ba6zg9u3jn",
-      "publishedVersionId": "cmyafp09r017nko7bwxioann6",
+      "publishedVersionId": "cmyah0i9i0196k2fqkbjjkbkv",
       "exportedName": "Design and Implement Advisory Fix",
       "agents": [
         "advisory-private-designer",
