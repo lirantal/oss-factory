@@ -34,15 +34,18 @@ class RunPolicy(unittest.TestCase):
             env = {"HOME": str(home), "PATH": os.environ["PATH"]}
             config = home / ".npmrc"
 
+            # npm 10 refuses to display a registry containing a UUID.
+            example_id = "01234567-89ab-4def-8123-456789abcdef"
+
             def setup(ok):
                 result = subprocess.run(["sh", "-c", params["script"]], env=env,
                                         capture_output=True, text=True, cwd=folder)
                 self.assertEqual(result.returncode == 0, ok)
-                for value in ("private-tenant", "private-token"):
+                for value in (example_id, "private-token"):
                     self.assertNotIn(value, result.stdout + result.stderr)
 
             setup(False)
-            env[tenant] = "private-tenant"
+            env[tenant] = example_id
             setup(False)
             self.assertFalse(config.exists())
             env[token] = "private-token"

@@ -55,7 +55,14 @@ def verify(plan):
     if "runId" not in ids:
         print("Verified isolated binding only. No authenticated download evidence.")
         return
-    run = data["workflowRun"]
+    check_run(data["workflowRun"], ids, version, guard)
+    if "lockedInstall" in ids:
+        locked = dict(ids, **ids["lockedInstall"])
+        check_run(read_probe(locked)["workflowRun"], locked, version, guard)
+    print("Verified published npm canary and later step results")
+
+
+def check_run(run, ids, version, guard):
     setup, check = [s for s in run["steps"] if s["stepId"] != "_preparation"]
     if (run["workflowId"] != ids["workflowId"]
             or run["workflowVersionId"] != ids["workflowVersionId"]
@@ -65,4 +72,3 @@ def verify(plan):
             or any(item["status"] != "Completed" or item["result"] != "Success"
                    for item in (run, setup, check))):
         raise ValueError("Published npm probe or successful run evidence differs from candidate")
-    print("Verified published npm canary and later step result")

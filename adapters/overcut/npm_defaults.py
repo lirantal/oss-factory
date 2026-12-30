@@ -75,8 +75,9 @@ always-auth=true
 NPMRC
 mv -f "$tmp" "$config"
 if command -v npm >/dev/null 2>&1; then
-  actual=$(cd "$HOME" && npm --no-update-notifier config get registry 2>/dev/null)
-  if [ "$actual" != "https://api.snyk.io/hidden/tenants/$SNYK_FIREWALL_TENANT_ID/registry/npm_portable/" ]; then
+  # npm 10 protects tenant URLs. Check interpolation with a non-sensitive ID.
+  actual=$(cd "$HOME" && SNYK_FIREWALL_TENANT_ID=fac-check npm --no-update-notifier config get registry 2>/dev/null)
+  if [ "$actual" != "https://api.snyk.io/hidden/tenants/fac-check/registry/npm_portable/" ]; then
     echo 'Runner npm default did not take effect' >&2
     exit 1
   fi

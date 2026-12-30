@@ -14,7 +14,11 @@ python3 scripts/compile_run_policy.py --verify
 python3 scripts/compile_run_policy.py --verify --check-live-canary
 ```
 
-The last command requires trusted operator access. It compares [the published probe](snyk-probe.json) to the compiled production block, including attachments and selected scope. Without a pinned run ID it reports binding evidence only. After population, manually trigger FaC Snyk registry verification without a repository. The later step checks registry expansion and uses a disposable npm cache to pack tesseract.js 6.0.1 with scripts disabled. Pin the successful runId in the probe record and repeat readback. Keep the production guardrail disabled if either verification fails.
+The last command requires trusted operator access. It compares [the published probe](snyk-probe.json) with the compiled block, attachments and selected scope. It checks both the current fresh install run and the prior locked install run against the same block version. The probe uses a separate cache and disables scripts, audit and version checks. To repeat the locked test use the OCR package.json and package-lock.json with npm ci. For a fresh npm install use package.json alone.
+
+On 30 December 2026 the locked install fetched 14 tarballs. The fresh install fetched 15 metadata responses and 14 tarballs. All observed requests used the Snyk portable path and returned HTTP 200. The setup checks template interpolation with a temporary tenant marker because npm 10.8.2 refuses to print UUID-bearing registry URLs. Only the config check uses this marker. The actual installs use both Vault bindings.
+
+**Remote pack limitation.** On this runner npm pack tesseract.js@6.0.1 rewrote the public tarball host without preserving the registry path and got HTTP 404. An isolated replace-registry-host=never experiment downloaded directly from public npm. Keep that option out of the setup. The factory uses install and ci for dependency retrieval.
 
 ## Reproduce the synthetic test
 

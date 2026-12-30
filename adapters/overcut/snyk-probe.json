@@ -1,9 +1,14 @@
 {
   "projectId": "cmxylvdka004bkvpwdgw7v7r8",
   "workflowId": "cmyah1j150182cx8h6sxiis0r",
-  "workflowVersionId": "cmyah1p3r0185cx8h02eolr0x",
+  "workflowVersionId": "cmyahkme00190cx8h8p2vhxhb",
   "blockId": "cmyah1it20199k2fqqykmn9rc",
-  "blockVersionId": "cmyah1q2u0188cx8h5nr8jbmg",
+  "blockVersionId": "cmyahh7sv019ok2fq0vpto3yg",
   "guardrailId": "cmyah1qjq018pko7brcfj1mks",
-  "key": "npm-snyk-verification"
+  "key": "npm-snyk-verification",
+  "runId": "cmyahkmx9000d01hs589rdxm5",
+  "lockedInstall": {
+    "workflowVersionId": "cmyahk5wn019rk2fqx6qsrnbh",
+    "runId": "cmyahk6hk000h01h265lxfcmf"
+  }
 }
