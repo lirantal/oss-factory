@@ -2,6 +2,8 @@
 import json
 import sys
 import unittest
+from unittest.mock import patch
+import os
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1] / "adapters/overcut"
@@ -550,6 +552,23 @@ class Case(unittest.TestCase):
         self.assertEqual(candidate["designer.json"]["secrets"], [])
         self.assertEqual(candidate["image-server.json"]["allowedTools"], ["read_advisory_image"])
         self.assertNotIn("advisory-report", dict(definitions(CONFIG))["verification"]["steps"][0]["params"]["script"])
+
+    def test_ocr_inherits_runner_registry_without_forwarding_job_secrets(self):
+        import advisory_ocr as ocr
+        report = {"images": [{"status": "available", "file": "synthetic.png"}]}
+        environment = {"PATH": "/bin", "HOME": "/runner", "SECRET": "private",
+                       "npm_config_registry": "https://override.invalid/"}
+        with patch.object(ocr, "check_report", return_value=report, create=True), \
+                patch.dict(os.environ, environment, clear=True), \
+                patch.object(ocr.subprocess, "run") as run:
+            ocr.transcribe_screenshots(Path("task.json"), {})
+        install, recognize = run.call_args_list
+        command = install.args[0]
+        self.assertEqual(command[:-1], ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"])
+        self.assertTrue(command[-1].startswith("--cache="))
+        for call in (install, recognize):
+            self.assertEqual(call.kwargs["env"], {"PATH": "/bin", "HOME": "/runner",
+                                                  "TMPDIR": str(install.kwargs["cwd"])})
 
     def test_signed_github_asset_redirect_is_bound_to_the_requested_image(self):
         from advisory_report import AttachmentRedirect, attachment_url
