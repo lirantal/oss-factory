@@ -12,7 +12,7 @@ from overcut_projection import ordered_steps
 
 class RunPolicy(unittest.TestCase):
     def test_audience(self):
-        plan = build("https://proxy.example/npm")
+        plan = build()
         self.assertEqual(plan["guardrail"]["scope"], "SelectedProjects")
         self.assertIn("advisory-remediation", plan["workflows"])
         self.assertIn("standalone-review", plan["callers"])
@@ -23,6 +23,40 @@ class RunPolicy(unittest.TestCase):
                     "https://host/../abc", "https://host/\n", CANARY):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 build(url)
+
+    def test_snyk_registry_uses_vault_references(self):
+        plan = build()
+        params = plan["block"]["definition"]["steps"][0]["params"]
+        self.assertNotIn("env", params)
+        tenant, token = plan["librarySecrets"]
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder) / "runner"
+            env = {"HOME": str(home), "PATH": os.environ["PATH"]}
+            config = home / ".npmrc"
+
+            def setup(ok):
+                result = subprocess.run(["sh", "-c", params["script"]], env=env,
+                                        capture_output=True, text=True, cwd=folder)
+                self.assertEqual(result.returncode == 0, ok)
+                for value in ("private-tenant", "private-token"):
+                    self.assertNotIn(value, result.stdout + result.stderr)
+
+            setup(False)
+            env[tenant] = "private-tenant"
+            setup(False)
+            self.assertFalse(config.exists())
+            env[token] = "private-token"
+            setup(True)
+            expected = ("registry=https://api.snyk.io/hidden/tenants/${SNYK_FIREWALL_TENANT_ID}/registry/npm_portable/\n"
+                        "//api.snyk.io/hidden/tenants/${SNYK_FIREWALL_TENANT_ID}/registry/npm_portable/:_authToken=${SNYK_FIREWALL_TOKEN}\n"
+                        "always-auth=true\n")
+            self.assertEqual(config.read_text(), expected)
+            self.assertEqual(config.stat().st_mode & 0o777, 0o600)
+            setup(True)
+            self.assertEqual(config.read_text(), expected)
+            env[tenant] = "invalid/path"
+            setup(False)
+            self.assertEqual(config.read_text(), expected)
 
     def test_local_slots_never_silently_disappear(self):
         for slot in ("onStart", "onFailure", "onEnd"):
