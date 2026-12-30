@@ -22,6 +22,10 @@ def read_probe(ids):
     }"""
     variables = {key: ids[key] for key in ("workflowId", "blockId", "guardrailId")}
     variables.update(runId=ids.get("runId", ""), checkRun="runId" in ids)
+    return query_data(query, variables)
+
+
+def query_data(query, variables):
     request = Request("https://server.overcut.ai/graphql",
                       json.dumps(dict(query=query, variables=variables)).encode(),
                       {"Authorization": "Bearer " + os.environ["OVERCUT_API_TOKEN"],

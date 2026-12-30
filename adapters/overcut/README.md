@@ -6,6 +6,8 @@ See the [project binding comparison](ENVIRONMENT.md) for selection, activation, 
 
 ## Deployment inventory
 
+**30 December 2026 · Snyk Dependency Firewall.** [Project deployment and verification](NPM_DEFAULTS.md) cover all 44 active workflows through an inherited On start guardrail. The compiled binding is separate from the workflow exports. Both authenticated install canaries passed.
+
 **30 December 2026 · Snyk registry authentication.** A subsequent publication forwards the two dedicated firewall variables to the npm install subprocess when present. They remain excluded from the OCR command. Committed readback matched the compiled change. See [the rollout](NPM_DEFAULTS.md).
 
 **30 December 2026 · Advisory OCR npm defaults.** The committed remediation export matches the compiled OCR change. The isolated installer now inherits the runner home and uses normal npm registry selection. Script suppression, timeouts and a disposable cache remain in effect. Synthetic tests covered the command and environment. No private advisory was run.

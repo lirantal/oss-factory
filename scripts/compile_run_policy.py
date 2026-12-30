@@ -36,7 +36,11 @@ if __name__ == "__main__":
     parser.add_argument("--verify", action="store_true")
     parser.add_argument("--check-live-canary", action="store_true",
                         help="Read the pinned probe via Overcut GraphQL, no mutations")
+    parser.add_argument("--check-live-project", action="store_true",
+                        help="Verify the production binding and each workflow, read only")
     args = parser.parse_args()
+    if args.check_live_project and (args.canary or not args.verify):
+        parser.error("Project readback requires --verify without --canary")
     if args.check_live_canary and not args.verify:
         parser.error("Live readback requires --verify")
     plan = build(CANARY if args.canary else None, args.canary)
@@ -51,4 +55,7 @@ if __name__ == "__main__":
     if args.check_live_canary:
         from npm_probe import verify
         verify(plan)
+    if args.check_live_project:
+        from npm_deployment import check_project
+        check_project(plan)
     print(f"{plan['target']} · {len(plan['workflows'])} indexed workflows · {out.name}")

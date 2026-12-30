@@ -32,7 +32,11 @@ class ExplorerBuildTest(unittest.TestCase):
             fonts = EXPLORER / "fonts"
             self.assertIn(base64.b64encode((fonts / "PatrickHand-Regular.ttf").read_bytes()), first["pencil.js"])
             self.assertIn(json.dumps((fonts / "OFL.txt").read_text(encoding="utf-8")).encode(), first["pencil.js"])
-            self.assertIn(b'"runPolicy"', first["snapshot.js"])
+            saved = json.loads(first["snapshot.js"].decode().split(" = ", 1)[1].strip().rstrip(";"))
+            policy = saved["runPolicy"]
+            self.assertEqual(set(policy), {"verified", "workflows"})
+            self.assertEqual(policy["workflows"], sorted(json.loads(SPEC.read_text())["workflows"]))
+            self.assertNotIn(b"SNYK_FIREWALL_", first["snapshot.js"])
             for private in (b"fac-registry.invalid", b"overcut.ai/", b"GITHUB_ISSUE_AUTOMATION_TOKEN", b"SNYK_TOKEN"):
                 self.assertNotIn(private, first["snapshot.js"])
 
