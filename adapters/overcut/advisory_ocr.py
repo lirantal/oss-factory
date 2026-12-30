@@ -14,14 +14,12 @@ def transcribe_screenshots(task, inputs):
         worker = Path(temporary)
         for filename, source in inputs.items():
             (worker / filename).write_text(source, encoding="utf-8")
-        user_config = worker / "user.npmrc"
-        global_config = worker / "global.npmrc"
-        user_config.touch()
-        global_config.touch()
+        # Allow npm to discover the runner's defaults without forwarding job secrets.
         environment = {"PATH": os.environ["PATH"], "TMPDIR": temporary}
+        if os.environ.get("HOME"):
+            environment["HOME"] = os.environ["HOME"]
         npm = ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund",
-               "--registry=https://registry.npmjs.org", f"--userconfig={user_config}",
-               f"--globalconfig={global_config}", f"--cache={worker / 'cache'}"]
+               f"--cache={worker / 'cache'}"]
         commands = [(npm, 80), (["node", "--max-old-space-size=192", "read.cjs",
                                  str(task.with_name("advisory-report")), *images], 80)]
         for command, timeout in commands:

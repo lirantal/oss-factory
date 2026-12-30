@@ -1,5 +1,5 @@
 {
-  "captured": "2026-12-29",
+  "captured": "2026-12-30",
   "project": "OSS Maintainer Factory",
   "projectRepositoryMode": "SELECTED",
   "model": {
@@ -449,7 +449,7 @@
     "advisory-remediation": {
       "file": "workflows/advisory-remediation.json",
       "sourceId": "cmy25ocpd00i113ba6zg9u3jn",
-      "publishedVersionId": "cmy5l9oa200emikhexvqqvsck",
+      "publishedVersionId": "cmyafp09r017nko7bwxioann6",
       "exportedName": "Design and Implement Advisory Fix",
       "agents": [
         "advisory-private-designer",

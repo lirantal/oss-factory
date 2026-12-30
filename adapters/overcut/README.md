@@ -6,6 +6,8 @@ See the [project binding comparison](ENVIRONMENT.md) for selection, activation, 
 
 ## Deployment inventory
 
+**30 December 2026 · Advisory OCR npm defaults.** The committed remediation export matches the compiled OCR change. The isolated installer now inherits the runner home and uses normal npm registry selection. Script suppression, timeouts and a disposable cache remain in effect. Synthetic tests covered the command and environment. No private advisory was run.
+
 **26 December 2026 · Bounded PR handoff and bot assignment.** The PR target, authorization events, and review receipts use up to five consecutive GitHub pages. Code Review v6 and Fix Review Comments v12 carry the verified target through checkout. Code Review uses a comment review on factory-authored PRs regardless of the trigger type. Assess Repository Scope v11 and Authorize Intake v15 use the maintainer fallback when a PR opener is a bot. Create PR from Design v6 applies the same fallback before finalization.
 
 A read-only replay resolved create-node-lib #49 across both timeline pages and fetched the current head of PR #69. The committed exports matched the compiled drafts. Check Issue to PR Progress v3, Assess Preclassified Issue v3, Verify CI v16 and Deliver Fork Fix v19 retain compatibility with the preceding receipts. [Implementation PR](https://github.com/lirantal/oss-factory/pull/76)

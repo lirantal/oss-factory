@@ -226,8 +226,8 @@
       "sha256": "ae9d16395f225551a5fb63d3347ff003a7088f24ad89b6c8a9729170bd18fe6e"
     },
     "advisory-remediation": {
-      "binding": "764e85f0de22fdab968bcd82dbf05f031d227834bcfacbd720c705c5f55e389c",
-      "sha256": "91a34fd6e85c597190284a28d6fa2e1db6d838ec6027d6708e50310099c118c7"
+      "binding": "e79198034a1fcfd3db5e0ff6b9b9c66128959322a40acb461c13a28626d4399c",
+      "sha256": "6358ef807034c170015e9e2870ac4b0ed0ccc1e6baab07b2c9aa8c958b647234"
     },
     "advisory-wake": {
       "binding": "61093e09c317972228027b5ec760a77ac7a105e90ec6db156331aac94b0933d0",
