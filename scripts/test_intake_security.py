@@ -444,7 +444,7 @@ class IntakeRecovery(unittest.TestCase):
         self.assertEqual(self.run_scan(fixture, refresh=with_comment(prose))["reasons"],
                          ["possible-prompt-injection"])
 
-    def test_initializing_notification_is_stable_when_completed_or_another_worker_starts(self):
+    def test_progress_notification_is_stable_when_completed_or_another_worker_starts(self):
         run_url = "https://app.overcut.ai/r/12345678-1234-1234-1234-123456789abc"
         marker = "<!-- overcut:workflow-status-comment -->"
         name = "Authorize Intake"
@@ -485,17 +485,20 @@ class IntakeRecovery(unittest.TestCase):
             return get
 
         for workflow_name in (name, "Collect Intake Security Evidence"):
-            with self.subTest(workflow=workflow_name):
-                before = notice | {"body": progress.replace(name, workflow_name)}
-                after = finished | {"body": completed.replace(name, workflow_name)}
-                collection, result = self.simulate(
-                    issue_with_comments(before), env, refresh=issue_with_comments(after, next_workflow)
-                )
-                self.assertEqual(result["status"], "clear")
-                self.assertNotIn(workflow_name, collection["packet"])
+            for status in ("⏳ Initializing...", "🔄 Preparing next steps..."):
+                with self.subTest(workflow=workflow_name, status=status):
+                    before = notice | {"body": progress.replace(name, workflow_name).replace("⏳ Initializing...", status)}
+                    after = finished | {"body": completed.replace(name, workflow_name)}
+                    validating = next_workflow | {"body": next_workflow["body"].replace("⏳ Initializing...", status)}
+                    collection, result = self.simulate(
+                        issue_with_comments(before), env, refresh=issue_with_comments(after, validating)
+                    )
+                    self.assertEqual(result["status"], "clear")
+                    self.assertNotIn(workflow_name, collection["packet"])
         for comment in (
             notice | {"performed_via_github_app": None},
             notice | {"body": progress.replace(name, "Unrelated Workflow")},
+            notice | {"body": progress.replace("⏳ Initializing...", "🔄 Preparing arbitrary steps...")},
         ):
             result = self.run_scan(issue_with_comments(), env, refresh=issue_with_comments(comment))
             self.assertEqual(result["reasons"], ["revision-changed"])

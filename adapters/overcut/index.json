@@ -1,5 +1,5 @@
 {
-  "captured": "2026-12-30",
+  "captured": "2027-01-01",
   "project": "OSS Maintainer Factory",
   "projectRepositoryMode": "SELECTED",
   "model": {
@@ -213,7 +213,7 @@
       "file": "workflows/verify-and-merge-pr-to-main.json",
       "exportedName": "Verify and Merge PR to Main",
       "sourceId": "cmxrpnee203rv54k18k01ksp8",
-      "publishedVersionId": "cmy8ca8ky00qz13anx0j1f6fc",
+      "publishedVersionId": "cmycusxnn034rk2fqx5sgzeb4",
       "agents": [],
       "secrets": [
         "GITHUB_ISSUE_AUTOMATION_TOKEN",
@@ -237,7 +237,7 @@
       "file": "workflows/deliver-fork-fix.json",
       "exportedName": "Deliver Fork Fix",
       "sourceId": "cmxw6456r00cr13z0jqcaemf6",
-      "publishedVersionId": "cmy8ca96m00s3jrg8wd9qfw63",
+      "publishedVersionId": "cmycusxd3032uko7bi34962m0",
       "agents": [],
       "secrets": [
         "GITHUB_FORK_PUSH_TOKEN",
@@ -249,7 +249,7 @@
       "file": "workflows/verify-ci.json",
       "exportedName": "Verify CI",
       "sourceId": "cmxwxj7ze00sa13z0laruzue1",
-      "publishedVersionId": "cmy8ca9ow00st29sm4w6qivtb",
+      "publishedVersionId": "cmycusx3b032rko7bsmjxwmh8",
       "agents": [],
       "secrets": [
         "GITHUB_CI_AUTOMATION_TOKEN",
@@ -473,7 +473,7 @@
       "file": "workflows/collect-intake-security.json",
       "exportedName": "Collect Intake Security Evidence",
       "sourceId": "cmy3bd5oy002yhx2kqe3fmj8i",
-      "publishedVersionId": "cmy8caave00s6jrg80m2w5pz2",
+      "publishedVersionId": "cmycusvnj0011y076qb48xa56",
       "agents": [],
       "secrets": [
         "GITHUB_INTAKE_SECURITY_READ_TOKEN"
@@ -495,7 +495,7 @@
       "file": "workflows/validate-intake-security.json",
       "exportedName": "Validate Intake Security Assessment",
       "sourceId": "cmy3bd7kn00327czety6ovnim",
-      "publishedVersionId": "cmy8caaaz00r213anqgakgxxa",
+      "publishedVersionId": "cmycusw290014y076bvh4yw17",
       "agents": [],
       "secrets": [
         "GITHUB_INTAKE_SECURITY_READ_TOKEN"
@@ -506,7 +506,7 @@
       "file": "workflows/check-issue-progress.json",
       "exportedName": "Check Issue to PR Progress",
       "sourceId": "cmy4b7f5u00165nwkc7q5711v",
-      "publishedVersionId": "cmy8ca73400s0jrg8zlyznykf",
+      "publishedVersionId": "cmycuswf20017y076l793dka1",
       "agents": [],
       "secrets": [
         "OVERCUT_FORK_DELIVERY_TOKEN"
@@ -517,7 +517,7 @@
       "file": "workflows/assess-preclassified-issue.json",
       "exportedName": "Assess Preclassified Issue",
       "sourceId": "cmy4b7qny001lg2ns4bj88it6",
-      "publishedVersionId": "cmy8ca7q900sq29sm7tn5rxim",
+      "publishedVersionId": "cmycusws3032oko7bw0ngxgjr",
       "agents": [
         "issue-triage-checkpoint-assessor"
       ],

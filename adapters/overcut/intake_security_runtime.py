@@ -74,7 +74,7 @@ def advisory_evidence(get, target, env, *, collect=False):
     return evidence.result()
 
 
-# The app edits the initializing notification in place when the workflow ends.
+# The app edits its progress notification in place as the workflow advances.
 # Exclude only these fixed templates. Free-form workflow output is still evidence.
 INTAKE_STATUS_MARKER = r'<!-- overcut:workflow-status-comment -->\n'
 INTAKE_STATUS_NAME = (
@@ -87,12 +87,13 @@ INTAKE_STATUS_COMPLETE = re.compile(
     r'✅ Workflow completed successfully\.\n\n---\n'
     rf'👉 \[View complete log\]\({INTAKE_RUN_URL}\)'
 )
-INTAKE_STATUS_INITIALIZING = re.compile(
+INTAKE_STATUS_PROGRESS = re.compile(
     rf'{INTAKE_STATUS_MARKER}### <img src="https://raw\.githubusercontent\.com/'
     r'overcut-ai/awesome-overcut/main/overcut-loading\.gif" width="16px" height="16px" '
     r'style="vertical-align: middle; margin-top: 0px;" /> '
     rf'Working on "{INTAKE_STATUS_NAME}"\n\n'
-    r'Progress: 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0%\n\n⏳ Initializing\.\.\.\n\n---\n'
+    r'Progress: 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0%\n\n'
+    r'(?:⏳ Initializing|🔄 Preparing next steps)\.\.\.\n\n---\n'
     rf'👉 \[View live progress & logs\]\({INTAKE_RUN_URL}\)\n\n'
     r"<sub>I'll update this comment with progress and post final results when complete\.</sub>"
 )
@@ -105,7 +106,7 @@ def intake_status_comment(row):
     return (author.get("id") == 214991067 and author.get("type") == "Bot"
             and app.get("id") == 1367736 and isinstance(body, str)
             and (INTAKE_STATUS_COMPLETE.fullmatch(body) is not None
-                 or INTAKE_STATUS_INITIALIZING.fullmatch(body) is not None))
+                 or INTAKE_STATUS_PROGRESS.fullmatch(body) is not None))
 
 
 def intake_snapshot(env, *, private=False):

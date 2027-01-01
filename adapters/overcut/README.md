@@ -72,6 +72,8 @@ Release the collector and validator together with Check Issue to PR Progress, As
 
 **29 December 2026 · Published.** Collector and validator v5, Check Issue to PR Progress and Assess Preclassified Issue v6, Verify CI v21, Deliver Fork Fix v24, and Verify and Merge PR to Main v11 were published together and verified from their committed exports. New entries to Issue to PR, PR to Ready, and PR to Merge were paused and then restored. The existing licenseye #33 instance remains waiting for a human decision, with zero steps in flight. No live canary was started.
 
+**1 January 2027 · Published.** Collector and validator v6 also exclude the verified bot's exact `🔄 Preparing next steps...` template. The regression covers both Collect Intake Security Evidence and Authorize Intake changing from this template to their completion notifications. Check Issue to PR Progress and Assess Preclassified Issue v7, Verify CI v22, Deliver Fork Fix v25, and Verify and Merge PR to Main v12 were published with the updated receipt pins. The three entry points were restored after committed export readback.
+
 ## Offline maintenance
 
 The [maintenance adapter](maintenance.py) reads the reviewed inventory and rebuilds disabled copies from Git. It remaps structured workflow, entry and agent IDs. The version checks inside Verify CI and Deliver Fork Fix remain opaque script text in those copies. The [rehearsal](../../docs/FAC_MAINTENANCE.md) models their dependency changes separately. No live pause, drain, publication, activation or restore capability is implied.
