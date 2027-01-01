@@ -116,9 +116,13 @@ def check(root=ROOT):
     for key, worker in definitions(native, private_report=designer is not None):
         published = read(adapter / index["workflows"]["advisory-"+key]["file"])["workflow"]["definition"]
         params = worker["steps"][0]["params"]
+        saved_params = published["steps"][0]["params"]
+        expected = [params]
         if split:
-            params = dict(params, script=guard_advisory_script(params["script"], intake, adapter))
-        require(params == published["steps"][0]["params"], "Advisory worker drift")
+            expected = [dict(params, script=guard_advisory_script(params["script"], intake, adapter,
+                                                                 tracker_recheck=recheck))
+                        for recheck in (False, True)]
+        require(saved_params in expected, "Advisory worker drift")
     poll = index["workflows"][native["continuation"]["key"]]
     wake = read(adapter / poll["file"])["workflow"]["definition"]
     require(all(wake.get(k) == v for k, v in continuation(native).items()), "Advisory timer drift")

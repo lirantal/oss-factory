@@ -609,6 +609,56 @@ class PrivateAdvisorySecurity(unittest.TestCase):
         design_script = step_script(docs["workflows/advisory-remediation"], "validate")["script"]
         compile(embedded(design_script, "CHECK"), "design check", "exec")
         self.assertIn("require_advisory_design(os.environ", design_script)
+        for stage in read(ROOT / "spec/advisory-native.json")["workers"]:
+            key = f"advisory-{stage}"
+            guard = embedded(step_script(docs[f"workflows/{key}"], "receipt")["script"], "WORKER")
+            compile(guard, key, "exec")
+            self.assertIn("tracker_snapshot() == (tracker, discussion)", guard)
+            self.assertNotIn('get(issue_path)["updated_at"] == tracker["updated_at"]', guard)
+
+    def test_generated_advisory_workers_recheck_tracker_content_and_discussion(self):
+        docs = build_advisory_security()
+        for phase, step in (("collect", "collect"), ("validate", "inspect")):
+            export = docs[f"workflows/{phase}-advisory-intake-security"]
+            source = embedded(step_script(export, step)["script"], "INTAKE")
+            namespace = {}
+            exec(compile(source.rsplit("\ninspect_intake(private=True)", 1)[0], phase, "exec"), namespace)
+            for scenario in ("metadata", "title", "body", "label", "comment edit", "comment added", "comment removed"):
+                with self.subTest(phase=phase, scenario=scenario):
+                    env, _, rows = IntakeSecurity.advisory_fixture()
+                    tracker_path = "/issues/7"
+                    comments_path = tracker_path + "/comments?per_page=100"
+                    comment = {"id": 92, "body": "Tracker context", "updated_at": "2026-01-02"}
+                    rows[comments_path] = [comment]
+                    later_tracker = rows[tracker_path].copy()
+                    later_comments = [comment.copy()]
+                    if scenario == "metadata":
+                        later_tracker["updated_at"] = "2026-01-03"
+                        later_comments[0].update(updated_at="2026-01-03", reactions={"total_count": 1})
+                    elif scenario in ("title", "body"):
+                        later_tracker[scenario] += " Tracker edit"
+                    elif scenario == "label":
+                        later_tracker["labels"] = [*later_tracker["labels"], {"name": "another-label"}]
+                    elif scenario == "comment edit":
+                        later_comments[0]["body"] = "Changed discussion"
+                    elif scenario == "comment added":
+                        later_comments.append({"id": 93, "body": "New discussion"})
+                    elif scenario == "comment removed":
+                        later_comments.clear()
+
+                    def get(path):
+                        value = rows[path]
+                        if path == comments_path:
+                            rows[tracker_path] = later_tracker
+                            rows[comments_path] = later_comments
+                        return value
+
+                    namespace["intake_getter"] = lambda repo: get
+                    result = namespace["snapshot_or_hold"](env, private=True)
+                    if scenario == "metadata":
+                        self.assertEqual(result["status"], "ready", result.get("reasons"))
+                    else:
+                        self.assertEqual((result["status"], result.get("reasons")), ("review", ["revision-changed"]))
 
     def test_private_gate_binds_report_and_removes_the_raw_packet(self):
         docs = build_advisory_security()

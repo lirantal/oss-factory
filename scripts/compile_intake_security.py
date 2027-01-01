@@ -47,9 +47,18 @@ def status_comment_source():
     return source[source.index("INTAKE_STATUS_MARKER = "):source.index("def intake_snapshot(")].rstrip() + "\n"
 
 
-def boundary_runtime(adapter=ADAPTER):
-    return "\nimport os, json, re, urllib.request\n" + functions(
-        runtime(adapter), ("public_evidence", "advisory_evidence")) + "\n"
+def boundary_runtime(adapter=ADAPTER, *, tracker_recheck=True):
+    source = functions(runtime(adapter), ("public_evidence", "advisory_evidence"))
+    if not tracker_recheck:
+        # Reproduce the committed guard while the tracker recheck is still a draft.
+        start = source.index("    discussion_path = ")
+        end = source.index("    evidence.add_text(object_text(tracker,", start)
+        source = source[:start] + "    tracker = get(issue_path)\n" + source[end:]
+        source = replace(source, 'add_discussion(lambda _: discussion, discussion_path,',
+                         'add_discussion(get, issue_path + "/comments",')
+        source = replace(source, 'tracker_snapshot() == (tracker, discussion)',
+                         'get(issue_path)["updated_at"] == tracker["updated_at"]')
+    return "\nimport os, json, re, urllib.request\n" + source + "\n"
 
 
 def workflow(index, key):
@@ -263,7 +272,7 @@ def guard_advisory(policy, index, key):
     return export
 
 
-def guard_advisory_script(script, policy, adapter=ADAPTER):
+def guard_advisory_script(script, policy, adapter=ADAPTER, *, tracker_recheck=True):
     start = "def operate(stage, target, env, get, output=None):\n"
     hook = start + """    try:
         risk = advisory_evidence(get, target, env)
@@ -271,7 +280,7 @@ def guard_advisory_script(script, policy, adapter=ADAPTER):
         raise Hold("intake-security-review") from None
     require(risk["status"] == "clear", "intake-security-review")
 """
-    return replace(script, start, core(policy, adapter) + boundary_runtime(adapter) + hook)
+    return replace(script, start, core(policy, adapter) + boundary_runtime(adapter, tracker_recheck=tracker_recheck) + hook)
 
 
 def guard_ci(script, policy, worker_ids, version, prior, after, ids):

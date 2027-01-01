@@ -383,6 +383,10 @@ The same exclusion covers the platform's exact preparation notification. On [loc
 
 Public PR intake recognizes the verified Ready and Merge authorizers' exact status notifications. Issue progress and preclassified triage use the same matcher with their own workflow names so a status edit preserves the fingerprint across checkpoint reads. Free-form bot output and ordinary discussion remain evidence.
 
+## Recheck advisory tracker evidence directly
+
+**Accepted.** Compare the tracker identity, state, title, body, labels, and bounded discussion at the beginning and end of each advisory evidence read. A tracker timestamp or comment reaction can change while those inputs stay stable. Changes to the tracked fields or discussion still pause intake, including edits made in the same second. The service also rechecks the original maintainer request and the private report before accepting the evidence.
+
 ## Set an npm default independently of workflow logic
 
 Use one project start policy for the npm user registry. Keep workflow order, actor authorization and handoffs unchanged. Model the choice by profile and bind the endpoint only during compilation. A workflow-specific setup would duplicate the choice and miss new workers. The initial contract supports one script and one start binding. Decline unsupported local lifecycle steps during projection to avoid silently losing behavior. Keep the desired project scope separate from [verified coverage and remaining gaps](SECURITY.md#dependency-registry-defaults).
