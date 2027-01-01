@@ -51,27 +51,6 @@ def target():
     return issue, labels
 
 
-INITIALIZING_NOTICE = re.compile(
-    r'<!-- overcut:workflow-status-comment -->\n'
-    r'### <img src="https://raw\.githubusercontent\.com/overcut-ai/awesome-overcut/main/'
-    r'overcut-loading\.gif" width="16px" height="16px" '
-    r'style="vertical-align: middle; margin-top: 0px;" /> Working on "([^"\n]+)"\n\n'
-    r'Progress: 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0%\n\n⏳ Initializing\.\.\.\n\n---\n'
-    r'👉 \[View live progress & logs\]\(https://app\.overcut\.ai/r/[0-9a-f-]{36}\)\n\n'
-    r"<sub>I'll update this comment with progress and post final results when complete\.</sub>"
-)
-
-
-def progress_notice(row, body):
-    if intake_status_comment(row):
-        return True
-    match = INITIALIZING_NOTICE.fullmatch(body)
-    author, app = row.get("user") or {}, row.get("performed_via_github_app") or {}
-    return (match is not None and match[1] in PROGRESS_NOTICE_NAMES
-            and author.get("id") == 214991067 and author.get("type") == "Bot"
-            and app.get("id") == 1367736)
-
-
 def triage_inputs(issue, labels):
     categories = labels & CATEGORIES
     if (len(categories) != 1 or not categories <= CACHEABLE_CATEGORIES or labels & BLOCKED_LABELS
@@ -86,7 +65,7 @@ def triage_inputs(issue, labels):
     comments = []
     for row in rows:
         body = row["body"] or ""
-        if progress_notice(row, body) or (
+        if intake_status_comment(row, PROGRESS_NOTICE_NAMES) or (
             row["user"]["type"] == "User" and re.fullmatch(r"\s*/issue-to-pr\s*", body)
         ):
             continue

@@ -1,11 +1,10 @@
 """Compile the Issue to PR checkpoint draft from reviewed native definitions."""
 import argparse
-import ast
 import json
 from pathlib import Path
 import re
 
-from compile_intake_security import ADAPTER, ROOT, core, functions, read, replace, step_script, workflow
+from compile_intake_security import ADAPTER, ROOT, core, functions, read, replace, status_comment_source, step_script, workflow
 from fresh_bug_routing import require_fresh_bug
 from review_severity_pins import SCOPE, VERIFY, qualify
 
@@ -134,15 +133,8 @@ def candidate(bindings=None):
     env_intent = read(ROOT / "spec/environment.json")["repositories"]
     repos = sorted(row["repository"] for row in env_intent.values() if row["optIn"])
     policy = read(ROOT / "spec/intake-security.json")
-    current_runtime = (ADAPTER / "intake_security_runtime.py").read_text()
-    # Take just the versioned templates, expanding their fixed names for this checkpoint only.
-    templates = [ast.get_source_segment(current_runtime, node) for node in ast.parse(current_runtime).body
-                 if isinstance(node, ast.Assign) and any(
-                     isinstance(t, ast.Name) and t.id.startswith(("INTAKE_STATUS", "INTAKE_RUN_URL")) for t in node.targets)]
     names = [CHECK, TRIAGE, "Authorize Intake", index["workflows"][SCOPE]["exportedName"],
              *[index["workflows"][key]["exportedName"] for key in SECURITY.values()]]
-    notification_source = "\n".join(templates).replace(
-        "Assess Intake Security|", f"Assess Intake Security|Assess Repository Scope|{CHECK}|{TRIAGE}|")
     source = ("import base64, hashlib, http.client, json, os, re, ssl\n"
               + "PROJECT = " + repr(read(ADAPTER / "intake-registration.json")["projectId"]) + "\n"
               + "PROGRESS_REPOSITORIES = " + repr(repos) + "\n"
@@ -155,8 +147,7 @@ def candidate(bindings=None):
                 '    if not ok: raise ValueError(message)\n'
               + core(policy)
               + functions(scope_source, ("public_evidence", "digest", "bind", "authorize", "current", "revision", "docs"))
-              + "\n" + notification_source + "\n"
-              + functions(current_runtime, ("intake_status_comment",)) + "\n"
+              + "\n" + status_comment_source()
               + (ADAPTER / "issue_progress.py").read_text())
     reader_source = ci_source[ci_source.index("class Reader:"):ci_source.index("    def read(self, name, identifier):")]
     reader_source += """

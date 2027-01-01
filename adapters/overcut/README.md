@@ -74,6 +74,8 @@ Release the collector and validator together with Check Issue to PR Progress, As
 
 **1 January 2027 · Published.** Collector and validator v6 also exclude the verified bot's exact `🔄 Preparing next steps...` template. The regression covers both Collect Intake Security Evidence and Authorize Intake changing from this template to their completion notifications. Check Issue to PR Progress and Assess Preclassified Issue v7, Verify CI v22, Deliver Fork Fix v25, and Verify and Merge PR to Main v12 were published with the updated receipt pins. The three entry points were restored after committed export readback.
 
+**1 January 2027 · Published.** Collector and validator v7 apply the exact-template filter to the Ready and Merge authorizers' notifications on public PRs. Check Issue to PR Progress and Assess Preclassified Issue v8 use the same filter for their checkpoint snapshots. Verify CI v23, Deliver Fork Fix v26, and Verify and Merge PR to Main v13 carry the updated receipt pins. The seven committed exports matched the tested drafts before the three entry points were restored. The status transitions were replayed offline against the generated scripts.
+
 ## Offline maintenance
 
 The [maintenance adapter](maintenance.py) reads the reviewed inventory and rebuilds disabled copies from Git. It remaps structured workflow, entry and agent IDs. The version checks inside Verify CI and Deliver Fork Fix remain opaque script text in those copies. The [rehearsal](../../docs/FAC_MAINTENANCE.md) models their dependency changes separately. No live pause, drain, publication, activation or restore capability is implied.

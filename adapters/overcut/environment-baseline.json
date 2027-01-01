@@ -21,10 +21,10 @@
       "github-issue-intake": "cmy4fpv7q002ay8xdt6xd9m06",
       "authorize-pr-to-ready": "cmxrlcyrc03ju54k1ukz3jn6c",
       "authorize-pr-to-merge": "cmy3dh8z3004x13tiuk6cp02a",
-      "verify-and-merge-pr-to-main": "cmycusxnn034rk2fqx5sgzeb4",
+      "verify-and-merge-pr-to-main": "cmyde5ed9001sbubho9vbcsp2",
       "assess-repository-scope": "cmy5yevyq00t5ikhexnvv4dv1",
-      "deliver-fork-fix": "cmycusxd3032uko7bi34962m0",
-      "verify-ci": "cmycusx3b032rko7bsmjxwmh8",
+      "deliver-fork-fix": "cmyde5dzl001pbubhpoxjkp8a",
+      "verify-ci": "cmyde5dkb000xwmumh0z94abd",
       "fix-ci-failures": "cmy3dh613004m7czef0qn25qx",
       "bug-verification": "cmy2tsv3g003osue2q459ri5h",
       "advisory-bind": "cmy3c1q3n003g7czeozdytqp5",
@@ -44,11 +44,11 @@
       "advisory-thank": "cmy3c1z52004a13ti0o5hyb1e",
       "advisory-remediation": "cmyah0i9i0196k2fqkbjjkbkv",
       "advisory-wake": "cmy2vx68u00747h46iwtcvdl0",
-      "collect-intake-security": "cmycusvnj0011y076qb48xa56",
+      "collect-intake-security": "cmyde5c4y001gbubh1wkkojmv",
       "assess-intake-security": "cmy3c1ntc003d7cze8enqzmd8",
-      "validate-intake-security": "cmycusw290014y076bvh4yw17",
-      "check-issue-progress": "cmycuswf20017y076l793dka1",
-      "assess-preclassified-issue": "cmycusws3032oko7bw0ngxgjr",
+      "validate-intake-security": "cmyde5ci7001jbubhso0nin0a",
+      "check-issue-progress": "cmyde5cvb001mbubh38etgj1a",
+      "assess-preclassified-issue": "cmyde5d7h000uwmump67i51qy",
       "collect-advisory-intake-security": "cmy5l9l8p00e4140r3clurydl",
       "assess-advisory-intake-security": "cmy5l9lzh00ejikhenf3f9nu5",
       "validate-advisory-intake-security": "cmy5l9mw100d76ortr9fk9vxx"
@@ -84,6 +84,6 @@
     "credentials": "b4f3e10b592c9aac39f82b98636a921510b84b39d7b0d898d5562226e16a2acb",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },
-  "indexDigest": "fa8003eac92599b58b7c1030f9d325e1f44446f7ab3399e9bd65d0e90581a4c0",
-  "roleBaselineDigest": "2d3efc11c47ea64e58ae04722254a68031139a18e17d54ed90c50d0e2975e2a3"
+  "indexDigest": "a03f04e39625b491d1658d943d09852e45f7859895a43c7bc2c58c510f410198",
+  "roleBaselineDigest": "fdb007ef881c7d4e8dbaa1a22eca3daca9d38eab38109504f632af1f7c644af7"
 }
