@@ -77,10 +77,11 @@ def advisory_evidence(get, target, env, *, collect=False):
 # The app edits its progress notification in place as the workflow advances.
 # Exclude only these fixed templates. Free-form workflow output is still evidence.
 INTAKE_STATUS_MARKER = r'<!-- overcut:workflow-status-comment -->\n'
-INTAKE_STATUS_NAME = (
-    r'(?:Authorize Intake|Collect Intake Security Evidence|'
-    r'Assess Intake Security|Validate Intake Security Assessment)'
+INTAKE_STATUS_NAMES = (
+    "Authorize Intake", "Collect Intake Security Evidence",
+    "Assess Intake Security", "Validate Intake Security Assessment",
 )
+INTAKE_STATUS_NAME = r'([^"\n]+)'
 INTAKE_RUN_URL = r'https://app\.overcut\.ai/r/[0-9a-f-]{36}'
 INTAKE_STATUS_COMPLETE = re.compile(
     rf'{INTAKE_STATUS_MARKER}### Completed Working on "{INTAKE_STATUS_NAME}"\n\n'
@@ -99,25 +100,29 @@ INTAKE_STATUS_PROGRESS = re.compile(
 )
 
 
-def intake_status_comment(row):
+def intake_status_comment(row, names=INTAKE_STATUS_NAMES):
     author = row.get("user") or {}
     app = row.get("performed_via_github_app") or {}
     body = row.get("body")
-    return (author.get("id") == 214991067 and author.get("type") == "Bot"
-            and app.get("id") == 1367736 and isinstance(body, str)
-            and (INTAKE_STATUS_COMPLETE.fullmatch(body) is not None
-                 or INTAKE_STATUS_PROGRESS.fullmatch(body) is not None))
+    if (author.get("id") != 214991067 or author.get("type") != "Bot"
+            or app.get("id") != 1367736 or not isinstance(body, str)):
+        return False
+    match = INTAKE_STATUS_COMPLETE.fullmatch(body) or INTAKE_STATUS_PROGRESS.fullmatch(body)
+    return match is not None and match[1] in names
 
 
 def intake_snapshot(env, *, private=False):
     github = intake_getter(env["REPO"])
+    notice_names = INTAKE_STATUS_NAMES
+    if not private and env["PR"]:
+        notice_names += ("Authorize PR to Ready", "Authorize PR to Merge")
 
     def get(path):
         rows = github(path)
         if re.fullmatch(r"/issues/[1-9][0-9]*/comments\?per_page=[1-9][0-9]*", path):
             # Preserve the incomplete-history hold even if filtering would hide the full page.
             require_intake(isinstance(rows, list) and len(rows) < INTAKE_LIMITS["commentsPerSurface"])
-            return [row for row in rows if not intake_status_comment(row)]
+            return [row for row in rows if not intake_status_comment(row, notice_names)]
         return rows
 
     event = env["EVENT"]

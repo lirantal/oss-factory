@@ -4,8 +4,8 @@ import os
 from unittest import TestCase, main
 from unittest.mock import patch
 
-from compile_issue_progress import PARENT, SECURITY, candidate
-from compile_intake_security import ADAPTER, read, step_script
+from compile_issue_progress import PARENT, SECURITY, candidate, embedded
+from compile_intake_security import ADAPTER, read, recovery_candidates, step_script
 from fresh_bug_routing import RULE, TRIAGE_AFTER, require_fresh_bug, require_fresh_triage
 
 REPO = "lirantal/create-node-lib"
@@ -223,6 +223,49 @@ class IssueProgress(TestCase):
         os.environ["TRIAGE_CASE"] = first["fingerprint"]
         self.timeline.append({"event": "connected"})
         self.assertEqual(self.runtime["verify_triage"]()["route"], "full-triage")
+
+    def test_release_checkpoints_keep_fingerprint_across_verified_status_edits(self):
+        drafts = recovery_candidates()
+        steps = (("check-issue-progress", "progress", "check()"),
+                 ("assess-preclassified-issue", "snapshot", "bounded_triage()"),
+                 ("assess-preclassified-issue", "verify", "verify_triage()"))
+        runtimes = {}
+        for key, step, call in steps:
+            export = drafts.get(f"workflows/{key}") or read(ADAPTER / f"workflows/{key}.json")
+            script = embedded(step_script(export, step)).rsplit(f"\ntry:\n    result = {call}", 1)[0]
+            namespace = {}
+            exec(compile(script, f"{key}/{step}", "exec"), namespace)
+            namespace.update(github_get=self.github, docs=lambda: DOCS)
+            runtimes[step] = namespace
+
+        name = 'Assess Preclassified Issue'
+        url = 'https://app.overcut.ai/r/12345678-1234-1234-1234-123456789abc'
+        marker = '<!-- overcut:workflow-status-comment -->'
+        progress = (
+            f'{marker}\n### <img src="https://raw.githubusercontent.com/overcut-ai/awesome-overcut/main/'
+            'overcut-loading.gif" width="16px" height="16px" '
+            f'style="vertical-align: middle; margin-top: 0px;" /> Working on "{name}"\n\n'
+            'Progress: 🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0%\n\n🔄 Preparing next steps...\n\n---\n'
+            f'👉 [View live progress & logs]({url})\n\n'
+            "<sub>I'll update this comment with progress and post final results when complete.</sub>"
+        )
+        completed = (f'{marker}\n### Completed Working on "{name}"\n\n'
+                     f'✅ Workflow completed successfully.\n\n---\n👉 [View complete log]({url})')
+        notice = dict(id=22, body=progress, user={"id": 214991067, "type": "Bot", "login": "overcut-ai[bot]"},
+                      performed_via_github_app={"id": 1367736})
+        self.comments[:] = [notice]
+        initial = runtimes["snapshot"]["bounded_triage"]()
+        os.environ.update(TRIAGE_CASE=initial["fingerprint"], TRIAGE_FINGERPRINT=initial["fingerprint"],
+                          TRIAGE_REVISION=initial["revision"], TRIAGE_DECISION="bug-verification")
+        self.assertEqual(runtimes["progress"]["bounded_triage"]()["fingerprint"], initial["fingerprint"])
+        self.assertEqual(runtimes["verify"]["verify_triage"]()["route"], "bug-verification")
+        self.comments[:] = [notice | {"body": completed}]
+        self.assertEqual(runtimes["snapshot"]["bounded_triage"]()["fingerprint"], initial["fingerprint"])
+        self.assertEqual(runtimes["progress"]["bounded_triage"]()["fingerprint"], initial["fingerprint"])
+        self.assertEqual(runtimes["verify"]["verify_triage"]()["route"], "bug-verification")
+        for comment in (notice | {"performed_via_github_app": None}, notice | {"body": progress + "\nExtra context"}):
+            self.comments[:] = [comment]
+            self.assertEqual(runtimes["verify"]["verify_triage"]()["route"], "full-triage")
 
     def test_delivery_attempt_forces_full_triage_instead_of_reusing_bounded_result(self):
         self.reader.history["previous"]["steps"].append(

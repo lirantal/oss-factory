@@ -42,6 +42,11 @@ def runtime(adapter=ADAPTER):
     return (adapter / "intake_security_runtime.py").read_text() + "\n"
 
 
+def status_comment_source():
+    source = runtime()
+    return source[source.index("INTAKE_STATUS_MARKER = "):source.index("def intake_snapshot(")].rstrip() + "\n"
+
+
 def boundary_runtime(adapter=ADAPTER):
     return "\nimport os, json, re, urllib.request\n" + functions(
         runtime(adapter), ("public_evidence", "advisory_evidence")) + "\n"
@@ -495,7 +500,17 @@ def rebind_recovery_consumers(index, workers, versions):
     for key, steps in PROGRESS_STEPS.items():
         for step in steps:
             item = step_script(workers[key], step)
-            item["script"] = replace(item["script"], progress_line, f"PROGRESS_WORKFLOWS = {progress!r}")
+            script = replace(item["script"], progress_line, f"PROGRESS_WORKFLOWS = {progress!r}")
+            start = script.index("\nINTAKE_STATUS_MARKER = ") + 1
+            end = script.index('\n"""Deterministic checks for Issue to PR progress receipts."""', start) + 1
+            script = script[:start] + status_comment_source() + script[end:]
+            if "\nINITIALIZING_NOTICE = " in script:
+                legacy = script.index("\nINITIALIZING_NOTICE = ")
+                end = script.index("\ndef triage_inputs(", legacy)
+                script = script[:legacy] + script[end:]
+                script = replace(script, "if progress_notice(row, body) or (",
+                                 "if intake_status_comment(row, PROGRESS_NOTICE_NAMES) or (")
+            item["script"] = script
 
 
 def recovery_candidates(versions=None):

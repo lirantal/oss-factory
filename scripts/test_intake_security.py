@@ -506,6 +506,30 @@ class IntakeRecovery(unittest.TestCase):
         result = self.run_scan(issue_with_comments(), env, refresh=issue_with_comments(prose))
         self.assertEqual(result["reasons"], ["possible-prompt-injection"])
 
+        for workflow_name, label in (("Authorize PR to Ready", "pr-to-ready-authorized"),
+                                     ("Authorize PR to Merge", "pr-to-merge-authorized")):
+            base = PR["base"] | {"repo": PR["base"]["repo"] | {"default_branch": "main"}}
+            authorized = PR | {"base": base, "labels": [{"name": label}]}
+
+            def pr_with_comment(comment):
+                def get(path):
+                    if path == "/issues/7/comments?per_page=100":
+                        return [comment]
+                    rows = fixture(path, authorized)
+                    if path == "/issues/7/events?per_page=100":
+                        rows[0]["label"]["name"] = label
+                    return rows
+                return get
+
+            for status in ("⏳ Initializing...", "🔄 Preparing next steps..."):
+                with self.subTest(workflow=workflow_name, status=status):
+                    before = notice | {"body": progress.replace(name, workflow_name).replace("⏳ Initializing...", status)}
+                    after = finished | {"body": completed.replace(name, workflow_name)}
+                    collection, result = self.simulate(pr_with_comment(before), ENV | {"LABEL": label},
+                                                       refresh=pr_with_comment(after))
+                    self.assertEqual(result["status"], "clear", result)
+                    self.assertNotIn(workflow_name, collection["packet"])
+
     def test_recovery_drafts_preserve_published_metadata_and_repin_consumers(self):
         collect = step_script(self.recovery[f"workflows/{COLLECT}"], "collect")
         validate = step_script(self.recovery[f"workflows/{VALIDATE}"], "inspect")
