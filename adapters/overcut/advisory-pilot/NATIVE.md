@@ -2,6 +2,8 @@
 
 The [supervisor](../orchestrations/advisory-intake.json) routes between 15 script workers and Design and Implement Advisory Fix. The [index](../index.json) pins published IDs and versions. The [compiler](../native_advisory.py) uses the [target and gate configuration](../../../spec/advisory-native.json), [transition table](../../../spec/advisory-intake.json) and [worker code](../native_worker.py). The separate discovery experiments do not drive this supervisor.
 
+On 2 January 2027, the advisory collector and validator moved to v2. Bind moved to v16, Verification to v18, and the other 13 guarded workers to v15. The release compares tracker fields and bounded discussion directly to detect edits even when GitHub's issue timestamp stays the same. The committed scripts matched the tested drafts, and Advisory Intake and its wake timer were restored after readback. The tracker cases were replayed offline against the committed scripts.
+
 ## How to invoke it
 
 Create an **open tracking issue with the label already attached**. A suitable title is `Security Advisory: GHSA-xxxx-xxxx-xxxx`. The owner then posts exactly `/advisory-intake GHSA-xxxx-xxxx-xxxx` in an unedited issue comment. Use one issue per advisory. GHSA identifiers and progress comments are public. Keep descriptions, private discussions and evidence off the tracking issue.

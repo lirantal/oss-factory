@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "projectId": "cmw9m5t5h00ep3s4azldg5b48",
-  "captured": "2027-01-01",
+  "captured": "2027-01-02",
   "verifiedSelections": [
     "lirantal/create-node-lib",
     "lirantal/paperlens"
@@ -27,21 +27,21 @@
       "verify-ci": "cmyde5dkb000xwmumh0z94abd",
       "fix-ci-failures": "cmy3dh613004m7czef0qn25qx",
       "bug-verification": "cmy2tsv3g003osue2q459ri5h",
-      "advisory-bind": "cmy3c1q3n003g7czeozdytqp5",
-      "advisory-scope": "cmy3c1s6h003qhx2kgbq3ni2x",
-      "advisory-scope-comment": "cmy3c1s3j003j7cze613zh1gh",
-      "advisory-verification": "cmy3hgsut005lhx2k13z5fb9g",
-      "advisory-invalid-comment": "cmy3c1sg5003m7czea8wqer1h",
-      "advisory-close": "cmy3c1ubb003thx2k9xemijpp",
-      "advisory-metadata": "cmy3c1usc003whx2kzkya2j7m",
-      "advisory-accept": "cmy3c1up5004413tia0pd8tlo",
-      "advisory-request-cve": "cmy3c1uyp003p7czen0fuexo6",
-      "advisory-public-fix": "cmy3c1wms003s7czehnrct7hz",
-      "advisory-merge": "cmy3c1x1z003zhx2kurtooikb",
-      "advisory-release": "cmy3c1x37004713tifflkvn1c",
-      "advisory-fixed-version": "cmy3c1x5v0042hx2kpla86f39",
-      "advisory-publish": "cmy3c1yry0045hx2khsv1l2k4",
-      "advisory-thank": "cmy3c1z52004a13ti0o5hyb1e",
+      "advisory-bind": "cmye6cdk700bsqs3ga1fgpnoz",
+      "advisory-scope": "cmye6cduk00bvqs3g2bfj1c3n",
+      "advisory-scope-comment": "cmye6ce6c00b9bubhkn9yrisj",
+      "advisory-verification": "cmye6ceh300bcbubhhwxtnwcs",
+      "advisory-invalid-comment": "cmye6cesf00bfbubhzbtqiff1",
+      "advisory-close": "cmye6cf3e00aywmumvc0ajmun",
+      "advisory-metadata": "cmye6cfef00b1wmumj5xhnz0y",
+      "advisory-accept": "cmye6cfp600b4wmum17xbusne",
+      "advisory-request-cve": "cmye6cg0w00byqs3g7rt4v2ub",
+      "advisory-public-fix": "cmye6cgbu00b7wmumd2hmoofl",
+      "advisory-merge": "cmye6cgo000bibubh3rwlt9c2",
+      "advisory-release": "cmye6cgyo00c1qs3gavsabjr0",
+      "advisory-fixed-version": "cmye6ch9a00blbubhfgra6ezh",
+      "advisory-publish": "cmye6chjq00c4qs3g8vh8x0db",
+      "advisory-thank": "cmye6chuq00c7qs3g9duil14o",
       "advisory-remediation": "cmyah0i9i0196k2fqkbjjkbkv",
       "advisory-wake": "cmy2vx68u00747h46iwtcvdl0",
       "collect-intake-security": "cmyde5c4y001gbubh1wkkojmv",
@@ -49,9 +49,9 @@
       "validate-intake-security": "cmyde5ci7001jbubhso0nin0a",
       "check-issue-progress": "cmyde5cvb001mbubh38etgj1a",
       "assess-preclassified-issue": "cmyde5d7h000uwmump67i51qy",
-      "collect-advisory-intake-security": "cmy5l9l8p00e4140r3clurydl",
+      "collect-advisory-intake-security": "cmye6ccwl00avwmumfo2ak7b8",
       "assess-advisory-intake-security": "cmy5l9lzh00ejikhenf3f9nu5",
-      "validate-advisory-intake-security": "cmy5l9mw100d76ortr9fk9vxx"
+      "validate-advisory-intake-security": "cmye6cd9400bpqs3gle2v952t"
     },
     "orchestrations": {
       "pr-to-merge": "cmy4tsgoq0017ikheskjfiokb",
@@ -84,6 +84,6 @@
     "credentials": "b4f3e10b592c9aac39f82b98636a921510b84b39d7b0d898d5562226e16a2acb",
     "identities": "a590f13059e979dc722db9f40c5529ce59f189ace7ff2532d26bbd255eb48ed8"
   },
-  "indexDigest": "a03f04e39625b491d1658d943d09852e45f7859895a43c7bc2c58c510f410198",
-  "roleBaselineDigest": "fdb007ef881c7d4e8dbaa1a22eca3daca9d38eab38109504f632af1f7c644af7"
+  "indexDigest": "fb502794dcc343d17c47af7c7e8eb34fbf1df143e0b0b4101a942b674721ccbf",
+  "roleBaselineDigest": "6ff2ce0cc71202c71d6c95c3bc62c9817f3f42fc39853c8bb961b49bcd9b39dc"
 }
