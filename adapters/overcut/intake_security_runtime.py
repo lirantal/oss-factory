@@ -46,9 +46,20 @@ def advisory_evidence(get, target, env, *, collect=False):
     path, report = bind(env, target, get)
     evidence = Evidence(collect)
     issue_path = "/issues/" + env["ISSUE"]
-    tracker = get(issue_path)
+    discussion_path = issue_path + "/comments"
+
+    def tracker_snapshot():
+        issue = get(issue_path)
+        tracker = {key: issue[key] for key in ("url", "state", "title", "body")}
+        tracker["labels"] = sorted(label["name"] for label in issue["labels"])
+        fields = ("id", "body", "path", "state", "author_association")
+        discussion = [{key: row[key] for key in fields if key in row}
+                      for row in bounded_rows(get, discussion_path)]
+        return tracker, discussion
+
+    tracker, discussion = tracker_snapshot()
     evidence.add_text(object_text(tracker, "title", "body"), "tracking issue title or description")
-    add_discussion(get, issue_path + "/comments", evidence, "tracking issue conversation")
+    add_discussion(lambda _: discussion, discussion_path, evidence, "tracking issue conversation")
     # Keep private advisory findings and correspondence in the deterministic scanner.
     evidence.add_text(object_text(report, "summary"), "private advisory summary", model=False)
     evidence.add_text(object_text(report, "description"), "private report", model=False)
@@ -66,7 +77,7 @@ def advisory_evidence(get, target, env, *, collect=False):
         add_pull_evidence(get, pr_path, pr, evidence)
         head, base = pr["head"]["sha"], pr["base"]["sha"]
     require_intake(bind(env, target, get)[1] == report
-                   and get(issue_path)["updated_at"] == tracker["updated_at"], "revision-changed")
+                   and tracker_snapshot() == (tracker, discussion), "revision-changed")
     if collect:
         number = hits[0]["number"] if hits else None
         return evidence, dict(head=head, base=base, correction=number, ghsa=report["ghsa_id"],

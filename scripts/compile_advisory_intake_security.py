@@ -6,9 +6,9 @@ import re
 
 from compile_intake_security import (
     ADAPTER, ADVISORY, ROOT, advisory_status_candidate, apply_advisory_hold_status, assessor,
-    asset_source, read, replace, scanner, step_script,
+    asset_source, guard_advisory_script, read, replace, scanner, step_script, workflow,
 )
-from native_advisory import PRIVATE_DESIGNER_MODEL
+from native_advisory import PRIVATE_DESIGNER, PRIVATE_DESIGNER_MODEL, definitions
 
 
 def advisory_policy(policy):
@@ -80,6 +80,13 @@ def build(bindings=None):
             raise ValueError("Expected distinct new Overcut bindings")
     docs = {f"workflows/{key}": value
             for key, value in scanner(private, index, bindings["agentId"], private=True).items()}
+    native = read(ROOT / "spec/advisory-native.json")
+    for stage, definition in definitions(native, private_report=PRIVATE_DESIGNER in index["agents"]):
+        key = f"advisory-{stage}"
+        export = workflow(index, key)
+        script = definition["steps"][0]["params"]["script"]
+        step_script(export, "receipt")["script"] = guard_advisory_script(script, policy)
+        docs[f"workflows/{key}"] = export
     role = assessor(private)
     role.update(description="Review the current private advisory for intake security.",
                 modelKey=PRIVATE_DESIGNER_MODEL,
@@ -98,7 +105,7 @@ def build(bindings=None):
         raise ValueError("Unexpected published private intake entry workflow")
     parent["refs"]["workflows"] = definition["allowedWorkflows"].copy()
     docs[f"orchestrations/{ADVISORY}"] = parent
-    design_key = read(ROOT / "spec/advisory-native.json")["implementation"]
+    design_key = native["implementation"]
     design = read(ADAPTER / index["workflows"][design_key]["file"])
     params = step_script(design, "validate")
     params.update(guard_design(params, policy))
