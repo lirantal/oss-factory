@@ -1,5 +1,5 @@
 {
-  "captured": "2027-01-01",
+  "captured": "2027-01-02",
   "project": "OSS Maintainer Factory",
   "projectRepositoryMode": "SELECTED",
   "model": {
@@ -284,7 +284,7 @@
     "advisory-bind": {
       "file": "workflows/advisory-bind.json",
       "sourceId": "cmy210vfr00fw13banxijc9wq",
-      "publishedVersionId": "cmy3c1q3n003g7czeozdytqp5",
+      "publishedVersionId": "cmye6cdk700bsqs3ga1fgpnoz",
       "exportedName": "Authorize Advisory",
       "agents": [],
       "secrets": [
@@ -295,7 +295,7 @@
     "advisory-scope": {
       "file": "workflows/advisory-scope.json",
       "sourceId": "cmy210wp900fx13bamt5ezzur",
-      "publishedVersionId": "cmy3c1s6h003qhx2kgbq3ni2x",
+      "publishedVersionId": "cmye6cduk00bvqs3g2bfj1c3n",
       "exportedName": "Assess Advisory Scope",
       "agents": [],
       "secrets": [
@@ -306,7 +306,7 @@
     "advisory-scope-comment": {
       "file": "workflows/advisory-scope-comment.json",
       "sourceId": "cmy210xqn00f3n0am9cqs7c8y",
-      "publishedVersionId": "cmy3c1s3j003j7cze613zh1gh",
+      "publishedVersionId": "cmye6ce6c00b9bubhkn9yrisj",
       "exportedName": "Explain Scope Exclusion",
       "agents": [],
       "secrets": [
@@ -317,7 +317,7 @@
     "advisory-verification": {
       "file": "workflows/advisory-verification.json",
       "sourceId": "cmy210yo300fy13ba1ndd0uz6",
-      "publishedVersionId": "cmy3hgsut005lhx2k13z5fb9g",
+      "publishedVersionId": "cmye6ceh300bcbubhhwxtnwcs",
       "exportedName": "Check Advisory Evidence",
       "agents": [],
       "secrets": [
@@ -328,7 +328,7 @@
     "advisory-invalid-comment": {
       "file": "workflows/advisory-invalid-comment.json",
       "sourceId": "cmy210zpg00f6ce68leiwc7l8",
-      "publishedVersionId": "cmy3c1sg5003m7czea8wqer1h",
+      "publishedVersionId": "cmye6cesf00bfbubhzbtqiff1",
       "exportedName": "Explain Unconfirmed Report",
       "agents": [],
       "secrets": [
@@ -339,7 +339,7 @@
     "advisory-close": {
       "file": "workflows/advisory-close.json",
       "sourceId": "cmy2110kx00f7ce68l0fpb7p8",
-      "publishedVersionId": "cmy3c1ubb003thx2k9xemijpp",
+      "publishedVersionId": "cmye6cf3e00aywmumvc0ajmun",
       "exportedName": "Close Declined Advisory",
       "agents": [],
       "secrets": [
@@ -350,7 +350,7 @@
     "advisory-metadata": {
       "file": "workflows/advisory-metadata.json",
       "sourceId": "cmy2111kj00fz13ba0n6larg3",
-      "publishedVersionId": "cmy3c1usc003whx2kzkya2j7m",
+      "publishedVersionId": "cmye6cfef00b1wmumj5xhnz0y",
       "exportedName": "Reconcile Advisory Metadata",
       "agents": [],
       "secrets": [
@@ -361,7 +361,7 @@
     "advisory-accept": {
       "file": "workflows/advisory-accept.json",
       "sourceId": "cmy2112cz00f4n0amwyigk7xl",
-      "publishedVersionId": "cmy3c1up5004413tia0pd8tlo",
+      "publishedVersionId": "cmye6cfp600b4wmum17xbusne",
       "exportedName": "Accept Private Report",
       "agents": [],
       "secrets": [
@@ -372,7 +372,7 @@
     "advisory-request-cve": {
       "file": "workflows/advisory-request-cve.json",
       "sourceId": "cmy21135k00f5n0am8xirsy0j",
-      "publishedVersionId": "cmy3c1uyp003p7czen0fuexo6",
+      "publishedVersionId": "cmye6cg0w00byqs3g7rt4v2ub",
       "exportedName": "Request Advisory CVE",
       "agents": [],
       "secrets": [
@@ -383,7 +383,7 @@
     "advisory-public-fix": {
       "file": "workflows/advisory-public-fix.json",
       "sourceId": "cmy2113ys00f6n0amb5ogyn8o",
-      "publishedVersionId": "cmy3c1wms003s7czehnrct7hz",
+      "publishedVersionId": "cmye6cgbu00b7wmumd2hmoofl",
       "exportedName": "Open Regression Fix PR",
       "agents": [],
       "secrets": [
@@ -394,7 +394,7 @@
     "advisory-merge": {
       "file": "workflows/advisory-merge.json",
       "sourceId": "cmy21153m00f8ce686i9ygn8x",
-      "publishedVersionId": "cmy3c1x1z003zhx2kurtooikb",
+      "publishedVersionId": "cmye6cgo000bibubh3rwlt9c2",
       "exportedName": "Verify and Merge Advisory Fix",
       "agents": [],
       "secrets": [
@@ -405,7 +405,7 @@
     "advisory-release": {
       "file": "workflows/advisory-release.json",
       "sourceId": "cmy2115uw00f7n0amovpngtnl",
-      "publishedVersionId": "cmy3c1x37004713tifflkvn1c",
+      "publishedVersionId": "cmye6cgyo00c1qs3gavsabjr0",
       "exportedName": "Wait for Fixed Release",
       "agents": [],
       "secrets": [
@@ -416,7 +416,7 @@
     "advisory-fixed-version": {
       "file": "workflows/advisory-fixed-version.json",
       "sourceId": "cmy2116nd00f8n0amqza5lqvd",
-      "publishedVersionId": "cmy3c1x5v0042hx2kpla86f39",
+      "publishedVersionId": "cmye6ch9a00blbubhfgra6ezh",
       "exportedName": "Record Fixed Version",
       "agents": [],
       "secrets": [
@@ -427,7 +427,7 @@
     "advisory-publish": {
       "file": "workflows/advisory-publish.json",
       "sourceId": "cmy2117fr00f9ce68mrl0zj0t",
-      "publishedVersionId": "cmy3c1yry0045hx2khsv1l2k4",
+      "publishedVersionId": "cmye6chjq00c4qs3g8vh8x0db",
       "exportedName": "Publish Security Advisory",
       "agents": [],
       "secrets": [
@@ -438,7 +438,7 @@
     "advisory-thank": {
       "file": "workflows/advisory-thank.json",
       "sourceId": "cmy21189f00g013bapqjua1go",
-      "publishedVersionId": "cmy3c1z52004a13ti0o5hyb1e",
+      "publishedVersionId": "cmye6chuq00c7qs3g9duil14o",
       "exportedName": "Thank Advisory Reporter",
       "agents": [],
       "secrets": [
@@ -528,7 +528,7 @@
       "file": "workflows/collect-advisory-intake-security.json",
       "exportedName": "Collect Advisory Intake Security Evidence",
       "sourceId": "cmy5kz3lt00d2140rbgqpuyip",
-      "publishedVersionId": "cmy5l9l8p00e4140r3clurydl",
+      "publishedVersionId": "cmye6ccwl00avwmumfo2ak7b8",
       "agents": [],
       "secrets": [
         "GITHUB_INTAKE_SECURITY_READ_TOKEN"
@@ -550,7 +550,7 @@
       "file": "workflows/validate-advisory-intake-security.json",
       "exportedName": "Validate Advisory Intake Security Assessment",
       "sourceId": "cmy5kz4o300d8ikhen1w8722c",
-      "publishedVersionId": "cmy5l9mw100d76ortr9fk9vxx",
+      "publishedVersionId": "cmye6cd9400bpqs3gle2v952t",
       "agents": [],
       "secrets": [
         "GITHUB_INTAKE_SECURITY_READ_TOKEN"
